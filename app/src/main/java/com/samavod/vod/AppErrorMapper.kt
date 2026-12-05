@@ -1,0 +1,77 @@
+package com.samavod.vod
+
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+
+internal enum class AppErrorKind {
+    INTERNET_UNAVAILABLE,
+    OPENLIST_UNAVAILABLE,
+    SESSION_EXPIRED,
+    AUTHENTICATION_FAILED,
+    REQUEST_TIMEOUT,
+    SERVER_ERROR,
+    LOCAL_STORAGE_ERROR,
+    INSUFFICIENT_STORAGE,
+    FILE_OPERATION_FAILED,
+    UNKNOWN
+}
+
+/**
+ * Converts technical failures into safe, localized user-facing categories.
+ * Original diagnostics remain in AppLog, which redacts credentials.
+ */
+internal object AppErrorMapper {
+    fun classify(error:Throwable, fileOperation:Boolean=false):AppErrorKind {
+        val chain=generateSequence(error){it.cause}.take(8).toList()
+        val text=chain.joinToString(" "){it.message.orEmpty()}.lowercase()
+        val classes=chain.map{it.javaClass.simpleName.lowercase()}
+
+        if (text.contains("enospc") || text.contains("no space left") ||
+            text.contains("not enough space") || text.contains("disk full") ||
+            text.contains("database or disk is full")) return AppErrorKind.INSUFFICIENT_STORAGE
+
+        if (chain.any{it is SocketTimeoutException} ||
+            text.contains("timed out") || text.contains("timeout")) return AppErrorKind.REQUEST_TIMEOUT
+
+        if (chain.any{it is UnknownHostException || it is NoRouteToHostException} ||
+            text.contains("network is unreachable") || text.contains("no internet") ||
+            text.contains("unable to resolve host")) return AppErrorKind.INTERNET_UNAVAILABLE
+
+        if (text.contains("session expired") || text.contains("token expired") ||
+            Regex("(^|\\D)401(\\D|$)").containsMatchIn(text)) return AppErrorKind.SESSION_EXPIRED
+
+        if (Regex("(^|\\D)403(\\D|$)").containsMatchIn(text) ||
+            text.contains("unauthorized") || text.contains("authentication failed") ||
+            text.contains("invalid credentials")) return AppErrorKind.AUTHENTICATION_FAILED
+
+        if (Regex("(^|\\D)(429|5\\d\\d)(\\D|$)").containsMatchIn(text)) return AppErrorKind.SERVER_ERROR
+
+        if (classes.any{it.contains("sqlite") || it.contains("storage") || it.contains("database")} ||
+            text.contains("database is locked") || text.contains("disk i/o error") ||
+            text.contains("local storage")) return AppErrorKind.LOCAL_STORAGE_ERROR
+
+        if (chain.any{it is ConnectException} || text.contains("connection refused") ||
+            text.contains("failed to connect") || text.contains("openlist unavailable"))
+            return AppErrorKind.OPENLIST_UNAVAILABLE
+
+        if (fileOperation || text.contains("file operation failed"))
+            return AppErrorKind.FILE_OPERATION_FAILED
+
+        return AppErrorKind.UNKNOWN
+    }
+
+    fun userMessage(kind:AppErrorKind, arabic:Boolean):String = when(kind) {
+        AppErrorKind.INTERNET_UNAVAILABLE -> if(arabic) "لا يوجد اتصال بالإنترنت. تحقق من الشبكة ثم أعد المحاولة." else "No internet connection. Check your network and try again."
+        AppErrorKind.OPENLIST_UNAVAILABLE -> if(arabic) "تعذر الوصول إلى خادم OpenList. تحقق من عنوان الخادم وحالته." else "OpenList is unreachable. Check the server address and availability."
+        AppErrorKind.SESSION_EXPIRED -> if(arabic) "انتهت جلسة الدخول. أعد تسجيل الدخول للحساب." else "Your session has expired. Sign in to the account again."
+        AppErrorKind.AUTHENTICATION_FAILED -> if(arabic) "فشل التحقق من بيانات الدخول أو لا تملك صلاحية تنفيذ هذا الإجراء." else "Authentication failed or you do not have permission to perform this action."
+        AppErrorKind.REQUEST_TIMEOUT -> if(arabic) "انتهت مهلة الاتصال. تحقق من الشبكة وحاول مرة أخرى." else "The request timed out. Check your connection and try again."
+        AppErrorKind.SERVER_ERROR -> if(arabic) "أعاد الخادم خطأً. حاول لاحقاً، وإذا استمر الخطأ راجع مسؤول الخادم." else "The server returned an error. Try again later or contact the server administrator."
+        AppErrorKind.LOCAL_STORAGE_ERROR -> if(arabic) "تعذر قراءة أو كتابة بيانات التطبيق المحلية. تحقق من مساحة الجهاز ثم أعد المحاولة." else "The app could not read or write local data. Check device storage and try again."
+        AppErrorKind.INSUFFICIENT_STORAGE -> if(arabic) "مساحة التخزين غير كافية لإكمال العملية. حرّر مساحة ثم أعد المحاولة." else "There is not enough storage space to complete the operation. Free up space and try again."
+        AppErrorKind.FILE_OPERATION_FAILED -> if(arabic) "تعذر إكمال عملية الملف. تحقق من صلاحيات الوصول ومصدر الملف والوجهة." else "The file operation failed. Check access permissions, the source, and the destination."
+        AppErrorKind.UNKNOWN -> if(arabic) "حدث خطأ غير متوقع. أعد المحاولة؛ ويمكن نسخ تفاصيل التشخيص للمراجعة." else "An unexpected error occurred. Try again or copy the diagnostic details for review."
+    }
+}

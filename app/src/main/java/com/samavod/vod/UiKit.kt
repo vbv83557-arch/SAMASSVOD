@@ -14,6 +14,7 @@ object UiKit {
     var iconScale:Float=1f
     var pageSize:Int=100
     var animationsEnabled:Boolean=true
+    fun shouldAnimate():Boolean = MotionPolicy.shouldAnimate(animationsEnabled, android.animation.ValueAnimator.areAnimatorsEnabled())
     fun dp(c: Context, value: Int): Int = (value * c.resources.displayMetrics.density + 0.5f).toInt()
     fun font(c: Context): Typeface = try { Typeface.createFromAsset(c.assets, "cairo_vf.ttf") } catch (_: Exception) { Typeface.create("sans-serif", Typeface.NORMAL) }
     fun styleInput(input: EditText) { input.setTextColor(Ds.ink()); input.setHintTextColor(Ds.muted()); input.typeface=font(input.context); input.textSize=15f*textScale; input.minHeight=dp(input.context,48); input.background=GradientDrawable().apply{setColor(Ds.subtle());setStroke(dp(input.context,1),Ds.cardOutline());cornerRadius=dp(input.context,14).toFloat()}; input.setPadding(dp(input.context,14),dp(input.context,10),dp(input.context,14),dp(input.context,10)) }
