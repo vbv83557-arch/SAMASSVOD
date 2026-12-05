@@ -3,7 +3,7 @@
 
 ## Current verified baseline — 2026-12-05
 
-- Latest merged `main` commit at this update: `f1846132d0e60c04e4af18b56c7d307967fc4cee`.
+- Latest merged `main` commit: `db6c1766ec154dbd485e9aa7e5addf96d6c3fbdc`.
 - Application identity remains `com.samavod.vod`, version `3.3` (`versionCode 8`); namespace is unchanged.
 - Native Kotlin/Android Views project; `compileSdk 36`, `targetSdk 36`, `minSdk 26`; SQLite schema version `17`.
 - Merged PR #2: native foundation audit and staged Prompt 0 plan.
@@ -11,10 +11,12 @@
 - Merged PR #4: Robolectric SQLite migration regression tests.
 - Merged PR #5: backup/restore round-trip, token exclusion, checksum-tamper, and malformed-JSON regression tests.
 - Merged PR #6: idempotent delete retry verification and background Analytics aggregation.
-- The current test inventory contains nine test files: `AccountSafetyTest`, `AppLogRedactionTest`, `BackupManagerRegressionTest`, `ConnectionOriginTest`, `ConnectionRedirectTest`, `ConnectionTransportSecurityTest`, `OpenListRepositoryDeleteRetryTest`, `RemoteSearchSpecTest`, and `ScanDatabaseMigrationTest`.
-- Combined post-merge CI run for this exact `main` commit: [47527393734](https://github.com/SACM871/SAMASSVOD/actions/runs/47527393734). Consult the run for its final result; do not infer device QA from CI.
-- Shared UI baseline already exists in `Ds.kt` (palette/theme-state helpers) and `UiKit.kt` (text, card, button, danger button, row, input styling, and chip primitives). The current baseline uses native Android Views.
-- No physical-device installation, live OpenList operation, or visual QA is claimed. The historical 3.2 and earlier delivery notes below are retained as records, not current configuration.
+- Merged PR #7: corrected Prompt 0 execution-status documentation.
+- Merged PR #8: Arabic physical-device QA handoff checklist at [docs/ANDROID_DEVICE_QA_CHECKLIST_AR.md](docs/ANDROID_DEVICE_QA_CHECKLIST_AR.md).
+- The current test inventory contains nine files: `AccountSafetyTest`, `AppLogRedactionTest`, `BackupManagerRegressionTest`, `ConnectionOriginTest`, `ConnectionRedirectTest`, `ConnectionTransportSecurityTest`, `OpenListRepositoryDeleteRetryTest`, `RemoteSearchSpecTest`, and `ScanDatabaseMigrationTest`.
+- Combined post-merge CI for the code changes through PR #6 passed at [run 47527393734](https://github.com/SACM871/SAMASSVOD/actions/runs/47527393734). Documentation-only PRs #7 and #8 also passed their PR CI: [PR #7 run 47527796550](https://github.com/SACM871/SAMASSVOD/actions/runs/47527796550), [PR #8 run 47527879531](https://github.com/SACM871/SAMASSVOD/actions/runs/47527879531).
+- Shared UI baseline exists in `Ds.kt` (palette/theme-state helpers) and `UiKit.kt` (text, card, button, danger button, row, input styling, and chip primitives). The current baseline uses native Android Views.
+- No physical-device installation, live OpenList operation, or visual QA is claimed. CI success is not device QA.
 - Foundation audit and staged Prompt 0 plan: [docs/NATIVE_ANDROID_FOUNDATION_AUDIT_AR.md](docs/NATIVE_ANDROID_FOUNDATION_AUDIT_AR.md).
 
 Status definitions: `IMPLEMENTED_UNVERIFIED` means source changes exist but a full Android build/device test has not been run. `BLOCKED` is reserved for external dependencies. Code presence is not proof of runtime success.
