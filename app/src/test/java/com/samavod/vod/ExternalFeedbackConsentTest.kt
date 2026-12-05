@@ -2,6 +2,7 @@ package com.samavod.vod
 
 import android.content.Context
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,6 +16,12 @@ import org.robolectric.annotation.Config
 class ExternalFeedbackConsentTest {
     private val context: Context
         get() = RuntimeEnvironment.getApplication()
+
+    @Before
+    fun setUp() {
+        context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+    }
 
     @After
     fun cleanUp() {
