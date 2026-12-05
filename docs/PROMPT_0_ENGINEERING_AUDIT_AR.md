@@ -214,6 +214,6 @@ SAMAVOD تطبيق Android أصلي قائم بالفعل على Kotlin وAndroi
 - PR #24: [مُدمج](https://github.com/SACM871/SAMASSVOD/pull/24).
 - commit الدمج: `4294dc76ca4e7a64dc450761955a71c7d0844758`.
 - CI للـ PR: [47576087267](https://github.com/SACM871/SAMASSVOD/actions/runs/47576087267) — success؛ اختبارات الوحدة وبناء Debug APK ورفع Artifacts.
-- CI بعد الدمج على main: [47576449040](https://github.com/SACM871/SAMASSVOD/actions/runs/47576449040) — كان قيد التشغيل عند كتابة هذا الملحق.
+- CI بعد الدمج على main: [47576449040](https://github.com/SACM871/SAMASSVOD/actions/runs/47576449040) — success؛ اختبارات الوحدة وDebug APK وRelease APK الموقّع ورفع Artifacts.
 
 **حدود الإثبات:** لم يُختبر التطبيق على هاتف فعلي، ولم يُتصل بخادم OpenList حي، ولم تُجرَ ترقية فعلية فوق نسخة مثبتة. بعض أخطاء الواجهات التي تعرض inline/Toast لا تمر عبر `showError` العام، كما أن تصنيف فشل عملية ملف يحتاج أن يمرر المستدعي سياق `fileOperation=true`؛ لا نعتبر ذلك تغطية موحدة لكل مسارات التطبيق. تبقى هذه نقاط متابعة عند تطوير الأقسام ذات الصلة وQA النهائي.
