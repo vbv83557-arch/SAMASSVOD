@@ -21,7 +21,7 @@ object Connection {
         val url=URL(value.trim())
         val host=url.host.trim('[',']')
         url.protocol.equals("https",true) ||
-            (url.protocol.equals("http",true) && (host.equals("localhost",true)||host=="127.0.0.1"||host=="::1"))
+            (url.protocol.equals("http",true) && (host.equals("localhost",true)||host=="127.0.0.1"))
     }catch(_:Exception){false}
 
     internal fun requireSecureUrl(value:String){
