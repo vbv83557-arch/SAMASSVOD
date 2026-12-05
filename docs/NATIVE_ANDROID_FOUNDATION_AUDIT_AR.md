@@ -6,6 +6,7 @@
 **Scope:** Historical read-only inspection of the existing project at the audited ref. No application source, manifest, Gradle, database, signing, or OpenList configuration was changed in that audit.
 
 > **Post-audit update (2026-12-05):** This document records the state at commit `75917a5b8cfabc01019aeea9bc944e45f00bee2d`; statements below about the manifest, test inventory, and architecture are historical observations from that snapshot. Subsequent merged work is summarized in `PROJECT_EXECUTION_STATUS.md`. In particular, PR #3 narrowed cleartext networking to loopback and added redirect/transport-security tests; PR #4 and PR #5 added database migration and backup/restore regression coverage; PR #6 added delete-retry safeguards and background Analytics loading. The current test inventory is nine files, not the four found in this historical audit.
+> **Latest repository update:** PR #7 and PR #8 are also merged. The current main commit is `db6c1766ec154dbd485e9aa7e5addf96d6c3fbdc`; the physical-device handoff checklist is `docs/ANDROID_DEVICE_QA_CHECKLIST_AR.md`. The historical approval guardrail in section 6 predates the owner's later explicit authorization to merge safe, CI-passing project PRs; it should not be interpreted as requiring another approval for every such merge.
 
 ## 1. Verified project baseline
 
@@ -121,7 +122,7 @@ Proceed in small, reviewable commits on this branch:
 - Do not commit secrets, signing keys, tokens, or credentials.
 - Do not claim physical-device installation tests unless they were actually run.
 - Do not mark an untested feature as complete.
-- Do not merge this branch into `main` without explicit approval.
+- Merge only after reviewing the diff, confirming CI success and mergeability, and staying within the owner's explicit project-merge authorization; stop for failures, conflicts, secrets, or material risk.
 
 ## 7. Audit outcome
 
