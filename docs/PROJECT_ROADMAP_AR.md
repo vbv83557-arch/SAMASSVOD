@@ -40,6 +40,7 @@
 - [x] نجاح CI بعد PR #16: [run 47565655275](https://github.com/SACM871/SAMASSVOD/actions/runs/47565655275) — Unit Tests وDebug APK وSigned Release APK وArtifacts.
 - [x] إكمال تدقيق البرومبت 0 وتقرير [PROMPT_0_ENGINEERING_AUDIT_AR.md](PROMPT_0_ENGINEERING_AUDIT_AR.md) عبر PR #17؛ CI [47566114544](https://github.com/SACM871/SAMASSVOD/actions/runs/47566114544) — success.
 - [x] إضافة 4 اختبارات Incremental Backup/Restore عبر PR #18؛ CI [47566293600](https://github.com/SACM871/SAMASSVOD/actions/runs/47566293600) — success.
+- [x] نجاح CI بعد دمج PR #18 على `main`: [run 47566491558](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558) — Debug وRelease الموقّع وArtifacts.
 
 ## 4. مسار المواصفات 0–17
 
