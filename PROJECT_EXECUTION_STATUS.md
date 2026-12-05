@@ -1,11 +1,11 @@
 # SAMAVOD 3.3 — حالة التنفيذ والتحقق
 
-**تاريخ التحديث:** 2026-12-05  
+**تاريخ التحديث:** 2026-12-06  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)
 
 ## الحالة الحالية
 
-- آخر commit مدمج في `main`: `2ab02cfa074c094bc9bd622ed17ab2712a5f48f6` — PR #18، إضافة اختبارات Incremental Backup/Restore.
+- آخر commit مدمج في `main`: `555b58c9e96d7f08c5e14abcf983cb146ea9976e` — بعد دمج PR #20 لاختبار rollback في Incremental Restore.
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
@@ -13,6 +13,8 @@
 - PR #17 — **مُدمج**؛ تقرير تدقيق البرومبت 0 وتحديث خارطة الطريق؛ CI [run 47566114544](https://github.com/SACM871/SAMASSVOD/actions/runs/47566114544) — success.
 - PR #18 — **مُدمج**؛ أضاف 4 اختبارات Incremental Backup/Restore؛ CI [run 47566293600](https://github.com/SACM871/SAMASSVOD/actions/runs/47566293600) — success، مع Debug APK artifact.
 - CI بعد دمج PR #18 على main: [run 47566491558](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558) — **success**؛ Unit Tests وDebug APK وSigned Release APK.
+- PR #20 — **مُدمج**؛ أضاف Fault Injection يفشل كتابة `remote_inventory` عمداً ويتحقق من rollback المحلي والسحابي وبقاء Full baseline صالحاً.
+- CI بعد PR #20 على main: [run 47571365290](https://github.com/SACM871/SAMASSVOD/actions/runs/47571365290) — **success**؛ نجح Job اختبارات الوحدة وبناء Debug APK، وJob بناء Release الموقّع ورفع الـ Artifacts.
 - Artifacts على main: [Debug APK](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15952351389) (3,360,966 bytes) و[Release APK](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15951884289) (2,524,287 bytes).
 - أحدث إصدار Release موثق التوقيع: CI run [47547676557](https://github.com/SACM871/SAMASSVOD/actions/runs/47547676557)، artifact `samavod-release-533a21e2d3274fda3b172b5cee59b8245ee9240e`.
 - شهادة الإصدار التي تم فحصها: SHA-1 `979A752450D994F7F75AD117EF4CBEA068C98D8F`، SHA-256 `3D8DD5EC0259A1F35471CC01D0F88DD1B295F5076D3C6D6F6100E2032EFD9FC7`.
@@ -22,7 +24,7 @@
 
 - أضيفت ودمجت الوثيقة المرجعية [برومبتات SAMAVOD الاحترافية — Native Android (0–17)](docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md) عبر PR #16.
 - الوثيقة تحدد التعليمات العامة، ثوابت المشروع، طريقة العمل، الاختبارات، تقرير كل مرحلة، مواصفات كل قسم 0–17، ومعايير القبول.
-- **البدء المطلوب من المالك:** البرومبت 0 فقط — فحص المشروع وتوثيق البنية والوظائف والنواقص والمخاطر وخطة التعديل. لا يبدأ البرومبت 1 قبل مراجعة تقرير البرومبت 0 وموافقة المالك.
+- **حالة التنفيذ الحالية:** اكتمل البرومبت 0 (التدقيق والتوثيق والتحقق الأساسي)؛ التالي هو البرومبت 1 لمراجعة Dashboard الحالية واختبارها، دون إعادة بنائها من الصفر.
 - مواصفات 0–17 هي هدف المنتج؛ لا تعني أن كل ميزة غير موجودة. يجب فحص التنفيذ والاختبارات قبل إعادة العمل.
 
 ## هوية التطبيق والبيئة
@@ -45,17 +47,17 @@
 - PR #13: توثيق التحقق من Release run #43.
 - PR #14: استخراج تجميع عدادات التحليلات إلى `AnalyticsSnapshotBuilder` وإضافة اختبارات له.
 - PR #15: تحديث README والخارطة وتعليمات المشروع وتنظيف ملفات قديمة غير مطلوبة.
+- PR #20: اختبار Fault Injection لسلامة rollback في Incremental Restore؛ لا تعديل على كود الإنتاج.
 
 ## نتيجة البرومبت 0 والخطوة التالية
 
-- [x] اكتمل التدقيق التوثيقي دون تعديل كود التطبيق: [تقرير البرومبت 0 الهندسي](docs/PROMPT_0_ENGINEERING_AUDIT_AR.md).
-- [x] جرد البنية والوظائف والاختبارات وManifest وGradle وOpenList وDB والتخزين والصلاحيات والتنقل والثيم والتوقيع وCI.
-- [x] تحديد المخاطر والفجوات، وأهمها تضخم MainActivity، تغطية Incremental Backup/Restore، ومراجعة الخصوصية لمسار Crash Reporting الخارجي.
-- [x] إضافة 4 اختبارات Incremental Backup/Restore أساسية عبر PR #18.
-- [ ] الخطوة التالية: Fault Injection لاختبار rollback والفشل الجزئي في الاستعادة، ثم مراجعة Crash Reporting الخارجي.
-- [ ] البرومبت 1: مراجعة Dashboard الحالية واختبارها؛ لا إعادة تصميمها من الصفر لأنها موجودة بالفعل.
-- [ ] مراجعة مسار Crash Reporting الخارجي ووضوح الموافقة قبل أي تغيير.
-- [ ] البرومبت 1: مراجعة Dashboard الموجودة واختبارها؛ لا إعادة تصميمها من الصفر لأنها موجودة بالفعل.
+- [x] اكتمل التدقيق التوثيقي وجرد بنية المشروع ووظائفه وGradle وManifest وOpenList وDB والتخزين والصلاحيات والتنقل والثيم والتوقيع وCI.
+- [x] توثيق الوضع الحالي والمخاطر وخطة المعمارية التدريجية ونظام التصميم والمكونات المشتركة وإدارة الأخطاء.
+- [x] إضافة اختبارات Incremental Backup/Restore الأساسية عبر PR #18.
+- [x] إضافة Fault Injection للتحقق من rollback المحلي والسحابي عند فشل الكتابة أثناء Incremental Restore عبر PR #20.
+- [x] نجاح CI على `main` بعد PR #20، بما يشمل Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
+- [x] إكمال البرومبت 0 كتدقيق وتجهيز أساس هندسي واختبارات بناء؛ لا يتضمن ذلك ادعاء اختبار هاتف فعلي أو خادم OpenList حي.
+- [ ] البرومبت 1: مراجعة Dashboard الحالية واختبارها وإصلاح العيوب المثبتة فقط؛ لا إعادة بنائها من الصفر.
 
 **تفويض التنفيذ الحالي:** فوّض المالك تنفيذ العمل الهندسي واتخاذ القرارات والدمج دون طلب موافقة متكررة. يجوز دمج PR بعد مراجعة diff كاملة، ونجاح CI، وعدم وجود تعارض أو مخاطرة عالية غير محلولة. لا تعديل مباشر على `main`، ولا تغيير لثوابت الهوية أو التوقيع أو بيانات المستخدم. لا تنفذ عمليات حذف/نقل سحابية مدمرة خارج التطبيق دون تأكيد مناسب.
 
