@@ -3,7 +3,7 @@
 **آخر تحديث:** 2026-12-05  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
-**آخر commit موثق على main:** `2ab02cfa074c094bc9bd622ed17ab2712a5f48f6` (دمج PR #18)  
+**آخر commit موثق على main:** `555b58c9e96d7f08c5e14abcf983cb146ea9976e` (دمج PR #18)  
 **النسخة المستهدفة حالياً:** 3.3 — versionCode 8
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
@@ -51,8 +51,8 @@
 ## 5. الأولويات بعد تدقيق البرومبت 0
 
 1. [x] إضافة اختبارات أساسية لـ Incremental Backup/Restore (Full baseline، upserts/deletes، رفض baseline mismatch، رفض checksum tampering، رفض base ID مختلف) — PR #18.
-2. [ ] إضافة Fault Injection لاختبار rollback والفشل الجزئي في Incremental Restore.
-3. [ ] مراجعة خصوصية Crash Reporting الخارجي في `SamavodApp` وتحديد سلوك الموافقة؛ لا تغيير قبل فهم أثره.
+2. [x] Fault Injection لاختبار rollback عند فشل كتابة فهرس OpenList أثناء Incremental Restore — PR #20؛ CI ناجح.
+3. [x] مراجعة خصوصية تكامل AppMama وإضافة موافقتين مستقلتين مغلقتين افتراضياً — PR #21؛ راجع [تقرير الخصوصية](EXTERNAL_FEEDBACK_PRIVACY_AR.md).
 4. [ ] البرومبت 1: مراجعة Dashboard الحالية واختبارها، وعدم إعادة بنائها من الصفر؛ التنفيذ الحالي موجود في `MainActivity.home()`.
 5. بعد التحقق، استكمال فصل الشاشات منخفضة المخاطر تدريجياً.
 
