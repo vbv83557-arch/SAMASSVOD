@@ -19,6 +19,11 @@ jobs:
     name: Unit tests and debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
     steps:
       - name: Checkout
@@ -46,7 +51,7 @@ jobs:
       - name: Run unit tests and build debug APK
         run: gradle testDebugUnitTest assembleDebug --continue --stacktrace
 
-      - name: Upload APK and test reports
+      - name: Upload debug APK and test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -55,4 +60,24 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             app/build/reports/tests/
           if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Prepare release keystore
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/samavod-release.jks"
+          test -s "$RUNNER_TEMP/samavod-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/samavod-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        run: gradle assembleRelease --stacktrace
+
+      - name: Upload signed release APK
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: samavod-release-${{ github.sha }}
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
           retention-days: 30
