@@ -3,7 +3,9 @@
 **Audit date:** 2026-12-05  
 **Audited ref:** `main` at `75917a5b8cfabc01019aeea9bc944e45f00bee2d`  
 **Audit branch:** `chore/prompt-0-native-foundation`  
-**Scope:** Read-only inspection of the existing project and preparation plan. No application source, manifest, Gradle, database, signing, or OpenList configuration was changed in this audit.
+**Scope:** Historical read-only inspection of the existing project at the audited ref. No application source, manifest, Gradle, database, signing, or OpenList configuration was changed in that audit.
+
+> **Post-audit update (2026-12-05):** This document records the state at commit `75917a5b8cfabc01019aeea9bc944e45f00bee2d`; statements below about the manifest, test inventory, and architecture are historical observations from that snapshot. Subsequent merged work is summarized in `PROJECT_EXECUTION_STATUS.md`. In particular, PR #3 narrowed cleartext networking to loopback and added redirect/transport-security tests; PR #4 and PR #5 added database migration and backup/restore regression coverage; PR #6 added delete-retry safeguards and background Analytics loading. The current test inventory is nine files, not the four found in this historical audit.
 
 ## 1. Verified project baseline
 
@@ -65,7 +67,7 @@ The existing `OpenListApi` contains concrete calls for list/get/mkdir/rename/bat
 
 ### 3.4 Network cleartext policy
 
-The current manifest sets `android:usesCleartextTraffic="true"` at application scope. This is a security-hardening candidate, but it cannot safely be removed blindly because the deployed OpenList endpoint may use HTTP.
+The audited manifest at this historical ref set `android:usesCleartextTraffic="true"` at application scope. This was a security-hardening candidate, but it could not safely be removed blindly because the deployed OpenList endpoint might use HTTP. This is not a description of the current manifest: the later PR #3 introduced a loopback-only cleartext policy and remote HTTPS enforcement.
 
 Before narrowing this policy:
 1. identify the actual supported endpoint schemes and current user configuration;
