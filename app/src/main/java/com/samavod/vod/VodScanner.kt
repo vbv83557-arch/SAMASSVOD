@@ -1,0 +1,26 @@
+package com.samavod.vod
+
+import java.util.Locale
+
+data class EpisodeRef(val season:Int?,val episode:Int,val name:String,val path:String,val isFinal:Boolean=false)
+data class SeriesReport(val title:String,val seasons:Map<Int,List<EpisodeRef>>,val unseasoned:List<EpisodeRef>,val expectedBySeason:Map<Int,Int>,val missingBySeason:Map<Int,List<Int>>,val duplicates:Map<Int,List<EpisodeRef>>)
+data class VodLibraryReport(val videos:List<FileItem>,val movies:List<FileItem>,val subtitles:List<FileItem>,val series:List<SeriesReport>)
+
+object VodScanner{
+    private val seasonEpisode=Regex("(?i)(?:S(\\d{1,2})[ ._-]*E(\\d{1,3})|season[ ._-]*(\\d{1,2})[ ._-]*(?:episode|ep|e)[ ._-]*(\\d{1,3}))")
+    private val turkish=Regex("(?i)b[öo]l[üu]m[ ._-]*(\\d{1,3})(?:.*?(final|son))?")
+    private val genericEpisode=Regex("(?i)(?:episode|ep)[ ._-]*(\\d{1,3})")
+    private val seasonOnly=Regex("(?i)(?:season|s)[ ._-]*(\\d{1,2})")
+    private val videoExt=setOf("mp4","mkv","avi","mov","wmv","flv","webm","m4v","ts","mpg","mpeg")
+    private val subtitleExt=setOf("srt","ass","ssa","vtt","sub")
+    fun analyze(items:List<FileItem>):VodLibraryReport{
+        val videos=items.filter{!it.isDirectory&&extension(it.name) in videoExt};val subtitles=items.filter{!it.isDirectory&&extension(it.name) in subtitleExt};val parsed=videos.mapNotNull{parse(it)}
+        val reports=parsed.groupBy{seriesTitle(it)}.map{(title,eps)->val seasons=eps.filter{it.season!=null}.groupBy{it.season!!}.mapValues{it.value.sortedBy{e->e.episode}};val missing=mutableMapOf<Int,List<Int>>();val dup=mutableMapOf<Int,List<EpisodeRef>>();seasons.forEach{(season,list)->val max=list.filter{it.isFinal}.maxOfOrNull{it.episode}?:list.maxOf{it.episode};val found=list.map{it.episode}.toSet();missing[season]=(1..max).filter{it !in found};dup[season]=list.groupBy{it.episode}.values.filter{it.size>1}.flatten()};SeriesReport(title,seasons,eps.filter{it.season==null},seasons.mapValues{(_,list)->list.filter{it.isFinal}.maxOfOrNull{it.episode}?:list.maxOf{e->e.episode}},missing,dup)}
+        val episodic=parsed.map{it.path}.toSet();return VodLibraryReport(videos,videos.filter{it.path !in episodic},subtitles,reports.sortedBy{it.title.lowercase(Locale.ROOT)})
+    }
+    private fun pathSegments(file:FileItem)=file.path.split('/').filter{it.isNotBlank()}
+    private fun episodeSegment(file:FileItem):String?=pathSegments(file).asReversed().firstOrNull{segment->seasonEpisode.containsMatchIn(segment)||turkish.containsMatchIn(segment)||genericEpisode.containsMatchIn(segment)}
+    private fun parse(file:FileItem):EpisodeRef?{val segments=pathSegments(file);val segment=episodeSegment(file)?:return null;val se=seasonEpisode.find(segment);if(se!=null){val season=se.groupValues[1].ifBlank{se.groupValues[3]}.toIntOrNull();val ep=se.groupValues[2].ifBlank{se.groupValues[4]}.toIntOrNull()?:return null;return EpisodeRef(season,ep,segment,file.path,Regex("(?i)final|son").containsMatchIn(segment))};val tr=turkish.find(segment);if(tr!=null){val prefix=segments.takeWhile{it!=segment}.asReversed().firstOrNull{seasonOnly.containsMatchIn(it)};return EpisodeRef(prefix?.let{seasonOnly.find(it)?.groupValues?.get(1)?.toIntOrNull()},tr.groupValues[1].toIntOrNull()?:return null,segment,file.path,tr.groupValues[2].isNotBlank())};val g=genericEpisode.find(segment)?:return null;val prefix=segments.takeWhile{it!=segment}.asReversed().firstOrNull{seasonOnly.containsMatchIn(it)};return EpisodeRef(prefix?.let{seasonOnly.find(it)?.groupValues?.get(1)?.toIntOrNull()},g.groupValues[1].toIntOrNull()?:return null,segment,file.path,false)}
+    private fun seriesTitle(e:EpisodeRef):String{val segments=e.path.split('/').filter{it.isNotBlank()};val episodeIndex=segments.indexOfLast{it==e.name};val before=segments.take((episodeIndex.coerceAtLeast(0))).filterNot{seasonOnly.containsMatchIn(it)};return before.lastOrNull()?.replace(Regex("[._-]+")," ")?.trim()?.ifBlank{"Untitled Series"}?:e.name.replace(seasonEpisode,"").replace(turkish,"").replace(genericEpisode,"").replace(Regex("[._-]+")," ").trim().ifBlank{"Untitled Series"}}
+    private fun extension(name:String)=name.substringAfterLast('.',"").lowercase(Locale.ROOT)
+}

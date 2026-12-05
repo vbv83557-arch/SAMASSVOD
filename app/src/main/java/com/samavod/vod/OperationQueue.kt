@@ -1,0 +1,67 @@
+package com.samavod.vod
+
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+
+/** One worker prevents concurrent OpenList mutations; work remains cancellable at its checkpoints. */
+class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Unit={}){
+    private val executor=Executors.newSingleThreadExecutor()
+    private val cancelled=ConcurrentHashMap<Long,AtomicBoolean>()
+    private val paused=ConcurrentHashMap<Long,AtomicBoolean>()
+    private val running=ConcurrentHashMap<Long,Future<*>>()
+    private val activeContexts=ConcurrentHashMap<Long,OperationContext>()
+    private val retryable=ConcurrentHashMap<Long,OperationWork>()
+    private val safeRetryAfterProgress=ConcurrentHashMap.newKeySet<Long>()
+    @Volatile private var recoveryResolver:((FileOperation)->OperationWork?)?=null
+    init { db.markInterruptedTasks() }
+
+    fun setRecoveryResolver(resolver:(FileOperation)->OperationWork?){recoveryResolver=resolver}
+
+    fun enqueue(type:String,source:String,target:String,total:Int,retrySafeAfterProgress:Boolean=false,resumePayload:String="",work:OperationWork):Long{
+        val id=db.newTask(type,source,target,total,resumePayload);val stop=AtomicBoolean(false);val hold=AtomicBoolean(false)
+        cancelled[id]=stop;paused[id]=hold;retryable[id]=work;if(retrySafeAfterProgress)safeRetryAfterProgress.add(id)
+        running[id]=executor.submit{
+            db.updateTask(id,"Running");onUpdate(id)
+            AppLog.info("queue:$type","$source → $target")
+            val context=OperationContext(id,total,stop,hold){done->db.updateTask(id,if(hold.get())"Paused" else "Running",done);onUpdate(id)}
+            activeContexts[id]=context
+            try{
+                work.run(context)
+                if(stop.get())db.updateTask(id,"Cancelled")else{db.updateTask(id,"Completed",total);retryable.remove(id);safeRetryAfterProgress.remove(id);AppLog.info("queue:$type","Completed: $target")};onUpdate(id)
+            }catch(e:Exception){
+                if(stop.get()||e is InterruptedException){db.updateTask(id,"Cancelled",error="Stopped between operation steps");AppLog.info("queue:$type","Cancelled between steps")}
+                else{db.updateTask(id,"Failed",error=e.message?:"Operation failed");AppLog.error("queue:$type",e)};onUpdate(id)
+            }finally{activeContexts.remove(id);running.remove(id);cancelled.remove(id);paused.remove(id)}
+        }
+        return id
+    }
+    fun pause(id:Long):Boolean{val flag=paused[id]?:return false;if(db.tasks().find{it.id==id}?.status!="Running")return false;flag.set(true);db.updateTask(id,"Paused");onUpdate(id);return true}
+    fun resume(id:Long):Boolean{val flag=paused[id]?:return false;if(db.tasks().find{it.id==id}?.status!="Paused")return false;flag.set(false);db.updateTask(id,"Running");onUpdate(id);return true}
+    fun cancel(id:Long):Boolean{val flag=cancelled[id]?:return false;flag.set(true);paused[id]?.set(false);activeContexts[id]?.signalCancellation();if(db.tasks().find{it.id==id}?.status=="Waiting"){db.updateTask(id,"Cancelled");running.remove(id)?.cancel(false);cancelled.remove(id);paused.remove(id);onUpdate(id)};return true}
+    private fun workFor(task:FileOperation):OperationWork?=retryable[task.id]?:recoveryResolver?.invoke(task)
+    private fun persistedRetryIsSafe(task:FileOperation):Boolean=try{org.json.JSONObject(task.resumePayload).optBoolean("safeRetryAfterProgress")}catch(_:Exception){false}
+    fun canRetry(id:Long):Boolean{val task=db.tasks().firstOrNull{it.id==id}?:return false;return (id in safeRetryAfterProgress||persistedRetryIsSafe(task))&&workFor(task)!=null}
+    fun retry(id:Long):Long?{val task=db.tasks().firstOrNull{it.id==id}?:return null;if(task.status!="Failed"&&task.status!="Cancelled")return null;val work=workFor(task)?:return null;return enqueue(task.type,task.source,task.target,task.total,id in safeRetryAfterProgress||persistedRetryIsSafe(task),task.resumePayload,work)}
+    fun close(){executor.shutdown()}
+}
+
+fun interface OperationWork{fun run(context:OperationContext)}
+class OperationContext internal constructor(val id:Long,val total:Int,private val cancelled:AtomicBoolean,private val paused:AtomicBoolean,private val onProgress:(Int)->Unit){
+    private val cancelAction=AtomicReference<(() -> Unit)?>(null)
+    fun onCancel(action:()->Unit){cancelAction.set(action);if(cancelled.get())signalCancellation()}
+    internal fun signalCancellation(){try{cancelAction.get()?.invoke()}catch(_:Exception){}}
+    val isCancelled get()=cancelled.get()
+    private var bytesCompleted=0L
+    private var startTime=System.currentTimeMillis()
+    private var lastProgressTime=startTime
+    private var lastProgressBytes=0L
+    fun checkpoint(){while(paused.get()&&!cancelled.get())Thread.sleep(150);if(cancelled.get())throw InterruptedException("Cancelled by user")}
+    fun progress(completed:Int){checkpoint();onProgress(completed.coerceIn(0,total))}
+    fun bytes(completed:Long){checkpoint();bytesCompleted=completed;val now=System.currentTimeMillis();val elapsed=(now-lastProgressTime).coerceAtLeast(1);val delta=completed-lastProgressBytes;lastProgressTime=now;lastProgressBytes=completed}
+    fun speedBps():Long{val elapsed=(System.currentTimeMillis()-startTime).coerceAtLeast(1);return (bytesCompleted*1000/elapsed)}
+    fun etaSeconds():Long{val speed=speedBps();if(speed<=0)return -1;return ((total.toLong()-bytesCompleted)/speed).coerceAtLeast(0)}
+    fun elapsedSeconds():Long=(System.currentTimeMillis()-startTime)/1000
+}

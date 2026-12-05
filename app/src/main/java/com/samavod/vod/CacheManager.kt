@@ -1,0 +1,14 @@
+package com.samavod.vod
+
+import android.content.Context
+import org.json.JSONObject
+
+class CacheManager(context:Context,private val db:ScanDatabase){
+    private val prefs=context.getSharedPreferences("samavod_cache",0)
+    fun get(key:String):String?{val raw=prefs.getString(key,null)?:return null;return try{val o=JSONObject(raw);if(o.optLong("expires")<System.currentTimeMillis())null else o.optString("value")}catch(_:Exception){prefs.edit().remove(key).apply();null}}
+    fun getStale(key:String):String?{val raw=prefs.getString(key,null)?:return null;return try{JSONObject(raw).optString("value").takeIf{it.isNotBlank()}}catch(_:Exception){prefs.edit().remove(key).apply();null}}
+    fun put(key:String,value:String,ttlMillis:Long=120_000){prefs.edit().putString(key,JSONObject().put("value",value).put("expires",System.currentTimeMillis()+ttlMillis).toString()).apply()}
+    fun invalidate(key:String){prefs.edit().remove(key).apply()}
+    fun invalidatePrefix(prefix:String){val editor=prefs.edit();prefs.all.keys.filter{it.startsWith(prefix)}.forEach(editor::remove);editor.apply()}
+    fun clear(){prefs.edit().clear().apply()}
+}

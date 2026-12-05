@@ -1,0 +1,10 @@
+<resources>
+    <color name="brand">#E3B321</color>
+    <color name="brand_dark">#AA7C08</color>
+    <color name="surface">#063D2C</color>
+    <color name="ink">#F2F5F1</color>
+    <color name="surface_card">#123F32</color>
+    <color name="surface_secondary">#194638</color>
+    <color name="teal">#16B8A5</color>
+    <color name="text_secondary">#A7C0B5</color>
+</resources>

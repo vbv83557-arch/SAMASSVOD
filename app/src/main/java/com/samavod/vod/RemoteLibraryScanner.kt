@@ -1,0 +1,111 @@
+package com.samavod.vod
+
+import java.net.ConnectException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.util.concurrent.atomic.AtomicBoolean
+
+class RemoteLibraryScanner(private val accountUrl:String,private val repository:OpenListRepository,private val db:ScanDatabase){
+    private val cancelled=AtomicBoolean(false)
+    private val paused=AtomicBoolean(false)
+    private val requestCancellation=RequestCancellation()
+    @Volatile private var activeRunId=0L
+    @Volatile private var requestsMade=0
+    @Volatile private var foldersSkipped=0
+    @Volatile private var requestsAvoided=0
+    @Volatile private var retryCount=0
+    @Volatile var lastDiff:InventoryDiff=InventoryDiff();private set
+    val isCancelled get()=cancelled.get()
+    fun cancel(){cancelled.set(true);requestCancellation.cancel()}
+    fun pause(value:Boolean){paused.set(value)}
+    private fun checkpoint(){while(paused.get()&&!cancelled.get()){Thread.sleep(150)};if(cancelled.get()||Thread.currentThread().isInterrupted)throw InterruptedException("Scan cancelled")}
+
+    private fun getPage(path:String,page:Int):DirectoryPage{
+        var attempt=0
+        while(true){
+            checkpoint()
+            requestsMade++;db.updateScanTelemetry(activeRunId,requestsMade,foldersSkipped,requestsAvoided,retryCount)
+            when(val result=repository.list(path,page,100,true,requestCancellation)){
+                is ApiResult.Success->return result.value
+                is ApiResult.Cancelled->throw InterruptedException("Scan cancelled")
+                is ApiResult.Loading->throw IllegalStateException("Request did not start")
+                is ApiResult.Failure->{
+                    val cause=result.cause
+                    val transient=cause is SocketTimeoutException||cause is ConnectException||cause is SocketException||result.message.contains("SQLITE_BUSY",true)||result.message.contains("database is locked",true)
+                    if(!transient||attempt>=3)throw IllegalStateException(path+": "+result.message,cause)
+                    val delay=300L shl attempt;attempt++;retryCount++;db.updateScanTelemetry(activeRunId,requestsMade,foldersSkipped,requestsAvoided,retryCount)
+                    val until=android.os.SystemClock.elapsedRealtime()+delay
+                    while(android.os.SystemClock.elapsedRealtime()<until){checkpoint();Thread.sleep(50)}
+                }
+            }
+        }
+    }
+
+    private fun reliableModified(value:String):Boolean{
+        val text=value.trim();if(text.isBlank()||text=="0"||text=="null")return false
+        if(text.toLongOrNull()?.let{it>0}==true)return true
+        return try{Instant.parse(text);true}catch(_:Exception){try{OffsetDateTime.parse(text);true}catch(_:Exception){false}}
+    }
+    private fun reliableListing(items:List<FileItem>)=items.all{item->if(item.isDirectory)reliableModified(item.modified) else reliableModified(item.modified)||!item.hash.isNullOrBlank()}
+    private fun folderFingerprint(items:List<FileItem>):String{
+        val material=items.sortedBy{it.path}.joinToString("\n"){listOf(it.path,it.name,it.isDirectory.toString(),it.size.toString(),it.modified,it.hash.orEmpty()).joinToString("\u001f")}
+        return java.security.MessageDigest.getInstance("SHA-256").digest(material.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it)}
+    }
+
+    fun scan(root:String="/",mode:String="FULL",runId:Long,onProgress:(Int,String)->Unit):List<FileItem>{
+        require(mode in setOf("FULL","UPDATE","TEMP","SMART"))
+        activeRunId=runId;requestsMade=0;foldersSkipped=0;requestsAvoided=0;retryCount=0
+        db.beginRemoteScanCheckpoint(runId,accountUrl,mode,root)
+        while(true){
+            checkpoint()
+            val path=db.nextRemoteScanFolder(runId)?:break
+            if(db.remoteScanCheckpointCount(runId)>=30_000)throw IllegalStateException("Safety limit reached; refusing to commit a partial inventory")
+            db.beginRemoteScanFolder(runId,path)
+            var cursor=db.remoteScanPageCursor(runId)
+            val direct=mutableListOf<FileItem>();var page=cursor.nextPage;var total=cursor.total
+            if(cursor.activePath==path&&page>1){
+                val first=getPage(path,1)
+                if(first.fromStaleCache)throw IllegalStateException(path+": refusing cached data while validating a resumed folder")
+                val currentFirstPage=folderFingerprint(first.items)
+                if(first.total!=cursor.total||currentFirstPage!=cursor.firstPageFingerprint){
+                    db.resetRemoteScanPages(runId,path);cursor=db.remoteScanPageCursor(runId);page=1;total=0
+                }else{
+                    direct.addAll(db.remoteScanPageItems(runId,path));total=first.total
+                }
+            }
+            while(true){
+                checkpoint()
+                val listing=getPage(path,page)
+                checkpoint()
+                if(listing.fromStaleCache)throw IllegalStateException(path+": refusing cached data for index reconciliation")
+                if(db.remoteScanCheckpointCount(runId)+direct.size+listing.items.size>30_000)throw IllegalStateException("Safety limit reached; refusing to commit a partial inventory")
+                if(page==1){total=listing.total}else if(listing.total!=total)throw IllegalStateException(path+": directory changed during pagination; retry to validate saved pages")
+                val firstPage=if(page==1)folderFingerprint(listing.items)else ""
+                db.saveRemoteScanPage(runId,path,page,total,firstPage,listing.items)
+                direct.addAll(listing.items);page++
+                if((page-1)*100>=total)break
+            }
+            checkpoint()
+            val currentFingerprint=folderFingerprint(direct)
+            val canSkip=mode=="SMART"&&reliableListing(direct)&&db.folderFingerprint(accountUrl,path)==currentFingerprint
+            val subtree=if(canSkip)db.remoteSubtree(accountUrl,path)else emptyList()
+            if(db.remoteScanCheckpointCount(runId)+direct.size+subtree.size>30_000)throw IllegalStateException("Safety limit reached; refusing to commit a partial inventory")
+            val retained=if(canSkip)db.folderFingerprintsUnder(accountUrl,path)else emptyMap()
+            if(canSkip){foldersSkipped+=retained.size;requestsAvoided+=db.cachedSubtreeRequestCount(accountUrl,path)}
+            val children=if(canSkip)emptyList()else direct.filter{it.isDirectory}.map{it.path}
+            db.recordRemoteScanFolder(runId,path,direct+subtree,children,currentFingerprint,retained)
+            db.updateScanTelemetry(runId,requestsMade,foldersSkipped,requestsAvoided,retryCount)
+            db.updateScanProgress(runId,db.remoteScanCheckpointCount(runId),db.nextRemoteScanFolder(runId)?:path)
+            onProgress(db.remoteScanCheckpointCount(runId),path)
+        }
+        checkpoint()
+        val found=db.remoteScanCheckpointItems(runId);val fingerprints=db.remoteScanCheckpointFingerprints(runId)
+        if(mode=="TEMP")db.replaceTemporaryScan(accountUrl,root,found)
+        else if(root=="/")lastDiff=db.commitRemoteScan(accountUrl,found,replace=true,folderFingerprints=fingerprints)
+        else db.saveRemoteInventory(accountUrl,found)
+        db.clearRemoteScanCheckpoint(runId)
+        return found
+    }
+}
