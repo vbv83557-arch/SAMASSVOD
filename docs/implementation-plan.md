@@ -1,3 +1,5 @@
+> **ملاحظة:** هذه الوثيقة تحتفظ بخطة الميزات والملاحظات التاريخية السابقة. لمتابعة التنفيذ الحالي وترتيب الأولويات، اعتمد [خارطة الطريق التنفيذية الحالية](PROJECT_ROADMAP_AR.md) و[سجل الحالة](../PROJECT_EXECUTION_STATUS.md). عند التعارض، المستندات الحالية هي المرجع.
+
 # SAMAVOD incremental implementation plan
 
 ## Existing architecture (reviewed before changes)
