@@ -185,3 +185,16 @@ SAMAVOD تطبيق Android أصلي قائم بالفعل على Kotlin وAndroi
 - CI على main بعد PR #18: [47566491558](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558) — نجحت Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
 - [Debug APK artifact](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15952351389) — 3,360,966 bytes.
 - [Release APK artifact](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15951884289) — 2,524,287 bytes.
+
+
+## 13. ملحق التحقق بعد PR #20 — 2026-12-06
+
+بعد التدقيق الأصلي، أُضيف اختبار Fault Injection عبر PR #20 (`Test: verify incremental restore rollback on injected failure`). ينشئ الاختبار SQLite trigger يفشل عمداً أثناء إدراج عنصر في `remote_inventory` خلال تطبيق Incremental Restore، ثم يتحقق من رجوع بيانات الجهاز والفهرس السحابي إلى Full baseline وبقاء baseline الأصلي صالحاً. لم يتطلب ذلك تغييراً في كود الإنتاج أو قاعدة البيانات أو عقد OpenList.
+
+- PR #20: مدمج في `main`.
+- commit `main` الحالي عند هذا التحديث: `555b58c9e96d7f08c5e14abcf983cb146ea9976e`.
+- CI: [47571365290](https://github.com/SACM871/SAMASSVOD/actions/runs/47571365290) — success.
+- Job اختبارات الوحدة وبناء Debug APK: success.
+- Job بناء Release الموقّع ورفع Artifact: success.
+
+**حالة البرومبت 0:** التدقيق والتوثيق وخطة المعمارية ونظام التصميم والمكونات المشتركة وإدارة الأخطاء، مع اختبارات الأساس وDebug APK وCI، مكتملة. اختبار الهاتف الفعلي وخادم OpenList الحي يظلان ضمن QA الواقعي اللاحق، ولا يُدّعى تنفيذهما هنا. الخطوة التالية حسب مواصفات المالك هي البرومبت 1: مراجعة Dashboard الحالية واختبارها وإصلاح العيوب المثبتة فقط.
