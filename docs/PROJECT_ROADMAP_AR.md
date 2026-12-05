@@ -3,7 +3,7 @@
 **آخر تحديث:** 2026-12-05  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
-**آخر commit موثق على main:** `bacc6e88f4c608f8613b6b4696173290064ef7bf` (دمج PR #16)  
+**آخر commit موثق على main:** `2ab02cfa074c094bc9bd622ed17ab2712a5f48f6` (دمج PR #18)  
 **النسخة المستهدفة حالياً:** 3.3 — versionCode 8
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
@@ -38,6 +38,9 @@
 - [x] نجاح CI الخاص بـ PR #15 بعد الدمج: [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
 - [x] دمج مواصفات Native Android 0–17 عبر PR #16.
 - [x] نجاح CI بعد PR #16: [run 47565655275](https://github.com/SACM871/SAMASSVOD/actions/runs/47565655275) — Unit Tests وDebug APK وSigned Release APK وArtifacts.
+- [x] إكمال تدقيق البرومبت 0 وتقرير [PROMPT_0_ENGINEERING_AUDIT_AR.md](PROMPT_0_ENGINEERING_AUDIT_AR.md) عبر PR #17؛ CI [47566114544](https://github.com/SACM871/SAMASSVOD/actions/runs/47566114544) — success.
+- [x] إضافة 4 اختبارات Incremental Backup/Restore عبر PR #18؛ CI [47566293600](https://github.com/SACM871/SAMASSVOD/actions/runs/47566293600) — success.
+- [x] نجاح CI بعد دمج PR #18 على `main`: [run 47566491558](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558) — Debug وRelease الموقّع وArtifacts.
 
 ## 4. مسار المواصفات 0–17
 
@@ -47,10 +50,11 @@
 
 ## 5. الأولويات بعد تدقيق البرومبت 0
 
-1. إضافة اختبارات Incremental Backup/Restore وFault Injection؛ الكود موجود لكن لا توجد اختبارات مخصصة كافية له.
-2. مراجعة خصوصية Crash Reporting الخارجي في `SamavodApp` وتحديد سلوك الموافقة؛ لا تغيير قبل فهم أثره.
-3. البرومبت 1: مراجعة Dashboard الحالية واختبارها، وعدم إعادة بنائها من الصفر؛ التنفيذ الحالي موجود في `MainActivity.home()`.
-4. بعد التحقق، استكمال فصل الشاشات منخفضة المخاطر تدريجياً.
+1. [x] إضافة اختبارات أساسية لـ Incremental Backup/Restore (Full baseline، upserts/deletes، رفض baseline mismatch، رفض checksum tampering، رفض base ID مختلف) — PR #18.
+2. [ ] إضافة Fault Injection لاختبار rollback والفشل الجزئي في Incremental Restore.
+3. [ ] مراجعة خصوصية Crash Reporting الخارجي في `SamavodApp` وتحديد سلوك الموافقة؛ لا تغيير قبل فهم أثره.
+4. [ ] البرومبت 1: مراجعة Dashboard الحالية واختبارها، وعدم إعادة بنائها من الصفر؛ التنفيذ الحالي موجود في `MainActivity.home()`.
+5. بعد التحقق، استكمال فصل الشاشات منخفضة المخاطر تدريجياً.
 
 ### المرحلة C — شاشات القراءة منخفضة المخاطر
 

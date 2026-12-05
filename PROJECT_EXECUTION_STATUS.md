@@ -5,12 +5,15 @@
 
 ## الحالة الحالية
 
-- آخر commit مدمج في `main`: `bacc6e88f4c608f8613b6b4696173290064ef7bf` — PR #16، إضافة مواصفات Native Android الكاملة 0–17.
+- آخر commit مدمج في `main`: `2ab02cfa074c094bc9bd622ed17ab2712a5f48f6` — PR #18، إضافة اختبارات Incremental Backup/Restore.
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
-- PR #16 — **مُدمج**؛ commit `bacc6e88f4c608f8613b6b4696173290064ef7bf`.
-- CI بعد PR #16: [run 47565655275](https://github.com/SACM871/SAMASSVOD/actions/runs/47565655275) — **success**؛ Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
+- PR #16 — **مُدمج**؛ CI [run 47565655275](https://github.com/SACM871/SAMASSVOD/actions/runs/47565655275) — success؛ Unit Tests وDebug APK وSigned Release APK وArtifacts.
+- PR #17 — **مُدمج**؛ تقرير تدقيق البرومبت 0 وتحديث خارطة الطريق؛ CI [run 47566114544](https://github.com/SACM871/SAMASSVOD/actions/runs/47566114544) — success.
+- PR #18 — **مُدمج**؛ أضاف 4 اختبارات Incremental Backup/Restore؛ CI [run 47566293600](https://github.com/SACM871/SAMASSVOD/actions/runs/47566293600) — success، مع Debug APK artifact.
+- CI بعد دمج PR #18 على main: [run 47566491558](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558) — **success**؛ Unit Tests وDebug APK وSigned Release APK.
+- Artifacts على main: [Debug APK](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15952351389) (3,360,966 bytes) و[Release APK](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15951884289) (2,524,287 bytes).
 - أحدث إصدار Release موثق التوقيع: CI run [47547676557](https://github.com/SACM871/SAMASSVOD/actions/runs/47547676557)، artifact `samavod-release-533a21e2d3274fda3b172b5cee59b8245ee9240e`.
 - شهادة الإصدار التي تم فحصها: SHA-1 `979A752450D994F7F75AD117EF4CBEA068C98D8F`، SHA-256 `3D8DD5EC0259A1F35471CC01D0F88DD1B295F5076D3C6D6F6100E2032EFD9FC7`.
 - نجاح CI يثبت الاختبارات والبناء/التوقيع التي نفذها workflow فقط؛ لا يثبت التثبيت على هاتف المستخدم أو التوافق مع شهادة نسخة قديمة أو الاتصال بخادم OpenList حي.
@@ -47,8 +50,10 @@
 
 - [x] اكتمل التدقيق التوثيقي دون تعديل كود التطبيق: [تقرير البرومبت 0 الهندسي](docs/PROMPT_0_ENGINEERING_AUDIT_AR.md).
 - [x] جرد البنية والوظائف والاختبارات وManifest وGradle وOpenList وDB والتخزين والصلاحيات والتنقل والثيم والتوقيع وCI.
-- [x] تحديد المخاطر والفجوات، وأهمها تضخم MainActivity، نقص اختبارات Incremental Backup/Restore، ومراجعة الخصوصية لمسار Crash Reporting الخارجي.
-- [ ] الخطوة الهندسية الأعلى أولوية: إضافة اختبارات Incremental Backup/Restore وFault Injection قبل الاعتماد على النسخ التفاضلي.
+- [x] تحديد المخاطر والفجوات، وأهمها تضخم MainActivity، تغطية Incremental Backup/Restore، ومراجعة الخصوصية لمسار Crash Reporting الخارجي.
+- [x] إضافة 4 اختبارات Incremental Backup/Restore أساسية عبر PR #18.
+- [ ] الخطوة التالية: Fault Injection لاختبار rollback والفشل الجزئي في الاستعادة، ثم مراجعة Crash Reporting الخارجي.
+- [ ] البرومبت 1: مراجعة Dashboard الحالية واختبارها؛ لا إعادة تصميمها من الصفر لأنها موجودة بالفعل.
 - [ ] مراجعة مسار Crash Reporting الخارجي ووضوح الموافقة قبل أي تغيير.
 - [ ] البرومبت 1: مراجعة Dashboard الموجودة واختبارها؛ لا إعادة تصميمها من الصفر لأنها موجودة بالفعل.
 
