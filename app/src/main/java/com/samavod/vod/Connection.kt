@@ -16,6 +16,17 @@ class RequestCancellation {
     fun throwIfCancelled(){if(isCancelled||Thread.currentThread().isInterrupted)throw InterruptedException("Request cancelled")}
 }
 object Connection {
+    /** HTTPS is mandatory for remote hosts. Plain HTTP is permitted only for loopback development endpoints. */
+    internal fun isSecureUrl(value:String):Boolean=try{
+        val url=URL(value.trim())
+        val host=url.host.trim('[',']')
+        url.protocol.equals("https",true) ||
+            (url.protocol.equals("http",true) && (host.equals("localhost",true)||host=="127.0.0.1"||host=="::1"))
+    }catch(_:Exception){false}
+
+    internal fun requireSecureUrl(value:String){
+        require(isSecureUrl(value)){ "OpenList connections must use HTTPS. HTTP is allowed only for localhost." }
+    }
     /** True only when [target] has the same scheme, host and port as [baseUrl]. The OpenList token must never be sent anywhere else. */
     internal fun sameOrigin(baseUrl:String,target:String):Boolean=try{
         val a=URL(baseUrl.trim());val b=URL(target.trim())
@@ -28,6 +39,7 @@ object Connection {
      * Rejecting cross-origin redirects keeps the OpenList Authorization header on its origin.
      */
     fun request(config:ConnectionConfig,path:String,method:String="GET",body:String?=null,cancellation:RequestCancellation?=null):String {
+        requireSecureUrl(config.baseUrl)
         var target=URL(config.baseUrl.trimEnd('/')+path)
         var requestMethod=method
         var requestBody=body
@@ -76,6 +88,8 @@ object Connection {
 
     /** Redirects are followed manually so the Authorization header is only sent to the OpenList origin, never to a storage/CDN host. */
     fun download(config:ConnectionConfig,source:String,destination:java.io.OutputStream){
+        requireSecureUrl(config.baseUrl)
+        requireSecureUrl(source)
         var target=source;var hops=0
         while(true){
             val conn=URL(target).openConnection() as HttpURLConnection
@@ -86,7 +100,9 @@ object Connection {
                 if(code==301||code==302||code==303||code==307||code==308){
                     val next=conn.getHeaderField("Location")?:throw IllegalStateException("HTTP $code without Location")
                     if(++hops>5)throw IllegalStateException("Too many redirects")
-                    target=URL(URL(target),next).toString();continue
+                    target=URL(URL(target),next).toString()
+                    requireSecureUrl(target)
+                    continue
                 }
                 if(code !in 200..299)throw IllegalStateException("HTTP $code")
                 conn.inputStream.use{it.copyTo(destination)};return
@@ -96,6 +112,7 @@ object Connection {
 
     /** Upload redirects are rejected: an InputStream cannot safely be replayed and credentials must not be forwarded. */
     fun upload(config:ConnectionConfig,path:String,input:java.io.InputStream,length:Long,mime:String="application/octet-stream"):String{
+        requireSecureUrl(config.baseUrl)
         val conn=(URL(config.baseUrl.trimEnd('/')+"/api/fs/put").openConnection() as HttpURLConnection)
         try{
             conn.instanceFollowRedirects=false
