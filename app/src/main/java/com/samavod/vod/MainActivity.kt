@@ -710,27 +710,25 @@ class MainActivity:Activity(){
                 val profiles=accountsRepo.all()
                 val local=db.items()
                 val cloud=profiles.flatMap{profile->db.remoteInventory(profile.baseUrl).map{profile to it}}
-                val files=local.size+cloud.count{!it.second.isDirectory}
-                val folders=cloud.count{it.second.isDirectory}
-                val totalBytes=local.sumOf{it.size}+cloud.filterNot{it.second.isDirectory}.sumOf{it.second.size}
+                val counts=AnalyticsSnapshotBuilder.build(
+                    localItems=local,
+                    cloudItems=cloud.map{(profile,item)->AnalyticsCloudFile(profile.baseUrl,item.name,item.isDirectory,item.size)},
+                    mimeForName=::mimeFor
+                )
                 val duplicateCandidates=DuplicateManager().remoteGroups(cloud).sumOf{(it.items.size-1).coerceAtLeast(0)}
-                val videoCount=local.count{it.mime.startsWith("video/")}+cloud.count{!it.second.isDirectory&&mimeFor(it.second.name).startsWith("video/")}
-                val audioCount=local.count{it.mime.startsWith("audio/")}+cloud.count{!it.second.isDirectory&&mimeFor(it.second.name).startsWith("audio/")}
-                val imageCount=local.count{it.mime.startsWith("image/")}+cloud.count{!it.second.isDirectory&&mimeFor(it.second.name).startsWith("image/")}
-                val documentCount=local.count{it.mime.startsWith("text/")||it.mime=="application/pdf"}+cloud.count{!it.second.isDirectory&&(mimeFor(it.second.name).startsWith("text/")||mimeFor(it.second.name)=="application/pdf")}
                 val snapshot=AnalyticsSnapshot(
                     profiles=profiles,
-                    files=files,
-                    folders=folders,
-                    localFileCount=local.size,
-                    cloudEntryCount=cloud.size,
-                    totalBytes=totalBytes,
+                    files=counts.files,
+                    folders=counts.folders,
+                    localFileCount=counts.localFileCount,
+                    cloudEntryCount=counts.cloudEntryCount,
+                    totalBytes=counts.totalBytes,
                     duplicateCandidates=duplicateCandidates,
-                    videoCount=videoCount,
-                    audioCount=audioCount,
-                    imageCount=imageCount,
-                    documentCount=documentCount,
-                    otherCount=(files-videoCount-audioCount-imageCount-documentCount).coerceAtLeast(0),
+                    videoCount=counts.videoCount,
+                    audioCount=counts.audioCount,
+                    imageCount=counts.imageCount,
+                    documentCount=counts.documentCount,
+                    otherCount=counts.otherCount,
                     accountFileCounts=profiles.map{profile->profile to cloud.count{it.first.baseUrl==profile.baseUrl&&!it.second.isDirectory}},
                     tasks=db.tasks(),
                     scanSummaries=profiles.map{profile->profile.name to (db.lastScan(profile.baseUrl)?.split('|')?.getOrNull(2)?:if(ar)"لم يُفحص بعد" else "Not scanned")}
