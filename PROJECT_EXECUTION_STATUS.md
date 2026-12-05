@@ -5,13 +5,14 @@
 
 ## الحالة الحالية
 
-- آخر commit مدمج في `main`: `555b58c9e96d7f08c5e14abcf983cb146ea9976e` — PR #18، إضافة اختبارات Incremental Backup/Restore.
+- آخر commit مدمج في `main`: `555b58c9e96d7f08c5e14abcf983cb146ea9976e` — PR #20، اختبار rollback للاستعادة التزايدية.
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
 - PR #16 — **مُدمج**؛ CI [run 47565655275](https://github.com/SACM871/SAMASSVOD/actions/runs/47565655275) — success؛ Unit Tests وDebug APK وSigned Release APK وArtifacts.
 - PR #17 — **مُدمج**؛ تقرير تدقيق البرومبت 0 وتحديث خارطة الطريق؛ CI [run 47566114544](https://github.com/SACM871/SAMASSVOD/actions/runs/47566114544) — success.
 - PR #18 — **مُدمج**؛ أضاف 4 اختبارات Incremental Backup/Restore؛ CI [run 47566293600](https://github.com/SACM871/SAMASSVOD/actions/runs/47566293600) — success، مع Debug APK artifact.
+- PR #20 — **مُدمج**؛ أضاف Fault Injection لاختبار rollback عند فشل كتابة فهرس OpenList أثناء Incremental Restore، وضبط تنزيل Robolectric من Maven Central؛ CI [47567243103](https://github.com/SACM871/SAMASSVOD/actions/runs/47567243103) — success.
 - CI بعد دمج PR #18 على main: [run 47566491558](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558) — **success**؛ Unit Tests وDebug APK وSigned Release APK.
 - Artifacts على main: [Debug APK](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15952351389) (3,360,966 bytes) و[Release APK](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15951884289) (2,524,287 bytes).
 - أحدث إصدار Release موثق التوقيع: CI run [47547676557](https://github.com/SACM871/SAMASSVOD/actions/runs/47547676557)، artifact `samavod-release-533a21e2d3274fda3b172b5cee59b8245ee9240e`.
@@ -52,7 +53,8 @@
 - [x] جرد البنية والوظائف والاختبارات وManifest وGradle وOpenList وDB والتخزين والصلاحيات والتنقل والثيم والتوقيع وCI.
 - [x] تحديد المخاطر والفجوات، وأهمها تضخم MainActivity، تغطية Incremental Backup/Restore، ومراجعة الخصوصية لمسار Crash Reporting الخارجي.
 - [x] إضافة 4 اختبارات Incremental Backup/Restore أساسية عبر PR #18.
-- [x] Fault Injection لاختبار rollback والفشل الجزئي في Incremental Restore — PR #20، CI ناجح.\n- [x] مراجعة خصوصية Crash Reporting الخارجي وإضافة موافقتين مستقلتين مغلقتين افتراضياً — PR #21 (ضمن هذا التغيير).
+- [x] Fault Injection لاختبار rollback والفشل الجزئي في Incremental Restore — PR #20، CI ناجح.
+- [x] مراجعة خصوصية Crash Reporting الخارجي وإضافة موافقتين مستقلتين مغلقتين افتراضياً — PR #21 (ضمن هذا التغيير).
 - [ ] البرومبت 1: مراجعة Dashboard الحالية واختبارها؛ لا إعادة تصميمها من الصفر لأنها موجودة بالفعل.
 - [x] مراجعة مسار Crash Reporting الخارجي ووضوح الموافقة؛ التفاصيل في [تقرير الخصوصية](docs/EXTERNAL_FEEDBACK_PRIVACY_AR.md).
 - [ ] البرومبت 1: مراجعة Dashboard الموجودة واختبارها؛ لا إعادة تصميمها من الصفر لأنها موجودة بالفعل.
