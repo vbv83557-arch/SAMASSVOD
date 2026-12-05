@@ -220,7 +220,6 @@ class MainActivity:Activity(){
         }
         p.addView(alertsCard)
         space(p,18)
-        space(p,18)
         p.addView(UiKit.text(this,if(ar)"الملفات الأخيرة" else "RECENT FILES",12f,Ds.muted(),true))
         space(p,8)
         val recentFiles=db.recentFiles().take(5)
