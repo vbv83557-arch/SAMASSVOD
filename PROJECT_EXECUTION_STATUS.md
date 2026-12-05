@@ -17,7 +17,7 @@
 - PR #23 — **مُدمج**؛ إصلاحات Dashboard لمصدر تاريخ آخر فحص وملخص الحسابات وآخر الملفات وتسميات قسم الفيديوهات؛ CI [47574785950](https://github.com/SACM871/SAMASSVOD/actions/runs/47574785950) — success.
 - PR #24 — **مُدمج**؛ احترام إعداد Android العام لتقليل الحركة، وتصنيف الأخطاء برسائل عربية/إنجليزية، واختبارات MotionPolicy وAppErrorMapper، وجرد المكونات المشتركة.
 - CI الخاص بـ PR #24: [run 47576087267](https://github.com/SACM871/SAMASSVOD/actions/runs/47576087267) — success؛ Unit Tests وDebug APK ورفع Artifacts. وظيفة Release الموقّع لم تعمل على PR بحسب إعداد workflow.
-- CI بعد دمج PR #24 على `main`: [run 47576449040](https://github.com/SACM871/SAMASSVOD/actions/runs/47576449040) — جارٍ وقت تحديث هذا السجل؛ لا تُسجل نتيجة Release/Artifacts قبل اكتماله.
+- CI بعد دمج PR #24 على `main`: [run 47576449040](https://github.com/SACM871/SAMASSVOD/actions/runs/47576449040) — **success**؛ Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
 - CI بعد PR #20 على main: [run 47571365290](https://github.com/SACM871/SAMASSVOD/actions/runs/47571365290) — **success**؛ نجح Job اختبارات الوحدة وبناء Debug APK، وJob بناء Release الموقّع ورفع الـ Artifacts.
 - Artifacts على main: [Debug APK](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15952351389) (3,360,966 bytes) و[Release APK](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15951884289) (2,524,287 bytes).
 - أحدث إصدار Release موثق التوقيع: CI run [47547676557](https://github.com/SACM871/SAMASSVOD/actions/runs/47547676557)، artifact `samavod-release-533a21e2d3274fda3b172b5cee59b8245ee9240e`.
