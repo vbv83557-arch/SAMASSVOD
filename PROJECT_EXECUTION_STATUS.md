@@ -105,3 +105,18 @@ This ZIP is an updated Android Studio/CodeAssist-importable source project, not 
 ### Verification for this pass
 - [PASS] Kotlin parser screening (`kotlinc -Xuse-k2`) found no parser/syntax diagnostics in the project sources. The standalone account-safety classifier compiled and passed checks for `SAMA SA 09`, `SAMA SA 10`, `SAMASA34`, and tier derivation.
 - [NOT_RUN] Android Gradle build, Android SDK compilation, APK install, emulator/device interaction, visual RTL review and live OpenList end-to-end tests. This environment has no Gradle executable, Android SDK/platform JARs, Gradle wrapper scripts/JAR or connected Android device. The many unresolved Android/project symbols in the standalone kotlinc run are expected without the Android classpath and are not a substitute for an Android build.
+
+## Latest release verification — 2026-12-05
+
+This section supersedes earlier delivery statements in this document that described an environment without Android SDK/Gradle build capability. Those statements are historical notes from the earlier source-ZIP delivery, not the current GitHub Actions result.
+
+- Latest merged `main` commit: `533a21e2d3274fda3b172b5cee59b8245ee9240e` (PR #12).
+- PR #9 corrected the baseline/approval-guardrail documentation; PR #10 documented the staged MainActivity extraction roadmap; PR #11 added persistent Android release signing; PR #12 isolated release-signing secrets from PR build/test jobs.
+- Latest main push workflow: [run 47547676557](https://github.com/SACM871/SAMASSVOD/actions/runs/47547676557) — **success**.
+- Unit tests and Debug APK job: **success**.
+- Signed Release APK job: **success**; keystore preparation, signed Gradle build, and artifact upload all completed.
+- Release artifact: `samavod-release-533a21e2d3274fda3b172b5cee59b8245ee9240e` (artifact ID `15944756315`; 2,522,417 bytes; expires 2027-01-04).
+- The APK was downloaded from that artifact and its embedded signing certificate was inspected. SHA-1 `979A752450D994F7F75AD117EF4CBEA068C98D8F` and SHA-256 `3D8DD5EC0259A1F35471CC01D0F88DD1B295F5076D3C6D6F6100E2032EFD9FC7` match the owner's newly created persistent release certificate.
+- This verifies CI build, artifact publication, and APK signing. It does **not** verify installation, update compatibility with the older differently signed install, live OpenList connectivity, or visual/device QA.
+- Because the legacy installed APK uses a different signing certificate, do not attempt an in-place update and do not uninstall the existing app until user data has been safely exported and verified. The OpenList access token is excluded from backup and must be re-entered after migration.
+- Next code milestone remains the roadmap's AnalyticsSnapshotBuilder extraction, but only after characterization tests capture current aggregation behavior. No source refactor is claimed complete by this release-verification update.
