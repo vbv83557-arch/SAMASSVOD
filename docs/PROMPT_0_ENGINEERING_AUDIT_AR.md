@@ -176,3 +176,12 @@ SAMAVOD تطبيق Android أصلي قائم بالفعل على Kotlin وAndroi
 - ظهرت تحذيرات deprecation لإصدارات GitHub Actions التي تستخدم Node.js 20 على runners التي تفرض Node.js 24، ومنها checkout/setup-java/upload-artifact وGradle setup action.
 
 هذه تحذيرات صيانة وليست فشل بناء. تعالج في PR مستقل بعد التحقق من توافق إصدارات Actions وواجهات Android البديلة، دون دمجها مع تغييرات النسخ الاحتياطي.
+
+
+## 12. التحقق بعد الدمج
+
+- PR #17 — تدقيق البرومبت 0 — مدمج.
+- PR #18 — 4 اختبارات Incremental Backup/Restore — مدمج، CI [47566293600](https://github.com/SACM871/SAMASSVOD/actions/runs/47566293600) ناجح.
+- CI على main بعد PR #18: [47566491558](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558) — نجحت Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
+- [Debug APK artifact](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15952351389) — 3,360,966 bytes.
+- [Release APK artifact](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15951884289) — 2,524,287 bytes.
