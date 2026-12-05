@@ -3,7 +3,7 @@
 **آخر تحديث:** 2026-12-06  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
-**آخر commit موثق على main:** `555b58c9e96d7f08c5e14abcf983cb146ea9976e` (بعد دمج PR #20)  
+**آخر commit موثق على main:** `4294dc76ca4e7a64dc450761955a71c7d0844758` (بعد دمج PR #24)  
 **النسخة المستهدفة حالياً:** 3.3 — versionCode 8
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
@@ -42,20 +42,24 @@
 - [x] إضافة 4 اختبارات Incremental Backup/Restore عبر PR #18؛ CI [47566293600](https://github.com/SACM871/SAMASSVOD/actions/runs/47566293600) — success.
 - [x] نجاح CI بعد دمج PR #18 على `main`: [run 47566491558](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558) — Debug وRelease الموقّع وArtifacts.
 - [x] إضافة Fault Injection للتحقق من rollback المحلي والسحابي عند فشل Incremental Restore — PR #20؛ CI [47571365290](https://github.com/SACM871/SAMASSVOD/actions/runs/47571365290) — success.
+- [x] إصلاحات Dashboard: تاريخ آخر فحص وملخص الحسابات وآخر الملفات وتسميات الفيديوهات — PR #23؛ CI [47574785950](https://github.com/SACM871/SAMASSVOD/actions/runs/47574785950) — success.
+- [x] إغلاق فجوات Prompt 0: سياسة Reduce Motion تراعي إعداد Android، ومصنف أخطاء برسائل عربية/إنجليزية واختبارات تغطي الفئات — PR #24؛ CI [47576087267](https://github.com/SACM871/SAMASSVOD/actions/runs/47576087267) — success.
+- [x] نجاح CI بعد دمج PR #24 على `main`: [run 47576449040](https://github.com/SACM871/SAMASSVOD/actions/runs/47576449040) — Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
 
 ## 4. مسار المواصفات 0–17
 
 ترقيم الأقسام، الأهداف، معايير القبول، وعناوين PR المقترحة محفوظة في [وثيقة البرومبتات الكاملة](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه المواصفات لا تعني أن كل وظيفة غير منفذة؛ افحص الكود والاختبارات لكل بند، وحدّث حالته إلى مكتمل/جزئي/غير موجود/غير متحقق بدليل.
 
-**نتيجة البرومبت 0:** اكتمل التدقيق التوثيقي في [تقرير البرومبت 0 الهندسي](PROMPT_0_ENGINEERING_AUDIT_AR.md) على commit `bacc6e88f4c608f8613b6b4696173290064ef7bf`، دون تعديل كود التطبيق. لا تعد تنفيذ وظيفة موجودة وسليمة لمجرد أنها واردة في الخطة.
+**نتيجة البرومبت 0:** بدأ كتدقيق توثيقي على commit `bacc6e88f4c608f8613b6b4696173290064ef7bf`، ثم أُغلقت فجوات Reduce Motion وتصنيف الأخطاء في PR #24. راجع [تقرير التدقيق](PROMPT_0_ENGINEERING_AUDIT_AR.md) و[ملحق إغلاق الفجوات](PROMPT_0_GAP_CLOSURE_AR.md). اختبار الهاتف الفعلي وOpenList الحي والترقية الفعلية ما زالت غير منفذة ومؤجلة إلى QA البرومبت 17.
 
 ## 5. الأولويات بعد تدقيق البرومبت 0
 
-1. [x] إضافة اختبارات أساسية لـ Incremental Backup/Restore — PR #18.
-2. [x] إضافة Fault Injection والتحقق من rollback المحلي والسحابي عند فشل الكتابة أثناء Incremental Restore — PR #20.
-3. [x] إكمال البرومبت 0 كتدقيق وتوثيق وتجهيز أساس هندسي واختبارات بناء؛ CI على `main` نجح بعد PR #20.
-4. [ ] البرومبت 1: مراجعة Dashboard الحالية واختبارها وإصلاح العيوب المثبتة فقط؛ التنفيذ الحالي موجود في `MainActivity.home()`. لا إعادة بناء من الصفر.
-5. بعد إنهاء البرومبت 1، تُستكمل الأقسام التالية وفق ترتيب مواصفات المالك 0–17.
+1. [x] اختبارات Incremental Backup/Restore — PR #18.
+2. [x] Fault Injection وrollback — PR #20.
+3. [x] فجوات Prompt 0 (Reduce Motion وتصنيف الأخطاء) — PR #24.
+4. [x] إصلاحات Dashboard — PR #23.
+5. [ ] إغلاق مراجعة البرومبت 1 بمعايير القبول المتبقية.
+6. [ ] البرومبت 2: مدير الملفات، بعد إغلاق البرومبت 1 ووفق مواصفات المالك.
 
 ### المرحلة C — شاشات القراءة منخفضة المخاطر
 
