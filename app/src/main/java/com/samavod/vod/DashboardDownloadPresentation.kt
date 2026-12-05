@@ -5,5 +5,5 @@ internal object DashboardDownloadPresentation {
         tasks.filter {
             it.type.equals("Download", ignoreCase = true) &&
                 it.status in setOf("Running", "Waiting", "Paused")
-        }.take(3)
+        }.sortedWith(compareByDescending<FileOperation> { it.created }.thenByDescending { it.id }).take(3)
 }
