@@ -1,15 +1,37 @@
-# Open SAMAVOD in CodeAssist (Android)
+# استيراد SAMAVOD إلى CodeAssist على Android
 
-1. Extract the ZIP to a project folder, for example `Internal storage/CodeAssistProjects/SAMAVOD`.
-2. In CodeAssist choose **Open project** (or Import Android project) and select the **root** `SAMAVOD` folder. The root folder is the one containing `settings.gradle.kts`, `build.gradle.kts`, and `app/`.
-3. Allow Gradle sync/downloads. Internet is required the first time to fetch the Android Gradle Plugin and Kotlin plugin.
-4. Use JDK 17 or later. Project is configured for Gradle 8.9, Android Gradle Plugin 8.7.3, Kotlin Android plugin 2.0.21, compile/target SDK 35 and Build Tools 35.x.
-5. Install Android SDK Platform 35 and Android SDK Build-Tools 35.0.0 (or a compatible 35.x build-tools package) from the IDE's SDK manager if prompted.
-6. Run Gradle task `:app:assembleDebug` or use Build APK.
-7. Expected output after a successful build: `app/build/outputs/apk/debug/app-debug.apk`.
+## المتطلبات الحالية
 
-## Notes
+إعدادات المشروع الفعلية في المستودع هي:
+- JDK 21.
+- Gradle 9.9.3.
+- Android Gradle Plugin 9.4.1.
+- Android SDK Platform 36 وBuild Tools 36.0.0.
+- `minSdk 26` و`compileSdk 36` و`targetSdk 36`.
 
-- This archive includes `gradle/wrapper/gradle-wrapper.properties`, but does not include `gradlew`, `gradlew.bat`, or the wrapper JAR. Use CodeAssist's project Gradle integration; if it requires wrapper scripts, generate them from Gradle 8.9 within the IDE/Termux rather than using a fabricated wrapper binary.
-- This package has not been built inside this delivery environment. The import instructions are not a claim of successful CodeAssist sync/build. Please report the first Gradle sync/build error verbatim if CodeAssist rejects a plugin or SDK.
-- OpenList remote behavior requires your server to be reachable and credentials configured.
+لا تستخدم تعليمات Gradle 8.9 أو Android API 35 القديمة؛ لم تعد تطابق إعدادات المشروع الحالية.
+
+## خطوات الاستيراد
+
+1. نزّل نسخة المصدر ZIP من GitHub أو استنسخ المستودع.
+2. فك الضغط إلى مجلد مشروع.
+3. افتح CodeAssist واختر **Open project** وحدد مجلد الجذر الذي يحتوي `settings.gradle.kts` و`build.gradle.kts` ومجلد `app/`.
+4. اختر JDK 21 وGradle 9.9.3 إذا طلبت البيئة ذلك.
+5. تأكد من تثبيت Android SDK Platform 36 وBuild Tools 36.0.0.
+6. نفّذ مزامنة Gradle، ثم شغّل `:app:assembleDebug`.
+7. لتشغيل الاختبارات والبناء معاً استخدم:
+   ```bash
+   gradle testDebugUnitTest assembleDebug --continue --stacktrace
+   ```
+8. ملف APK التجريبي المتوقع:
+   ```
+   app/build/outputs/apk/debug/app-debug.apk
+   ```
+
+## ملاحظات مهمة
+
+- المستودع يحتوي ملف `gradle/wrapper/gradle-wrapper.properties` فقط؛ لا يحتوي scripts أو wrapper JAR. استخدم Gradle المجهز في IDE/Termux أو أنشئ wrapper رسمياً عند الحاجة، ولا تضف wrapper binary مصطنعاً.
+- يستخدم المشروع Android Gradle Plugin 9.4.1 مع إعداد Kotlin المدمج في AGP؛ لا تضف Kotlin Android plugin مرة ثانية دون مراجعة توافق الإعداد.
+- بناء Release الموقّع يعتمد على أسرار GitHub المحمية ويُنفذ في CI على `main` فقط. لا تضع keystore أو كلمات المرور في المشروع أو المحادثة.
+- نجاح مزامنة/بناء CodeAssist لا يثبت اتصال OpenList؛ يلزم خادم متاح وحساب اختبار.
+- إذا فشلت المزامنة، سجّل أول خطأ Gradle كاملاً مع اسم المهمة وإصدارات JDK/Gradle دون إرسال أي أسرار.
