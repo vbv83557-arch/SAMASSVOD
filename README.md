@@ -30,6 +30,17 @@ SAMAVOD تطبيق Android أصلي يساعدك على إدارة ملفاتك 
 | Compile / Target SDK | 36 / 36 |
 | قاعدة البيانات | SQLite |
 
+## مواصفات التطوير وخارطة الطريق
+
+- **برومبتات SAMAVOD الاحترافية Native Android (0–17):** [المواصفات الكاملة وتعليمات التنفيذ والاختبارات](docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md)
+- **الخطة التنفيذية الحالية:** [docs/PROJECT_ROADMAP_AR.md](docs/PROJECT_ROADMAP_AR.md)
+- **سجل حالة التنفيذ والتحقق:** [PROJECT_EXECUTION_STATUS.md](PROJECT_EXECUTION_STATUS.md)
+- **خطة استخراج MainActivity:** [docs/MAINACTIVITY_EXTRACTION_ROADMAP_AR.md](docs/MAINACTIVITY_EXTRACTION_ROADMAP_AR.md)
+- **قائمة فحص الجهاز بالعربية:** [docs/ANDROID_DEVICE_QA_CHECKLIST_AR.md](docs/ANDROID_DEVICE_QA_CHECKLIST_AR.md)
+- **التوقيع وإصدار APK:** [docs/ANDROID_RELEASE_SIGNING.md](docs/ANDROID_RELEASE_SIGNING.md)
+
+ابدأ بالبرومبت 0 فقط. لا يبدأ القسم التالي قبل مراجعة التقرير وموافقة المالك. نجاح CI لا يُعد بديلاً عن اختبار التطبيق على جهاز فعلي أو الاتصال بخادم OpenList حي.
+
 ## الحصول على نسخة APK
 
 تُبنى نسخ Debug والاختبارات تلقائياً عبر GitHub Actions، ويُبنى APK Release الموقّع عند تحديث فرع `main` أو تشغيل workflow يدوياً على `main`.
@@ -55,16 +66,6 @@ app/build/outputs/apk/debug/app-debug.apk
 
 تتم عملية Release الموقّع في CI باستخدام أسرار GitHub المحمية؛ لا تضع ملف keystore أو كلمات مروره في المستودع أو طلبات السحب.
 
-## خارطة الطريق والحالة
-
-- **الخطة التنفيذية الحالية:** [docs/PROJECT_ROADMAP_AR.md](docs/PROJECT_ROADMAP_AR.md)
-- **سجل حالة التنفيذ والتحقق:** [PROJECT_EXECUTION_STATUS.md](PROJECT_EXECUTION_STATUS.md)
-- **خطة استخراج MainActivity:** [docs/MAINACTIVITY_EXTRACTION_ROADMAP_AR.md](docs/MAINACTIVITY_EXTRACTION_ROADMAP_AR.md)
-- **قائمة فحص الجهاز بالعربية:** [docs/ANDROID_DEVICE_QA_CHECKLIST_AR.md](docs/ANDROID_DEVICE_QA_CHECKLIST_AR.md)
-- **التوقيع وإصدار APK:** [docs/ANDROID_RELEASE_SIGNING.md](docs/ANDROID_RELEASE_SIGNING.md)
-
-الخطة الحالية تركز على مواصلة فصل مسؤوليات `MainActivity` تدريجياً، مع الحفاظ على السلوك الحالي وإضافة اختبارات قبل كل استخراج. لا يُعد نجاح CI بديلاً عن اختبار التطبيق على جهاز فعلي أو الاتصال بخادم OpenList حي.
-
 ## الأمان والبيانات
 
 - لا تشارك رموز الوصول أو كلمات المرور أو أسرار التوقيع في Issues أو Pull Requests.
@@ -74,4 +75,4 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## المساهمة
 
-اقرأ [الخطة التنفيذية الحالية](docs/PROJECT_ROADMAP_AR.md) و[سجل حالة التنفيذ](PROJECT_EXECUTION_STATUS.md) قبل تعديل الكود. يجب أن يوضح كل Pull Request سبب التغيير، نطاقه، الاختبارات المنفذة، وأي تحقق يدوي لم يتم بعد.
+اقرأ [مواصفات البرومبتات](docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md) و[الخطة التنفيذية الحالية](docs/PROJECT_ROADMAP_AR.md) و[سجل حالة التنفيذ](PROJECT_EXECUTION_STATUS.md) قبل تعديل الكود. يجب أن يوضح كل Pull Request سبب التغيير، نطاقه، الاختبارات المنفذة، وأي تحقق يدوي لم يتم بعد.
