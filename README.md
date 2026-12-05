@@ -37,9 +37,10 @@ SAMAVOD تطبيق Android أصلي يساعدك على إدارة ملفاتك 
 - **سجل حالة التنفيذ والتحقق:** [PROJECT_EXECUTION_STATUS.md](PROJECT_EXECUTION_STATUS.md)
 - **خطة استخراج MainActivity:** [docs/MAINACTIVITY_EXTRACTION_ROADMAP_AR.md](docs/MAINACTIVITY_EXTRACTION_ROADMAP_AR.md)
 - **قائمة فحص الجهاز بالعربية:** [docs/ANDROID_DEVICE_QA_CHECKLIST_AR.md](docs/ANDROID_DEVICE_QA_CHECKLIST_AR.md)
+- **تقرير تدقيق البرومبت 0:** [docs/PROMPT_0_ENGINEERING_AUDIT_AR.md](docs/PROMPT_0_ENGINEERING_AUDIT_AR.md)
 - **التوقيع وإصدار APK:** [docs/ANDROID_RELEASE_SIGNING.md](docs/ANDROID_RELEASE_SIGNING.md)
 
-ابدأ بالبرومبت 0 فقط. لا يبدأ القسم التالي قبل مراجعة التقرير وموافقة المالك. نجاح CI لا يُعد بديلاً عن اختبار التطبيق على جهاز فعلي أو الاتصال بخادم OpenList حي.
+اكتمل البرومبت 0؛ راجع تقرير التدقيق قبل متابعة الأقسام. التفويض الحالي يسمح بالتنفيذ والدمج الآمن بعد نجاح بوابات الجودة دون طلب موافقة منفصلة. نجاح CI لا يُعد بديلاً عن اختبار التطبيق على جهاز فعلي أو الاتصال بخادم OpenList حي.
 
 ## الحصول على نسخة APK
 
