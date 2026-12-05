@@ -34,8 +34,15 @@ build_debug_apk:
       fi
     - echo "sdk.dir=$ANDROID_HOME" > local.properties
     # Bootstrap Gradle, then generate the Gradle Wrapper (scripts + jar are not stored in the repo)
-    - curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
+    - |
+      if ! curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"; then
+        echo "Gradle ${GRADLE_VERSION} not downloadable, falling back to latest stable"
+        GRADLE_VERSION=$(curl -fsSL https://services.gradle.org/versions/current | grep -o '"version"[^,]*' | head -1 | cut -d'"' -f4)
+        echo "Using Gradle ${GRADLE_VERSION}"
+        curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
+      fi
     - unzip -q /tmp/gradle.zip -d /opt
+    - GRADLE_VERSION=$(ls /opt | grep '^gradle-' | head -1 | sed 's/gradle-//')
     - export PATH="/opt/gradle-${GRADLE_VERSION}/bin:$PATH"
     - gradle wrapper --gradle-version "$GRADLE_VERSION" --no-daemon
     - chmod +x ./gradlew
