@@ -116,11 +116,15 @@ class MainActivity:Activity(){
         space(hero,8)
         hero.addView(UiKit.text(this,if(ar)"لوحة تحكم مكتبتك الرقمية" else "Your digital library dashboard",15f,0xFFE0E8E5.toInt()))
         space(hero,12)
-        val lastScan=if(activeUrl.isNotBlank())db.lastScan(activeUrl)?.split('|') else null
-        val scanStamp=lastScan?.getOrNull(2)?.toLongOrNull()
-        val scanLabel=if(scanStamp!=null&&scanStamp>0)java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(java.util.Date(scanStamp)) else if(ar)"لم يُفحص بعد" else "Not scanned yet"
+        val lastScan=if(activeUrl.isNotBlank())db.lastScan(activeUrl) else null
+        val scanSummary=DashboardScanSummary.parse(lastScan)
+        val scanStamp=scanSummary?.startedAt
+        val scanLabel=if(scanStamp!=null)java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(java.util.Date(scanStamp)) else if(ar)"لم يُفحص بعد" else "Not scanned yet"
+        val activeAccount=accounts.firstOrNull{it.baseUrl==activeUrl}?:accounts.firstOrNull{it.active}
         val statusCard=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(12),dp(10),dp(12),dp(10));background=android.graphics.drawable.GradientDrawable().apply{setColor(0x1AFFFFFF);cornerRadius=dp(14).toFloat();setStroke(dp(1),0x33FFFFFF)}}
-        statusCard.addView(UiKit.text(this,if(ar)"الحسابات المتصلة: ${if(connected)1 else 0}  •  آخر فحص: $scanLabel" else "Connected accounts: ${if(connected)1 else 0}  •  Last scan: $scanLabel",12f,0xFFE6EFEC.toInt(),true))
+        statusCard.addView(UiKit.text(this,if(ar)"الحسابات المحفوظة: ${accounts.size}  •  آخر فحص: $scanLabel" else "Saved accounts: ${accounts.size}  •  Last scan: $scanLabel",12f,0xFFE6EFEC.toInt(),true))
+        val activeAccountLabel=activeAccount?.let{"${it.name} • ${it.tier}"}?:if(ar)"لا يوجد حساب نشط" else "No active account"
+        statusCard.addView(UiKit.text(this,if(ar)"الحساب النشط: $activeAccountLabel" else "Active account: $activeAccountLabel",11f,0xFFE6EFEC.toInt()))
         statusCard.addView(UiKit.text(this,if(ar)"حالة الفهرس: ${if(scanStamp!=null) "محفوظ محلياً" else "بانتظار أول فحص"}  •  الفهرس وصفي فقط" else "Index: ${if(scanStamp!=null) "Saved locally" else "Waiting for first scan"}  •  Metadata only",11f,0xFFB8CBC3.toInt()))
         hero.addView(statusCard)
         space(hero,12)
@@ -134,9 +138,8 @@ class MainActivity:Activity(){
         p.addView(UiKit.text(this,if(ar)"نظرة عامة" else "OVERVIEW",12f,Ds.muted(),true))
         space(p,8)
         val storageBytes=db.totalRemoteSizeAll()+db.items().sumOf{it.size}
-        val connectedAccounts=if(connected)1 else 0
         val metrics=listOf(
-            Triple(if(ar)"الحسابات المتصلة" else "Connected accounts",connectedAccounts.toString(),Sections.SOURCES),
+            Triple(if(ar)"الحسابات المحفوظة" else "Saved accounts",accounts.size.toString(),Sections.SOURCES),
             Triple(if(ar)"إجمالي الملفات" else "Total files",filesCount.toString(),Sections.FILE_MANAGER),
             Triple(if(ar)"المجلدات" else "Folders",folderCount.toString(),Sections.FILE_MANAGER),
             Triple(if(ar)"التخزين المستخدم" else "Storage used",insights.readable(storageBytes),Sections.ANALYTICS),
@@ -217,9 +220,23 @@ class MainActivity:Activity(){
         }
         p.addView(alertsCard)
         space(p,18)
+        p.addView(UiKit.text(this,if(ar)"الملفات الأخيرة" else "RECENT FILES",12f,Ds.muted(),true))
+        space(p,8)
+        val recentFiles=db.recentFiles().take(5)
+        if(recentFiles.isEmpty()){
+            p.addView(UiKit.text(this,if(ar)"لا توجد ملفات مفتوحة مؤخراً." else "No recently opened files.",13f,Ds.muted()))
+        }else recentFiles.forEach{(account,path,opened)->
+            val profile=accounts.firstOrNull{it.baseUrl==account}
+            val accountName=profile?.name?:account
+            val openedAt=java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(java.util.Date(opened))
+            p.addView(UiKit.button(this,"▣  ${path.substringAfterLast('/')}\n$accountName  •  $openedAt"){
+                if(profile!=null)openRecentFile(profile,path)else{section=Sections.SOURCES;renderSection()}
+            })
+        }
+        space(p,18)
         val videos=(if(activeUrl.isNotBlank())db.recentRemoteVideos(activeUrl)else emptyList())+db.recentVideos(12).map{FileItem(it.name,it.uri,false,it.size,it.modified.toString())}
         val head=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-        head.addView(UiKit.text(this,if(LanguageManager.rtl(this))"تابع المشاهدة" else "Continue watching",20f,Ds.ink(),true),LinearLayout.LayoutParams(0,-2,1f))
+        head.addView(UiKit.text(this,if(ar)"فيديوهات حديثة" else "RECENT VIDEOS",20f,Ds.ink(),true),LinearLayout.LayoutParams(0,-2,1f))
         head.addView(UiKit.text(this,"${videos.size}",13f,Ds.teal(),true));p.addView(head)
         space(p,12)
         if(videos.isNotEmpty()){
