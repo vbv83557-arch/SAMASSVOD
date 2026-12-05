@@ -1,0 +1,107 @@
+# SAMASSVOD Android CI
+# - JDK 21, Gradle 9.x (required by AGP 9.4.1), Android API 36 / build-tools 36.0.0
+# - Gradle wrapper scripts are not committed, so Gradle is installed here.
+# - Release APK is built and signed ONLY when the signing CI/CD variables exist
+#   (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
+#   optional ANDROID_KEY_PASSWORD). Never commit secrets to the repository.
+
+stages:
+  - test
+  - build
+
+default:
+  image: eclipse-temurin:21-jdk
+
+variables:
+  GRADLE_VERSION: "9.7"
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+  ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
+  ANDROID_SDK_ROOT: "$CI_PROJECT_DIR/.android-sdk"
+  ANDROID_PLATFORM: "android-36"
+  ANDROID_BUILD_TOOLS: "36.0.0"
+  CMDLINE_TOOLS_ZIP: "commandlinetools-linux-11076708_latest.zip"
+  GRADLE_FLAGS: "--stacktrace --console=plain -Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8"
+
+cache:
+  key: "android-gradle-$GRADLE_VERSION"
+  paths:
+    - .gradle/caches
+    - .gradle/dist
+    - .android-sdk
+
+.android_setup: &android_setup
+  - apt-get update -qq && apt-get install -y -qq curl unzip > /dev/null
+  # Gradle
+  - |
+    if [ ! -x "$GRADLE_USER_HOME/dist/gradle-$GRADLE_VERSION/bin/gradle" ]; then
+      mkdir -p "$GRADLE_USER_HOME/dist"
+      curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip"
+      unzip -q /tmp/gradle.zip -d "$GRADLE_USER_HOME/dist"
+    fi
+  - export PATH="$GRADLE_USER_HOME/dist/gradle-$GRADLE_VERSION/bin:$PATH"
+  # Android SDK
+  - |
+    if [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+      mkdir -p "$ANDROID_HOME/cmdline-tools"
+      curl -fsSL -o /tmp/cmdtools.zip "https://dl.google.com/android/repository/$CMDLINE_TOOLS_ZIP"
+      unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
+      mv /tmp/cmdtools/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+    fi
+  - export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS:$PATH"
+  - yes | sdkmanager --licenses > /dev/null || true
+  - sdkmanager "platforms;$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" > /dev/null
+  - java -version
+  - gradle --version
+
+unit_tests:
+  stage: test
+  before_script: *android_setup
+  script:
+    - gradle testDebugUnitTest $GRADLE_FLAGS
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - app/build/reports/tests/
+    reports:
+      junit: app/build/test-results/testDebugUnitTest/*.xml
+
+build_debug_apk:
+  stage: build
+  before_script: *android_setup
+  script:
+    - gradle assembleDebug $GRADLE_FLAGS
+    - ls -l app/build/outputs/apk/debug/
+  artifacts:
+    name: "samassvod-debug-$CI_COMMIT_SHORT_SHA"
+    expire_in: 30 days
+    paths:
+      - app/build/outputs/apk/debug/*.apk
+
+# Runs only when signing variables are configured (Settings > CI/CD > Variables).
+# Mark them Masked and Protected; the keystore is never stored in the repo.
+build_release_apk:
+  stage: build
+  rules:
+    - if: '$ANDROID_KEYSTORE_BASE64 && $ANDROID_KEYSTORE_PASSWORD && $ANDROID_KEY_ALIAS'
+  before_script: *android_setup
+  script:
+    - gradle assembleRelease $GRADLE_FLAGS
+    - echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.jks
+    - mkdir -p app/build/outputs/apk/release-signed
+    - zipalign -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
+    - |
+      apksigner sign --ks /tmp/release.jks \
+        --ks-key-alias "$ANDROID_KEY_ALIAS" \
+        --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+        --key-pass env:ANDROID_KEY_PASSWORD_EFFECTIVE \
+        --out app/build/outputs/apk/release-signed/samassvod-release.apk /tmp/aligned.apk
+    - apksigner verify app/build/outputs/apk/release-signed/samassvod-release.apk
+    - rm -f /tmp/release.jks
+  variables:
+    ANDROID_KEY_PASSWORD_EFFECTIVE: "${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+  artifacts:
+    name: "samassvod-release-$CI_COMMIT_SHORT_SHA"
+    expire_in: 30 days
+    paths:
+      - app/build/outputs/apk/release-signed/*.apk
