@@ -16,6 +16,23 @@ import androidx.core.view.WindowInsetsControllerCompat
 import java.util.Locale
 
 class MainActivity:Activity(){
+    private data class AnalyticsSnapshot(
+        val profiles:List<AccountProfile>,
+        val files:Int,
+        val folders:Int,
+        val localFileCount:Int,
+        val cloudEntryCount:Int,
+        val totalBytes:Long,
+        val duplicateCandidates:Int,
+        val videoCount:Int,
+        val audioCount:Int,
+        val imageCount:Int,
+        val documentCount:Int,
+        val otherCount:Int,
+        val accountFileCounts:List<Pair<AccountProfile,Int>>,
+        val tasks:List<FileOperation>,
+        val scanSummaries:List<Pair<String,String>>
+    )
     private var logQuery="";private var logFilter="all"
     private var offlineIndexQuery="";private var helpQuery=""
     private var transferDialog:AlertDialog?=null
@@ -23,7 +40,7 @@ class MainActivity:Activity(){
     private val cloudDuplicateSelected=linkedSetOf<String>()
     private var remoteSearchActive=false;private var remoteSearchText="";private var remoteSearchPage=1;private var localSearchResults:List<RemoteEntry>?=null;private var localSearchOffset=0;private var searchGeneration=0
     private lateinit var db:ScanDatabase;private lateinit var engine:ScanEngine;private lateinit var files:FileOps;private lateinit var cleanup:DuplicateCleanupEngine;private lateinit var insights:Insights;private lateinit var secure:SecureStore;private lateinit var accountsRepo:AccountRepository;private lateinit var cache:CacheManager;private lateinit var operationQueue:OperationQueue;private lateinit var fileClipboard:FileClipboard
-    private lateinit var root:LinearLayout;private lateinit var body:LinearLayout;private lateinit var footer:LinearLayout;private var api:OpenListApi?=null;private var repository:OpenListRepository?=null;private var connectionState=ConnectionState.OFFLINE;private var remoteListingAvailable=false;private var remoteStale=false;private var remoteTotal=0;private var directoryWritable=false;private var gridView=false;private var globalSearch=false;private var remoteQuery="";private var remoteSort="name";private var remoteSortDescending=false;private var remoteScanner:RemoteLibraryScanner?=null;private var remoteScanActive=false;@Volatile private var remoteScanCount=0;@Volatile private var remoteScanPath="/";private var remoteScanLastUiUpdate=0L;private var remoteScanOperationId=0L;private var remoteScanMode="FULL";private var remoteScanMonitor:Runnable?=null;private var transientScanItems:List<FileItem> = emptyList();private var remoteClipboard:List<RemoteEntry> = emptyList();private var clipboardAccount="";private var clipboardPath="/";private var clipboardMove=false;private var networkCallback:android.net.ConnectivityManager.NetworkCallback?=null;private var searchHandler=android.os.Handler(android.os.Looper.getMainLooper());private var searchJob:Runnable?=null;private var section=Sections.HOME;private var query="";private var filter="all";private var scanUri:Uri?=null;private var scanning=false;private var scanPaused=false;private var scanCount=0;private var scanLastUiUpdate=0L;private var organizingMove=false;private var pendingRemote:RemoteEntry?=null;private var pendingBackup:ByteArray?=null;private var pendingExport:ByteArray?=null;private val selected=linkedSetOf<String>();private val remoteSelected=linkedSetOf<String>();private val dupeSelected=linkedSetOf<String>();private var remote= mutableListOf<RemoteEntry>();private var remoteError:String?=null;private var remotePath="/";private var activeUrl="";private var activeToken="";private var popup:PopupWindow?=null
+    private lateinit var root:LinearLayout;private lateinit var body:LinearLayout;private lateinit var footer:LinearLayout;private var api:OpenListApi?=null;private var repository:OpenListRepository?=null;private var connectionState=ConnectionState.OFFLINE;private var remoteListingAvailable=false;private var remoteStale=false;private var remoteTotal=0;private var directoryWritable=false;private var gridView=false;private var globalSearch=false;private var remoteQuery="";private var remoteSort="name";private var remoteSortDescending=false;private var remoteScanner:RemoteLibraryScanner?=null;private var remoteScanActive=false;@Volatile private var remoteScanCount=0;@Volatile private var remoteScanPath="/";private var remoteScanLastUiUpdate=0L;private var remoteScanOperationId=0L;private var remoteScanMode="FULL";private var remoteScanMonitor:Runnable?=null;private var transientScanItems:List<FileItem> = emptyList();private var remoteClipboard:List<RemoteEntry> = emptyList();private var clipboardAccount="";private var clipboardPath="/";private var clipboardMove=false;private var networkCallback:android.net.ConnectivityManager.NetworkCallback?=null;private var analyticsLoadGeneration=0;private var searchHandler=android.os.Handler(android.os.Looper.getMainLooper());private var searchJob:Runnable?=null;private var section=Sections.HOME;private var query="";private var filter="all";private var scanUri:Uri?=null;private var scanning=false;private var scanPaused=false;private var scanCount=0;private var scanLastUiUpdate=0L;private var organizingMove=false;private var pendingRemote:RemoteEntry?=null;private var pendingBackup:ByteArray?=null;private var pendingExport:ByteArray?=null;private val selected=linkedSetOf<String>();private val remoteSelected=linkedSetOf<String>();private val dupeSelected=linkedSetOf<String>();private var remote= mutableListOf<RemoteEntry>();private var remoteError:String?=null;private var remotePath="/";private var activeUrl="";private var activeToken="";private var popup:PopupWindow?=null
     override fun attachBaseContext(newBase:Context){super.attachBaseContext(LanguageManager.localized(newBase))}
     // targetSdk 36: onBackPressed() is no longer called, so back must be handled through OnBackInvokedCallback (API 33+).
     private fun registerBackHandler(){if(android.os.Build.VERSION.SDK_INT>=33){val callback=android.window.OnBackInvokedCallback{handleBack()};onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback)}}
@@ -405,7 +422,7 @@ class MainActivity:Activity(){
                 confirmAccountDestructiveAction(account,if(ar)"الحذف" else "delete"){
                     val names=items.map{it.name};val repo=repository?:return@confirmAccountDestructiveAction;val inventoryAccount=activeUrl
                     val resume=org.json.JSONObject().put("kind","same_delete").put("account",inventoryAccount).put("path",remotePath).put("safeRetryAfterProgress",true).put("start",0).put("names",org.json.JSONArray(names))
-                    operationQueue.enqueue("Delete",remotePath,"",names.size,retrySafeAfterProgress=true,resumePayload=resume.toString()){ctx->names.forEachIndexed{index,name->ctx.checkpoint();when(val r=repo.delete(remotePath,listOf(name))){is ApiResult.Success->{items.getOrNull(index)?.let{if(it.isDir)db.removeRemoteInventoryTree(inventoryAccount,it.path)else db.removeRemoteInventory(inventoryAccount,it.path)};ctx.progress(index+1)};is ApiResult.Failure->throw IllegalStateException(r.message);ApiResult.Cancelled->throw InterruptedException();ApiResult.Loading->throw IllegalStateException("Delete did not finish")}}}
+                    operationQueue.enqueue("Delete",remotePath,"",names.size,retrySafeAfterProgress=true,resumePayload=resume.toString()){ctx->names.forEachIndexed{index,name->ctx.checkpoint();when(val r=repo.deleteIfPresent(remotePath,name)){is ApiResult.Success->{items.getOrNull(index)?.let{if(it.isDir)db.removeRemoteInventoryTree(inventoryAccount,it.path)else db.removeRemoteInventory(inventoryAccount,it.path)};ctx.progress(index+1)};is ApiResult.Failure->throw IllegalStateException(r.message);ApiResult.Cancelled->throw InterruptedException();ApiResult.Loading->throw IllegalStateException("Delete did not finish")}}}
                     remoteSelected.clear();section=Sections.OPERATIONS;renderSection()
                 }
             }.show()
@@ -494,7 +511,7 @@ class MainActivity:Activity(){
         val account=accountsRepo.all().firstOrNull{it.baseUrl==payload.optString("account").ifBlank{activeUrl}}?:return null
         if(accountsRepo.token(account).isBlank())return null
         val api=OpenListApi(ConnectionConfig(account.baseUrl,accountsRepo.token(account)));val repo=OpenListRepository(api,cache,account.baseUrl)
-        return OperationWork{ctx->names.forEachIndexed{index,name->if(index<start)return@forEachIndexed;ctx.checkpoint();when(val r=repo.delete(path,listOf(name))){is ApiResult.Success->ctx.progress(start+index+1);is ApiResult.Failure->throw IllegalStateException(r.message);else->throw IllegalStateException("Delete did not finish")}}}
+        return OperationWork{ctx->names.forEachIndexed{index,name->if(index<start)return@forEachIndexed;ctx.checkpoint();when(val r=repo.deleteIfPresent(path,name)){is ApiResult.Success->ctx.progress(start+index+1);is ApiResult.Failure->throw IllegalStateException(r.message);else->throw IllegalStateException("Delete did not finish")}}}
     }
     private fun restoreSameServerCreateFolder(task:FileOperation,payload:org.json.JSONObject):OperationWork?{
         val path=payload.optString("path")?:return null
@@ -683,19 +700,102 @@ class MainActivity:Activity(){
     private fun seriesScreen(){val report=localVod();val p=page(Tr.text(this,"series"),"${report.series.size} series • ${report.videos.size} videos");p.addView(UiKit.button(this,if(remoteScanActive)"■  ${if(LanguageManager.rtl(this))"إلغاء الفحص" else "Cancel scan"} • $remoteScanCount" else if(LanguageManager.rtl(this))"فحص مكتبة OpenList" else "Scan OpenList library",true){showRemoteScanModes()});p.addView(UiKit.text(this,if(LanguageManager.rtl(this))"يحلل المكتبة السحابية بعد فحصها مرة واحدة، ويحفظ النتائج محلياً." else "Scans the cloud library once and keeps the index on this device.",13f,Ds.muted()));if(report.series.isEmpty())p.addView(UiKit.text(this,if(LanguageManager.rtl(this))"لم يتم العثور على أنماط حلقات بعد." else "No episode patterns found yet.",14f,Ds.muted()));report.series.forEach{s->val c=UiKit.card(this);c.addView(UiKit.text(this,s.title,17f,Ds.ink(),true));s.seasons.forEach{(season,eps)->val missing=s.missingBySeason[season].orEmpty();c.addView(UiKit.text(this,"Season $season • ${eps.size}/${s.expectedBySeason[season]} episodes${if(missing.isNotEmpty())" • Missing ${missing.joinToString()}" else ""}",13f,if(missing.isEmpty())Ds.teal() else Ds.RED))};addCard(p,c)};scroll(p)}
     private fun moviesScreen(){val report=localVod();val p=page(Tr.text(this,"movies"),"${report.movies.size} videos");p.addView(UiKit.button(this,if(remoteScanActive)"■  $remoteScanCount" else if(LanguageManager.rtl(this))"فحص مكتبة OpenList" else "Scan OpenList library",true){showRemoteScanModes()});report.movies.forEach{item->p.addView(UiKit.button(this,"🎬  ${item.name}  •  ${insights.readable(item.size)}"){val local=db.items().firstOrNull{it.uri==item.path};if(local!=null)playItem(local)else playRemote(RemoteEntry(item.name,item.path,false,item.size,item.modified))})};if(report.movies.isEmpty())p.addView(UiKit.text(this,if(LanguageManager.rtl(this))"افحص مكتبة OpenList أو مجلد فيديوهاتك لبدء المكتبة." else "Scan an OpenList library or local folder to begin.",14f,Ds.muted()));scroll(p)}
     private fun analyticsScreen(){
-        val ar=LanguageManager.rtl(this);val profiles=accountsRepo.all();val local=db.items();val cloud=profiles.flatMap{profile->db.remoteInventory(profile.baseUrl).map{profile to it}};val files=local.size+cloud.count{!it.second.isDirectory};val folders=cloud.count{it.second.isDirectory};val totalBytes=local.sumOf{it.size}+cloud.filterNot{it.second.isDirectory}.sumOf{it.second.size};val duplicateGroups=DuplicateManager().remoteGroups(cloud);val tasks=db.tasks();val p=page(if(ar)"التحليلات" else "Analytics",if(ar)"ملخص مبني على الفهارس المحفوظة على هذا الجهاز." else "A view of indexes saved on this device.")
-        val overview=UiKit.card(this);overview.addView(UiKit.text(this,if(ar)"ملخص المكتبة" else "Library overview",18f,Ds.ink(),true));overview.addView(UiKit.text(this,"$files ${if(ar)"ملف" else "files"}  •  $folders ${if(ar)"مجلد" else "folders"}  •  ${insights.readable(totalBytes)}",14f,Ds.teal(),true));overview.addView(UiKit.text(this,"${if(ar)"الحسابات" else "Accounts"}: ${profiles.size}  •  ${if(ar)"التكرارات المحتملة" else "Duplicate candidates"}: ${duplicateGroups.sumOf{(it.items.size-1).coerceAtLeast(0)}}",12f,Ds.muted()));addCard(p,overview)
-        val typeCounts=mutableListOf<Pair<String,Int>>(
-            (if(ar)"فيديو" else "Video") to (local.count{it.mime.startsWith("video/")}+cloud.count{!it.second.isDirectory&&mimeFor(it.second.name).startsWith("video/")}),
-            (if(ar)"صوت" else "Audio") to (local.count{it.mime.startsWith("audio/")}+cloud.count{!it.second.isDirectory&&mimeFor(it.second.name).startsWith("audio/")}),
-            (if(ar)"صور" else "Images") to (local.count{it.mime.startsWith("image/")}+cloud.count{!it.second.isDirectory&&mimeFor(it.second.name).startsWith("image/")}),
-            (if(ar)"مستندات" else "Documents") to (local.count{it.mime.startsWith("text/")||it.mime=="application/pdf"}+cloud.count{!it.second.isDirectory&&(mimeFor(it.second.name).startsWith("text/")||mimeFor(it.second.name)=="application/pdf")}),
-            (if(ar)"أخرى" else "Other") to 0)
-        val known=typeCounts.dropLast(1).sumOf{it.second};typeCounts[typeCounts.lastIndex]=typeCounts.last().first to (files-known).coerceAtLeast(0)
-        val types=UiKit.card(this);types.addView(UiKit.text(this,if(ar)"أنواع الملفات المفهرسة" else "Indexed file types",18f,Ds.ink(),true));typeCounts.forEach{(label,count)->analyticsBar(types,label,count,files,Ds.teal())};addCard(p,types)
-        val accountCard=UiKit.card(this);accountCard.addView(UiKit.text(this,if(ar)"حسب الحساب" else "By account",18f,Ds.ink(),true));if(profiles.isEmpty())accountCard.addView(UiKit.text(this,if(ar)"لا توجد حسابات محفوظة." else "No saved accounts.",13f,Ds.muted())) else profiles.forEach{profile->val rows=db.remoteInventory(profile.baseUrl);val n=rows.count{!it.isDirectory};analyticsBar(accountCard,"${profile.name}  •  ${profile.tier}",n,files,Ds.BRAND)};addCard(p,accountCard)
-        val opCard=UiKit.card(this);opCard.addView(UiKit.text(this,if(ar)"حالة العمليات" else "Operation status",18f,Ds.ink(),true));listOf("Running","Waiting","Paused","Completed","Failed","Cancelled").forEach{state->val count=tasks.count{it.status==state};if(count>0)analyticsBar(opCard,if(ar)when(state){"Running"->"قيد التنفيذ";"Waiting"->"بانتظار";"Paused"->"متوقفة مؤقتًا";"Completed"->"مكتملة";"Failed"->"فاشلة";else->"ملغاة"}else state,count,tasks.size,if(state=="Failed")Ds.RED else if(state=="Completed")Ds.teal() else Ds.BRAND)};if(tasks.isEmpty())opCard.addView(UiKit.text(this,if(ar)"لا توجد عمليات مسجلة." else "No recorded operations.",13f,Ds.muted()));addCard(p,opCard)
-        val indexCard=UiKit.card(this);indexCard.addView(UiKit.text(this,if(ar)"الفهرسة" else "Index coverage",18f,Ds.ink(),true));indexCard.addView(UiKit.text(this,"${if(ar)"ملفات الجهاز" else "Device files"}: ${local.size}  •  ${if(ar)"عناصر OpenList المفهرسة" else "Indexed OpenList entries"}: ${cloud.size}",13f,Ds.muted()));profiles.forEach{profile->val scan=db.lastScan(profile.baseUrl);indexCard.addView(UiKit.text(this,"${profile.name}: ${scan?.split('|')?.getOrNull(2)?:if(ar)"لم يُفحص بعد" else "Not scanned"}",12f,Ds.teal()))};addCard(p,indexCard);scroll(p)
+        val ar=LanguageManager.rtl(this)
+        val generation=++analyticsLoadGeneration
+        val loading=page(if(ar)"التحليلات" else "Analytics",if(ar)"جارٍ تحميل ملخص الفهارس المحفوظة في الخلفية…" else "Loading saved index summaries in the background…")
+        loading.addView(UiKit.text(this,if(ar)"لن تتوقف الواجهة أثناء قراءة الفهارس الكبيرة وتحليلها." else "The interface remains responsive while large indexes are read and analyzed.",13f,Ds.muted()))
+        scroll(loading)
+        Thread({
+            try{
+                val profiles=accountsRepo.all()
+                val local=db.items()
+                val cloud=profiles.flatMap{profile->db.remoteInventory(profile.baseUrl).map{profile to it}}
+                val files=local.size+cloud.count{!it.second.isDirectory}
+                val folders=cloud.count{it.second.isDirectory}
+                val totalBytes=local.sumOf{it.size}+cloud.filterNot{it.second.isDirectory}.sumOf{it.second.size}
+                val duplicateCandidates=DuplicateManager().remoteGroups(cloud).sumOf{(it.items.size-1).coerceAtLeast(0)}
+                val videoCount=local.count{it.mime.startsWith("video/")}+cloud.count{!it.second.isDirectory&&mimeFor(it.second.name).startsWith("video/")}
+                val audioCount=local.count{it.mime.startsWith("audio/")}+cloud.count{!it.second.isDirectory&&mimeFor(it.second.name).startsWith("audio/")}
+                val imageCount=local.count{it.mime.startsWith("image/")}+cloud.count{!it.second.isDirectory&&mimeFor(it.second.name).startsWith("image/")}
+                val documentCount=local.count{it.mime.startsWith("text/")||it.mime=="application/pdf"}+cloud.count{!it.second.isDirectory&&(mimeFor(it.second.name).startsWith("text/")||mimeFor(it.second.name)=="application/pdf")}
+                val snapshot=AnalyticsSnapshot(
+                    profiles=profiles,
+                    files=files,
+                    folders=folders,
+                    localFileCount=local.size,
+                    cloudEntryCount=cloud.size,
+                    totalBytes=totalBytes,
+                    duplicateCandidates=duplicateCandidates,
+                    videoCount=videoCount,
+                    audioCount=audioCount,
+                    imageCount=imageCount,
+                    documentCount=documentCount,
+                    otherCount=(files-videoCount-audioCount-imageCount-documentCount).coerceAtLeast(0),
+                    accountFileCounts=profiles.map{profile->profile to cloud.count{it.first.baseUrl==profile.baseUrl&&!it.second.isDirectory}},
+                    tasks=db.tasks(),
+                    scanSummaries=profiles.map{profile->profile.name to (db.lastScan(profile.baseUrl)?.split('|')?.getOrNull(2)?:if(ar)"لم يُفحص بعد" else "Not scanned")}
+                )
+                runOnUiThread{
+                    if(!isFinishing&&section==Sections.ANALYTICS&&generation==analyticsLoadGeneration){
+                        renderAnalyticsContent(snapshot)
+                    }
+                }
+            }catch(error:Exception){
+                AppLog.error("analytics load",error)
+                runOnUiThread{
+                    if(!isFinishing&&section==Sections.ANALYTICS&&generation==analyticsLoadGeneration){
+                        val failed=page(if(ar)"تعذر تحميل التحليلات" else "Analytics unavailable")
+                        failed.addView(UiKit.text(this,error.message?:if(ar)"حدث خطأ أثناء قراءة الفهرس." else "The index could not be read.",13f,Ds.muted()))
+                        failed.addView(UiKit.button(this,if(ar)"إعادة المحاولة" else "Retry"){renderSection()})
+                        scroll(failed)
+                    }
+                }
+            }
+        },"samavod-analytics-load").start()
+    }
+
+    private fun renderAnalyticsContent(snapshot:AnalyticsSnapshot){
+        val ar=LanguageManager.rtl(this)
+        val p=page(if(ar)"التحليلات" else "Analytics",if(ar)"ملخص مبني على الفهارس المحفوظة على هذا الجهاز." else "A view of indexes saved on this device.")
+        val overview=UiKit.card(this)
+        overview.addView(UiKit.text(this,if(ar)"ملخص المكتبة" else "Library overview",18f,Ds.ink(),true))
+        overview.addView(UiKit.text(this,"${snapshot.files} ${if(ar)"ملف" else "files"}  •  ${snapshot.folders} ${if(ar)"مجلد" else "folders"}  •  ${insights.readable(snapshot.totalBytes)}",14f,Ds.teal(),true))
+        overview.addView(UiKit.text(this,"${if(ar)"الحسابات" else "Accounts"}: ${snapshot.profiles.size}  •  ${if(ar)"التكرارات المحتملة" else "Duplicate candidates"}: ${snapshot.duplicateCandidates}",12f,Ds.muted()))
+        addCard(p,overview)
+        val typeCounts=listOf(
+            (if(ar)"فيديو" else "Video") to snapshot.videoCount,
+            (if(ar)"صوت" else "Audio") to snapshot.audioCount,
+            (if(ar)"صور" else "Images") to snapshot.imageCount,
+            (if(ar)"مستندات" else "Documents") to snapshot.documentCount,
+            (if(ar)"أخرى" else "Other") to snapshot.otherCount
+        )
+        val types=UiKit.card(this)
+        types.addView(UiKit.text(this,if(ar)"أنواع الملفات المفهرسة" else "Indexed file types",18f,Ds.ink(),true))
+        typeCounts.forEach{(label,count)->analyticsBar(types,label,count,snapshot.files,Ds.teal())}
+        addCard(p,types)
+        val accountCard=UiKit.card(this)
+        accountCard.addView(UiKit.text(this,if(ar)"حسب الحساب" else "By account",18f,Ds.ink(),true))
+        if(snapshot.profiles.isEmpty())accountCard.addView(UiKit.text(this,if(ar)"لا توجد حسابات محفوظة." else "No saved accounts.",13f,Ds.muted()))
+        else snapshot.accountFileCounts.forEach{(profile,count)->
+            analyticsBar(accountCard,"${profile.name}  •  ${profile.tier}",count,snapshot.files,Ds.BRAND)
+        }
+        addCard(p,accountCard)
+        val opCard=UiKit.card(this)
+        opCard.addView(UiKit.text(this,if(ar)"حالة العمليات" else "Operation status",18f,Ds.ink(),true))
+        listOf("Running","Waiting","Paused","Completed","Failed","Cancelled").forEach{state->
+            val count=snapshot.tasks.count{it.status==state}
+            if(count>0)analyticsBar(opCard,if(ar)when(state){"Running"->"قيد التنفيذ";"Waiting"->"بانتظار";"Paused"->"متوقفة مؤقتًا";"Completed"->"مكتملة";"Failed"->"فاشلة";else->"ملغاة"}else state,count,snapshot.tasks.size,if(state=="Failed")Ds.RED else if(state=="Completed")Ds.teal() else Ds.BRAND)
+        }
+        if(snapshot.tasks.isEmpty())opCard.addView(UiKit.text(this,if(ar)"لا توجد عمليات مسجلة." else "No recorded operations.",13f,Ds.muted()))
+        addCard(p,opCard)
+        val indexCard=UiKit.card(this)
+        indexCard.addView(UiKit.text(this,if(ar)"الفهرسة" else "Index coverage",18f,Ds.ink(),true))
+        indexCard.addView(UiKit.text(this,"${if(ar)"ملفات الجهاز" else "Device files"}: ${snapshot.localFileCount}  •  ${if(ar)"عناصر OpenList المفهرسة" else "Indexed OpenList entries"}: ${snapshot.cloudEntryCount}",13f,Ds.muted()))
+        snapshot.scanSummaries.forEach{(name,status)->
+            indexCard.addView(UiKit.text(this,"$name: $status",12f,Ds.teal()))
+        }
+        addCard(p,indexCard)
+        scroll(p)
     }
     private fun analyticsBar(parent:LinearLayout,label:String,count:Int,total:Int,color:Int){val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL};row.addView(UiKit.text(this,label,13f,Ds.ink()),LinearLayout.LayoutParams(0,-2,1f));row.addView(UiKit.text(this,count.toString(),13f,Ds.teal(),true));parent.addView(row);val track=android.widget.FrameLayout(this).apply{background=android.graphics.drawable.GradientDrawable().apply{setColor(Ds.subtle());cornerRadius=dp(5).toFloat()}};val ratio=if(total>0)count.toFloat()/total else 0f;val fill=View(this).apply{background=android.graphics.drawable.GradientDrawable().apply{setColor(color);cornerRadius=dp(5).toFloat()}};track.addView(fill,android.widget.FrameLayout.LayoutParams(0,dp(7)));track.addOnLayoutChangeListener{view,_,_,_,_,_,_,_,_->val lp=fill.layoutParams as android.widget.FrameLayout.LayoutParams;lp.width=(view.width*ratio.coerceIn(0f,1f)).toInt().coerceAtLeast(if(count>0)dp(4)else 0);fill.layoutParams=lp};parent.addView(track,LinearLayout.LayoutParams(-1,dp(7)).apply{topMargin=dp(5);bottomMargin=dp(10)})}
     private fun favoritesScreen(){

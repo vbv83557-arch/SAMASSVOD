@@ -19,9 +19,47 @@ class OpenListRepository(private val api:OpenListApi,private val cache:CacheMana
     fun copy(src:String,dst:String,names:List<String>):ApiResult<Unit> = result{api.copy(src,dst,names);invalidatePath(src);invalidatePath(dst);names.forEach{invalidatePath(dst.trimEnd('/')+"/"+it)}}
     fun move(src:String,dst:String,names:List<String>):ApiResult<Unit> = result{api.move(src,dst,names);invalidatePath(src);invalidatePath(dst);names.forEach{name->invalidatePath(src.trimEnd('/')+"/"+name);invalidatePath(dst.trimEnd('/')+"/"+name)}}
     fun delete(dir:String,names:List<String>):ApiResult<Unit> = result{api.delete(dir,names);invalidatePath(dir);names.forEach{invalidatePath(dir.trimEnd('/')+"/"+it)}}
+    /**
+     * A retried delete is idempotent: if OpenList reports a delete failure, refresh the parent
+     * listing and accept the operation only when that exact name is already absent.
+     */
+    fun deleteIfPresent(dir:String,name:String):ApiResult<Unit>{
+        val deletion=delete(dir,listOf(name))
+        if(deletion !is ApiResult.Failure)return deletion
+        return resolveDeleteAfterPresenceCheck(deletion,containsEntry(dir,name))
+    }
+    private fun containsEntry(dir:String,name:String):ApiResult<Boolean> = result{
+        var page=1
+        var total=Int.MAX_VALUE
+        while((page-1)*200<total){
+            val listing=when(val loaded=list(dir,page,200,true)){
+                is ApiResult.Success->loaded.value
+                is ApiResult.Failure->throw IllegalStateException(loaded.message,loaded.cause)
+                ApiResult.Cancelled->throw InterruptedException("Delete verification cancelled")
+                ApiResult.Loading->throw IllegalStateException("Directory listing did not finish")
+            }
+            if(listing.items.any{it.name==name})return@result true
+            total=listing.total
+            page++
+            if(page>1000)throw IllegalStateException("Directory is too large to verify a retried delete safely")
+        }
+        false
+    }
     fun search(parent:String,query:String,page:Int=1,limit:Int=100):ApiResult<String> = result{api.search(parent,query,page,limit)}
     fun invalidate(path:String){invalidatePath(path)}
     private fun invalidatePath(path:String){val normalized=path.trimEnd('/').ifBlank{"/"};cache.invalidatePrefix("$accountKey|$normalized|");if(normalized!="/")cache.invalidatePrefix("$accountKey|$normalized/")}
     private fun parent(path:String)=path.substringBeforeLast('/').ifBlank{"/"}
     private inline fun <T> result(block:()->T):ApiResult<T> = try{ApiResult.Success(block())}catch(e:InterruptedException){ApiResult.Cancelled}catch(e:Exception){ApiResult.Failure(e.message?:"OpenList request failed",e)}
+}
+
+/** Keeps a failed delete failed unless a fresh parent listing confirms the exact item is gone. */
+internal fun resolveDeleteAfterPresenceCheck(
+    deletion:ApiResult<Unit>,
+    presence:ApiResult<Boolean>
+):ApiResult<Unit> = when(deletion){
+    is ApiResult.Failure->when(presence){
+        is ApiResult.Success->if(presence.value)deletion else ApiResult.Success(Unit)
+        else->deletion
+    }
+    else->deletion
 }
