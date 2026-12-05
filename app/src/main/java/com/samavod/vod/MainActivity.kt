@@ -104,15 +104,32 @@ class MainActivity:Activity(){
         val folderCount=db.remoteFolderCount()
         val activeOps=db.tasks().count{it.status in setOf("Running","Waiting","Paused")}
         val duplicateCount=db.remoteDuplicateCountAll()+db.localDuplicateCount()
-        val connected=connectionState==ConnectionState.CONNECTED
+        val recentFiles=db.recentFiles().take(5)
+        val connectionStatus=DashboardConnectionPresentation.resolve(connectionState,remoteError)
 
         // Dashboard hero
         val hero=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(18),dp(20),dp(18));background=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,intArrayOf(0xFF164C3A.toInt(),0xFF0F2E27.toInt(),Ds.BG)).apply{cornerRadius=dp(24).toFloat();setStroke(dp(1),0x33235246)}}
         val brandRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
         val brand=UiKit.text(this,"SAMAVOD",24f,0xFFFFFFFF.toInt(),true)
         brandRow.addView(brand,LinearLayout.LayoutParams(0,-2,1f))
-        val status=UiKit.text(this,if(connected)"●  ${if(ar)"متصل" else "CONNECTED"}" else "○  ${if(ar)"غير متصل" else "OFFLINE"}",11f,if(connected)0xFF8DE0B2.toInt() else 0xFFFFD18A.toInt(),true).apply{setPadding(dp(10),dp(7),dp(10),dp(7));background=android.graphics.drawable.GradientDrawable().apply{setColor(0x33FFFFFF.toInt());cornerRadius=dp(30).toFloat()}}
-        brandRow.addView(status);hero.addView(brandRow)
+        val statusText=when(connectionStatus){
+            DashboardConnectionStatus.CONNECTED->if(ar)"●  متصل" else "●  CONNECTED"
+            DashboardConnectionStatus.CONNECTING->if(ar)"◌  جارٍ الاتصال" else "◌  CONNECTING"
+            DashboardConnectionStatus.OFFLINE->if(ar)"○  غير متصل" else "○  OFFLINE"
+            DashboardConnectionStatus.SESSION_EXPIRED->if(ar)"!  انتهت الجلسة" else "!  SESSION EXPIRED"
+            DashboardConnectionStatus.ERROR->if(ar)"!  تعذر الاتصال" else "!  CONNECTION ERROR"
+        }
+        val statusColor=if(connectionStatus==DashboardConnectionStatus.CONNECTED)0xFF8DE0B2.toInt() else 0xFFFFD18A.toInt()
+        val status=UiKit.text(this,statusText,10f,statusColor,true).apply{setPadding(dp(8),dp(7),dp(8),dp(7));background=android.graphics.drawable.GradientDrawable().apply{setColor(0x33FFFFFF.toInt());cornerRadius=dp(30).toFloat()}}
+        brandRow.addView(status)
+        val refreshButton=UiKit.button(this,if(ar)"تحديث ↻" else "Refresh ↻"){
+            if(connectionState!=ConnectionState.CONNECTING){
+                val profile=accounts.firstOrNull{it.baseUrl==activeUrl}?:accounts.firstOrNull{it.active}
+                if(profile!=null){connect(profile,true);renderSection()}else renderSection()
+            }
+        }.apply{minHeight=dp(36);textSize=10f*UiKit.textScale;setPadding(dp(7),dp(4),dp(7),dp(4));isEnabled=connectionState!=ConnectionState.CONNECTING;alpha=if(isEnabled)1f else 0.55f}
+        brandRow.addView(refreshButton)
+        hero.addView(brandRow)
         space(hero,8)
         hero.addView(UiKit.text(this,if(ar)"لوحة تحكم مكتبتك الرقمية" else "Your digital library dashboard",15f,0xFFE0E8E5.toInt()))
         space(hero,12)
@@ -126,6 +143,7 @@ class MainActivity:Activity(){
         val activeAccountLabel=activeAccount?.let{"${it.name} • ${it.tier}"}?:if(ar)"لا يوجد حساب نشط" else "No active account"
         statusCard.addView(UiKit.text(this,if(ar)"الحساب النشط: $activeAccountLabel" else "Active account: $activeAccountLabel",11f,0xFFE6EFEC.toInt()))
         statusCard.addView(UiKit.text(this,if(ar)"حالة الفهرس: ${if(scanStamp!=null) "محفوظ محلياً" else "بانتظار أول فحص"}  •  الفهرس وصفي فقط" else "Index: ${if(scanStamp!=null) "Saved locally" else "Waiting for first scan"}  •  Metadata only",11f,0xFFB8CBC3.toInt()))
+        statusCard.setOnClickListener{section=Sections.SOURCES;renderSection()}
         hero.addView(statusCard)
         space(hero,12)
         val heroActions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
@@ -140,9 +158,9 @@ class MainActivity:Activity(){
         val storageBytes=db.totalRemoteSizeAll()+db.items().sumOf{it.size}
         val metrics=listOf(
             Triple(if(ar)"الحسابات المحفوظة" else "Saved accounts",accounts.size.toString(),Sections.SOURCES),
-            Triple(if(ar)"إجمالي الملفات" else "Total files",filesCount.toString(),Sections.FILE_MANAGER),
-            Triple(if(ar)"المجلدات" else "Folders",folderCount.toString(),Sections.FILE_MANAGER),
-            Triple(if(ar)"التخزين المستخدم" else "Storage used",insights.readable(storageBytes),Sections.ANALYTICS),
+            Triple(if(ar)"الملفات المفهرسة" else "Indexed files",filesCount.toString(),Sections.FILE_MANAGER),
+            Triple(if(ar)"المجلدات السحابية المفهرسة" else "Indexed cloud folders",folderCount.toString(),Sections.FILE_MANAGER),
+            Triple(if(ar)"حجم الملفات المفهرسة" else "Indexed file size",insights.readable(storageBytes),Sections.ANALYTICS),
             Triple(if(ar)"مجموعات المكررات" else "Duplicate groups",duplicateCount.toString(),Sections.DUPLICATES),
             Triple(if(ar)"العمليات الجارية" else "Active operations",activeOps.toString(),Sections.OPERATIONS))
         metrics.chunked(3).forEachIndexed{ri,items->
@@ -200,7 +218,15 @@ class MainActivity:Activity(){
         space(p,18)
         p.addView(UiKit.text(this,if(ar)"التنبيهات المهمة" else "IMPORTANT ALERTS",12f,Ds.muted(),true));space(p,8)
         val alerts=mutableListOf<Pair<String,()->Unit>>()
-        if(!connected) alerts += (if(ar)"غير متصل بـ OpenList — اعرض البيانات المحفوظة أو أعد الاتصال." else "Not connected to OpenList — view saved data or reconnect.") to {section=Sections.SOURCES;renderSection()}
+        when(connectionStatus){
+            DashboardConnectionStatus.CONNECTED -> Unit
+            DashboardConnectionStatus.CONNECTING -> alerts += (if(ar)"جارٍ تحديث الاتصال بـ OpenList…" else "Connecting to OpenList…") to {section=Sections.SOURCES;renderSection()}
+            DashboardConnectionStatus.OFFLINE -> alerts += (if(ar)"غير متصل بـ OpenList — تعرض اللوحة البيانات المحفوظة المتاحة." else "Offline from OpenList — the dashboard shows available saved data.") to {section=Sections.SOURCES;renderSection()}
+            DashboardConnectionStatus.SESSION_EXPIRED -> alerts += (if(ar)"انتهت جلسة OpenList — افتح الحسابات وأعد تسجيل الدخول." else "OpenList session expired — open Accounts and sign in again.") to {section=Sections.SOURCES;renderSection()}
+            DashboardConnectionStatus.ERROR -> alerts += (if(ar)"تعذر الاتصال بـ OpenList — تحقق من الشبكة والخادم." else "Could not connect to OpenList — check the network and server.") to {section=Sections.SOURCES;renderSection()}
+        }
+        if(connectionStatus==DashboardConnectionStatus.OFFLINE&&(filesCount>0||recentFiles.isNotEmpty()))
+            alerts += (if(ar)"بيانات جزئية: هذه النتائج من الفهرس المحلي المحفوظ وقد لا تعكس آخر تغييرات الخادم." else "Partial data: these results come from the saved local index and may not include the latest server changes.") to {section=Sections.OFFLINE_INDEX;renderSection()}
         val oldIndex=scanStamp==null || (System.currentTimeMillis()-scanStamp) > 7L*24*60*60*1000
         if(oldIndex) alerts += (if(ar)"الفهرس قديم أو غير مكتمل — شغّل فحصاً لتحديث البيانات الوصفية." else "Index is old or missing — run a scan to refresh metadata.") to {section=Sections.SCAN;renderSection()}
         val failedOps=db.tasks().count{it.status=="Failed"}
@@ -222,7 +248,6 @@ class MainActivity:Activity(){
         space(p,18)
         p.addView(UiKit.text(this,if(ar)"الملفات الأخيرة" else "RECENT FILES",12f,Ds.muted(),true))
         space(p,8)
-        val recentFiles=db.recentFiles().take(5)
         if(recentFiles.isEmpty()){
             p.addView(UiKit.text(this,if(ar)"لا توجد ملفات مفتوحة مؤخراً." else "No recently opened files.",13f,Ds.muted()))
         }else recentFiles.forEach{(account,path,opened)->
