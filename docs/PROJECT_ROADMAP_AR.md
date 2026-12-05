@@ -40,7 +40,8 @@
 - [x] نجاح CI بعد PR #16: [run 47565655275](https://github.com/SACM871/SAMASSVOD/actions/runs/47565655275) — Unit Tests وDebug APK وSigned Release APK وArtifacts.
 - [x] إكمال تدقيق البرومبت 0 وتقرير [PROMPT_0_ENGINEERING_AUDIT_AR.md](PROMPT_0_ENGINEERING_AUDIT_AR.md) عبر PR #17؛ CI [47566114544](https://github.com/SACM871/SAMASSVOD/actions/runs/47566114544) — success.
 - [x] إضافة 4 اختبارات Incremental Backup/Restore عبر PR #18؛ CI [47566293600](https://github.com/SACM871/SAMASSVOD/actions/runs/47566293600) — success.
-- [x] نجاح CI بعد دمج PR #18 على `main`: [run 47566491558](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558) — Debug وRelease الموقّع وArtifacts.\n- [x] إضافة Fault Injection للتحقق من rollback المحلي والسحابي عند فشل Incremental Restore — PR #20؛ CI [47571365290](https://github.com/SACM871/SAMASSVOD/actions/runs/47571365290) — success.
+- [x] نجاح CI بعد دمج PR #18 على `main`: [run 47566491558](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558) — Debug وRelease الموقّع وArtifacts.
+- [x] إضافة Fault Injection للتحقق من rollback المحلي والسحابي عند فشل Incremental Restore — PR #20؛ CI [47571365290](https://github.com/SACM871/SAMASSVOD/actions/runs/47571365290) — success.
 
 ## 4. مسار المواصفات 0–17
 
@@ -50,11 +51,11 @@
 
 ## 5. الأولويات بعد تدقيق البرومبت 0
 
-1. [x] إضافة اختبارات أساسية لـ Incremental Backup/Restore (Full baseline، upserts/deletes، رفض baseline mismatch، رفض checksum tampering، رفض base ID مختلف) — PR #18.
-2. [ ] إضافة Fault Injection لاختبار rollback والفشل الجزئي في Incremental Restore.
-3. [ ] مراجعة خصوصية Crash Reporting الخارجي في `SamavodApp` وتحديد سلوك الموافقة؛ لا تغيير قبل فهم أثره.
-4. [ ] البرومبت 1: مراجعة Dashboard الحالية واختبارها، وعدم إعادة بنائها من الصفر؛ التنفيذ الحالي موجود في `MainActivity.home()`.
-5. بعد التحقق، استكمال فصل الشاشات منخفضة المخاطر تدريجياً.
+1. [x] إضافة اختبارات أساسية لـ Incremental Backup/Restore — PR #18.
+2. [x] إضافة Fault Injection والتحقق من rollback المحلي والسحابي عند فشل الكتابة أثناء Incremental Restore — PR #20.
+3. [x] إكمال البرومبت 0 كتدقيق وتوثيق وتجهيز أساس هندسي واختبارات بناء؛ CI على `main` نجح بعد PR #20.
+4. [ ] البرومبت 1: مراجعة Dashboard الحالية واختبارها وإصلاح العيوب المثبتة فقط؛ التنفيذ الحالي موجود في `MainActivity.home()`. لا إعادة بناء من الصفر.
+5. بعد إنهاء البرومبت 1، تُستكمل الأقسام التالية وفق ترتيب مواصفات المالك 0–17.
 
 ### المرحلة C — شاشات القراءة منخفضة المخاطر
 
