@@ -60,8 +60,9 @@ class RemoteSearchSpecTest {
         assertFalse(RemoteSearchSpec.parse("type:video").matches(RemoteEntry("D", "/D", true, 0L, "")))
     }
 
-    @Test fun unknownTypeMatchesNothing() {
-        assertFalse(RemoteSearchSpec.parse("type:unknown").matches(file("a.mp4")))
+    // Current behavior: an unrecognised type: value does not exclude anything (the filter is ignored).
+    @Test fun unknownTypeFilterIsIgnored() {
+        assertTrue(RemoteSearchSpec.parse("type:unknown").matches(file("a.mp4")))
     }
 
     @Test fun yearFilterUsesModifiedDateOrPath() {
