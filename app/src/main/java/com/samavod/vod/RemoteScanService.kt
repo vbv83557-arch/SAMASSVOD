@@ -24,6 +24,8 @@ class RemoteScanService : Service() {
 
     override fun onCreate(){super.onCreate();ensureChannel()}
     override fun onBind(intent:Intent?):IBinder?=null
+    // Android 15+ limits dataSync foreground services; pause the saved scan so it can be resumed later instead of being killed with an ANR.
+    override fun onTimeout(startId:Int,fgsType:Int){if(currentRunId>0)database?.setScanStatus(currentRunId,"Paused");finishService()}
 
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         val action=intent?.action
