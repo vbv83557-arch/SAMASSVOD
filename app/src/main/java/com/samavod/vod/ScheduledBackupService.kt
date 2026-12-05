@@ -48,7 +48,7 @@ class ScheduledBackupService : JobService() {
         current = executor.submit {
             val database = ScanDatabase(this)
             try {
-                val bytes = BackupManager(database).export().toByteArray(Charsets.UTF_8)
+                val bytes = BackupManager(database, applicationContext).export().toByteArray(Charsets.UTF_8)
                 val json = org.json.JSONObject(String(bytes, Charsets.UTF_8))
                 val file = File(filesDir, "samavod-Scheduled-${System.currentTimeMillis()}.json")
                 FileOutputStream(file).use { it.write(bytes); it.fd.sync() }
@@ -71,5 +71,10 @@ class ScheduledBackupService : JobService() {
         current?.cancel(true)
         current = null
         return true
+    }
+
+    override fun onDestroy() {
+        executor.shutdown()
+        super.onDestroy()
     }
 }
