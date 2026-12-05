@@ -106,6 +106,7 @@ class MainActivity:Activity(){
         val duplicateCount=db.remoteDuplicateCountAll()+db.localDuplicateCount()
         val recentFiles=db.recentFiles().take(5)
         val connectionStatus=DashboardConnectionPresentation.resolve(connectionState,remoteError)
+        val connected=connectionStatus==DashboardConnectionStatus.CONNECTED
 
         // Dashboard hero
         val hero=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(18),dp(20),dp(18));background=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,intArrayOf(0xFF164C3A.toInt(),0xFF0F2E27.toInt(),Ds.BG)).apply{cornerRadius=dp(24).toFloat();setStroke(dp(1),0x33235246)}}
