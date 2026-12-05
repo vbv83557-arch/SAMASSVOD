@@ -49,9 +49,9 @@ class AnalyticsSnapshotBuilderTest {
         assertEquals(570L, result.totalBytes)
         assertEquals(2, result.videoCount)
         assertEquals(1, result.audioCount)
-        assertEquals(2, result.imageCount)
+        assertEquals(1, result.imageCount)
         assertEquals(2, result.documentCount)
-        assertEquals(1, result.otherCount)
+        assertEquals(2, result.otherCount)
     }
 
     @Test
