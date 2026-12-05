@@ -1,0 +1,78 @@
+# خطة استخراج MainActivity تدريجياً — SAMAVOD 3.3
+
+## الهدف والحدود
+
+يحتوي `MainActivity.kt` في النسخة التي تمت مراجعتها على نحو 217 ألف حرف موزعة على 1,053 سطراً فعلياً، مع أسطر طويلة جداً تجمع عدة عمليات وتعريفات. المشكلة الأساسية ليست عدد الأسطر فقط؛ بل تركّز التنقل وحالة الواجهة والاتصال والملفات والنسخ الاحتياطي والتحليلات والعمليات داخل Activity واحدة.
+
+هذه خطة استخراج تدريجي وليست موافقة على إعادة كتابة التطبيق. يبقى المشروع Kotlin + Android Views، وتبقى `applicationId` ونسخة التطبيق وقاعدة البيانات وعقد OpenList كما هي.
+
+## خريطة المسؤوليات الحالية
+
+| النطاق | الدوال / المناطق الحالية | الارتباطات والمخاطر |
+|---|---|---|
+| دورة حياة التطبيق والغلاف والتنقل | `onCreate`, `onDestroy`, `registerBackHandler`, `handleBack`, `registerNetworkCallback`, `render`, `renderSection`, `renderFooter`, `openDrawer`, `applySystemBars` | تعتمد على Activity lifecycle وwindow وpermissions وnavigation؛ لا تُنقل دفعة واحدة |
+| Dashboard | `home`, `showQuickActions`, helpers الخاصة بالبطاقات والصفحات | قراءة عدة مصادر حالة، وعناصر واجهة كثيرة؛ يحتاج اختبار عرض ومراجعة RTL |
+| مدير ملفات OpenList | `fileManager`, `remoteCard`, `loadRemote`, `performRemoteSearch`, `loadNextPage`, `remoteItemMenu`, `uploadRemote`, `downloadRemote`, `createRemoteFolder`, `deleteRemoteSelected`, `transferDialog` | يعتمد على الحساب النشط وAPI وrepository والاختيار والـ clipboard ونتائج Activity |
+| العمليات والاستعادة | `restoreTransferWork` ومساعدات restore للرفع والتنزيل والنقل والحذف وإنشاء المجلد، `enqueueAccountTransfer`, `showTransferProgress`, `operations` | يعتمد على OperationQueue وSQLite واستعادة عمليات بعد قتل العملية؛ مخاطرة عالية |
+| الفهرسة والمسح | `beginRemoteVodScan`, `startRemoteScanMonitor`, `scanCenter`, `startScan`, `localVod` | lifecycle لخدمة الخلفية وحالة scan checkpoints والتحديث الدوري |
+| التحليلات | `analyticsScreen`, `renderAnalyticsContent`, `analyticsBar` | التجميع يجري حالياً في worker thread، لكن snapshot وقراءة قواعد البيانات ودوال MIME ما زالت مرتبطة بـ MainActivity |
+| الفهرس المحلي والمفضلة والحديث | `offlineIndex`, `favoritesScreen`, `recentScreen`, `openRecentFile` | مصادر SQLite والبحث والتنقل؛ يمكن فصل data queries أولاً |
+| النسخ الاحتياطي والاستعادة | `writeInternalBackup`, `createBackup`, `createIncrementalBackup`, `chooseBackup`, `readBackup`, `showBackupPreview`, `selectiveRestore`, `restoreBackupData` | عمليات ملفات وSQLite وchecksum وrollback؛ لا تغيّرها أثناء استخراج UI |
+| المكررات | `duplicates`, `showDuplicateGroupReview`, `confirmCloudDuplicateDelete` | إجراءات حذف سحابية وحماية الحسابات؛ يلزم الحفاظ على بوابات التأكيد |
+| الحسابات والاتصال | `sources`, `connect`, `connectionLabel` | SecureStore وAccountRepository وHTTP policy وإعادة الاتصال التلقائي؛ لا تغيّر سلوك الاتصال ضمن refactor واجهة |
+| السجل والتعليمات والإعدادات | `logs`, `helpCenter`, `settings`, `refreshTheme` | بعض الأجزاء مستقلة نسبياً، لكن إعدادات اللغة والثيم تعيد إنشاء الواجهة |
+
+## ترتيب الاستخراج الآمن
+
+### المرحلة A — تثبيت السلوك قبل النقل
+
+1. تسجيل مسارات التنقل الحالية لكل قسم، خصوصاً الرجوع من Drawer ومدير الملفات.
+2. إضافة اختبارات وحدات للدوال النقية التي يمكن فصلها دون Android Context: تصنيف الملفات، تحويل وحدات الأحجام، حساب إحصاءات التحليلات، وتفسير حالة العملية.
+3. توثيق عقد `MainActivity` مع `ScanDatabase`, `AccountRepository`, `OpenListRepository`, `OperationQueue`, `BackupManager` و`RemoteScanService`.
+4. لا تضف بيانات تجريبية إلى التطبيق؛ أي fixtures تكون في الاختبارات فقط.
+
+### المرحلة B — أول استخراج منخفض المخاطر
+
+1. استخراج `AnalyticsSnapshot` واحتساب الإحصاءات إلى `AnalyticsSnapshotBuilder` مستقل يستقبل بيانات مقروءة بالفعل ولا يعرف Activity أو Views.
+2. تمرير نتيجة builder إلى `renderAnalyticsContent` كما هي حالياً، مع إبقاء تحميل الخلفية وgeneration guard في طبقة التنسيق إلى أن تتوفر اختبارات lifecycle.
+3. اختبار الأعداد وحدود empty data والحسابات المتعددة والملفات غير المصنفة.
+4. لا تغيّر تعريف ما يُعد ملفاً أو مجلداً أو مرشح تكرار في هذا الاستخراج.
+
+### المرحلة C — فصل شاشات القراءة
+
+1. نقل محتوى Help Center إلى مصدر بيانات/عارض مستقل مع الحفاظ على النصوص والتحذيرات.
+2. فصل شاشات Favorites وRecent وOffline Index إلى screen renderers تعتمد على واجهة host صغيرة بدلاً من الوصول المباشر إلى كل حقول Activity.
+3. تمرير callbacks صريحة للتنقل وفتح الملف وإعادة العرض.
+4. لا تنقل عمليات حذف أو نقل أو اتصال في هذه المرحلة.
+
+### المرحلة D — فصل مدير الملفات
+
+1. تقديم `FileBrowserState` يصف المسار والفرز والبحث والاختيار وحالة stale listing.
+2. فصل pagination والبحث والفرز وتجهيز العناصر إلى controller/repository مستقل مع اختبارات للصفحات المتعددة والبحث الملغى والنتائج القديمة.
+3. إبقاء عمليات الرفع والتنزيل والنسخ والنقل والحذف في طبقة العمليات الحالية حتى يثبت عقدها واختباراتها.
+4. لا تغيّر HTTP requests أو headers أو redirect policy أو retry semantics.
+
+### المرحلة E — العمليات والفهرسة والنسخ الاحتياطي
+
+تؤجل هذه المناطق إلى تغييرات منفصلة بعد بناء اختبارات استعادة العملية بعد قتل التطبيق، واستمرار scan checkpoints، وFull/Incremental backup rollback. لا تجمع نقلها مع أي إعادة تصميم مرئية.
+
+## شروط قبول كل استخراج
+
+- لا تغيير في `applicationId`, `namespace`, `versionCode`, `versionName`, signing config أو SQLite schema.
+- لا تغيير في endpoint أو authentication أو redirect behavior لـ OpenList.
+- لا فقدان لحالة الاختيار أو المسار أو البحث أو الرجوع.
+- اختبارات الوحدة الحالية والجديدة ناجحة، ثم `testDebugUnitTest assembleDebug` ناجح.
+- مراجعة diff للتأكد من أن النقل لا يغيّر منطق الأعمال ولا يكرر الكود.
+- اختبار يدوي على جهاز Android قبل اعتبار أي شاشة مستخرجة مكتملة بصرياً.
+
+## ما لا ينبغي فعله
+
+- عدم إعادة كتابة `MainActivity` بالكامل.
+- عدم نقل كل الدوال إلى ملفات جديدة مع الإبقاء على الاعتماد على حقول Activity بشكل خفي.
+- عدم إدخال Compose أو Flutter أو React أو مكتبات Navigation جديدة لهذا الغرض.
+- عدم تعديل قاعدة البيانات أو توكنات الحسابات أو endpoint المحلي كجزء من استخراج الواجهة.
+- عدم إعلان اكتمال الاختبار اليدوي اعتماداً على CI.
+
+## نقطة البدء المقترحة
+
+أول تغيير برمجي بعد اعتماد هذه الخطة يكون استخراج `AnalyticsSnapshotBuilder` فقط؛ فهو محدود نسبياً، وتجميع التحليلات يعمل بالفعل في thread خلفي، ويمكن الحفاظ على واجهة العرض الحالية. لا يبدأ التنفيذ قبل تجهيز اختبارات characterization للنتائج الحالية.
