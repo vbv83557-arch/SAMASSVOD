@@ -153,6 +153,59 @@ class BackupManagerIncrementalTest {
         assertEquals(listOf("content://media/base"), db.items().map { it.uri })
     }
 
+    @Test
+    fun incrementalRestoreRollsBackLocalAndCloudChangesWhenRemoteWriteFails() {
+        val db = ScanDatabase(context)
+        database = db
+        val account = "https://list.example"
+        db.put("base.mp4", "content://media/base", 100L, "video/mp4", 1L, "base")
+        db.saveSource(account, "")
+        db.setAccount(account, "Primary", "FULL", false)
+        db.replaceRemoteInventory(
+            account,
+            listOf(FileItem("base-cloud.mp4", "/base-cloud.mp4", false, 200L, "2026-12-01", hash = "base")),
+        )
+
+        val manager = BackupManager(db, context)
+        val full = manager.export()
+        manager.rememberFullBaseline(full)
+
+        db.remove("content://media/base")
+        db.put("delta.mp4", "content://media/delta", 300L, "video/mp4", 2L, "delta")
+        db.replaceRemoteInventory(
+            account,
+            listOf(
+                FileItem("base-cloud.mp4", "/base-cloud.mp4", false, 200L, "2026-12-01", hash = "base"),
+                FileItem("force-failure.mp4", "/force-failure", false, 400L, "2026-12-02", hash = "failure"),
+            ),
+        )
+        val incremental = manager.exportIncremental(since = 0L)
+
+        // Return to the exact baseline state before applying the delta.
+        manager.restore(full)
+        db.writableDatabase.execSQL(
+            """
+            CREATE TRIGGER fail_incremental_remote_insert
+            BEFORE INSERT ON remote_inventory
+            WHEN NEW.path = '/force-failure'
+            BEGIN
+                SELECT RAISE(ABORT, 'injected incremental restore failure');
+            END
+            """.trimIndent(),
+        )
+
+        assertThrows(IllegalStateException::class.java) {
+            manager.restore(incremental)
+        }
+
+        db.writableDatabase.execSQL("DROP TRIGGER fail_incremental_remote_insert")
+        assertEquals(listOf("content://media/base"), db.items().map { it.uri })
+        assertEquals(listOf("/base-cloud.mp4"), db.remoteInventory(account).map { it.path })
+
+        val stillBasedOnOriginalFull = manager.exportIncremental(since = 0L)
+        assertTrue(manager.preview(stillBasedOnOriginalFull).incremental)
+    }
+
     private fun sha256(value: String): String =
         MessageDigest.getInstance("SHA-256")
             .digest(value.toByteArray(Charsets.UTF_8))
