@@ -5,7 +5,7 @@
 
 ## الحالة الحالية
 
-- آخر commit مدمج في `main`: `2ab02cfa074c094bc9bd622ed17ab2712a5f48f6` — PR #18، إضافة اختبارات Incremental Backup/Restore.
+- آخر commit مدمج في `main`: `555b58c9e96d7f08c5e14abcf983cb146ea9976e` — PR #18، إضافة اختبارات Incremental Backup/Restore.
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
@@ -52,9 +52,9 @@
 - [x] جرد البنية والوظائف والاختبارات وManifest وGradle وOpenList وDB والتخزين والصلاحيات والتنقل والثيم والتوقيع وCI.
 - [x] تحديد المخاطر والفجوات، وأهمها تضخم MainActivity، تغطية Incremental Backup/Restore، ومراجعة الخصوصية لمسار Crash Reporting الخارجي.
 - [x] إضافة 4 اختبارات Incremental Backup/Restore أساسية عبر PR #18.
-- [ ] الخطوة التالية: Fault Injection لاختبار rollback والفشل الجزئي في الاستعادة، ثم مراجعة Crash Reporting الخارجي.
+- [x] Fault Injection لاختبار rollback والفشل الجزئي في Incremental Restore — PR #20، CI ناجح.\n- [x] مراجعة خصوصية Crash Reporting الخارجي وإضافة موافقتين مستقلتين مغلقتين افتراضياً — PR #21 (ضمن هذا التغيير).
 - [ ] البرومبت 1: مراجعة Dashboard الحالية واختبارها؛ لا إعادة تصميمها من الصفر لأنها موجودة بالفعل.
-- [ ] مراجعة مسار Crash Reporting الخارجي ووضوح الموافقة قبل أي تغيير.
+- [x] مراجعة مسار Crash Reporting الخارجي ووضوح الموافقة؛ التفاصيل في [تقرير الخصوصية](docs/EXTERNAL_FEEDBACK_PRIVACY_AR.md).
 - [ ] البرومبت 1: مراجعة Dashboard الموجودة واختبارها؛ لا إعادة تصميمها من الصفر لأنها موجودة بالفعل.
 
 **تفويض التنفيذ الحالي:** فوّض المالك تنفيذ العمل الهندسي واتخاذ القرارات والدمج دون طلب موافقة متكررة. يجوز دمج PR بعد مراجعة diff كاملة، ونجاح CI، وعدم وجود تعارض أو مخاطرة عالية غير محلولة. لا تعديل مباشر على `main`، ولا تغيير لثوابت الهوية أو التوقيع أو بيانات المستخدم. لا تنفذ عمليات حذف/نقل سحابية مدمرة خارج التطبيق دون تأكيد مناسب.
