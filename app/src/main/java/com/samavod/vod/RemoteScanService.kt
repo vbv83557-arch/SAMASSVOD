@@ -24,13 +24,15 @@ class RemoteScanService : Service() {
 
     override fun onCreate(){super.onCreate();ensureChannel()}
     override fun onBind(intent:Intent?):IBinder?=null
+    // Android 15+ limits dataSync foreground services; pause the saved scan so it can be resumed later instead of being killed with an ANR.
+    override fun onTimeout(startId:Int,fgsType:Int){if(currentRunId>0)database?.setScanStatus(currentRunId,"Paused");finishService()}
 
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         val action=intent?.action
         when(action){
-            ACTION_PAUSE->{activeScanner?.pause(true);if(currentRunId>0)database?.setScanStatus(currentRunId,"Paused");publish();return START_STICKY}
-            ACTION_RESUME->{activeScanner?.pause(false);if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish();return START_STICKY}
-            ACTION_CANCEL->{activeScanner?.cancel();return START_STICKY}
+            ACTION_PAUSE->{activeScanner?.pause(true);if(currentRunId>0)database?.setScanStatus(currentRunId,"Paused");publish();if(!running.get())stopSelf();return START_STICKY}
+            ACTION_RESUME->{activeScanner?.pause(false);if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish();if(!running.get())stopSelf();return START_STICKY}
+            ACTION_CANCEL->{activeScanner?.cancel();if(!running.get()){database().resumableScan()?.let{database().finishScan(it.id,it.count,"Cancelled","Cancelled by user")};stopSelf()};return START_STICKY}
         }
         startForeground(NOTIFICATION_ID,notification("Preparing scan…"))
         if(action==ACTION_START){val id=intent.getLongExtra(EXTRA_RUN_ID,0L);val account=intent.getStringExtra(EXTRA_ACCOUNT).orEmpty();val mode=intent.getStringExtra(EXTRA_MODE).orEmpty();val root=intent.getStringExtra(EXTRA_ROOT).orEmpty();val taskId=intent.getLongExtra(EXTRA_TASK_ID,0L);worker.submit{runScan(id,account,mode,root,taskId)}}
@@ -98,6 +100,7 @@ class RemoteScanService : Service() {
         const val ACTION_CANCEL="com.samavod.vod.action.SCAN_CANCEL"
         const val ACTION_RECOVER="com.samavod.vod.action.SCAN_RECOVER"
         fun start(context:Context,id:Long,account:String,mode:String,root:String,taskId:Long=0L){val intent=Intent(context,RemoteScanService::class.java).setAction(ACTION_START).putExtra(EXTRA_RUN_ID,id).putExtra(EXTRA_ACCOUNT,account).putExtra(EXTRA_MODE,mode).putExtra(EXTRA_ROOT,root).putExtra(EXTRA_TASK_ID,taskId);if(Build.VERSION.SDK_INT>=26)context.startForegroundService(intent)else context.startService(intent)}
-        fun control(context:Context,action:String){val intent=Intent(context,RemoteScanService::class.java).setAction(action);if(Build.VERSION.SDK_INT>=26)context.startForegroundService(intent)else context.startService(intent)}
+        // Only ACTION_RECOVER calls startForeground(); pause/resume/cancel on a dead service would crash after startForegroundService().
+        fun control(context:Context,action:String){val intent=Intent(context,RemoteScanService::class.java).setAction(action);if(Build.VERSION.SDK_INT>=26&&action==ACTION_RECOVER)context.startForegroundService(intent)else context.startService(intent)}
     }
 }
