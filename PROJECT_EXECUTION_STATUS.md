@@ -1,5 +1,18 @@
 # SAMAVOD 3.2 — Execution Status
 
+
+## Current verified baseline — 2026-12-05
+
+- Current audited main commit: `75917a5b8cfabc01019aeea9bc944e45f00bee2d`.
+- Current application version: `3.3` (`versionCode 8`), `applicationId com.samavod.vod`.
+- Native Android/Kotlin project; UI is implemented with Android Views.
+- `compileSdk 36`, `targetSdk 36`, `minSdk 26`.
+- SQLite schema version: `17`.
+- GitHub Actions push run `47520964443` completed successfully, including unit tests, Debug APK build, and artifact upload.
+- This CI result does not establish physical-device installation or full runtime QA.
+- The earlier 3.2 and pre-3.3 notes below are retained as historical delivery records; do not treat their version/build statements as the current configuration.
+- Current architecture audit and staged Prompt 0 plan: [docs/NATIVE_ANDROID_FOUNDATION_AUDIT_AR.md](docs/NATIVE_ANDROID_FOUNDATION_AUDIT_AR.md).
+
 Status definitions: `IMPLEMENTED_UNVERIFIED` means source changes exist but a full Android build/device test has not been run. `BLOCKED` is reserved for external dependencies. Code presence is not proof of runtime success.
 
 ## Changes made in this delivery
