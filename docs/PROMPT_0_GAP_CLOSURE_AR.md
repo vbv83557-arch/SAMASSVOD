@@ -1,6 +1,6 @@
 # إغلاق فجوات البرومبت 0 — SAMAVOD
 
-**النطاق:** تحسينات تأسيسية محدودة بعد تقرير التدقيق، دون إعادة بناء الواجهات أو تغيير عقد OpenList أو قاعدة البيانات.
+**الحالة:** نُفذ هذا النطاق عبر PR #24 ودمج في `main` بالالتزام `4294dc76ca4e7a64dc450761955a71c7d0844758`. CI الخاص بالـ PR نجح في [run 47576087267](https://github.com/SACM871/SAMASSVOD/actions/runs/47576087267). لم يتضمن هذا التغيير اختبار هاتف أو خادم OpenList حي.
 
 ## 1. Reduce Motion
 
@@ -49,3 +49,11 @@
 - لم يُجر اتصال بخادم OpenList حي.
 - لا يثبت Unit Tests سلامة كل الأجهزة أو جميع مزودي Document Provider.
 - لم تتغير هوية التطبيق أو إعدادات التوقيع أو إصدار التطبيق أو مخطط SQLite أو بيانات المستخدم.
+
+
+## 5. حالة الدمج
+
+- [PR #24](https://github.com/SACM871/SAMASSVOD/pull/24) — merged.
+- Merge commit: `4294dc76ca4e7a64dc450761955a71c7d0844758`.
+- CI: [47576087267](https://github.com/SACM871/SAMASSVOD/actions/runs/47576087267) — success.
+- Post-merge main CI: [47576449040](https://github.com/SACM871/SAMASSVOD/actions/runs/47576449040) — النتيجة النهائية قيد التحقق عند تحديث هذا الملف.
