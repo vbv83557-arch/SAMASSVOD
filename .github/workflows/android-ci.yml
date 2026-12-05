@@ -89,7 +89,7 @@ jobs:
       - name: Prepare release keystore
         id: prepare
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "Release signing secrets are not fully configured; skipping signed release."
             exit 0
@@ -100,9 +100,6 @@ jobs:
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/samavod-release.jks" >> "$GITHUB_ENV"
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
       - name: Build signed release APK
         if: steps.prepare.outputs.enabled == 'true'
