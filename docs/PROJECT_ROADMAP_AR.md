@@ -44,6 +44,7 @@
 - [x] إضافة Fault Injection للتحقق من rollback المحلي والسحابي عند فشل Incremental Restore — PR #20؛ CI [47571365290](https://github.com/SACM871/SAMASSVOD/actions/runs/47571365290) — success.
 - [x] إصلاحات Dashboard: تاريخ آخر فحص وملخص الحسابات وآخر الملفات وتسميات الفيديوهات — PR #23؛ CI [47574785950](https://github.com/SACM871/SAMASSVOD/actions/runs/47574785950) — success.
 - [x] إغلاق فجوات Prompt 0: سياسة Reduce Motion تراعي إعداد Android، ومصنف أخطاء برسائل عربية/إنجليزية واختبارات تغطي الفئات — PR #24؛ CI [47576087267](https://github.com/SACM871/SAMASSVOD/actions/runs/47576087267) — success.
+- [x] نجاح CI بعد دمج PR #24 على `main`: [run 47576449040](https://github.com/SACM871/SAMASSVOD/actions/runs/47576449040) — Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
 
 ## 4. مسار المواصفات 0–17
 
