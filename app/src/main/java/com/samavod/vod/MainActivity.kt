@@ -30,6 +30,7 @@ class MainActivity:Activity(){
         val documentCount:Int,
         val otherCount:Int,
         val accountFileCounts:List<Pair<AccountProfile,Int>>,
+        val largestFiles:List<AnalyticsLargestFile>,
         val tasks:List<FileOperation>,
         val scanSummaries:List<Pair<String,String>>
     )
@@ -773,6 +774,7 @@ class MainActivity:Activity(){
                     mimeForName=::mimeFor
                 )
                 val duplicateCandidates=DuplicateManager().remoteGroups(cloud).sumOf{(it.items.size-1).coerceAtLeast(0)}
+                val largestFiles=AnalyticsLargestFiles.top(local,cloud.map{(profile,item)->profile.name to AnalyticsCloudFile(profile.baseUrl,item.name,item.isDirectory,item.size,item.path)})
                 val snapshot=AnalyticsSnapshot(
                     profiles=profiles,
                     files=counts.files,
@@ -787,6 +789,7 @@ class MainActivity:Activity(){
                     documentCount=counts.documentCount,
                     otherCount=counts.otherCount,
                     accountFileCounts=profiles.map{profile->profile to cloud.count{it.first.baseUrl==profile.baseUrl&&!it.second.isDirectory}},
+                    largestFiles=largestFiles,
                     tasks=db.tasks(),
                     scanSummaries=profiles.map{profile->profile.name to (db.lastScan(profile.baseUrl)?.split('|')?.getOrNull(2)?:if(ar)"لم يُفحص بعد" else "Not scanned")}
                 )
@@ -835,6 +838,14 @@ class MainActivity:Activity(){
             analyticsBar(accountCard,"${profile.name}  •  ${profile.tier}",count,snapshot.files,Ds.BRAND)
         }
         addCard(p,accountCard)
+        val largestCard=UiKit.card(this)
+        largestCard.addView(UiKit.text(this,if(ar)"أكبر الملفات المفهرسة" else "Largest indexed files",18f,Ds.ink(),true))
+        if(snapshot.largestFiles.isEmpty())largestCard.addView(UiKit.text(this,if(ar)"لا توجد ملفات مفهرسة لعرضها." else "No indexed files to rank.",13f,Ds.muted()))
+        else snapshot.largestFiles.forEachIndexed{index,item->
+            largestCard.addView(UiKit.text(this,"${index+1}. ${item.name}",13f,Ds.ink(),true))
+            largestCard.addView(UiKit.text(this,"${item.accountLabel} • ${insights.readable(item.size)}\n${item.path}",11f,Ds.muted()).apply{maxLines=2;ellipsize(android.text.TextUtils.TruncateAt.END)})
+        }
+        addCard(p,largestCard)
         val opCard=UiKit.card(this)
         opCard.addView(UiKit.text(this,if(ar)"حالة العمليات" else "Operation status",18f,Ds.ink(),true))
         listOf("Running","Waiting","Paused","Completed","Failed","Cancelled").forEach{state->
