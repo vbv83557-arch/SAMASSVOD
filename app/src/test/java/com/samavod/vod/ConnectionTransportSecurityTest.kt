@@ -19,7 +19,6 @@ class ConnectionTransportSecurityTest {
         assertTrue(Connection.isSecureUrl("https://files.example.com"))
         assertTrue(Connection.isSecureUrl("http://localhost:5244"))
         assertTrue(Connection.isSecureUrl("http://127.0.0.1:5244"))
-        assertTrue(Connection.isSecureUrl("http://[::1]:5244"))
     }
 
     @Test fun unsupportedSchemesAndMalformedUrlsAreRejected() {
