@@ -226,7 +226,7 @@ class MainActivity:Activity(){
             DashboardConnectionStatus.SESSION_EXPIRED -> alerts += (if(ar)"انتهت جلسة OpenList — افتح الحسابات وأعد تسجيل الدخول." else "OpenList session expired — open Accounts and sign in again.") to {section=Sections.SOURCES;renderSection()}
             DashboardConnectionStatus.ERROR -> alerts += (if(ar)"تعذر الاتصال بـ OpenList — تحقق من الشبكة والخادم." else "Could not connect to OpenList — check the network and server.") to {section=Sections.SOURCES;renderSection()}
         }
-        if(connectionStatus==DashboardConnectionStatus.OFFLINE&&(filesCount>0||recentFiles.isNotEmpty()))
+        if(connectionStatus in setOf(DashboardConnectionStatus.OFFLINE,DashboardConnectionStatus.ERROR,DashboardConnectionStatus.SESSION_EXPIRED)&&(filesCount>0||recentFiles.isNotEmpty()))
             alerts += (if(ar)"بيانات جزئية: هذه النتائج من الفهرس المحلي المحفوظ وقد لا تعكس آخر تغييرات الخادم." else "Partial data: these results come from the saved local index and may not include the latest server changes.") to {section=Sections.OFFLINE_INDEX;renderSection()}
         val oldIndex=scanStamp==null || (System.currentTimeMillis()-scanStamp) > 7L*24*60*60*1000
         if(oldIndex) alerts += (if(ar)"الفهرس قديم أو غير مكتمل — شغّل فحصاً لتحديث البيانات الوصفية." else "Index is old or missing — run a scan to refresh metadata.") to {section=Sections.SCAN;renderSection()}
