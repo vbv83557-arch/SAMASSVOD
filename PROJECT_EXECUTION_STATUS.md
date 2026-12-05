@@ -7,7 +7,7 @@
 
 - آخر commit مدمج في `main` بعد PR #14: `26125130dbd7358a89b0201cc35bf2cd856cadca`.
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
-- تشغيل CI على main بعد الدمج: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — كان قيد التنفيذ عند آخر تحديث لهذه الوثيقة؛ لا تُعتبر نتيجة Release/Debug النهائية مؤكدة حتى اكتماله.
+- تشغيل CI على main بعد الدمج: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — **success**؛ نجحت اختبارات الوحدة وبناء Debug وبناء Release الموقّع ورفع artifact.
 - أحدث إصدار Release تم التحقق من توقيعه: CI run [47547676557](https://github.com/SACM871/SAMASSVOD/actions/runs/47547676557)، artifact `samavod-release-533a21e2d3274fda3b172b5cee59b8245ee9240e`.
 - شهادة الإصدار التي تم فحصها: SHA-1 `979A752450D994F7F75AD117EF4CBEA068C98D8F`، SHA-256 `3D8DD5EC0259A1F35471CC01D0F88DD1B295F5076D3C6D6F6100E2032EFD9FC7`.
 - نجاح CI يثبت الاختبارات والبناء/التوقيع وفق الوظيفة فقط؛ لا يثبت التثبيت على هاتف المستخدم أو سلامة التحديث فوق نسخة قديمة أو الاتصال بخادم OpenList حي.
@@ -17,7 +17,7 @@
 - Android أصلي: Kotlin + Android Views.
 - `applicationId` و`namespace`: `com.samavod.vod`.
 - `versionName = 3.3`، `versionCode = 8`.
-- `minSdk = 26`، `compileSdk = 36)، `targetSdk = 36).
+- `minSdk = 26`، `compileSdk = 36`، `targetSdk = 36`.
 - SQLite schema version: 17.
 - CI: JDK 21، Gradle 9.9.3، Android SDK 36، Build Tools 36.0.0.
 
