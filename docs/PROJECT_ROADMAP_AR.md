@@ -3,7 +3,7 @@
 **آخر تحديث:** 2026-12-06  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
-**آخر commit برمجي على main:** `5ac84e77be64f5ea1dbf701a7fb4e031cda6eb5a` (PR #60؛ إصلاح stale SAF index وتمييز نتائج المسح). **آخر commit توثيقي:** `d5e5769ae7fd80e810d29936e615a7a099efcf8e` (دمج PR #66؛ تحديث نموذج ChatGPT الرئيسي والثاني ومزامنة GitHub). CI الخاص بـ PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success (Lint وUnit Tests وDebug APK؛ Signed Release skipped في PR). CI main بعد PR #66 [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — success: Lint وUnit Tests وDebug APK وSigned Release APK.  
+**آخر commit برمجي على main:** `6285eb034e4d3b6eaa0a50d099bd70e3011afe8d` (PR #70؛ إلغاء نقل HTTP النشط، بعد PR #60 لسلامة SAF). **آخر commit توثيقي:** `d5e5769ae7fd80e810d29936e615a7a099efcf8e` (دمج PR #66؛ تحديث نموذج ChatGPT الرئيسي والثاني ومزامنة GitHub). CI الخاص بـ PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success (Lint وUnit Tests وDebug APK؛ Signed Release skipped في PR). CI main بعد PR #66 [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — success: Lint وUnit Tests وDebug APK وSigned Release APK.  
 **النسخة المستهدفة حالياً:** 3.3 — versionCode 8
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
