@@ -249,19 +249,12 @@
 ## متابعة إلغاء النقل بعد PR #70 — 2026-12-06
 
 - [x] **158** ربط إلغاء OperationQueue بطلبات HTTP للرفع والتنزيل التفاعلية وعمليات الاستعادة، مع إغلاق الاتصال/مدخل الرفع (PR #70؛ CI PR success).
-- [ ] **159** إضافة اختبار regression لإلغاء upload HTTP نشط، ثم اختبار upload/download عبر SAF وOpenList حي والتحقق من الملفات الجزئية على جهاز فعلي (Prompt 17).
-
-
-## متابعة Prompt 12 — تكامل PR #72 — 2026-12-06
-
-- [x] **160** قبول تقرير المراجعة المستقلة AI-002 ودمجه في PR #68، مع تسجيل F-01 إلى F-04.
-- [ ] **161** نجاح CI على PR #72 head الحالي `b541823973e13a66d2203add395f4c97a56749a6` ثم مراجعة ودمج الإصلاحات وإغلاق PR #61 القديم.
-- [ ] **162** تنفيذ QA يدوي على الهاتف لقواعد التنظيم والمعاينة والإلغاء والتعارضات والنتائج الجزئية، وربطها باختبار OpenList/SAF حي ضمن Prompt 17.
+- [x] **159** إضافة اختبار regression لإلغاء upload HTTP نشط وmutation نشطة إلى جانب download؛ CI PR #72 نجح. اختبار upload/download عبر SAF وOpenList حي والتحقق من الملفات الجزئية يبقى ضمن Prompt 17.
 
 
 ## تحديث قائمة الإنجاز بعد دمج PR #72 — 2026-12-06
 
 - [x] **161** دمج تكامل Prompt 12 ومعالجة F-01 إلى F-04 عبر PR #72، بعد نجاح CI PR [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855).
-- [ ] **162** نجاح CI على main بعد PR #72، بما فيه Signed Release APK (run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) كان قيد التنفيذ عند التحديث).
+- [x] **162** نجاح CI على main بعد PR #72، بما فيه Unit Tests وDebug APK وSigned Release APK (run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success).
 - [ ] **163** اختبار قواعد التنظيم والـ preview والـ conflicts والـ duplicate guard والـ cancel والنتائج الجزئية يدوياً على جهاز Android حقيقي (Prompt 17).
 - [ ] **164** اختبار عمليات القواعد عبر OpenList حي وSAF فعلي، والتحقق من الملفات الجزئية وسلامة المصدر بعد الإلغاء (Prompt 17).
