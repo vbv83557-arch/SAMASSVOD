@@ -1061,7 +1061,8 @@ class MainActivity:Activity(){
             card.addView(UiKit.text(this,workflow.name,17f,Ds.ink(),true))
             val renameLabel=when(workflow.renameMode){0->"prefix ${workflow.first}";1->"suffix ${workflow.first}";2->"replace ${workflow.first} → ${workflow.second}";else->"keep names"}
             card.addView(UiKit.text(this,"${workflow.extension.ifBlank{"*"}} • ${workflow.containsText.ifBlank{"any name"}} • $renameLabel • ${workflow.action}${if(workflow.action!="NONE")" → ${workflow.targetPath}" else ""}",12f,Ds.muted()))
-            card.addView(UiKit.row(this,UiKit.button(this,if(ar)"معاينة وتشغيل" else "Preview & run",true){previewWorkflow(workflow)},UiKit.button(this,if(ar)"حذف" else "Delete"){AlertDialog.Builder(this).setMessage(if(ar)"حذف الأمر المحفوظ؟" else "Delete this saved workflow?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"delete")){_,_->db.removeWorkflow(workflow.id);renderSection()}.show()}))
+            card.addView(UiKit.row(this,UiKit.button(this,if(ar)"معاينة وتشغيل" else "Preview & run",true){previewWorkflow(workflow)},UiKit.button(this,if(ar)"تعديل" else "Edit"){editWorkflow(workflow)}))
+            card.addView(UiKit.button(this,if(ar)"حذف" else "Delete"){AlertDialog.Builder(this).setMessage(if(ar)"حذف الأمر المحفوظ؟" else "Delete this saved workflow?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"delete")){_,_->db.removeWorkflow(workflow.id);renderSection()}.show()})
             addCard(page,card)
         }
     }
@@ -1082,7 +1083,7 @@ class MainActivity:Activity(){
             if(n.isBlank()||(e.isBlank()&&c.isBlank())){Toast.makeText(this,if(ar)"أدخل اسم الأمر وشرطًا واحدًا على الأقل." else "Enter a name and at least one filter.",Toast.LENGTH_LONG).show();return@setPositiveButton}
             if(mode>=0&&a.isBlank()){Toast.makeText(this,if(ar)"أدخل نص إعادة التسمية." else "Enter a rename value.",Toast.LENGTH_LONG).show();return@setPositiveButton}
             if(op!="NONE"&&(!dst.startsWith('/')||dst.contains(".."))){Toast.makeText(this,if(ar)"مسار الوجهة غير صالح." else "Enter a valid absolute destination path.",Toast.LENGTH_LONG).show();return@setPositiveButton}
-            db.saveWorkflow(SavedWorkflow(0,n,e,c,mode,a,b,op,if(op=="NONE")"" else dst));renderSection()
+            val workflow=SavedWorkflow(existing?.id?:0L,n,e,c,mode,a,b,op,if(op=="NONE")"" else dst);if(existing==null)db.saveWorkflow(workflow)else db.updateWorkflow(workflow);renderSection()
         }.show()
     }
     private fun previewWorkflow(workflow:SavedWorkflow){
