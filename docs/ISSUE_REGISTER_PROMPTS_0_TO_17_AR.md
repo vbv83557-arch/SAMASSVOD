@@ -384,3 +384,13 @@
 - **الإجراء:** أضيف Development & Troubleshooting مع توثيق أوامر CI الفعلية.
 
 **حالة الدفعة:** توثيق فقط في الفرع docs/technical-documentation-audit-dec06، ولا تُحسب مدمجة حتى دمج PR الخاص بها.
+
+
+## تحديث الحالة بعد PR #66 — 2026-12-06
+
+- PR #66 مدمج توثيقياً بالـ commit `d5e5769ae7fd80e810d29936e615a7a099efcf8e`.
+- CI PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success في Android Lint وUnit Tests وDebug APK؛ Signed Release skipped في PR.
+- CI main بعد الدمج [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) كان قيد التنفيذ عند آخر تحقق.
+- PR #58 مفتوح، PR #60 مفتوح، وPR #61 مفتوح كـ Draft؛ لا تعتبرها منجزة أو مدمجة.
+- سياسة توزيع الأدوار أصبحت موثقة في `AGENTS.md` و`docs/AI_AGENT_START_HERE_AR.md` و`docs/AI_WORK_ASSIGNMENTS.md`: ChatGPT الرئيسي وحده يعتمد ويدمج، والثاني ينفذ تكليفاً محدداً ويرفع تقرير SUBMITTED.
+- GitHub `main` هو مصدر الحقيقة. ملفات Project Sources لا تتزامن تلقائياً ويجب إعادة جلب أحدث نسخة قبل كل مهمة.
