@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.util.Locale
 
 /** Pure validation and matching for saved organization rules. */
 object OrganizationRuleEngine {
@@ -62,7 +63,7 @@ object OrganizationRuleEngine {
     }
 
     fun ordered(rules: List<AutomationRule>): List<AutomationRule> =
-        rules.sortedWith(compareByDescending<AutomationRule> { it.priority }.thenBy { it.name.lowercase() }.thenBy { it.id })
+        rules.sortedWith(compareByDescending<AutomationRule> { it.priority }.thenBy { it.name.lowercase(Locale.ROOT) }.thenBy { it.id })
 
     private fun isWithinPath(path: String, prefix: String): Boolean {
         val root = normalizePath(prefix)
@@ -84,7 +85,7 @@ object OrganizationRuleEngine {
     private fun parseModifiedMillis(value: String): Long? {
         val normalized = value.trim()
         if (normalized.isEmpty()) return null
-        normalized.toLongOrNull()?.let { return if (kotlin.math.abs(it) < 100_000_000_000L) it * 1000L else it }
+        normalized.toLongOrNull()?.let { return if (it in -100_000_000_000L..100_000_000_000L) it * 1000L else it }
         return runCatching { Instant.parse(normalized).toEpochMilli() }.getOrNull()
             ?: runCatching { OffsetDateTime.parse(normalized).toInstant().toEpochMilli() }.getOrNull()
             ?: runCatching { LocalDate.parse(normalized).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull()
