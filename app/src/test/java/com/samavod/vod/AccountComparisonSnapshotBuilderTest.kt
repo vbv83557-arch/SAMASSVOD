@@ -97,7 +97,8 @@ class AccountComparisonSnapshotBuilderTest {
         val rows = AccountComparisonSnapshotBuilder.build(
             listOf(
                 AccountComparisonInput("a", "A", "https://a.example", connectionStatus = "offline", authenticationStatus = "unknown"),
-                AccountComparisonInput("b", "B", "https://b.example", connectionStatus = "connected", authenticationStatus = "expired")
+                AccountComparisonInput("b", "B", "https://b.example", connectionStatus = "connected", authenticationStatus = "expired"),
+                AccountComparisonInput("c", "C", "https://c.example", connectionStatus = "connected", authenticationStatus = "permission_denied")
             )
         )
 
@@ -105,6 +106,7 @@ class AccountComparisonSnapshotBuilderTest {
         assertEquals("unknown", rows[0].authenticationStatus)
         assertEquals("connected", rows[1].connectionStatus)
         assertEquals("expired", rows[1].authenticationStatus)
+        assertEquals("permission_denied", rows[2].authenticationStatus)
     }
 
     @Test
