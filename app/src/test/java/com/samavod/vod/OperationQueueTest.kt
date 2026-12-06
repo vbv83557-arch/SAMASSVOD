@@ -69,7 +69,8 @@ class OperationQueueTest {
             source = "/remote/retry.mp4",
             target = "content://downloads/retry.mp4",
             total = 1,
-            retrySafeAfterProgress = true
+            retrySafeAfterProgress = true,
+            accountUrls = setOf("https://retry.example")
         ) {
             if (attempts.incrementAndGet() == 1) throw IllegalStateException("temporary failure")
             it.progress(1)
@@ -82,6 +83,7 @@ class OperationQueueTest {
         assertTrue("Retry should complete", completed.await(5, TimeUnit.SECONDS))
         assertEquals(2, attempts.get())
         assertEquals("Completed", database!!.tasks().first { it.id == retryId }.status)
+        assertEquals(2, database!!.operationCountForAccount("https://retry.example"))
     }
 
     @Test
