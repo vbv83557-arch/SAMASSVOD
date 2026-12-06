@@ -810,6 +810,7 @@ class MainActivity:Activity(){
         page.addView(UiKit.button(this, if (ar) "＋ إنشاء قاعدة" else "＋ Create rule", true) {
             editAutomationRule(null)
         })
+        fun dateLabel(value: Long?) = value?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString() }.orEmpty()
         val rules = OrganizationRuleEngine.ordered(db.automationRules())
         if (rules.isEmpty()) {
             page.addView(UiKit.text(this, if (ar) "لا توجد قواعد محفوظة." else "No saved rules.", 14f, Ds.muted()))
@@ -822,8 +823,8 @@ class MainActivity:Activity(){
             if (rule.containsText.isNotBlank()) conditions += "name~" + rule.containsText
             if (rule.minSizeBytes != null) conditions += "min=" + rule.minSizeBytes + "B"
             if (rule.maxSizeBytes != null) conditions += "max=" + rule.maxSizeBytes + "B"
-            if (rule.modifiedAfterMillis != null) conditions += "after=" + rule.modifiedAfterMillis
-            if (rule.modifiedBeforeMillis != null) conditions += "before=" + rule.modifiedBeforeMillis
+            if (rule.modifiedAfterMillis != null) conditions += "after=" + dateLabel(rule.modifiedAfterMillis)
+            if (rule.modifiedBeforeMillis != null) conditions += "before=" + dateLabel(rule.modifiedBeforeMillis)
             if (rule.pathPrefix.isNotBlank()) conditions += "path=" + rule.pathPrefix
             val accountName = accountsRepo.all().firstOrNull { it.baseUrl == rule.accountUrl }?.name ?: rule.accountUrl
             card.addView(UiKit.text(this, conditions.joinToString(" • ") + " → " + (if (rule.move) "MOVE " else "COPY ") + rule.targetPath, 12f, Ds.muted()))
@@ -842,7 +843,9 @@ class MainActivity:Activity(){
                 UiKit.button(this, "↑") {
                     db.updateAutomationRule(rule.copy(priority = rule.priority + 1))
                     renderSection()
-                },
+                }
+            ))
+            card.addView(UiKit.row(this,
                 UiKit.button(this, "↓") {
                     db.updateAutomationRule(rule.copy(priority = rule.priority - 1))
                     renderSection()
@@ -912,9 +915,10 @@ class MainActivity:Activity(){
             isChecked = existing?.enabled ?: true
         }
         listOf(name, extension, contains, minSize, maxSize, afterDate, beforeDate, pathPrefix, target, account, action, priority, enabled).forEach(box::addView)
+        val formScroll = ScrollView(this).apply { addView(box) }
         AlertDialog.Builder(this)
             .setTitle(if (existing == null) if (ar) "إنشاء قاعدة تنظيم" else "Create organization rule" else if (ar) "تعديل قاعدة التنظيم" else "Edit organization rule")
-            .setView(box)
+            .setView(formScroll)
             .setNegativeButton(Tr.text(this, "cancel"), null)
             .setPositiveButton(if (ar) "حفظ" else "Save") { _, _ ->
                 val minText = minSize.text.toString().trim()
