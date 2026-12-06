@@ -113,3 +113,8 @@
 - [ ] راجع نتائج Lint والتحذيرات ذات الصلة بـ RTL على واجهة عربية فعلية.
 
 **الحالة:** البنود السابقة لم تختبر على الهاتف. نجاح CI PR #44 يثبت Unit Tests وLint وبناء Debug فقط، ولا يثبت اتصال OpenList حيّاً أو سلامة التثبيت/الترقية.
+
+
+## حالة CI بعد PR #44
+
+CI PR [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/47641482693) وCI main [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) — success، بما في ذلك Android Lint و113 Unit Tests وDebug APK، وSigned Release APK على main. هذا لا يغير حالة قائمة الجهاز: **كل بنود الاختبار الفعلي ما زالت غير منفذة**.
