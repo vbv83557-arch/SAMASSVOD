@@ -3,7 +3,7 @@
 **آخر تحديث:** 2026-12-06  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
-**آخر commit موثق على main:** `4294dc76ca4e7a64dc450761955a71c7d0844758` (بعد دمج PR #24)  
+**آخر commit مدمج على main عند تحرير التحديث:** fdda9bede33285f18ef4cb0323a82a4567a34aca (بعد PR #31؛ CI بعد الدمج قيد التشغيل)  
 **النسخة المستهدفة حالياً:** 3.3 — versionCode 8
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
@@ -44,7 +44,11 @@
 - [x] إضافة Fault Injection للتحقق من rollback المحلي والسحابي عند فشل Incremental Restore — PR #20؛ CI [47571365290](https://github.com/SACM871/SAMASSVOD/actions/runs/47571365290) — success.
 - [x] إصلاحات Dashboard: تاريخ آخر فحص وملخص الحسابات وآخر الملفات وتسميات الفيديوهات — PR #23؛ CI [47574785950](https://github.com/SACM871/SAMASSVOD/actions/runs/47574785950) — success.
 - [x] إغلاق فجوات Prompt 0: سياسة Reduce Motion تراعي إعداد Android، ومصنف أخطاء برسائل عربية/إنجليزية واختبارات تغطي الفئات — PR #24؛ CI [47576087267](https://github.com/SACM871/SAMASSVOD/actions/runs/47576087267) — success.
-- [x] نجاح CI بعد دمج PR #24 على `main`: [run 47576449040](https://github.com/SACM871/SAMASSVOD/actions/runs/47576449040) — Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
+- [x] نجاح CI بعد دمج PR #24 على main: [run 47576449040](https://github.com/SACM871/SAMASSVOD/actions/runs/47576449040) — Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
+- [x] PR #27 — Dashboard download progress وRemoteEntrySorter الأساسي؛ CI PR [47624756413](https://github.com/SACM871/SAMASSVOD/actions/runs/47624756413) success، وCI main [47625001967](https://github.com/SACM871/SAMASSVOD/actions/runs/47625001967) success.
+- [x] PR #29 — File Manager sorting tests، DuplicateManager/VodScanner tests، Analytics largest files؛ CI PR [47625404137](https://github.com/SACM871/SAMASSVOD/actions/runs/47625404137) success، وCI main [47625584822](https://github.com/SACM871/SAMASSVOD/actions/runs/47625584822) success.
+- [x] PR #30 — OperationQueue completion/retry/cancel tests؛ CI PR [47625719600](https://github.com/SACM871/SAMASSVOD/actions/runs/47625719600) success، وCI main [47626083609](https://github.com/SACM871/SAMASSVOD/actions/runs/47626083609) success.
+- [x] PR #31 — Analytics filters, size/type breakdowns, recent activity chart and last-updated timestamp؛ CI PR [47626152821](https://github.com/SACM871/SAMASSVOD/actions/runs/47626152821) success؛ CI main [47626332839](https://github.com/SACM871/SAMASSVOD/actions/runs/47626332839) success؛ Unit Tests وDebug APK وSigned Release APK وArtifacts.
 
 ## 4. مسار المواصفات 0–17
 
@@ -90,6 +94,25 @@
 - [ ] اختبارات fault-injection للفشل الجزئي وفشل rollback.
 - [ ] لا تنقل هذه المسؤوليات بالتزامن مع إعادة تصميم UI.
 
+
+
+## 5A. حالة Prompts 1–10 بعد التنفيذ — 2026-12-06
+
+| Prompt | الحالة | ما أُنجز | ما بقي |
+|---|---|---|---|
+| 1 Dashboard | جزئي | تحديث الحالات والبيانات الجزئية والتنزيلات النشطة — PR #26/#27 | UI tests، أحجام الشاشات، RTL والجهاز |
+| 2 File Manager | جزئي | فرز مستقل واختبارات الاسم/الحجم/التاريخ/النوع — PR #27/#29 | Unauthorized، Large Directory، UI وOpenList live |
+| 3 Duplicate Finder | منطق واختبارات أساسية | hash قوي، مرشح اسم+حجم ضعيف، حماية المجلدات — PR #29 | اختبارات UI وسلوك الحذف الفعلي على بيانات اختبار |
+| 4 Operations Center | منطق واختبارات أساسية | queue completion/retry/cancel — PR #30 | استعادة بعد process death واختبارات نقل حقيقية |
+| 5 More | جرد تنقل | SideDrawer بمجموعات وأقسام فعلية ودعم RTL | UI/accessibility tests على الجهاز |
+| 6 Scan & Backup | جزئي مع اختبارات سلامة | scan/index وFull/Incremental وrollback — PR #18/#20 | اختبار SAF/OpenList حي ودورة scan/backup على الجهاز |
+| 7 Offline Index | جزئي | metadata محلي وبحث ضمن الفهرس المحفوظ | account isolation والبحث العربي وstale-index tests |
+| 8 Backup & Restore | الأساس مختبر | checksum، tamper rejection، rollback، incremental baseline | restore/upgrade على جهاز وتحقق النسخة المثبتة |
+| 9 Movies & Series | منطق واختبارات أساسية | تصنيف المسلسلات والحلقات والترجمات والفجوات — PR #29 | اختبار تشغيل ملفات فعلية ومراجعة UI |
+| 10 Analytics | منطق وفلاتر ورسوم واختبارات | largest files — PR #29؛ filters/distributions/activity — PR #31 | UI/device validation، والتاريخ يظل محدوداً بالسجل الموجود |
+
+**قاعدة الحالة:** نجاح Unit Tests وDebug APK يثبت ما نفذه CI فقط؛ لا يثبت تجربة هاتف أو OpenList حي. QA الواقعي يبقى في Prompt 17 كما طلب المالك.
+
 ## 6. مسار الجودة والإصدار — بالتوازي
 
 1. [ ] استكمال QA على جهاز Android: العربية والإنجليزية، RTL/LTR، الوضع الداكن والفاتح، أحجام الشاشات، الرجوع والقائمة الجانبية.
@@ -127,3 +150,6 @@
 - [قائمة QA على جهاز Android](ANDROID_DEVICE_QA_CHECKLIST_AR.md)
 - [دليل توقيع Android Release](ANDROID_RELEASE_SIGNING.md)
 - [ملاحظات التنفيذ السابقة](implementation-plan.md)
+
+
+**مرجع المواصفات:** ملف المالك الأصلي المرفوع «برومبتات SAMAVOD – بناء واختبار APK chatgpt.md» هو المرجع التفصيلي الكامل بكل الأقسام الفرعية. وثيقة SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md في المستودع لا تستبدل الأصل ولا تبرر اختصار متطلباته؛ يجب الحفاظ على النص الأصلي كما هو عند أي مزامنة مستقبلية.

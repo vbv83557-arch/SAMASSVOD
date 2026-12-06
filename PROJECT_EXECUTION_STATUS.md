@@ -5,7 +5,7 @@
 
 ## الحالة الحالية
 
-- آخر commit مدمج في `main`: `4294dc76ca4e7a64dc450761955a71c7d0844758` — بعد دمج PR #24 (تحسينات Reduce Motion وتصنيف الأخطاء).
+- آخر commit مدمج في main عند إعداد هذا التحديث: fdda9bede33285f18ef4cb0323a82a4567a34aca — بعد دمج PR #31 (فلاتر ورسوم التحليلات). CI بعد PR #31 قيد التشغيل عند تحرير هذا السجل.
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
@@ -17,7 +17,15 @@
 - PR #23 — **مُدمج**؛ إصلاحات Dashboard لمصدر تاريخ آخر فحص وملخص الحسابات وآخر الملفات وتسميات قسم الفيديوهات؛ CI [47574785950](https://github.com/SACM871/SAMASSVOD/actions/runs/47574785950) — success.
 - PR #24 — **مُدمج**؛ احترام إعداد Android العام لتقليل الحركة، وتصنيف الأخطاء برسائل عربية/إنجليزية، واختبارات MotionPolicy وAppErrorMapper، وجرد المكونات المشتركة.
 - CI الخاص بـ PR #24: [run 47576087267](https://github.com/SACM871/SAMASSVOD/actions/runs/47576087267) — success؛ Unit Tests وDebug APK ورفع Artifacts. وظيفة Release الموقّع لم تعمل على PR بحسب إعداد workflow.
-- CI بعد دمج PR #24 على `main`: [run 47576449040](https://github.com/SACM871/SAMASSVOD/actions/runs/47576449040) — **success**؛ Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
+- CI بعد دمج PR #24 على main: [run 47576449040](https://github.com/SACM871/SAMASSVOD/actions/runs/47576449040) — success؛ Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
+- PR #27 — مدمج: بطاقة تنزيلات Dashboard واختبارات DashboardDownloadPresentation وRemoteEntrySorter؛ CI PR [47624756413](https://github.com/SACM871/SAMASSVOD/actions/runs/47624756413) — success.
+- CI بعد دمج PR #27 على main: [47625001967](https://github.com/SACM871/SAMASSVOD/actions/runs/47625001967) — success؛ Unit Tests وDebug APK وRelease APK الموقّع وArtifacts.
+- PR #29 — مدمج: RemoteEntrySorter، اختبارات DuplicateManager وVodScanner، وأكبر الملفات في Analytics؛ CI PR [47625404137](https://github.com/SACM871/SAMASSVOD/actions/runs/47625404137) — success؛ 81 اختباراً وبناء Debug APK.
+- CI بعد دمج PR #29 على main: [47625584822](https://github.com/SACM871/SAMASSVOD/actions/runs/47625584822) — success؛ Unit Tests وDebug APK وRelease APK الموقّع وArtifacts.
+- PR #30 — مدمج: اختبارات OperationQueue للإكمال والتقدم وإعادة المحاولة الآمنة وإلغاء المهام المنتظرة؛ CI PR [47625719600](https://github.com/SACM871/SAMASSVOD/actions/runs/47625719600) — success.
+- CI بعد دمج PR #30 على main: [47626083609](https://github.com/SACM871/SAMASSVOD/actions/runs/47626083609) — success.
+- PR #31 — مدمج: فلاتر Analytics حسب الحساب والنوع والمسار وفترة التعديل، توزيع الأحجام والأنواع، نشاط العمليات الحديث، ووقت آخر تحديث؛ CI PR [47626152821](https://github.com/SACM871/SAMASSVOD/actions/runs/47626152821) — success؛ Unit Tests وDebug APK.
+- CI بعد دمج PR #31 على main: [47626332839](https://github.com/SACM871/SAMASSVOD/actions/runs/47626332839) — success؛ Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
 - CI بعد PR #20 على main: [run 47571365290](https://github.com/SACM871/SAMASSVOD/actions/runs/47571365290) — **success**؛ نجح Job اختبارات الوحدة وبناء Debug APK، وJob بناء Release الموقّع ورفع الـ Artifacts.
 - Artifacts على main: [Debug APK](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15952351389) (3,360,966 bytes) و[Release APK](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15951884289) (2,524,287 bytes).
 - أحدث إصدار Release موثق التوقيع: CI run [47547676557](https://github.com/SACM871/SAMASSVOD/actions/runs/47547676557)، artifact `samavod-release-533a21e2d3274fda3b172b5cee59b8245ee9240e`.
@@ -28,7 +36,7 @@
 
 - أضيفت ودمجت الوثيقة المرجعية [برومبتات SAMAVOD الاحترافية — Native Android (0–17)](docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md) عبر PR #16.
 - الوثيقة تحدد التعليمات العامة، ثوابت المشروع، طريقة العمل، الاختبارات، تقرير كل مرحلة، مواصفات كل قسم 0–17، ومعايير القبول.
-- **حالة التنفيذ الحالية:** البرومبت 0 مكتمل من ناحية التدقيق والتوثيق والتحسينات التأسيسية واختبارات CI؛ اختبارات الهاتف وOpenList الحي والترقية الفعلية مؤجلة إلى QA النهائي في البرومبت 17. البرومبت 1 قيد الاستكمال: تعديلات Dashboard مدمجة في PR #23، ويلزم إكمال مراجعة معايير القبول قبل الانتقال للبرومبت 2.
+- **حالة التنفيذ الحالية:** Prompt 0 مكتمل في التدقيق والتأسيس واختبارات CI، مع تأجيل QA الواقعي إلى Prompt 17. تم تنفيذ تحسينات وظيفية واختبارات حتى Prompt 10 عبر PRs #27 و#29 و#30 و#31، لكن هذا لا يعني إغلاق كل Prompt: تبقى UI/Instrumentation tests واختبارات الجهاز وOpenList الحي، كما تبقى فجوات محددة في Prompts 1 و2 و5–9 موثقة في مراجعاتها. Prompt 10 أصبح يحتوي فلاتر وتوزيعات ورسماً للنشاط عند وجود سجل حديث فعلي.
 - مواصفات 0–17 هي هدف المنتج؛ لا تعني أن كل ميزة غير موجودة. يجب فحص التنفيذ والاختبارات قبل إعادة العمل.
 
 ## هوية التطبيق والبيئة
@@ -62,8 +70,10 @@
 - [x] نجاح CI على `main` بعد PR #20، بما يشمل Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
 - [x] إكمال البرومبت 0: التدقيق والتوثيق، اختبارات النسخ والاستعادة وFault Injection، سياسة Reduce Motion، وتصنيف الأخطاء؛ PR #24 وCI ناجح.
 - [x] تنفيذ إصلاحات Dashboard المحددة في PR #23 ونجاح CI.
-- [ ] إغلاق البرومبت 1 بعد استكمال مراجعة معايير قبول Dashboard وتوثيق أي نواقص متبقية؛ لا إعادة بنائها من الصفر.
-- [ ] البرومبت 2: مدير الملفات، يبدأ بعد إغلاق البرومبت 1 وفق المواصفات الأصلية.
+- [ ] إغلاق Prompt 1 بعد UI/Instrumentation tests والتحقق على جهاز Android؛ لا إعادة بناء Dashboard من الصفر.
+- [ ] إغلاق Prompt 2 بعد معالجة Unauthorized وLarge Directory states وإضافة تغطية UI/اختبار OpenList.
+- [x] إضافة تغطية وحدات أولية لـ Prompts 3 و4 و9 عبر PRs #29 و#30.
+- [x] إضافة فلاتر وتوزيعات Analytics واختباراتها عبر PR #31؛ إغلاق Prompt 10 ما زال مشروطاً بالتحقق من الواجهة والبيانات على الجهاز.
 
 **تفويض التنفيذ الحالي:** فوّض المالك تنفيذ العمل الهندسي واتخاذ القرارات والدمج دون طلب موافقة متكررة. يجوز دمج PR بعد مراجعة diff كاملة، ونجاح CI، وعدم وجود تعارض أو مخاطرة عالية غير محلولة. لا تعديل مباشر على `main`، ولا تغيير لثوابت الهوية أو التوقيع أو بيانات المستخدم. لا تنفذ عمليات حذف/نقل سحابية مدمرة خارج التطبيق دون تأكيد مناسب.
 
@@ -84,3 +94,22 @@
 - `NOT_RUN`: لم يُنفذ الاختبار.
 - `BLOCKED`: يعتمد على خادم/جهاز/صلاحية غير متاحة.
 - لا ترفع الحالة إلى PASS اعتماداً على وجود الكود أو نجاح اختبار مختلف.
+
+
+## سجل إنجاز Prompts 1–10 — 2026-12-06
+
+- Prompt 1 — Dashboard: تحديث حالات الاتصال والتحديث والبيانات الجزئية عبر PR #26، وبطاقة التنزيلات النشطة عبر PR #27. ما زالت اختبارات الواجهة والجهاز غير منفذة.
+- Prompt 2 — File Manager: توحيد الفرز عبر RemoteEntrySorter واختبار name/size/date/type والاتجاهين، مع تصحيح ترتيب الامتداد في الاختبارات. Unauthorized وLarge Directory وUI/live OpenList tests ما زالت فجوات.
+- Prompt 3 — Duplicate Finder: اختبار hash match القوي، وnormalized name + size كمرشح ضعيف، واستبعاد اختلاف الحجم، ومراجعة المجلدات دون حذف آلي؛ PR #29.
+- Prompt 4 — Operations Center: اختبارات إكمال الطابور وتسجيل التقدم وإعادة المحاولة الآمنة وإلغاء مهمة منتظرة؛ PR #30. اختبارات استعادة العمليات بعد قتل التطبيق/إعادة التشغيل والرفع والتنزيل الحي ما زالت مطلوبة.
+- Prompt 5 — More: جرد SideDrawer يبين مجموعات تنقل حقيقية إلى أقسام التطبيق، مع دعم RTL؛ اختبارات UI/accessibility والجهاز ما زالت مطلوبة.
+- Prompt 6 — Scan & Backup: مسح SAF المحلي وRemoteLibraryScanner والفهرسة والنسخ Full/Incremental موجودة؛ اختبارات Incremental وFault Injection عبر PRs #18 و#20. يلزم QA واقعي للمسح والنسخ على جهاز وخادم اختبار.
+- Prompt 7 — Offline Index: الفهرس المحلي مرتبط بالحساب ويعرض metadata فقط، مع بحث محلي محدود لأول 500 نتيجة؛ يلزم اختبار account isolation والبحث العربي وتحديث/تقادم الفهرس.
+- Prompt 8 — Backup & Restore: تحقق checksum ورفض العبث وrollback وFull/Incremental baseline موجودة ومغطاة باختبارات؛ ترقية النسخة المثبتة والاستعادة على جهاز فعلي مؤجلتان إلى Prompt 17.
+- Prompt 9 — Movies & Series: تصنيف فيديوهات وفصول/حلقات وترجمات وفجوات الحلقات والتكرارات من بيانات الفهرس، مع اختبارات PR #29؛ اختبار مشغل Android على ملفات فعلية ما زال مطلوباً.
+- Prompt 10 — Analytics: أكبر الملفات عبر PR #29، وفلاتر الحساب/النوع/المسار/فترة التعديل وتوزيع الحجم والنوع ونشاط آخر 7 أيام عند وجود تاريخ حقيقي ووقت آخر تحديث عبر PR #31.
+
+لا تعتبر أي من اختبارات CI اختباراً على هاتف المستخدم أو خادم OpenList حي.
+
+
+**مرجع المواصفات:** ملف المالك الأصلي المرفوع «برومبتات SAMAVOD – بناء واختبار APK chatgpt.md» هو المرجع التفصيلي الكامل بكل الأقسام الفرعية. وثيقة SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md في المستودع لا تستبدل الأصل ولا تبرر اختصار متطلباته؛ يجب الحفاظ على النص الأصلي كما هو عند أي مزامنة مستقبلية.
