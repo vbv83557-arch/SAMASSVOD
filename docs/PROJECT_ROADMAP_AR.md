@@ -269,3 +269,15 @@
 - PR #72 مبني على main بعد PR #60 و#70 ويضم: استعادة نتائج القواعد، atomic per-rule preview gate، إلغاء المعاينة مع إيقاف HTTP الجاري، عرض كل المسارات والتعارضات، preflight policy مختبر، وربط إلغاء OperationQueue بطلبات النقل same-server/cross-server.
 - أحدث CI head `b541823973e13a66d2203add395f4c97a56749a6` — run [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) قيد التنفيذ. المحاولة السابقة أكملت Lint وDebug compilation و165 اختباراً مع فشل اختبار واحد في mutation-cancellation test؛ تم عزل الاختبار عن Android Log وإعادة تشغيل CI.
 - لا تعتمد Prompt 12 ولا تنتقل إلى Prompt 13 حتى نجاح CI ومراجعة ودمج PR #72 وإغلاق PR #61 القديم.
+
+
+## نتيجة Prompt 12 — 2026-12-06
+
+- PR #72 مدمج في main بالـ commit `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`.
+- CI PR [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success: Android Lint وUnit Tests وDebug APK. Signed Release skipped على PR وفق workflow.
+- PR #61 الأصلي أُغلق باعتباره superseded؛ AI-002 report قُبل ودُمج في PR #68.
+- تم إغلاق F-01 إلى F-04: استعادة نتائج القواعد، atomic execution gate، cancellation token للمعاينة، عرض كامل المسارات والتعارضات. أضيفت اختبارات preflight، عدم وجود نتائج، partial transfer، cancellation، Backup/Restore.
+- رُبط إلغاء OperationQueue بطلبات OpenList same-server/cross-server، بما فيها upload/download/copy/move/delete/list/details/create-folder؛ يتم فحص الإلغاء قبل حذف المصدر في move.
+- SQLite schema version 20، migration 19→20، وحفظ/استعادة automation_rule_item_results.
+- CI main بعد الدمج [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) كان قيد التنفيذ؛ يبدأ Prompt 13 بعد نجاحه.
+- QA جهاز حقيقي وOpenList حي وSAF provider يبقى مؤجلاً إلى Prompt 17، ولا يعده CI منجزاً.
