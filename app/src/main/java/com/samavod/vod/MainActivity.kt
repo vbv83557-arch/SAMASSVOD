@@ -688,11 +688,8 @@ class MainActivity:Activity(){
                         OpenListApi(ConnectionConfig(account.baseUrl,token)).listDirectory("/",1,1,true)
                         runOnUiThread{liveStatus.text=if(ar)"الاتصال ناجح؛ المصادقة مقبولة" else "Connected; authentication accepted"}
                     }catch(error:Exception){
-                        val message=error.message.orEmpty()
-                        val apiCode=(error as? OpenListApiException)?.apiCode
-                        val authenticationFailure=apiCode==401||message.contains("401")
-                        val permissionFailure=apiCode==403||message.contains("403")
-                        runOnUiThread{liveStatus.text=when{authenticationFailure->if(ar)"فشل المصادقة؛ تحقق من رمز الوصول" else "Authentication failed; check the access token";permissionFailure->if(ar)"الحساب متصل لكن لا يملك صلاحية قراءة الجذر" else "Connected, but root access is not permitted";else->if(ar)"تعذر الاتصال بالخادم" else "Server connection failed"}}
+                        val failure=AccountConnectionFailureClassifier.classify(error)
+                        runOnUiThread{liveStatus.text=when(failure){AccountConnectionFailure.AUTHENTICATION->if(ar)"فشل المصادقة؛ تحقق من رمز الوصول" else "Authentication failed; check the access token";AccountConnectionFailure.PERMISSION->if(ar)"الحساب متصل لكن لا يملك صلاحية قراءة الجذر" else "Connected, but root access is not permitted";AccountConnectionFailure.NETWORK->if(ar)"تعذر الاتصال بالخادم" else "Server connection failed"}}
                     }
                 }.start()
             },LinearLayout.LayoutParams(0,-2,1f))
