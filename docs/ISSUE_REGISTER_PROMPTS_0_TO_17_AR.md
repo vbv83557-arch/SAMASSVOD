@@ -394,3 +394,33 @@
 - PR #58 مفتوح، PR #60 مفتوح، وPR #61 مفتوح كـ Draft؛ لا تعتبرها منجزة أو مدمجة.
 - سياسة توزيع الأدوار أصبحت موثقة في `AGENTS.md` و`docs/AI_AGENT_START_HERE_AR.md` و`docs/AI_WORK_ASSIGNMENTS.md`: ChatGPT الرئيسي وحده يعتمد ويدمج، والثاني ينفذ تكليفاً محدداً ويرفع تقرير SUBMITTED.
 - GitHub `main` هو مصدر الحقيقة. ملفات Project Sources لا تتزامن تلقائياً ويجب إعادة جلب أحدث نسخة قبل كل مهمة.
+
+
+
+## تحديث سجل المشاكل بعد PR #60 ومراجعة PR #61 — 2026-12-06
+
+### P6-SAF-INDEX-01 — سجلات SAF قديمة ونتيجة المسح
+- **الحالة:** الإصلاح مدمج في main عبر PR #60، commit `5ac84e77be64f5ea1dbf701a7fb4e031cda6eb5a`.
+- **التنفيذ:** تنظيف سجلات الفهرس القديمة مقيد ببادئة URI للشجرة المختارة، ولا يحدث إلا بعد traversal مكتمل؛ إلغاء المسح أو رمي استثناء يمنع التنظيف. null cursor يعامل كفشل بدلاً من مجلد فارغ. LocalScanResult يحمل count/cancelled/error/staleEntriesRemoved.
+- **التحقق:** CI PR [47665980809](https://github.com/SACM871/SAMASSVOD/actions/runs/47665980809) وCI main [47682294833](https://github.com/SACM871/SAMASSVOD/actions/runs/47682294833) — success. اختبارات الوحدة تغطي حذف السجلات القديمة ضمن الشجرة والاحتفاظ بسجلات شجرة أخرى؛ اختبار SAF provider فعلي ما زال مطلوباً في Prompt 17.
+
+### P4-CANCEL-01 — إلغاء upload/download أثناء HTTP
+- PR #58 head اجتاز CI [47665820956](https://github.com/SACM871/SAMASSVOD/actions/runs/47665820956)، لكنه غير قابل للدمج بعد تقدم main.
+- PR #69 محاولة وسيطة غير معتمدة لأنها لم تتضمن دمج PR #60 في MainActivity.
+- PR #70 هو البديل المبني على main بعد PR #60، ويحتوي Connection/OpenListApi/MainActivity واختبار ConnectionCancellationTest. CI [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) كان قيد التنفيذ عند آخر تحديث. لا يغلق هذا العيب قبل نجاح CI ومراجعة PR ودمجه؛ اختبار SAF/OpenList حي يظل ضمن Prompt 17.
+
+### P12-BACKUP-RESULTS-01 — استعادة نتائج عناصر قواعد التنظيم
+- **الحالة:** فشل اختبار في PR #61، وليس فشل Lint أو compilation.
+- **الدليل:** CI [47668285674](https://github.com/SACM871/SAMASSVOD/actions/runs/47668285674): 151 tests completed, 1 failed — `ScanDatabaseMigrationTest.backupAndRestorePreserveAdvancedAutomationRuleSettings` عند السطر 327.
+- **السبب المراجع:** `exportSnapshot()` يضم `automationRuleItemResults`، و`restoreSnapshotReplacing()` يحذف الجدول عند استبدال saved، لكن `restoreSnapshot()` لا يعيد صفوف النتائج؛ الاستعادة موجودة في `replaceBackupCollections()` فقط، وقد أزيل استدعاؤها من مسار الاستبدال.
+- **الإجراء:** أضيف تعليق للمراجعة الرئيسية على PR #61 يطلب إعادة استعادة النتائج وإضافة اختبار يغطي rule_id/operation_id/path/status/error/timestamp. يبقى AI-002 تقريراً مستقلاً مطلوباً.
+
+
+## تحديث P4-CANCEL-01 بعد دمج PR #70 — 2026-12-06
+
+- **الحالة البرمجية:** مدمج في main بالـ commit `6285eb034e4d3b6eaa0a50d099bd70e3011afe8d`.
+- **CI:** PR [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) — success في Android Lint وUnit Tests وDebug APK؛ Signed Release skipped في PR. CI main بعد الدمج [47683384047](https://github.com/SACM871/SAMASSVOD/actions/runs/47683384047) كان قيد التنفيذ عند التحديث.
+- **التغيير:** ربط `OperationContext.onCancel` بـ `RequestCancellation` في مسارات الرفع والتنزيل والاستعادة، وإغلاق HttpURLConnection النشط ومدخل الرفع، والتحقق أثناء نسخ stream.
+- **الاختبار:** `ConnectionCancellationTest` يختبر إلغاء تنزيل HTTP نشط والإلغاء قبل بدء الطلب. لا يوجد بعد اختبار مخصص لإلغاء رفع HTTP نشط.
+- **المتبقي:** اختبار upload نشط، SAF provider فعلي، OpenList حي، وفحص الملفات الجزئية بعد الإلغاء. لا تدّعِ أن الإلغاء يعكس بيانات رفع استقبلها الخادم بالفعل.
+- PR #58 و#69 مغلقان كنسخ superseded؛ PR #70 هو التغيير المدمج.
