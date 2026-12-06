@@ -3,7 +3,7 @@
 **آخر تحديث:** 2026-12-06  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
-**آخر commit برمجي على main:** `428a87eea3f4b45fbbd87738fb5a9dc332bf0518` (PR #44). **تقرير المطابقة الشامل:** نُشر عبر PR #45، commit توثيقي `64c5a66ad78bbfdc7370dd1697336afea9f9433b`. CI main بعد PR #44 [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) success: Lint و113 Unit Tests وDebug وSigned Release APK؛ CI PR #45 [47642531045](https://github.com/SACM871/SAMASSVOD/actions/runs/47642531045) success؛ CI main بعد PR #45 [47642861755](https://github.com/SACM871/SAMASSVOD/actions/runs/47642861755) success: Lint و113 Unit Tests وDebug وSigned Release APK.  
+**آخر commit برمجي على main:** `f606ec26ab588649594d9733f02d1a4e58f5678c` (PR #51). CI PR #51 [47653800994](https://github.com/SACM871/SAMASSVOD/actions/runs/47653800994) success؛ CI main بعد الدمج [47654410266](https://github.com/SACM871/SAMASSVOD/actions/runs/47654410266) كان قيد التنفيذ عند آخر فحص. سجل المشاكل الموحد PR #50: [الملف](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)، CI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success. PR #49 وCI main بعده [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) success.
 **النسخة المستهدفة حالياً:** 3.3 — versionCode 8
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
@@ -18,7 +18,7 @@
 - `applicationId` و`namespace`: `com.samavod.vod`.
 - `versionName = 3.3` و`versionCode = 8`.
 - `minSdk = 26`، `compileSdk = 36`، `targetSdk = 36`.
-- SQLite schema version الحالية: 17.
+- SQLite schema version على main قبل PR52: 17؛ PR52 الجاري يضيف ترحيلاً آمناً إلى 18 لربط العمليات بالحسابات دون تخمين ملكية السجلات القديمة.
 - OpenList API والاتصال والمصادقة وسياسة HTTPS/redirect لها اختبارات حماية؛ لا تغيّرها ضمن refactor غير مرتبط.
 - أسرار التوقيع لا تُستخدم في PR builds؛ Release signing يعمل على main فقط.
 - لا تغيّر package/version/schema/signing أو endpoint إلا في مهمة منفصلة مع سبب واضح واختبارات وترحيل/خطة رجوع.
@@ -182,3 +182,11 @@
 - الإصلاح الجاري في [PR #47](https://github.com/SACM871/SAMASSVOD/pull/47): استبدال محتوى Analytics الحالي قبل رسم الصفحة، وتغطية السلوك باختبار Robolectric لإعادة الرسم المتكرر. يلزم انتظار CI والمراجعة قبل اعتماد الإصلاح نهائياً.
 - بعد الدمج، يجب إعادة اختبار Analytics على الهاتف باستخدام APK الجديد، وبالأخص APPLY وClear filters، مع تسجيل نتيجة مستقلة. لا تعتبر الصور السابقة دليلاً على نجاح الإصلاح بعده.
 
+
+## تحديث Prompt 11 — 2026-12-06
+
+- **P11-01 — ملخص الحسابات:** أساس المقارنة مدمج في PR #49؛ يعرض الملفات والمجلدات والحجم وآخر مزامنة وحالة الفهرس مع إبقاء القيم المجهولة N/A، وفحص اتصال/مصادقة عند الطلب. CI PR وmain بعد الدمج ناجحان.
+- **P11-03 — فلاتر الحسابات:** أُنجزت في PR #51؛ استبعاد الحساب من المقارنة لا يحذف ملفه أو إعداداته، ويزيله من محددات الحساب A/B. اختبارات السياسة وCI PR نجحت. اختبار UI الفعلي مؤجل إلى Prompt 17.
+- **P11-02 — عدد العمليات لكل حساب:** PR52 الجاري يضيف جدول operation_accounts وعلامة account_scope_known وترحيل SQLite 17→18. ترتبط العمليات الجديدة بالحساب أو الحسابين المعنيين، وتبقى السجلات القديمة بلا metadata صريحة مجهولة بدلاً من نسبتها إلى حساب خاطئ. لا تعتمد الحالة حتى ينجح CI وتتم مراجعة PR.
+- **سجل المتابعة الإلزامي:** [ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md) هو المرجع المركزي. بعد كل إصلاح يُحدّث موضع المشكلة وسجل الإصلاحات والأدلة، وتُحدّث حالة التنفيذ وهذه الخارطة وتقرير المطابقة عند الحاجة.
+- **لا إغلاق لـ Prompt 11 بعد:** يلزم اختبار حساب واحد/حسابين/عدة حسابات، حساب offline أو منتهي الجلسة، اختلاف الصلاحيات، عدم تسرب بيانات الاعتماد، وعدم تأثر الحسابات الأخرى؛ الاختبارات الحية على الهاتف وOpenList تبقى ضمن Prompt 17.
