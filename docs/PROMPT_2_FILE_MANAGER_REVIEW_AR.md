@@ -64,3 +64,6 @@
 - اختبارات السياسة تغطي الصفحة التالية للأحجام 50/100/200، والمجلدات والوجهات الممنوعة والمسموحة.
 - CI PR [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/47641482693) — success، مع 113 Unit Tests وAndroid Lint وDebug APK.
 - **الحالة لا تزال جزئية:** لا UI/Instrumentation tests ولا اختبار OpenList حي للتنقل والبحث والتنزيل والصلاحيات. PR #44 لا يثبت اختباراً على هاتف المستخدم.
+
+
+CI على main بعد دمج PR #44: [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) — success؛ Lint و113 Unit Tests وDebug APK وSigned Release APK. يظل اختبار التنقل والصفحات والعمليات على جهاز وخادم حي غير منفذ.
