@@ -3,7 +3,7 @@
 **آخر تحديث:** 2026-12-06  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
-**آخر commit برمجي على main:** `761ebe5763324f50771bb133f78a80e6d36519e9` (PR #57؛ محرك قواعد التنظيم وترحيل SQLite 18→19). CI الخاص بـ PR #57 [47664949339](https://github.com/SACM871/SAMASSVOD/actions/runs/47664949339) — success. CI main بعد الدمج [47665294956](https://github.com/SACM871/SAMASSVOD/actions/runs/47665294956) كان queued عند آخر تحديث. CI main بعد PR #55 [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) — success. PR #53 مدمج توثيقياً. سجل المشاكل الموحد PR #50: [الملف](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)، CI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success. PR #49 وCI main بعده [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) success.
+**آخر commit برمجي على main:** `761ebe5763324f50771bb133f78a80e6d36519e9` (PR #57؛ محرك قواعد التنظيم وترحيل SQLite 18→19). **آخر commit توثيقي:** `d5e5769ae7fd80e810d29936e615a7a099efcf8e` (دمج PR #66؛ تحديث نموذج ChatGPT الرئيسي والثاني ومزامنة GitHub). CI الخاص بـ PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success (Lint وUnit Tests وDebug APK؛ Signed Release skipped في PR). CI main بعد PR #66 [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — كان قيد التنفيذ عند آخر تحقق.  
 **النسخة المستهدفة حالياً:** 3.3 — versionCode 8
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
@@ -229,3 +229,14 @@
 2. مراجعة القيم التاريخية المحتملة في sources.token.
 3. متابعة إلغاء الرفع والتنزيل في PR #58، وتنظيف الفهرس المحلي في PR #60 بعد مراجعة ونجاح CI.
 4. إكمال اختبار الهاتف وOpenList الحي وفق Prompt 17.
+
+
+## تحديث حالة المستودع بعد دمج PR #66 — 2026-12-06
+
+- PR #66 مدمج في `main` بالـ commit [d5e5769ae7fd80e810d29936e615a7a099efcf8e](https://github.com/SACM871/SAMASSVOD/commit/d5e5769ae7fd80e810d29936e615a7a099efcf8e). التغيير توثيقي فقط: توحيد نموذج ChatGPT الرئيسي والثاني، تحديد سلطة الاعتماد والدمج للرئيسي، وفرض جلب أحدث ملفات المرجع من GitHub قبل كل مهمة.
+- CI الخاص بـ PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success: Android Lint وUnit Tests وDebug APK. Signed Release APK skipped وفق سياسة PR.
+- CI على main بعد الدمج [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — قيد التنفيذ عند آخر تحقق؛ لا يُسجل نجاحه قبل اكتماله.
+- لم يتغير آخر commit برمجي بسبب PR #66؛ لا يزال PR #57 هو آخر تغيير برمجي موثق في هذه اللقطة.
+- حالة PRs ذات الصلة: #58 مفتوح (إلغاء upload/download)، #60 مفتوح (stale SAF index وفشل المسح)، و#61 مفتوح كـ Draft (ربط قواعد التنظيم بالعمليات الجماعية). لا تُحسب هذه الأعمال منجزة قبل مراجعة diff وCI والدمج.
+- Prompt 12 لم يكتمل: محرك القواعد الأساسي مدمج في PR #57، بينما إدارة CRUD والحقول المتقدمة ومعاينة كل صفحات المجلد ونتائج batch ومنع التكرار ما زالت بحاجة إلى إغلاق وإثبات.
+- مزامنة ملفات Project Sources في ChatGPT ليست تلقائية؛ GitHub `main` هو المرجع، وعلى كل محادثة جلب الملفات المطلوبة مباشرة قبل المهمة.
