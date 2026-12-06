@@ -5,7 +5,7 @@
 
 ## الحالة الحالية
 
-- آخر commit برمجي على main: `f9e3ed842dd823e6feaa68173a44507f2066cba9` — PR #55 (حماية مقارنة الفهارس). CI PR #55 [47662288227](https://github.com/SACM871/SAMASSVOD/actions/runs/47662288227) — success. CI main بعد الدمج [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) كان قيد التنفيذ عند آخر تحديث. PR #53 مدمج توثيقياً. سجل المشاكل الموحد أضيف عبر PR #50، commit `d3f1a9f6392f1da128fb7d6dfb5fd3ae53ce5b3e`؛ CI PR #50 [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success، وشمل main Lint والاختبارات وDebug وSigned Release APK. تقرير المطابقة التاريخي PR #45 وCI الخاص به موثقان أدناه.
+- آخر commit برمجي على main: `761ebe5763324f50771bb133f78a80e6d36519e9` — PR #57 (محرك قواعد التنظيم وترحيل SQLite 18→19). CI PR #57 [47664949339](https://github.com/SACM871/SAMASSVOD/actions/runs/47664949339) — success. CI main بعد الدمج [47665294956](https://github.com/SACM871/SAMASSVOD/actions/runs/47665294956) كان queued عند آخر تحديث. CI main بعد PR #55 [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) — success. سجل المشاكل الموحد أضيف عبر PR #50، commit `d3f1a9f6392f1da128fb7d6dfb5fd3ae53ce5b3e`؛ CI PR #50 [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success، وشمل main Lint والاختبارات وDebug وSigned Release APK. تقرير المطابقة التاريخي PR #45 وCI الخاص به موثقان أدناه.
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
@@ -62,13 +62,20 @@
 - راجعت جميع استدعاءات `operationQueue.enqueue` في `MainActivity.kt`؛ جميعها تمرر نطاق الحساب صراحةً عبر `accountUrls`، بما فيها التحويلات متعددة الحسابات ونسخ العناصر الناقصة.
 - لا توجد نتيجة اختبار هاتف/خادم حي جديدة؛ تبقى هذه البنود مؤجلة إلى Prompt 17.
 
+### بدء Prompt 12 — PR #57
+
+- مدمج بالـ commit 761ebe5763324f50771bb133f78a80e6d36519e9؛ أضيف OrganizationRuleEngine مستقل لدعم الامتداد والاسم والحجم والتاريخ والمسار والحساب، مع التحقق من المسارات والمديات وترتيب الأولوية.
+- schema 19 يحفظ enabled/priority/criteria/last-run metadata، مع اختبارات ترحيل وحفظ/استعادة backup.
+- CI PR [47664949339](https://github.com/SACM871/SAMASSVOD/actions/runs/47664949339) — success؛ CI main [47665294956](https://github.com/SACM871/SAMASSVOD/actions/runs/47665294956) كان queued.
+- واجهة القواعد الحالية لم تُربط بعد بكل حقول المحرك؛ edit/toggle/priority/last-run، ومعاينة كل صفحات المجلد، ونتائج كل عنصر ومنع تكرار التنفيذ ما زالت أعمال Prompt 12 المفتوحة.
+
 ## هوية التطبيق والبيئة
 
 - Android أصلي: Kotlin + Android Views.
 - `applicationId` و`namespace`: `com.samavod.vod`.
 - `versionName = 3.3`، `versionCode = 8`.
 - `minSdk = 26`، `compileSdk = 36`، `targetSdk = 36`.
-- SQLite schema version على main: 18؛ PR #52 أضاف ترحيلاً آمناً من 17 إلى 18 لتوثيق ملكية عمليات الحساب.
+- SQLite schema version على main: 19؛ PR #52 أضاف ترحيلاً آمناً من 17 إلى 18 لملكية العمليات، وPR #57 أضاف ترحيلاً آمناً من 18 إلى 19 لقواعد التنظيم.
 - CI: JDK 21، Gradle 9.9.3، Android SDK 36، Build Tools 36.0.0.
 
 ## الإنجازات المثبتة في المستودع
