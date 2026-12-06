@@ -460,6 +460,24 @@ class MainActivity:Activity(){
         do{val result=repo.list(path,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot verify destination names: ${result.message}");else->throw IllegalStateException("Destination name check did not finish")};names+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("This folder has too many entries to verify safely") }while((page-1)*200<total)
         return names
     }
+    private fun listAllRemoteEntriesRecursive(repo:OpenListRepository,root:String):List<RemoteEntry>{
+        val all=mutableListOf<RemoteEntry>()
+        val pending=java.util.ArrayDeque<Pair<String,Int>>()
+        val visited=mutableSetOf<String>()
+        pending.add(root to 0)
+        while(pending.isNotEmpty()){
+            val (folder,depth)=pending.removeFirst()
+            val normalized=folder.trimEnd('/').ifBlank{"/"}
+            if(!visited.add(normalized))continue
+            if(depth>32)throw IllegalStateException("Folder tree exceeds the safe depth limit; narrow the rule path.")
+            if(visited.size>5000)throw IllegalStateException("Folder tree exceeds 5,000 directories; narrow the rule path.")
+            val entries=listAllRemoteEntries(repo,normalized)
+            all+=entries
+            if(all.size>50000)throw IllegalStateException("Rule preview exceeds 50,000 entries; narrow the rule path.")
+            entries.filter{it.isDir}.forEach{pending.add(it.path to depth+1)}
+        }
+        return all
+    }
     private fun listAllRemoteEntries(repo:OpenListRepository,path:String):List<RemoteEntry>{
         val entries=mutableListOf<RemoteEntry>();val seen=mutableSetOf<String>();var page=1;var total:Int
         do{
@@ -1015,14 +1033,14 @@ class MainActivity:Activity(){
         val ruleRepo = OpenListRepository(OpenListApi(ConnectionConfig(account.baseUrl, token)), cache, account.baseUrl)
         val progress = ProgressBar(this)
         val loading = AlertDialog.Builder(this)
-            .setTitle(if (LanguageManager.rtl(this)) "فحص كل عناصر المسار" else "Loading every page in the selected folder")
+            .setTitle(if (LanguageManager.rtl(this)) "فحص كل عناصر المسار" else "Scanning all pages and subfolders")
             .setView(progress)
             .setNegativeButton(Tr.text(this, "cancel"), null)
             .create()
         loading.show()
         Thread {
             try {
-                val entries = listAllRemoteEntries(ruleRepo, scopePath)
+                val entries = listAllRemoteEntriesRecursive(ruleRepo, scopePath)
                 val candidates = entries.map { FileItem(it.name, it.path, it.isDir, it.size, it.modified, it.type, it.hash, it.url.ifBlank { null }) }
                 val matchedFiles = OrganizationRuleEngine.matchingFiles(rule, account.baseUrl, candidates)
                 val matchedPaths = matchedFiles.map { it.path }.toSet()
