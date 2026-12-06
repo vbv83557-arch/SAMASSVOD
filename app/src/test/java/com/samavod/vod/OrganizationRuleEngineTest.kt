@@ -81,7 +81,8 @@ class OrganizationRuleEngineTest {
         val scoped = rule(path = "/media", account = "https://a.example")
         val items = listOf(
             file("one.mp4", "/media/one.mp4"),
-            file("two.mp4", "/media2/two.mp4")
+            file("two.mp4", "/media2/two.mp4"),
+            file("unsafe.mp4", "/media/../private/unsafe.mp4")
         )
         assertEquals(
             listOf("/media/one.mp4"),
@@ -100,9 +101,21 @@ class OrganizationRuleEngineTest {
     @Test
     fun rejectsMissingConditionsUnsafePathsAndInvalidRanges() {
         assertFalse(OrganizationRuleEngine.validate(rule()).isEmpty())
+        assertFalse(OrganizationRuleEngine.validate(rule(account = "https://a.example")).isEmpty())
         assertFalse(OrganizationRuleEngine.validate(rule(extension = "mkv").copy(targetPath = "/archive/../private")).isEmpty())
         assertFalse(OrganizationRuleEngine.validate(rule(min = 500, max = 100)).isEmpty())
         assertFalse(OrganizationRuleEngine.validate(rule(path = "/media/../private")).isEmpty())
+    }
+
+    @Test
+    fun returnsNoMatchesWhenNoFileSatisfiesTheRule() {
+        val matches = OrganizationRuleEngine.matchingFiles(
+            rule(extension = "mkv", contains = "season"),
+            "https://a.example",
+            listOf(file("movie.mp4", "/movie.mp4"), file("episode.mkv", "/episode.mkv"))
+        )
+
+        assertTrue(matches.isEmpty())
     }
 
     @Test

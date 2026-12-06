@@ -12,13 +12,13 @@ class OpenListRepository(private val api:OpenListApi,private val cache:CacheMana
         DirectoryPage(path,items,data.optInt("total",items.size),data.optBoolean("write",false),stale)
     }
     fun accountsAndStorages():ApiResult<List<FileItem>> = result{api.listAccountsAndStorages()}
-    fun details(path:String):ApiResult<FileDetails> = result{api.getFileInfo(path)}
-    fun createFolder(path:String):ApiResult<Unit> = result{api.createDirectory(path);invalidatePath(parent(path));invalidatePath(path)}
+    fun details(path:String,cancellation:RequestCancellation?=null):ApiResult<FileDetails> = result{api.getFileInfo(path,cancellation)}
+    fun createFolder(path:String,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.createDirectory(path,cancellation);invalidatePath(parent(path));invalidatePath(path)}
     fun rename(path:String,name:String):ApiResult<Unit> = result{api.rename(path,name);val parent=parent(path);invalidatePath(parent);invalidatePath(path);invalidatePath(parent.trimEnd('/')+"/"+name)}
     fun batchRename(dir:String,renames:List<Pair<String,String>>):ApiResult<Unit> = result{api.batchRename(dir,renames);invalidatePath(dir);renames.forEach{(old,new)->invalidatePath(dir.trimEnd('/')+"/"+old);invalidatePath(dir.trimEnd('/')+"/"+new)}}
-    fun copy(src:String,dst:String,names:List<String>):ApiResult<Unit> = result{api.copy(src,dst,names);invalidatePath(src);invalidatePath(dst);names.forEach{invalidatePath(dst.trimEnd('/')+"/"+it)}}
-    fun move(src:String,dst:String,names:List<String>):ApiResult<Unit> = result{api.move(src,dst,names);invalidatePath(src);invalidatePath(dst);names.forEach{name->invalidatePath(src.trimEnd('/')+"/"+name);invalidatePath(dst.trimEnd('/')+"/"+name)}}
-    fun delete(dir:String,names:List<String>):ApiResult<Unit> = result{api.delete(dir,names);invalidatePath(dir);names.forEach{invalidatePath(dir.trimEnd('/')+"/"+it)}}
+    fun copy(src:String,dst:String,names:List<String>,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.copy(src,dst,names,cancellation);invalidatePath(src);invalidatePath(dst);names.forEach{invalidatePath(dst.trimEnd('/')+"/"+it)}}
+    fun move(src:String,dst:String,names:List<String>,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.move(src,dst,names,cancellation);invalidatePath(src);invalidatePath(dst);names.forEach{name->invalidatePath(src.trimEnd('/')+"/"+name);invalidatePath(dst.trimEnd('/')+"/"+name)}}
+    fun delete(dir:String,names:List<String>,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.delete(dir,names,cancellation);invalidatePath(dir);names.forEach{invalidatePath(dir.trimEnd('/')+"/"+it)}}
     /**
      * A retried delete is idempotent: if OpenList reports a delete failure, refresh the parent
      * listing and accept the operation only when that exact name is already absent.

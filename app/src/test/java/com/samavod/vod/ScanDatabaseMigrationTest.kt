@@ -25,7 +25,7 @@ class ScanDatabaseMigrationTest {
     }
 
     @Test
-    fun upgradesVersion13To19WithoutLosingExistingScanRowsOrCheckpoint() {
+    fun upgradesVersion13To20WithoutLosingExistingScanRowsOrCheckpoint() {
         val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
         legacy.execSQL(
             "CREATE TABLE operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER, resume_payload TEXT NOT NULL DEFAULT '')"
@@ -71,7 +71,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(19, upgraded.version)
+            assertEquals(20, upgraded.version)
 
             upgraded.rawQuery(
                 "SELECT account_url,mode,root FROM remote_scan_checkpoint WHERE run_id=7",
@@ -120,7 +120,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(19, upgraded.version)
+            assertEquals(20, upgraded.version)
             assertTrue(tableExists(upgraded, "temporary_scan"))
             val columns = tableColumns(upgraded, "temporary_scan")
             assertTrue(columns.containsAll(setOf(
@@ -169,7 +169,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(19, upgraded.version)
+            assertEquals(20, upgraded.version)
             assertEquals(listOf("https://a.example"), helper.operationAccounts(1))
             assertEquals("Download", helper.tasks().first { it.id == 1L }.type)
             assertTrue(helper.operationScopeKnown(1))
@@ -195,7 +195,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(19, upgraded.version)
+            assertEquals(20, upgraded.version)
             val columns = tableColumns(upgraded, "automation_rules")
             assertTrue(columns.containsAll(setOf(
                 "enabled", "priority", "min_size_bytes", "max_size_bytes",
@@ -249,10 +249,56 @@ class ScanDatabaseMigrationTest {
     }
 
     @Test
+    fun upgradesVersion19AndPersistsEveryRuleItemResult() {
+        val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
+        legacy.execSQL(
+            "CREATE TABLE automation_rules(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',target_path TEXT NOT NULL,move INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,priority INTEGER NOT NULL DEFAULT 0,min_size_bytes INTEGER,max_size_bytes INTEGER,modified_before INTEGER,modified_after INTEGER,path_prefix TEXT NOT NULL DEFAULT '',account_url TEXT NOT NULL DEFAULT '',last_run_at INTEGER,last_result TEXT NOT NULL DEFAULT '')"
+        )
+        legacy.execSQL(
+            "INSERT INTO automation_rules(id,name,extension,target_path,created) VALUES(9,'Rule','mkv','/Archive',100)"
+        )
+        legacy.version = 19
+        legacy.close()
+
+        val helper = ScanDatabase(context)
+        try {
+            val upgraded = helper.writableDatabase
+            assertEquals(20, upgraded.version)
+            assertTrue(tableExists(upgraded, "automation_rule_item_results"))
+            assertEquals("Rule", helper.automationRules().single().name)
+            helper.recordAutomationRuleItemResult(9L, 42L, "/Movies/a.mkv", "Completed")
+            helper.recordAutomationRuleItemResult(9L, 42L, "/Movies/b.mkv", "Failed", "Network error")
+            val results = helper.automationRuleItemResults(42L)
+            assertEquals(2, results.size)
+            assertEquals(listOf("Completed", "Failed"), results.map { it.status })
+            assertEquals("Network error", results.last().error)
+        } finally {
+            helper.close()
+        }
+    }
+
+    @Test
+    fun previewStatusDoesNotOverwriteLastExecutionTimestamp() {
+        val helper = ScanDatabase(context)
+        try {
+            val id = helper.saveAutomationRule(
+                AutomationRule(0, "Preview", "mkv", "", "/Archive", false)
+            )
+            helper.updateAutomationRuleRun(id, "Queued", 3000L)
+            helper.updateAutomationRulePreview(id, "Previewed 4 files; not executed")
+            val saved = helper.automationRules().single()
+            assertEquals(3000L, saved.lastRunAtMillis)
+            assertEquals("Previewed 4 files; not executed", saved.lastResult)
+        } finally {
+            helper.close()
+        }
+    }
+
+    @Test
     fun backupAndRestorePreserveAdvancedAutomationRuleSettings() {
         val helper = ScanDatabase(context)
         try {
-            helper.saveAutomationRule(
+            val ruleId = helper.saveAutomationRule(
                 AutomationRule(
                     0, "Old media", "mkv", "film", "/Archive", true,
                     enabled = false, priority = 4, minSizeBytes = 500,
@@ -262,6 +308,8 @@ class ScanDatabaseMigrationTest {
                     lastResult = "Completed: 2 items"
                 )
             )
+            helper.recordAutomationRuleItemResult(ruleId, 88L, "/media/one.mkv", "Completed")
+            helper.recordAutomationRuleItemResult(ruleId, 88L, "/media/two.mkv", "Failed", "No permission")
             val snapshot = helper.exportSnapshot()
             helper.restoreSnapshotReplacing(snapshot, setOf("saved"))
             val restored = helper.automationRules().single()
@@ -276,6 +324,34 @@ class ScanDatabaseMigrationTest {
             assertEquals("https://a.example", restored.accountUrl)
             assertEquals(8000L, restored.lastRunAtMillis)
             assertEquals("Completed: 2 items", restored.lastResult)
+            val itemResults = helper.automationRuleItemResults(88L)
+            assertEquals(2, itemResults.size)
+            assertEquals(ruleId, itemResults.first().ruleId)
+            assertEquals(88L, itemResults.first().operationId)
+            assertEquals("/media/one.mkv", itemResults.first().itemPath)
+            assertEquals("Completed", itemResults.first().status)
+            assertEquals("/media/two.mkv", itemResults.last().itemPath)
+            assertEquals("Failed", itemResults.last().status)
+            assertEquals("No permission", itemResults.last().error)
+            assertTrue(itemResults.all { it.updatedAt > 0L })
+        } finally {
+            helper.close()
+        }
+    }
+
+    @Test
+    fun updatesSavedWorkflowWithoutCreatingDuplicate() {
+        val helper = ScanDatabase(context)
+        try {
+            val id = helper.saveWorkflow(SavedWorkflow(0, "Original", "mkv", "", -1, "", "", "COPY", "/Archive"))
+            val original = helper.workflows().single()
+            assertEquals(id, original.id)
+            helper.updateWorkflow(original.copy(name = "Edited", action = "MOVE", targetPath = "/Series"))
+            val updated = helper.workflows().single()
+            assertEquals(id, updated.id)
+            assertEquals("Edited", updated.name)
+            assertEquals("MOVE", updated.action)
+            assertEquals("/Series", updated.targetPath)
         } finally {
             helper.close()
         }
