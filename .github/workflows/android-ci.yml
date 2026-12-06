@@ -64,6 +64,8 @@ jobs:
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/reports/tests/
+            app/build/reports/lint-results-debug.*
+            app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
           if-no-files-found: ignore
           retention-days: 30
 
