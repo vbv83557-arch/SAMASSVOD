@@ -217,6 +217,37 @@ class MainActivity:Activity(){
         space(p,6)
         p.addView(UiKit.button(this,if(ar)"عرض سجل العمليات بالكامل  →" else "View full operations log  →"){section=Sections.OPERATIONS;renderSection()})
 
+        val activeDownloads=DashboardDownloadPresentation.active(db.tasks())
+        if(activeDownloads.isNotEmpty()){
+            space(p,18)
+            p.addView(UiKit.text(this,if(ar)"تقدم التنزيلات" else "DOWNLOAD PROGRESS",12f,Ds.muted(),true))
+            space(p,8)
+            val downloadsCard=UiKit.card(this).apply{setPadding(dp(14),dp(10),dp(14),dp(10))}
+            activeDownloads.forEachIndexed{index,task->
+                val statusLabel=when(task.status){
+                    "Running"->if(ar)"جارٍ التنزيل" else "Downloading"
+                    "Waiting"->if(ar)"بانتظار التنزيل" else "Waiting to download"
+                    "Paused"->if(ar)"التنزيل متوقف مؤقتاً" else "Download paused"
+                    else->task.status
+                }
+                val heading=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+                heading.addView(UiKit.text(this@MainActivity,task.source.substringAfterLast('/').ifBlank{task.source},13f,Ds.ink(),true),LinearLayout.LayoutParams(0,-2,1f))
+                heading.addView(UiKit.text(this@MainActivity,statusLabel,11f,if(task.status=="Running")Ds.teal() else Ds.muted(),true))
+                downloadsCard.addView(heading)
+                downloadsCard.addView(UiKit.text(this@MainActivity,"${task.completed}/${task.total} ${if(ar)"عنصر" else "items"}",11f,Ds.muted()).apply{setPadding(0,dp(4),0,dp(3))})
+                if(task.status=="Running"){
+                    val progress=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply{
+                        isIndeterminate=true
+                        indeterminateTintList=android.content.res.ColorStateList.valueOf(Ds.teal())
+                    }
+                    downloadsCard.addView(progress,LinearLayout.LayoutParams(-1,dp(6)).apply{topMargin=dp(2);bottomMargin=dp(4)})
+                }
+                if(index<activeDownloads.lastIndex)downloadsCard.addView(View(this).apply{setBackgroundColor(Ds.cardOutline())},LinearLayout.LayoutParams(-1,dp(1)).apply{topMargin=dp(8);bottomMargin=dp(8)})
+            }
+            downloadsCard.setOnClickListener{section=Sections.OPERATIONS;renderSection()}
+            p.addView(downloadsCard)
+        }
+
         space(p,18)
         p.addView(UiKit.text(this,if(ar)"التنبيهات المهمة" else "IMPORTANT ALERTS",12f,Ds.muted(),true));space(p,8)
         val alerts=mutableListOf<Pair<String,()->Unit>>()
@@ -770,7 +801,7 @@ class MainActivity:Activity(){
                 val cloud=profiles.flatMap{profile->db.remoteInventory(profile.baseUrl).map{profile to it}}
                 val counts=AnalyticsSnapshotBuilder.build(
                     localItems=local,
-                    cloudItems=cloud.map{(profile,item)->AnalyticsCloudFile(profile.baseUrl,item.name,item.isDirectory,item.size)},
+                    cloudItems=cloud.map{(profile,item)->AnalyticsCloudFile(profile.baseUrl,item.name,item.isDirectory,item.size,item.path)},
                     mimeForName=::mimeFor
                 )
                 val duplicateCandidates=DuplicateManager().remoteGroups(cloud).sumOf{(it.items.size-1).coerceAtLeast(0)}
@@ -843,7 +874,7 @@ class MainActivity:Activity(){
         if(snapshot.largestFiles.isEmpty())largestCard.addView(UiKit.text(this,if(ar)"لا توجد ملفات مفهرسة لعرضها." else "No indexed files to rank.",13f,Ds.muted()))
         else snapshot.largestFiles.forEachIndexed{index,item->
             largestCard.addView(UiKit.text(this,"${index+1}. ${item.name}",13f,Ds.ink(),true))
-            largestCard.addView(UiKit.text(this,"${item.accountLabel} • ${insights.readable(item.size)}\n${item.path}",11f,Ds.muted()).apply{maxLines=2;setEllipsize(android.text.TextUtils.TruncateAt.END)})
+            largestCard.addView(UiKit.text(this,"${item.accountLabel} • ${insights.readable(item.size)}\\n${item.path}",11f,Ds.muted()).apply{maxLines=2;setEllipsize(android.text.TextUtils.TruncateAt.END)})
         }
         addCard(p,largestCard)
         val opCard=UiKit.card(this)
