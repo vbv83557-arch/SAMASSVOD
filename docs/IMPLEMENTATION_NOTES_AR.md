@@ -34,3 +34,14 @@
 - gradle assembleRelease --stacktrace عند تشغيل job الإصدار وتوفر أسرار التوقيع.
 
 نجاح هذه الأوامر في CI لا يثبت اختبار التطبيق على جهاز Android فعلي أو الاتصال بخادم OpenList حي. راجع TEST_STRATEGY_AND_COVERAGE_AR.md وقائمة الجهاز.
+
+
+## تحديث التنفيذ بعد PR #60 و#70 و#72 — 2026-12-06
+
+- PR #60: تنظيف stale SAF index داخل الشجرة المختارة بعد scan مكتمل فقط؛ الفشل والإلغاء لا يحذفان السجلات، وnull cursor يعامل كفشل.
+- PR #70: إلغاء HTTP upload/download النشط عبر RequestCancellation وإغلاق الاتصال/مدخل الرفع.
+- PR #72: دمج قواعد التنظيم والعمليات الجماعية، atomic preview gate، إلغاء المعاينة النشطة، عرض كامل المسارات والتعارضات، سياسة preflight، نتائج العناصر، Backup/Restore، وإلغاء طلبات النقل same-server/cross-server.
+- DB schema 20 مع جدول automation_rule_item_results وترحيل 19→20.
+- CI PR #72 [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success في Lint وUnit Tests وDebug APK.
+- CI main بعد PR #72 [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) كان قيد التنفيذ عند إعداد هذه الوثيقة.
+- لا يثبت CI اختبار هاتف حقيقي أو OpenList حي؛ راجع قائمة الجهاز واستراتيجية الاختبار.
