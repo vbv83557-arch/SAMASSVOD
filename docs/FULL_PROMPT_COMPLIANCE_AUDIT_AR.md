@@ -257,3 +257,14 @@
 - PR #72 يضم إصلاحات F-01–F-04 ويضيف اختبارات للنسخ الاحتياطي والاستعادة، ومنع التكرار، وإلغاء المعاينة، وعرض المسارات والتعارضات، وسياسة preflight، والنتائج الجزئية وفشل الشبكة، وإلغاء HTTP upload/mutation.
 - CI على head سابق أكمل Lint وDebug compilation و165 اختباراً مع فشل اختبار واحد خاص بوصول mutation test إلى خادم محلي؛ تم عزل الاختبار عن Android AppLog وإعادة تشغيل CI على head `b541823973e13a66d2203add395f4c97a56749a6`، run [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) قيد التنفيذ.
 - الحكم الحالي: Prompt 12 قيد الإغلاق، وليس مكتمل الاعتماد بعد. يلزم نجاح CI ومراجعة ودمج PR #72. اختبار الجهاز وOpenList الحي يظل مؤجلاً إلى Prompt 17.
+
+
+## حكم تدقيق Prompt 12 بعد دمج PR #72 — 2026-12-06
+
+- **الحالة البرمجية:** مدمج في main عبر PR #72، commit `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`.
+- **CI PR:** [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success في Android Lint وUnit Tests وDebug APK.
+- **AI-002:** التقرير المستقل قُبل ودُمج عبر PR #68؛ PR #61 القديم أُغلق superseded.
+- **التغطية الجديدة:** استعادة نتائج القواعد، منع التكرار، إلغاء المعاينة، full preview paths/conflicts، preflight policy، عدم وجود نتائج، partial transfer، network failure، cancellation active HTTP upload/mutation، migration 19→20.
+- **قاعدة البيانات:** schema version 20 وجدول `automation_rule_item_results` مع دعم backup/restore.
+- **CI main:** run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) كان قيد التنفيذ عند التحديث؛ يجب تحديث هذا الحكم بعد اكتماله.
+- **حدود QA:** لا توجد UI instrumentation أو QA جهاز/SAF/OpenList حي لهذه الوظائف بعد. هذه تظل بنود Prompt 17 ولا تُحسب منجزة بسبب CI.
