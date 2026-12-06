@@ -71,7 +71,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(19, upgraded.version)
+            assertEquals(20, upgraded.version)
 
             upgraded.rawQuery(
                 "SELECT account_url,mode,root FROM remote_scan_checkpoint WHERE run_id=7",
@@ -120,7 +120,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(19, upgraded.version)
+            assertEquals(20, upgraded.version)
             assertTrue(tableExists(upgraded, "temporary_scan"))
             val columns = tableColumns(upgraded, "temporary_scan")
             assertTrue(columns.containsAll(setOf(
@@ -169,7 +169,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(19, upgraded.version)
+            assertEquals(20, upgraded.version)
             assertEquals(listOf("https://a.example"), helper.operationAccounts(1))
             assertEquals("Download", helper.tasks().first { it.id == 1L }.type)
             assertTrue(helper.operationScopeKnown(1))
@@ -195,7 +195,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(19, upgraded.version)
+            assertEquals(20, upgraded.version)
             val columns = tableColumns(upgraded, "automation_rules")
             assertTrue(columns.containsAll(setOf(
                 "enabled", "priority", "min_size_bytes", "max_size_bytes",
@@ -243,6 +243,35 @@ class ScanDatabaseMigrationTest {
             assertEquals(10, updated.priority)
             assertEquals(3000L, updated.lastRunAtMillis)
             assertEquals("Queued 3 items", updated.lastResult)
+        } finally {
+            helper.close()
+        }
+    }
+
+    @Test
+    fun upgradesVersion19AndPersistsEveryRuleItemResult() {
+        val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
+        legacy.execSQL(
+            "CREATE TABLE automation_rules(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',target_path TEXT NOT NULL,move INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,priority INTEGER NOT NULL DEFAULT 0,min_size_bytes INTEGER,max_size_bytes INTEGER,modified_before INTEGER,modified_after INTEGER,path_prefix TEXT NOT NULL DEFAULT '',account_url TEXT NOT NULL DEFAULT '',last_run_at INTEGER,last_result TEXT NOT NULL DEFAULT '')"
+        )
+        legacy.execSQL(
+            "INSERT INTO automation_rules(id,name,extension,target_path,created) VALUES(9,'Rule','mkv','/Archive',100)"
+        )
+        legacy.version = 19
+        legacy.close()
+
+        val helper = ScanDatabase(context)
+        try {
+            val upgraded = helper.writableDatabase
+            assertEquals(20, upgraded.version)
+            assertTrue(tableExists(upgraded, "automation_rule_item_results"))
+            assertEquals("Rule", helper.automationRules().single().name)
+            helper.recordAutomationRuleItemResult(9L, 42L, "/Movies/a.mkv", "Completed")
+            helper.recordAutomationRuleItemResult(9L, 42L, "/Movies/b.mkv", "Failed", "Network error")
+            val results = helper.automationRuleItemResults(42L)
+            assertEquals(2, results.size)
+            assertEquals(listOf("Completed", "Failed"), results.map { it.status })
+            assertEquals("Network error", results.last().error)
         } finally {
             helper.close()
         }
