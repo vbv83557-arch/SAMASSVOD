@@ -25,7 +25,7 @@ class ScanDatabaseMigrationTest {
     }
 
     @Test
-    fun upgradesVersion13To19WithoutLosingExistingScanRowsOrCheckpoint() {
+    fun upgradesVersion13To20WithoutLosingExistingScanRowsOrCheckpoint() {
         val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
         legacy.execSQL(
             "CREATE TABLE operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER, resume_payload TEXT NOT NULL DEFAULT '')"
