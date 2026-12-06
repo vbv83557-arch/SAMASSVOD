@@ -888,8 +888,12 @@ class MainActivity:Activity(){
                         .setMessage(details).setPositiveButton(Tr.text(this, "done"), null).show()
                 })
             }
+            val ruleIsRunning = task?.status in setOf("Waiting", "Running", "Paused")
+            val previewButton = UiKit.button(this, if (ruleIsRunning) if (ar) "قيد التنفيذ" else "Running" else if (ar) "معاينة وتشغيل" else "Preview & run", true) { previewAutomationRule(rule) }
+            previewButton.isEnabled = !ruleIsRunning
+            previewButton.alpha = if (ruleIsRunning) 0.55f else 1f
             card.addView(UiKit.row(this,
-                UiKit.button(this, if (ar) "معاينة وتشغيل" else "Preview & run", true) { previewAutomationRule(rule) },
+                previewButton,
                 UiKit.button(this, if (ar) "تعديل" else "Edit") { editAutomationRule(rule) }
             ))
             card.addView(UiKit.row(this,
@@ -1030,6 +1034,12 @@ class MainActivity:Activity(){
     }
 
     private fun previewAutomationRule(rule: AutomationRule) {
+        val operationId = rule.lastResult.takeIf { it.startsWith("operation:") }?.substringAfter("operation:")?.substringBefore("|")?.toLongOrNull()
+        val activeTask = operationId?.let { id -> db.tasks().firstOrNull { it.id == id } }
+        if (activeTask?.status in setOf("Waiting", "Running", "Paused")) {
+            Toast.makeText(this, if (LanguageManager.rtl(this)) "هناك تنفيذ سابق لهذه القاعدة قيد العمل." else "A previous run of this rule is still active.", Toast.LENGTH_LONG).show()
+            return
+        }
         val errors = OrganizationRuleEngine.validate(rule)
         if (errors.isNotEmpty()) {
             Toast.makeText(this, errors.first(), Toast.LENGTH_LONG).show()
