@@ -226,7 +226,7 @@ SAMAVOD تطبيق Android أصلي قائم بالفعل على Kotlin وAndroi
 - PR #29 و#30 و#31: اختبارات الفرز والتكرارات وفحص VOD والطابور، ثم تحسينات التحليلات وفلاترها وتوزيع الحجم والنوع والنشاط الحديث.
 - PR #33–#38: معالجة حالات OpenList وحالة المجلد الكبير، بحث Offline Index بالعربية وعزل الحسابات، اختبارات معاملات الفهرس، SideDrawer، حماية أحدث نسخة من التكرارات، واستعادة العمليات المنقطعة.
 - PR #39: تحديث مراجعات Prompts 1–10 وسجل التنفيذ والخارطة بناءً على نتائج PRs السابقة.
-- آخر CI على `main` بعد PR #39: [47630466319](https://github.com/SACM871/SAMASSVOD/actions/runs/47630466319) — success، ويتضمن Unit Tests وDebug APK وSigned Release APK وArtifacts.
+- آخر CI ناجح على `main` حتى هذا التحديث: [47630466319](https://github.com/SACM871/SAMASSVOD/actions/runs/47630466319) بعد PR #39، ويتضمن Unit Tests وDebug APK وSigned Release APK وArtifacts.\n- PR #42 أعاد مزامنة مواصفات Prompts 0–17 كاملة (2,107 أسطر و40,222 حرفاً) دون تغيير كود التطبيق؛ CI الخاص بالـ PR [47635806171](https://github.com/SACM871/SAMASSVOD/actions/runs/47635806171) — success في Unit Tests وDebug APK. CI main بعد الدمج [47635986601](https://github.com/SACM871/SAMASSVOD/actions/runs/47635986601) قيد التحقق.
 
 ### ما لا يزال خارج إثبات هذا التدقيق
 لم يتحول هذا الملحق إلى إعادة تدقيق شامل لكل سطر أو إلى اختبار على هاتف فعلي. كما لم يتم اختبار خادم OpenList حي أو ترقية APK على تثبيت حقيقي. تبقى هذه البنود مطلوبة ضمن QA النهائي في Prompt 17.
