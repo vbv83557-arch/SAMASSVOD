@@ -25,7 +25,7 @@
 - PR #30 — مدمج: اختبارات OperationQueue للإكمال والتقدم وإعادة المحاولة الآمنة وإلغاء المهام المنتظرة؛ CI PR [47625719600](https://github.com/SACM871/SAMASSVOD/actions/runs/47625719600) — success.
 - CI بعد دمج PR #30 على main: [47626083609](https://github.com/SACM871/SAMASSVOD/actions/runs/47626083609) — success.
 - PR #31 — مدمج: فلاتر Analytics حسب الحساب والنوع والمسار وفترة التعديل، توزيع الأحجام والأنواع، نشاط العمليات الحديث، ووقت آخر تحديث؛ CI PR [47626152821](https://github.com/SACM871/SAMASSVOD/actions/runs/47626152821) — success؛ Unit Tests وDebug APK.
-- CI بعد دمج PR #31 على main: [47626332839](https://github.com/SACM871/SAMASSVOD/actions/runs/47626332839) — قيد التشغيل عند تحرير هذا السجل.
+- CI بعد دمج PR #31 على main: [47626332839](https://github.com/SACM871/SAMASSVOD/actions/runs/47626332839) — success؛ Unit Tests وDebug APK وSigned Release APK ورفع Artifacts.
 - CI بعد PR #20 على main: [run 47571365290](https://github.com/SACM871/SAMASSVOD/actions/runs/47571365290) — **success**؛ نجح Job اختبارات الوحدة وبناء Debug APK، وJob بناء Release الموقّع ورفع الـ Artifacts.
 - Artifacts على main: [Debug APK](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15952351389) (3,360,966 bytes) و[Release APK](https://github.com/SACM871/SAMASSVOD/actions/runs/47566491558/artifacts/15951884289) (2,524,287 bytes).
 - أحدث إصدار Release موثق التوقيع: CI run [47547676557](https://github.com/SACM871/SAMASSVOD/actions/runs/47547676557)، artifact `samavod-release-533a21e2d3274fda3b172b5cee59b8245ee9240e`.
@@ -110,3 +110,6 @@
 - Prompt 10 — Analytics: أكبر الملفات عبر PR #29، وفلاتر الحساب/النوع/المسار/فترة التعديل وتوزيع الحجم والنوع ونشاط آخر 7 أيام عند وجود تاريخ حقيقي ووقت آخر تحديث عبر PR #31.
 
 لا تعتبر أي من اختبارات CI اختباراً على هاتف المستخدم أو خادم OpenList حي.
+
+
+**مرجع المواصفات:** ملف المالك الأصلي المرفوع «برومبتات SAMAVOD – بناء واختبار APK chatgpt.md» هو المرجع التفصيلي الكامل بكل الأقسام الفرعية. وثيقة SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md في المستودع لا تستبدل الأصل ولا تبرر اختصار متطلباته؛ يجب الحفاظ على النص الأصلي كما هو عند أي مزامنة مستقبلية.
