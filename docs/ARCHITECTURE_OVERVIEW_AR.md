@@ -135,3 +135,15 @@ SAMAVOD تطبيق Android أصلي مكتوب بـ Kotlin، يعمل في وح�
 - OperationQueue.kt, SecureStore.kt, AccountRepository.kt
 - BackupManager.kt, ScheduledBackupService.kt
 - app/build.gradle.kts وAndroidManifest.xml
+
+
+## تحديث البنية بعد دمج Prompt 12 — 2026-12-06
+
+- `OrganizationRuleEngine`: منطق مستقل للتحقق من القواعد وترتيب الأولوية وتحديد الملفات المطابقة، بعيداً عن بناء الواجهة.
+- `BulkTransferPreflightPolicy`: سياسة مستقلة لتحديد العناصر المسموح بها وتعارضات الوجهة/الأسماء المكررة، ولا تسمح بالكتابة فوق التعارضات.
+- `RulePreviewExecutionGate`: حارس ذري يمنع معاينات/تأكيدات متزامنة للقاعدة نفسها.
+- `RulePreviewCancellation`: يربط إلغاء واجهة المعاينة بـ `RequestCancellation`، مع نقاط فحص بين المجلدات والصفحات.
+- **مسار إلغاء النقل:** OperationContext.onCancel → RequestCancellation → Connection/OpenListApi/OpenListRepository؛ في النقل بين حسابين يوجد token مستقل للمصدر وآخر للوجهة، ويُفحص الإلغاء قبل حذف المصدر في Move.
+- **نتائج التنفيذ:** `automation_rule_item_results` تسجل نتيجة كل عنصر، ويشمل Backup/Restore هذه النتائج.
+- **قاعدة البيانات:** schema version 20؛ migration 19→20 أضاف جدول نتائج عناصر القواعد.
+- لم تتغير طبقات Gradle أو هوية الحزمة أو endpoint OpenList. لا يزال التطبيق وحدة Android واحدة؛ هذه مكونات/سياسات داخل الوحدة الحالية.
