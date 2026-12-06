@@ -659,11 +659,11 @@ class MainActivity:Activity(){
         val ar=LanguageManager.rtl(this);val profiles=accountsRepo.all();val p=page(if(ar)"مقارنة الحسابات" else "Compare accounts",if(ar)"قارن بيانات كل حساب بصورة مستقلة." else "Compare each account independently.")
         if(profiles.isEmpty()){p.addView(UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,if(ar)"لم تتم إضافة أي حساب بعد." else "No accounts have been added yet.",14f,Ds.muted()))});scroll(p);return}
         val history=db.scanHistory(100).mapNotNull{it.split("|").takeIf{parts->parts.size>=6}}
-        val tasks=db.tasks()
         val rows=AccountComparisonSnapshotBuilder.build(profiles.map{account->
             val latest=history.filter{it[0]==account.baseUrl}.maxByOrNull{it[2].toLongOrNull()?:0L}
             val inventory=if(latest?.get(4)?.equals("Completed",true)==true)db.remoteInventory(account.baseUrl)else null
-            val operationCount=tasks.count{task->task.source.contains(account.baseUrl)||task.target.contains(account.baseUrl)||task.source.startsWith(account.name+":")||task.target.startsWith(account.name+":")}
+            // operation_queue has no account_id column; do not guess ownership from display strings.
+            val operationCount:Int?=null
             AccountComparisonInput(account.baseUrl,account.name,account.baseUrl,"not_checked","not_checked",inventory,latest?.get(2)?.toLongOrNull(),latest?.get(4)?:"not_scanned",operationCount)
         })
         p.addView(UiKit.text(this,if(ar)"الحسابات المشمولة في المقارنة" else "Accounts included in comparison",16f,Ds.ink(),true))
