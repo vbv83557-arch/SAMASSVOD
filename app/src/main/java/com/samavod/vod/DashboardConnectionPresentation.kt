@@ -14,7 +14,9 @@ internal object DashboardConnectionPresentation {
         ConnectionState.CONNECTING -> DashboardConnectionStatus.CONNECTING
         ConnectionState.OFFLINE -> DashboardConnectionStatus.OFFLINE
         ConnectionState.ERROR -> if (
-            AppErrorMapper.classify(IllegalStateException(error.orEmpty())) == AppErrorKind.SESSION_EXPIRED
+            AppErrorMapper.classify(IllegalStateException(error.orEmpty())) == AppErrorKind.SESSION_EXPIRED ||
+                error.orEmpty().contains("انتهت جلسة الدخول") ||
+                error.orEmpty().contains("session has expired",ignoreCase=true)
         ) DashboardConnectionStatus.SESSION_EXPIRED else DashboardConnectionStatus.ERROR
     }
 }

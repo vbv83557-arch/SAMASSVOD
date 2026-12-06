@@ -34,6 +34,13 @@ class AppErrorMapperTest {
         assertEquals(AppErrorKind.UNKNOWN,AppErrorMapper.classify(IllegalStateException("Unexpected")))
     }
 
+    @Test fun mapsTypedOpenListCodesWithoutDependingOnServerMessageText() {
+        assertEquals(AppErrorKind.SESSION_EXPIRED,AppErrorMapper.classify(OpenListApiException(401,"Request failed")))
+        assertEquals(AppErrorKind.AUTHENTICATION_FAILED,AppErrorMapper.classify(OpenListApiException(403,"Request failed")))
+        assertEquals(AppErrorKind.SERVER_ERROR,AppErrorMapper.classify(OpenListApiException(500,"Internal error")))
+        assertEquals(AppErrorKind.SERVER_ERROR,AppErrorMapper.classify(OpenListApiException(429,"Rate limited")))
+    }
+
     @Test fun messagesAreLocalizedAndDoNotExposeTechnicalExceptionText() {
         val arabic=AppErrorMapper.userMessage(AppErrorKind.SESSION_EXPIRED,true)
         val english=AppErrorMapper.userMessage(AppErrorKind.SESSION_EXPIRED,false)
