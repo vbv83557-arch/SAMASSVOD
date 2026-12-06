@@ -206,7 +206,7 @@ internal object HelpCenterCatalog {
         )
     )
 
-    fun search(query: String, arabic: Boolean): List<HelpGuide> {
+    fun search(query: String): List<HelpGuide> {
         val term = query.trim()
         if (term.isEmpty()) return guides
         return guides.filter { guide ->
