@@ -3,6 +3,7 @@ package com.samavod.vod
 import android.content.Context
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.runner.RunWith
 import org.junit.Test
@@ -140,6 +141,17 @@ class OperationQueueTest {
         assertEquals(1, database!!.operationCountForAccount("https://a.example"))
         assertEquals(1, database!!.operationCountForAccount("https://b.example"))
         assertEquals(0, database!!.operationCountForAccount("https://c.example"))
+    }
+
+    @Test
+    fun unscopedNewOperationKeepsPerAccountCountsUnknown() {
+        val completed = CountDownLatch(1)
+        val dbQueue = newQueue { if (it.status == "Completed") completed.countDown() }
+
+        dbQueue.enqueue("Remote operation without account metadata", "/", "", 1) { it.progress(1) }
+
+        assertTrue("Operation should finish", completed.await(5, TimeUnit.SECONDS))
+        assertNull(database!!.operationCountForAccount("https://a.example"))
     }
 
     @Test
