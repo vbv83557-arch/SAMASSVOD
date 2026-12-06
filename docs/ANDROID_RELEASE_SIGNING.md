@@ -81,3 +81,14 @@ A successful CI build does not install the APK on your phone. Do not remove the 
 - CI PR #44: [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/47641482693) — success؛ Unit Tests وAndroid Lint وDebug APK. Signed Release job skipped في مسار PR.
 - CI على main بعد الدمج: [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) قيد التنفيذ عند تحرير هذا التحديث؛ لا تسجل نجاح Signed Release إلا بعد اكتمال الـ run.
 - لم تتغير إعدادات التوقيع أو الشهادة في PR #44. نجاح CI لا يثبت تثبيت APK أو الترقية فوق نسخة الهاتف.
+
+
+## Signed Release بعد PR #44
+
+CI على main بعد الدمج [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) — success؛ تم تجهيز ورفع Signed Release APK.
+
+- Commit: `428a87eea3f4b45fbbd87738fb5a9dc332bf0518`.
+- Release artifact ZIP: [15984825402](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15984825402/zip) — 2,551,106 bytes.
+- Debug artifact ZIP: [15984567111](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15984567111/zip) — 3,593,859 bytes.
+- Unit Tests: 113 ناجحة، وLint success مع 88 Warning.
+- نجاح CI يثبت بناء APK الموقّع في GitHub Actions فقط؛ لا يثبت تثبيته أو تحديث نسخة الهاتف أو مطابقة شهادة توقيعها.
