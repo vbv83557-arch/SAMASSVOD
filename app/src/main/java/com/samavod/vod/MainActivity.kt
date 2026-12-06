@@ -714,7 +714,7 @@ class MainActivity:Activity(){
     }
     private fun refreshComparisonAccount(account:AccountProfile,statusView:TextView){
         val ar=LanguageManager.rtl(this)
-        if(remoteScanActive||db.scanHistory(100).any{it.split("|").getOrNull(4) in setOf("Running","Paused","Interrupted")}){
+        if(remoteScanActive||db.scanHistory(100).any{it.split("|").getOrNull(4)?.let{status->status in setOf("Running","Paused","Interrupted")}==true}){
             statusView.text=if(ar)"يوجد فحص آخر قيد التنفيذ؛ انتظر اكتماله أولاً." else "Another scan is active; wait for it to finish."
             return
         }
