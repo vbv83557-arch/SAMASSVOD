@@ -693,7 +693,7 @@ class MainActivity:Activity(){
                     }
                 }.start()
             },LinearLayout.LayoutParams(0,-2,1f))
-            actions.addView(UiKit.button(this,if(ar)"فتح الحساب" else "Open account"){accountsRepo.activate(account);section=Sections.FILE_MANAGER;renderSection()},LinearLayout.LayoutParams(0,-2,1f))
+            actions.addView(UiKit.button(this,if(ar)"فتح الحساب" else "Open account"){connect(account,false)},LinearLayout.LayoutParams(0,-2,1f))
             actions.addView(UiKit.button(this,if(ar)"إدارة الحساب" else "Manage account"){section=Sections.SOURCES;renderSection()},LinearLayout.LayoutParams(0,-2,1f))
             card.addView(actions)
             card.addView(UiKit.button(this,if(ar)"تحديث بيانات الحساب" else "Refresh account data"){
