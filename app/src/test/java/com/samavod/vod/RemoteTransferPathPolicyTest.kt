@@ -16,6 +16,20 @@ class RemoteTransferPathPolicyTest {
     }
 
     @Test
+    fun blocksSameParentForFilesFoundInRecursiveRulePreview() {
+        assertEquals(
+            "Source and destination are the same folder",
+            RemoteTransferPathPolicy.validate(
+                "https://one",
+                "/",
+                listOf(entry("/Movies/Season 1/episode.mkv", false)),
+                "https://one",
+                "/Movies/Season 1"
+            )
+        )
+    }
+
+    @Test
     fun blocksMovingFolderIntoItselfOrDescendant() {
         val folder = entry("/Movies/Series")
         assertEquals(
@@ -25,6 +39,20 @@ class RemoteTransferPathPolicyTest {
         assertEquals(
             "A folder cannot be copied or moved inside itself",
             RemoteTransferPathPolicy.validate("https://one", "/Movies", listOf(folder), "https://one", "/Movies/Series/Season 1"),
+        )
+    }
+
+    @Test
+    fun allowsMovingNestedFileToRuleScopeRoot() {
+        assertEquals(
+            null,
+            RemoteTransferPathPolicy.validate(
+                "https://one",
+                "/",
+                listOf(entry("/Movies/Season 1/episode.mkv", false)),
+                "https://one",
+                "/"
+            )
         )
     }
 
