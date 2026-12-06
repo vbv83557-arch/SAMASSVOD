@@ -444,5 +444,5 @@
 - **P12-PREVIEW-CANCEL-01:** أُصلح بربط زر Cancel بـ `RulePreviewCancellation` و`RequestCancellation` لإيقاف طلب OpenList النشط ومنع طلب الصفحات/المجلدات التالية.
 - **P12-PREVIEW-DETAILS-01:** أُصلح بعرض كل المسارات في ScrollView، مع تفاصيل كل تعارض وسببه؛ أضيفت سياسة preflight مستقلة واختبارات للأسماء المتعارضة والمكررة.
 - **P12-PARTIAL-RESULTS-01:** أضيف اختبار نقل جزئي يثبت تسجيل العنصر الناجح والفاشل والعناصر التي لم تُحاول بعد فشل الشبكة.
-- **الحالة:** PR #72 مدمج بالـ commit `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`، CI PR [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success. CI main [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) كان قيد التنفيذ.
+- **الحالة:** PR #72 مدمج بالـ commit `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`، CI PR [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success. CI main [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success، بما فيه Signed Release APK.
 - **المتبقي خارج إغلاق الكود:** QA جهاز/SAF/OpenList حي، اختبار RTL وتدفق dialogs فعلياً، والتحقق من الملفات الجزئية بعد الإلغاء ضمن Prompt 17.
