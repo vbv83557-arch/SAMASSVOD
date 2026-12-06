@@ -17,12 +17,14 @@ internal class RulePreviewExecutionGate {
 /** Cooperative cancellation checked between folder and page requests. */
 internal class RulePreviewCancellation {
     private val cancelled = AtomicBoolean(false)
+    val requestToken = RequestCancellation()
 
     val isCancelled: Boolean
         get() = cancelled.get()
 
     fun cancel() {
         cancelled.set(true)
+        requestToken.cancel()
     }
 
     fun checkpoint() {
