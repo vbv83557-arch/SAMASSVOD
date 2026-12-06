@@ -20,7 +20,7 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
 
     fun setRecoveryResolver(resolver:(FileOperation)->OperationWork?){recoveryResolver=resolver}
 
-    fun enqueue(type:String,source:String,target:String,total:Int,retrySafeAfterProgress:Boolean=false,resumePayload:String="",accountUrls:Set<String> = emptySet(),accountScopeKnown:Boolean=true,work:OperationWork):Long{
+    fun enqueue(type:String,source:String,target:String,total:Int,retrySafeAfterProgress:Boolean=false,resumePayload:String="",accountUrls:Set<String> = emptySet(),accountScopeKnown:Boolean=accountUrls.isNotEmpty(),work:OperationWork):Long{
         val id=db.newTask(type,source,target,total,resumePayload,accountUrls,accountScopeKnown);val stop=AtomicBoolean(false);val hold=AtomicBoolean(false)
         cancelled[id]=stop;paused[id]=hold;retryable[id]=work;if(retrySafeAfterProgress)safeRetryAfterProgress.add(id)
         running[id]=executor.submit{
