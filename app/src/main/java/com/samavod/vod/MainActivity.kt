@@ -461,32 +461,32 @@ class MainActivity:Activity(){
         do{val result=repo.list(path,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot verify destination names: ${result.message}");else->throw IllegalStateException("Destination name check did not finish")};names+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("This folder has too many entries to verify safely") }while((page-1)*200<total)
         return names
     }
-    private fun listAllRemoteEntriesRecursive(repo:OpenListRepository,root:String,checkpoint:()->Unit={}):List<RemoteEntry>{
+    private fun listAllRemoteEntriesRecursive(repo:OpenListRepository,root:String,cancellation:RulePreviewCancellation?=null):List<RemoteEntry>{
         val all=mutableListOf<RemoteEntry>()
         val pending=java.util.ArrayDeque<Pair<String,Int>>()
         val visited=mutableSetOf<String>()
         pending.add(root to 0)
         while(pending.isNotEmpty()){
-            checkpoint()
+            cancellation?.checkpoint()
             val (folder,depth)=pending.removeFirst()
             val normalized=folder.trimEnd('/').ifBlank{"/"}
             if(!visited.add(normalized))continue
             if(depth>32)throw IllegalStateException("Folder tree exceeds the safe depth limit; narrow the rule path.")
             if(visited.size>5000)throw IllegalStateException("Folder tree exceeds 5,000 directories; narrow the rule path.")
-            val entries=listAllRemoteEntries(repo,normalized,checkpoint)
-            checkpoint()
+            val entries=listAllRemoteEntries(repo,normalized,cancellation)
+            cancellation?.checkpoint()
             all+=entries
             if(all.size>50000)throw IllegalStateException("Rule preview exceeds 50,000 entries; narrow the rule path.")
             entries.filter{it.isDir}.forEach{pending.add(it.path to depth+1)}
         }
         return all
     }
-    private fun listAllRemoteEntries(repo:OpenListRepository,path:String,checkpoint:()->Unit={}):List<RemoteEntry>{
+    private fun listAllRemoteEntries(repo:OpenListRepository,path:String,cancellation:RulePreviewCancellation?=null):List<RemoteEntry>{
         val entries=mutableListOf<RemoteEntry>();val seen=mutableSetOf<String>();var page=1;var total:Int
         do{
-            checkpoint()
-            val response=repo.list(path,page,200,true)
-            checkpoint()
+            cancellation?.checkpoint()
+            val response=repo.list(path,page,200,true,cancellation?.requestToken)
+            cancellation?.checkpoint()
             val listing=when(response){is ApiResult.Success->response.value;is ApiResult.Failure->throw IllegalStateException("Cannot load all folder entries: \${response.message}");else->throw IllegalStateException("Folder listing did not finish")}
             listing.items.forEach{item->if(seen.add(item.path))entries+=RemoteEntry(item.name,item.path,item.isDir,item.size,item.modified,item.rawUrl.orEmpty(),item.type,item.hash)}
             total=listing.total
@@ -1116,7 +1116,7 @@ class MainActivity:Activity(){
         loading.show()
         Thread {
             try {
-                val entries = listAllRemoteEntriesRecursive(ruleRepo, scopePath) { cancellation.checkpoint() }
+                val entries = listAllRemoteEntriesRecursive(ruleRepo, scopePath, cancellation)
                 cancellation.checkpoint()
                 val candidates = entries.map { FileItem(it.name, it.path, it.isDir, it.size, it.modified, it.type, it.hash, it.url.ifBlank { null }) }
                 val matchedFiles = OrganizationRuleEngine.matchingFiles(rule, account.baseUrl, candidates)
