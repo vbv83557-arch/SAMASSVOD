@@ -3,7 +3,7 @@
 **آخر تحديث:** 2026-12-06  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
-**آخر commit برمجي على main:** `f9e3ed842dd823e6feaa68173a44507f2066cba9` (PR #55؛ حماية مقارنة الفهارس). CI الخاص بـ PR #55 [47662288227](https://github.com/SACM871/SAMASSVOD/actions/runs/47662288227) — success. CI main بعد الدمج [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) قيد التنفيذ عند آخر تحديث. PR #53 مدمج توثيقياً بالـ commit `36a348c6cd93939d5767072c2816ee8e5d0b648f`. سجل المشاكل الموحد PR #50: [الملف](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)، CI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success. PR #49 وCI main بعده [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) success.
+**آخر commit برمجي على main:** `761ebe5763324f50771bb133f78a80e6d36519e9` (PR #57؛ محرك قواعد التنظيم وترحيل SQLite 18→19). CI الخاص بـ PR #57 [47664949339](https://github.com/SACM871/SAMASSVOD/actions/runs/47664949339) — success. CI main بعد الدمج [47665294956](https://github.com/SACM871/SAMASSVOD/actions/runs/47665294956) كان queued عند آخر تحديث. CI main بعد PR #55 [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) — success. PR #53 مدمج توثيقياً. سجل المشاكل الموحد PR #50: [الملف](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)، CI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success. PR #49 وCI main بعده [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) success.
 **النسخة المستهدفة حالياً:** 3.3 — versionCode 8
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
@@ -18,7 +18,7 @@
 - `applicationId` و`namespace`: `com.samavod.vod`.
 - `versionName = 3.3` و`versionCode = 8`.
 - `minSdk = 26`، `compileSdk = 36`، `targetSdk = 36`.
-- SQLite schema version على main قبل PR52: 17؛ PR52 الجاري يضيف ترحيلاً آمناً إلى 18 لربط العمليات بالحسابات دون تخمين ملكية السجلات القديمة.
+- SQLite schema version على main: 19؛ PR #52 أضاف ترحيلاً من 17 إلى 18 لملكية العمليات، وPR #57 أضاف ترحيلاً من 18 إلى 19 لحقول قواعد التنظيم.
 - OpenList API والاتصال والمصادقة وسياسة HTTPS/redirect لها اختبارات حماية؛ لا تغيّرها ضمن refactor غير مرتبط.
 - أسرار التوقيع لا تُستخدم في PR builds؛ Release signing يعمل على main فقط.
 - لا تغيّر package/version/schema/signing أو endpoint إلا في مهمة منفصلة مع سبب واضح واختبارات وترحيل/خطة رجوع.
@@ -191,7 +191,7 @@
 - **P11-03 — فلاتر الحسابات:** أُنجزت برمجياً في PR #51؛ استبعاد الحساب لا يحذف ملفه أو إعداداته، ويزيله من محددات A/B. اختبارات السياسة وCI PR نجحت. اختبار UI الفعلي مؤجل إلى Prompt 17.
 - **P11-02 — عدد العمليات لكل حساب:** PR #52 يضيف operation_accounts وaccount_scope_known وترحيل SQLite 17→18. العمليات الجديدة تُربط بالحساب/الحسابات الصريحة، وتبقى السجلات القديمة بلا metadata مجهولة. لا تُنسب بالاعتماد على نص العرض.
 - **فشل CI والإصلاح:** CI الأول PR #52 [47656559801](https://github.com/SACM871/SAMASSVOD/actions/runs/47656559801) فشل في 3 من 134 اختباراً؛ صُحح fixture ترحيل schema 13 في commit 89a92cd. التشغيلان [47657319097](https://github.com/SACM871/SAMASSVOD/actions/runs/47657319097) و[47658050626](https://github.com/SACM871/SAMASSVOD/actions/runs/47658050626) كشفا استمرار فشل اختبارَي استخراج account scope؛ عولجت في parser مستقل عن JSONObject في PR #52، وأثبت CI PR وmain نجاحه.
-- **الحالة:** PR #52 وPR #55 مدمجان في `main`؛ CI PR #55 نجح، وCI main بعد PR #55 [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) كان قيد التنفيذ عند آخر تحديث. Prompt 11 ما زال جزئياً بسبب اختبار UI على الهاتف وOpenList live QA المؤجلين إلى Prompt 17.
+- **الحالة:** مراجعة المتطلبات البرمجية لـ Prompt 11 اكتملت، وPR #52 و#55 مدمجان؛ CI main بعد PR #55 [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) — success. Prompt 11 يبقى جزئياً من ناحية التحقق النهائي فقط: UI على الهاتف وOpenList live QA مؤجلان إلى Prompt 17.
 
 
 ## تحديث تنفيذ Prompt 11 بعد دمج PR #52 — 2026-12-06
@@ -203,4 +203,13 @@
 - Full scan للحساب المختار يحدث فهرسه دون تغيير الحساب النشط؛ بيانات آخر scan المفهرس مستقلة لكل حساب ولا تستبدلها TEMP scans.
 - تمت مراجعة بنود Prompt 11 البرمجية مقابل المواصفات: بطاقات الحسابات وunknown semantics، فحص الاتصال/المصادقة عند الطلب، اختيار الحسابات، ملكية العمليات، Full scan للحساب المحدد، عزل المخزون، ومنع المقارنة بفهرس غير مكتمل.
 - راجعت جميع استدعاءات `operationQueue.enqueue` الظاهرة في `MainActivity.kt`؛ جميعها تمرر `accountUrls` صراحةً، بما فيها عمليات النقل بين حسابين والنسخ المقترح من المقارنة. لم يظهر مسار enqueue بلا نطاق حساب في هذه المراجعة.
-- Prompt 11 **ما زال جزئياً**: اختبار واجهة A/B والبطاقات وفتح الحساب وFull scan على الهاتف، ثم OpenList live QA ضمن Prompt 17. لا تبدأ Prompt 12 قبل استكمال ما يمكن اختباره برمجياً أو تسجيل سبب تعذر أي متطلب.
+- تمت مراجعة المتطلبات البرمجية لـ Prompt 11 مقابل المواصفات وإغلاق العيوب التي ظهرت؛ يمكن متابعة Prompt 12. تبقى اختبارات UI على الهاتف وOpenList live QA ضمن Prompt 17 حسب ترتيب الخطة.
+
+
+## بدء Prompt 12 — 2026-12-06
+
+- PR #57 مدمج بالـ commit 761ebe5763324f50771bb133f78a80e6d36519e9. أضيف محرك مستقل للتحقق ومطابقة الامتداد والاسم والحجم والتاريخ والمسار والحساب، وترتيب الأولوية، وحفظ حالة التفعيل ونتيجة آخر تشغيل.
+- ترحيل SQLite 18→19 مع الحفاظ على القواعد القديمة وإضافة اختبارات ترحيل 13/16/17/18 إلى 19، وحفظ/استعادة حقول القواعد المتقدمة عبر backup.
+- CI PR #57 [47664949339](https://github.com/SACM871/SAMASSVOD/actions/runs/47664949339) — success في Android Lint والاختبارات وبناء Debug APK؛ Signed Release skipped وفق سياسة PR.
+- CI main بعد الدمج [47665294956](https://github.com/SACM871/SAMASSVOD/actions/runs/47665294956) كان queued عند هذا التحديث.
+- المتبقي: ربط المحرك بواجهة CRUD للقاعدة، إتاحة edit/enable/disable/priority وlast-run، توسيع معاينة النتائج لتشمل كل صفحات المجلد، ثم إكمال تسجيل نتائج كل عنصر وحماية منع التكرار في المعالجة الجماعية. لا توجد عمليات قواعد تلقائية؛ التنفيذ يبقى بعد المعاينة والتأكيد.
