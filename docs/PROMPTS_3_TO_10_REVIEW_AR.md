@@ -158,3 +158,6 @@
 - اختبارات PR #44 تغطي تحديد كل النسخ، تحديد جزء من المجموعة، حماية المجلدات، والاختيار الزمني.
 - CI PR [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/47641482693) — success؛ 113 Unit Tests وLint وDebug APK.
 - لا يوجد اختبار حذف حي على OpenList؛ لذلك تبقى الوظيفة جزئية حتى QA الواقعي في Prompt 17.
+
+
+CI على main بعد دمج PR #44: [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) — success؛ Lint و113 Unit Tests وDebug APK وSigned Release APK. لا يوجد اختبار حذف حي على OpenList، ولا يُعد نجاح CI إثباتاً لذلك.
