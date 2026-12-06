@@ -670,7 +670,7 @@ class MainActivity:Activity(){
         rows.forEach{row->
             val account=profiles.firstOrNull{it.baseUrl==row.baseUrl}?:return@forEach
             val card=UiKit.card(this)
-            val include=CheckBox(this).apply{text=if(ar)"إدراج "+row.accountName else "Include "+row.accountName;isChecked=true;setOnCheckedChangeListener{_,checked->card.visibility=if(checked)View.VISIBLE else View.GONE}}
+            val include=CheckBox(this).apply{text=if(ar)"إظهار بطاقة "+row.accountName else "Show "+row.accountName+" card";isChecked=true;setOnCheckedChangeListener{_,checked->card.visibility=if(checked)View.VISIBLE else View.GONE}}
             card.addView(include)
             card.addView(UiKit.text(this,row.accountName+" • "+row.baseUrl,12f,Ds.muted()))
             val liveStatus=UiKit.text(this,if(ar)"الاتصال والمصادقة: لم يتم الفحص الحي بعد" else "Connection and authentication: live check not run",12f,Ds.muted())
