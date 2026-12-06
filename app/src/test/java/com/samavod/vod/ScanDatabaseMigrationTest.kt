@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -147,7 +148,7 @@ class ScanDatabaseMigrationTest {
             assertEquals(listOf("https://a.example"), helper.operationAccounts(1))
             assertTrue(helper.operationScopeKnown(1))
             assertTrue(!helper.operationScopeKnown(2))
-            assertEquals(null, helper.operationCountForAccount("https://a.example"))
+            assertNull(helper.operationCountForAccount("https://a.example"))
         } finally {
             helper.close()
         }
