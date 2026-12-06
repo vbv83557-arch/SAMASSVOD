@@ -251,3 +251,13 @@
 - **Prompt 12:** PR #57 مدمج كنواة المحرك. PR #61 Draft وCI الحالي فشل في اختبار Backup/Restore واحد من 151. السبب المحدد: نتائج عناصر القاعدة تصدر في backup، لكن مسار `restoreSnapshot()` لا يعيدها بعد حذفها في `restoreSnapshotReplacing()`. أُبلغ PR #61 بالتفصيل؛ تقرير AI-002 ما زال منتظراً.
 - **الخطوة التالية:** إنهاء PR #70 بعد CI ومراجعته؛ إصلاح اختبار استعادة نتائج عناصر القواعد في PR #61، ثم مراجعة بقية معايير Prompt 12 قبل الانتقال إلى Prompt 13.
 - اختبارات جهاز SAF الحقيقية وOpenList الحي لا تزال ضمن Prompt 17، ولا يستبدلها نجاح CI.
+
+
+## تحديث خارطة الطريق بعد دمج PR #70 — 2026-12-06
+
+- **main head:** `6285eb034e4d3b6eaa0a50d099bd70e3011afe8d` (PR #70).
+- PR #70 مدمج؛ ربط OperationContext cancellation بطلبات HTTP في upload/download والاستعادة، مع إغلاق الاتصال النشط وإغلاق input stream للرفع وفحص الإلغاء أثناء stream copy.
+- CI PR #70 [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) — success في Lint وUnit Tests وDebug APK؛ Signed Release skipped على PR. CI main بعد الدمج [47683384047](https://github.com/SACM871/SAMASSVOD/actions/runs/47683384047) كان in progress.
+- أُغلق PR #58 و#69 كنسخ superseded؛ لا تبقى فروع مكررة مفتوحة لهذه المهمة.
+- حد الإثبات: اختبار HTTP المحلي يغطي تنزيل نشط والإلغاء قبل الطلب، وليس رفعاً نشطاً أو SAF/OpenList حي. يبقى اختبار الرفع النشط واختبار الجهاز ضمن Prompt 17.
+- Prompt 12 لا يزال حاجز الانتقال؛ PR #61 يحتاج إصلاح استعادة نتائج العناصر ومراجعة AI-002 ونجاح CI قبل الانتقال إلى Prompt 13.
