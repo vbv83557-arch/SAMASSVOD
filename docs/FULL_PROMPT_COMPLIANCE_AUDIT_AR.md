@@ -27,7 +27,7 @@
 |---|---|---|---|
 | Prompt 0 — الأساس الهندسي | جزئي | Native Kotlin/Gradle، Manifest، OpenList client، SecureStore، SQLite migrations، CI، MotionPolicy، AppErrorMapper | فصل معماري محدود؛ MainActivity كبيرة؛ المكونات المشتركة ليست جميعها مستقلة؛ 88 تحذير Lint؛ لا UI/device QA |
 | Prompt 1 — Dashboard | جزئي | بيانات الحساب والاتصال والملفات والعمليات والتنزيلات وحالات offline/partial وتحديثات اللوحة | لا UI/Instrumentation coverage شاملة ولا تحقق بصري على الجهاز |
-| Prompt 2 — File Manager | جزئي | OpenList browsing، البحث والفرز والصفحات والرفع والتنزيل وإعادة التسمية والنسخ والنقل والحذف؛ تصنيف 401/403/429/5xx وحالة Large Directory | لا UI tests أو OpenList live QA؛ عيب page-size عولج في PR #44 ويحتاج تحققاً واقعياً |
+| Prompt 2 — File Manager | جزئي | OpenList browsing، البحث والفرز والصفحات والرفع والتنزيل وإعادة التسمية والنسخ والنقل والحذف؛ تصنيف 401/403/429/5xx وحالة Large Directory | لا UI end-to-end/Instrumentation tests شاملة أو OpenList live QA (توجد اختبارات presentation/Robolectric محدودة)؛ عيب page-size عولج في PR #44 ويحتاج تحققاً واقعياً |
 | Prompt 3 — Duplicate Finder | جزئي | تكرارات محلية وسحابية، Hash أو name+size، مراجعة المجموعات، حماية النسخ | PR #44 أغلق تجاوز حماية الحذف المحلي والسحابي؛ لا اختبار حذف فعلي على خادم اختبار |
 | Prompt 4 — Operations Center | جزئي | OperationQueue، التقدم، الإلغاء، إعادة المحاولة، واستعادة بعض المهام من قاعدة البيانات | لم يثبت process-death فعلي أو دورة عمليات حية على OpenList أو دقة جميع الحالات على جهاز |
 | Prompt 5 — More | جزئي | SideDrawer ووجهات فعلية، واختبارات عدم تكرار الأقسام وثباتها بين اللغتين | UI/accessibility/device tests غير منفذة |
@@ -138,3 +138,12 @@
 - Debug artifact ZIP: [15984567111](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15984567111/zip) (3,593,859 bytes).
 - Signed Release artifact ZIP: [15984825402](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15984825402/zip) (2,551,106 bytes).
 - لا يثبت هذا التشغيل QA على جهاز أو خادم OpenList حي أو توافق الترقية على تثبيت سابق.
+
+
+## 9. نشر التقرير وتحديث السجل
+
+- أضيف التقرير إلى المستودع ودمج عبر PR #45، commit توثيقي `64c5a66ad78bbfdc7370dd1697336afea9f9433b`.
+- CI الخاص بـ PR #45 [47642531045](https://github.com/SACM871/SAMASSVOD/actions/runs/47642531045) — success. لا يتضمن PR #45 تغييرات كود.
+
+
+- CI على main بعد PR #45 [47642861755](https://github.com/SACM871/SAMASSVOD/actions/runs/47642861755) — success: Android Lint و113 Unit Tests وDebug APK وSigned Release APK. Artifacts: Debug [15984374830](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15984374830/zip)، Release [15985185776](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15985185776/zip).
