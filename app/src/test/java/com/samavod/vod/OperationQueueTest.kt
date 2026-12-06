@@ -85,6 +85,43 @@ class OperationQueueTest {
     }
 
     @Test
+    fun interruptedWorkIsMarkedFailedAndSafeRetryCanBeRecoveredAfterRestart() {
+        val firstDatabase = ScanDatabase(context)
+        val interruptedId = firstDatabase.newTask(
+            "Download",
+            "/remote/recover.mp4",
+            "content://downloads/recover.mp4",
+            1,
+            "{\"safeRetryAfterProgress\":true}"
+        )
+        firstDatabase.updateTask(interruptedId, "Running", 0)
+        firstDatabase.close()
+
+        val recoveredDatabase = ScanDatabase(context)
+        database = recoveredDatabase
+        val completed = CountDownLatch(1)
+        val recoveredQueue = OperationQueue(recoveredDatabase) { id ->
+            if (recoveredDatabase.tasks().firstOrNull { it.id == id }?.status == "Completed") {
+                completed.countDown()
+            }
+        }
+        queue = recoveredQueue
+
+        val interrupted = recoveredDatabase.tasks().first { it.id == interruptedId }
+        assertEquals("Failed", interrupted.status)
+        assertTrue(interrupted.error.contains("App closed"))
+
+        recoveredQueue.setRecoveryResolver { task ->
+            OperationWork { work -> work.progress(task.total) }
+        }
+        assertTrue(recoveredQueue.canRetry(interruptedId))
+        val retryId = recoveredQueue.retry(interruptedId)
+        assertTrue(retryId != null)
+        assertTrue("Recovered retry should complete", completed.await(5, TimeUnit.SECONDS))
+        assertEquals("Completed", recoveredDatabase.tasks().first { it.id == retryId }.status)
+    }
+
+    @Test
     fun cancellingQueuedWorkPreventsItFromStarting() {
         val firstStarted = CountDownLatch(1)
         val releaseFirst = CountDownLatch(1)
