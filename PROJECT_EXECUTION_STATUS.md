@@ -48,6 +48,9 @@
 
 ### تحديث Prompt 11 — 2026-12-06
 
+- PR #53 مدمج توثيقياً بالـ commit 36a348c6cd93939d5767072c2816ee8e5d0b648f؛ تم توحيد حالة PR #52 في سجل المشاكل والخارطة وحالة التنفيذ.
+- PR #55 مفتوح: منع مقارنة الفهارس قبل اكتمال فهرسة الحسابين، مع helper واختبارات سياسة. CI قيد التنفيذ؛ لا يُعد الإصلاح معتمداً حتى نجاحه ومراجعة diff.
+
 - PR #49 مدمج: أساس بطاقات مقارنة الحسابات وunknown-safe snapshot وفحص الاتصال عند الطلب. CI PR [47652207981](https://github.com/SACM871/SAMASSVOD/actions/runs/47652207981) وCI main بعد الدمج [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) نجحا.
 - PR #50 مدمج: [سجل المشاكل الموحد Prompts 0–17](docs/ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md). CI PR [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success.
 - PR #51 مدمج: فلاتر إدراج/استبعاد الحسابات دون حذفها. CI PR [47653800994](https://github.com/SACM871/SAMASSVOD/actions/runs/47653800994) success؛ اختبار الواجهة على الجهاز مؤجل إلى Prompt 17.
