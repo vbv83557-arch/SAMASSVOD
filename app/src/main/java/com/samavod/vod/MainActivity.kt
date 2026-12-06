@@ -616,7 +616,7 @@ class MainActivity:Activity(){
                             }catch(error:Exception){onCancelled?.invoke();showError(error)}
                         }
                         if(move)confirmAccountDestructiveAction(source,if(ar)"النقل" else "move",onCancelled,startTransfer)else startTransfer()
-                    }))
+                    })
                 confirmation.setOnCancelListener{onCancelled?.invoke()}
                 confirmation.show()
             }
