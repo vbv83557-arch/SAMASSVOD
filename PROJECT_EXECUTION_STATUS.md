@@ -8,7 +8,7 @@
 - آخر commit برمجي موثق على main: `761ebe5763324f50771bb133f78a80e6d36519e9` — PR #57 (محرك قواعد التنظيم وترحيل SQLite 18→19).
 - آخر commit توثيقي: `d5e5769ae7fd80e810d29936e615a7a099efcf8e` — دمج PR #66 لتوحيد تعليمات ChatGPT الرئيسي والثاني وإلزامية القراءة المباشرة من GitHub.
 - CI PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success: Android Lint وUnit Tests وDebug APK؛ Signed Release skipped وفق سياسة PR.
-- CI main بعد PR #66 [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — قيد التنفيذ عند آخر تحقق، ولا يُعد ناجحاً قبل ظهور conclusion=success.
+- CI main بعد PR #66 [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — success: Lint وUnit Tests وDebug APK وSigned Release APK.
 - PR #58 و#60 مفتوحان، وPR #61 مفتوح كـ Draft. لا تُحسب تغييراتها مدمجة أو مكتملة.
 
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
@@ -222,5 +222,5 @@
 - **PR #66 مدمج:** commit `d5e5769ae7fd80e810d29936e615a7a099efcf8e`. تم تحديث `AGENTS.md` و`docs/AI_AGENT_START_HERE_AR.md` و`docs/AI_WORK_ASSIGNMENTS.md` لتثبيت نموذج ChatGPT الرئيسي والثاني.
 - ChatGPT الرئيسي يوزع المهام ويراجع تقارير الثاني ويملك الاعتماد والدمج النهائي. ChatGPT الثاني ينفذ التكليف المحدد فقط، ويجري self-review، ويرفع PR وتقريراً بحالة SUBMITTED، ولا يدمج أو يعتمد.
 - قبل كل مهمة يجب جلب آخر commit ونسخ الملفات المرجعية من GitHub `main`. ملفات Project Sources المرفوعة ليست مزامنة تلقائية.
-- CI PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success في Lint وUnit Tests وDebug APK. CI main [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) كان قيد التنفيذ عند التحديث.
+- CI PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success في Lint وUnit Tests وDebug APK. CI main [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — success في Lint وUnit Tests وDebug APK وSigned Release APK.
 - **Prompt 12:** PR #57 مدمج كنواة محرك القواعد. PR #61 ما زال Draft ومفتوحاً، وPR #58 و#60 ما زالا مفتوحين في نطاقات إلغاء النقل/التنزيل والفهرس/المسح. لا تنتقل إلى Prompt 13 قبل إغلاق Prompt 12 وفق شروط القبول.
