@@ -614,7 +614,7 @@ class MainActivity:Activity(){
         val source=accountsRepo.all().firstOrNull{it.baseUrl==sourceUrl}?:return null;val target=accountsRepo.all().firstOrNull{it.baseUrl==targetUrl}?:return null
         if(accountsRepo.token(source).isBlank()||accountsRepo.token(target).isBlank())return null
         return OperationWork{ctx->val sourceApi=OpenListApi(ConnectionConfig(source.baseUrl,accountsRepo.token(source)));val targetApi=OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target)));val sourceRepo=OpenListRepository(sourceApi,cache,source.baseUrl);val targetRepo=OpenListRepository(targetApi,cache,target.baseUrl)
-            if(source.baseUrl!=target.baseUrl){CrossAccountTransfer(sourceRepo,sourceApi,targetRepo,targetApi).transferPaths(entries,move,{ctx.isCancelled}){ctx.progress(it)}}else entries.forEachIndexed{index,entry->ctx.checkpoint();val result=if(move)sourceRepo.move(entry.sourceParent,entry.targetParent,listOf(entry.item.name))else sourceRepo.copy(entry.sourceParent,entry.targetParent,listOf(entry.item.name));if(result !is ApiResult.Success)throw IllegalStateException((result as? ApiResult.Failure)?.message?:"OpenList transfer failed");val detail=targetRepo.details(entry.targetParent.trimEnd('/')+"/"+entry.item.name);if(detail !is ApiResult.Success||(!entry.item.isDirectory&&detail.value.item.size!=entry.item.size))throw IllegalStateException("Transfer verification failed: ${entry.item.name}");ctx.progress(index+1)}
+            if(source.baseUrl!=target.baseUrl){CrossAccountTransfer(sourceRepo,sourceApi,targetRepo,targetApi).transferPaths(entries,move,{ctx.isCancelled},{ctx.progress(it)})}else entries.forEachIndexed{index,entry->ctx.checkpoint();val result=if(move)sourceRepo.move(entry.sourceParent,entry.targetParent,listOf(entry.item.name))else sourceRepo.copy(entry.sourceParent,entry.targetParent,listOf(entry.item.name));if(result !is ApiResult.Success)throw IllegalStateException((result as? ApiResult.Failure)?.message?:"OpenList transfer failed");val detail=targetRepo.details(entry.targetParent.trimEnd('/')+"/"+entry.item.name);if(detail !is ApiResult.Success||(!entry.item.isDirectory&&detail.value.item.size!=entry.item.size))throw IllegalStateException("Transfer verification failed: ${entry.item.name}");ctx.progress(index+1)}
         }
     }
     private fun restoreSameServerTransfer(task:FileOperation,payload:org.json.JSONObject):OperationWork?{
@@ -807,7 +807,7 @@ class MainActivity:Activity(){
         val targetRepo=OpenListRepository(targetApi,cache,target.baseUrl)
         operationQueue.enqueue("Compare missing copy","${source.name}:$sourceRoot","${target.name}:$targetRoot",entries.size,retrySafeAfterProgress=source.baseUrl!=target.baseUrl,resumePayload=transferPayload(source.baseUrl,target.baseUrl,false,entries,source.baseUrl!=target.baseUrl),accountUrls=setOf(source.baseUrl,target.baseUrl)){ctx->
             if(source.baseUrl!=target.baseUrl){
-                CrossAccountTransfer(sourceRepo,sourceApi,targetRepo,targetApi).transferPaths(entries,false,{ctx.isCancelled}){ctx.progress(it)}
+                CrossAccountTransfer(sourceRepo,sourceApi,targetRepo,targetApi).transferPaths(entries,false,{ctx.isCancelled},{ctx.progress(it)})
             }else{
                 entries.forEachIndexed{index,entry->
                     ctx.checkpoint();var page=1;var total:Int
