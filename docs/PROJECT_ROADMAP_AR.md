@@ -172,3 +172,13 @@
 - CI الخاص بـ PR #42 [47635806171](https://github.com/SACM871/SAMASSVOD/actions/runs/47635806171) — success؛ Unit Tests وDebug APK. CI على `main` بعد الدمج [47635986601](https://github.com/SACM871/SAMASSVOD/actions/runs/47635986601) — success؛ Unit Tests وDebug APK وSigned Release APK وArtifacts.
 - Artifacts على main: [Debug ZIP 15982475111](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982475111/zip) و[Signed Release ZIP 15982121242](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982121242/zip).
 - PR #42 توثيقي فقط؛ لا يغيّر حالة تنفيذ الميزات البرمجية. اختبار الهاتف الحقيقي واتصال OpenList حيّاً ما زالا غير مثبتين.
+
+
+## تحديث جديد — اختبار المالك وخلل تكرار Analytics (2026-12-06)
+
+- **اختبار الهاتف الذي أجراه المالك:** نجح تثبيت/تحديث التطبيق فوق نسخة موجودة مسبقاً، وأكد سلامة التوقيع وعدم ملاحظته مشكلات ضمن الاختبار المحلي الذي أجراه. لم يذكر طراز الجهاز أو Android/API أو APK؛ لا نضيف قيماً غير معروفة.
+- الاختبار كان دون اتصال OpenList حي؛ يبقى OpenList live QA خارج النطاق المنجز، وكذلك اختبارات Prompt 17 الأخرى.
+- **خلل مثبت بالصور ومراجعة المصدر:** `analyticsScreen()` يعرض شاشة تحميل عبر `scroll(loading)`، ثم `renderAnalyticsContent()` كان يضيف صفحة نتائج أخرى إلى `body` دون إزالة شاشة التحميل. كذلك كان `APPLY` و«مسح الفلاتر» يستدعيان نفس renderer الذي يضيف صفحة جديدة في كل مرة. السبب هو تراكم ScrollViews في `body`، وليس تكرار البيانات في الفهرس.
+- الإصلاح الجاري في [PR #47](https://github.com/SACM871/SAMASSVOD/pull/47): استبدال محتوى Analytics الحالي قبل رسم الصفحة، وتغطية السلوك باختبار Robolectric لإعادة الرسم المتكرر. يلزم انتظار CI والمراجعة قبل اعتماد الإصلاح نهائياً.
+- بعد الدمج، يجب إعادة اختبار Analytics على الهاتف باستخدام APK الجديد، وبالأخص APPLY وClear filters، مع تسجيل نتيجة مستقلة. لا تعتبر الصور السابقة دليلاً على نجاح الإصلاح بعده.
+
