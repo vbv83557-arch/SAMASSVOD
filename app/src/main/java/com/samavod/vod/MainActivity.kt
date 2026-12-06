@@ -465,24 +465,6 @@ class MainActivity:Activity(){
         do{val response=repo.list(path,page,200,true);val listing=when(response){is ApiResult.Success->response.value;is ApiResult.Failure->throw IllegalStateException("Cannot load all folder entries: ${response.message}");else->throw IllegalStateException("Folder listing did not finish")};entries+=listing.items.map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,it.rawUrl.orEmpty(),it.type,it.hash)};total=listing.total;page++;if(page>1000&&entries.size<total)throw IllegalStateException("Folder is too large to preview safely") }while(entries.size<total)
         return entries
     }
-    private fun listAllRemoteEntriesRecursive(repo:OpenListRepository,root:String):List<RemoteEntry>{
-        val all=mutableListOf<RemoteEntry>()
-        val pending=java.util.ArrayDeque<Pair<String,Int>>()
-        val visited=mutableSetOf<String>()
-        pending.add(root to 0)
-        while(pending.isNotEmpty()){
-            val (folder,depth)=pending.removeFirst()
-            val normalized=folder.trimEnd('/').ifBlank{"/"}
-            if(!visited.add(normalized))continue
-            if(depth>32)throw IllegalStateException("Folder tree exceeds the safe depth limit; narrow the rule path.")
-            if(visited.size>5000)throw IllegalStateException("Folder tree exceeds 5,000 directories; narrow the rule path.")
-            val entries=listAllRemoteEntries(repo,normalized)
-            all+=entries
-            if(all.size>50000)throw IllegalStateException("Rule preview exceeds 50,000 entries; narrow the rule path.")
-            entries.filter{it.isDir}.forEach{pending.add(it.path to depth+1)}
-        }
-        return all
-    }
     private fun showBulkRenamePreview(changes:List<Pair<String,String>>){
         if(changes.isEmpty())return;val repo=repository?:return;val selectedItems=remote.filter{it.path in remoteSelected};if(selectedItems.any{it.path.substringBeforeLast('/').ifBlank{"/"}!=remotePath}){Toast.makeText(this,if(LanguageManager.rtl(this))"إعادة التسمية الجماعية تتطلب عناصر من مجلد واحد." else "Bulk rename requires items from one folder.",Toast.LENGTH_LONG).show();return}
         val sourceNames=selectedItems.map{it.name.lowercase(Locale.ROOT)}.toSet();val duplicateTargets=changes.map{it.second.lowercase(Locale.ROOT)}.let{it.size!=it.toSet().size}
@@ -1006,14 +988,14 @@ class MainActivity:Activity(){
         val ruleRepo = OpenListRepository(OpenListApi(ConnectionConfig(account.baseUrl, token)), cache, account.baseUrl)
         val progress = ProgressBar(this)
         val loading = AlertDialog.Builder(this)
-            .setTitle(if (LanguageManager.rtl(this)) "فحص كل عناصر المسار" else "Scanning the selected folder tree")
+            .setTitle(if (LanguageManager.rtl(this)) "فحص كل عناصر المسار" else "Loading every page in the selected folder")
             .setView(progress)
             .setNegativeButton(Tr.text(this, "cancel"), null)
             .create()
         loading.show()
         Thread {
             try {
-                val entries = listAllRemoteEntriesRecursive(ruleRepo, scopePath)
+                val entries = listAllRemoteEntries(ruleRepo, scopePath)
                 val candidates = entries.map { FileItem(it.name, it.path, it.isDir, it.size, it.modified, it.type, it.hash, it.url.ifBlank { null }) }
                 val matchedFiles = OrganizationRuleEngine.matchingFiles(rule, account.baseUrl, candidates)
                 val matchedPaths = matchedFiles.map { it.path }.toSet()
