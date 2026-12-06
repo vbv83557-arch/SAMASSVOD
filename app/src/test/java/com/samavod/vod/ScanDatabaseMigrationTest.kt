@@ -146,6 +146,7 @@ class ScanDatabaseMigrationTest {
             val upgraded = helper.writableDatabase
             assertEquals(18, upgraded.version)
             assertEquals(listOf("https://a.example"), helper.operationAccounts(1))
+            assertEquals("Download", helper.tasks().first { it.id == 1L }.type)
             assertTrue(helper.operationScopeKnown(1))
             assertTrue(!helper.operationScopeKnown(2))
             assertNull(helper.operationCountForAccount("https://a.example"))
