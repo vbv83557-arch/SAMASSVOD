@@ -298,7 +298,7 @@ class ScanDatabaseMigrationTest {
     fun backupAndRestorePreserveAdvancedAutomationRuleSettings() {
         val helper = ScanDatabase(context)
         try {
-            helper.saveAutomationRule(
+            val ruleId = helper.saveAutomationRule(
                 AutomationRule(
                     0, "Old media", "mkv", "film", "/Archive", true,
                     enabled = false, priority = 4, minSizeBytes = 500,
@@ -308,6 +308,7 @@ class ScanDatabaseMigrationTest {
                     lastResult = "Completed: 2 items"
                 )
             )
+            helper.recordAutomationRuleItemResult(ruleId, 88L, "/media/one.mkv", "Completed")
             val snapshot = helper.exportSnapshot()
             helper.restoreSnapshotReplacing(snapshot, setOf("saved"))
             val restored = helper.automationRules().single()
@@ -322,6 +323,10 @@ class ScanDatabaseMigrationTest {
             assertEquals("https://a.example", restored.accountUrl)
             assertEquals(8000L, restored.lastRunAtMillis)
             assertEquals("Completed: 2 items", restored.lastResult)
+            val itemResults = helper.automationRuleItemResults(88L)
+            assertEquals(1, itemResults.size)
+            assertEquals("/media/one.mkv", itemResults.single().itemPath)
+            assertEquals("Completed", itemResults.single().status)
         } finally {
             helper.close()
         }
