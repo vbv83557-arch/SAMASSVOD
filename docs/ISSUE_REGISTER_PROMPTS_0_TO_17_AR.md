@@ -205,11 +205,11 @@
 - **المطلوب:** CI ومراجعة diff؛ ثم اختبار ترقية قاعدة بيانات موجودة على جهاز ضمن Prompt 17.
 
 ### P11-04 — فشل اختبارات نطاق الحساب من resume_payload في CI
-- **الحالة:** مفتوحة؛ إصلاح إضافي أُرسل، وينتظر CI جديداً.
-- **المشكلة المكتشفة:** بعد إصلاح fixture ترحيل schema 13، اكتمل تشغيل CI [47657319097](https://github.com/SACM871/SAMASSVOD/actions/runs/47657319097) وفشل اختباران من أصل 134: `extractsBothSidesOfCrossAccountTransfer` و`extractsExplicitSingleAccountFromLegacyPayload` في `OperationAccountScopeTest`. نجح Android Lint والتجميع وبناء Debug APK؛ لم يُنفذ Signed Release في PR.
-- **التحليل:** الاختباران يثبتان أن طريقة استخراج النص من قيم JSONObject لا تطابق سلوك بيئة Android/Robolectric المستخدمة في CI. الإصلاح السابق باستخدام `optString` لم يعالج الحالة، لذا لم أعتبره حلاً.
-- **الإصلاح الإضافي المرسل:** استخدام القيمة الخام من `JSONObject.opt(key)?.toString()` مع استبعاد القيمة الفارغة و`null` النصية. commit: `ce8356db27add802929d7723a865a5fa712b4dcd`.
-- **التحقق:** لم يظهر بعد تشغيل CI جديد لهذا commit عند آخر فحص. تبقى المشكلة مفتوحة حتى نجاح الاختبارين وجميع بوابات CI.
+- **الحالة:** مفتوحة؛ إصلاح parser جديد أُرسل وينتظر CI.
+- **المشكلة المكتشفة:** تشغيل CI [47658050626](https://github.com/SACM871/SAMASSVOD/actions/runs/47658050626) على head `ee86b976` نجح في Android Lint لكنه فشل في اختبارين من أصل 134: `extractsBothSidesOfCrossAccountTransfer` و`extractsExplicitSingleAccountFromLegacyPayload` في `OperationAccountScopeTest`. بناء Debug APK اكتمل، لكن خطوة الاختبارات فشلت؛ Signed Release skipped وفق سياسة PR.
+- **التحليل:** تغيير JSONObject إلى `opt()?.toString()` لم يحل فشل استخراج القيم في بيئة CI.
+- **الإصلاح الجديد:** إزالة الاعتماد على Android `org.json.JSONObject` في هذا helper، واستخراج مفاتيح الحساب الصريحة فقط من JSON string values مع فك escape sequences القياسية. commit: `f40755945d0a0e4af720c4b679e38500439e062f`.
+- **التحقق:** الإصلاح الجديد لم يحصل بعد على نتيجة CI؛ تبقى المشكلة مفتوحة حتى نجاح الاختبارين وجميع بوابات CI.
 - **الأثر:** لا تُنسب عملية إلى حساب من نصوص العرض أو metadata غير صريحة؛ القيم غير المعروفة تظل مجهولة.
 
 ### P11-03 — اختيار الحسابات ضمن المقارنة
