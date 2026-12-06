@@ -5,7 +5,7 @@
 
 ## الحالة الحالية
 
-- آخر commit برمجي على main: `2cc4d14defee57f23e5e068fe75565276dc139ae` — PR #52 (ملكية العمليات حسب الحساب وFull scan مستقل). CI main بعد الدمج [47659963048](https://github.com/SACM871/SAMASSVOD/actions/runs/47659963048) — success. PR #53 تحديث توثيقي فقط وما زال قيد مراجعة CI. سجل المشاكل الموحد أضيف عبر PR #50، commit `d3f1a9f6392f1da128fb7d6dfb5fd3ae53ce5b3e`؛ CI PR #50 [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success، وشمل main Lint والاختبارات وDebug وSigned Release APK. تقرير المطابقة التاريخي PR #45 وCI الخاص به موثقان أدناه.
+- آخر commit برمجي على main: `f9e3ed842dd823e6feaa68173a44507f2066cba9` — PR #55 (حماية مقارنة الفهارس). CI PR #55 [47662288227](https://github.com/SACM871/SAMASSVOD/actions/runs/47662288227) — success. CI main بعد الدمج [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) كان قيد التنفيذ عند آخر تحديث. PR #53 مدمج توثيقياً. سجل المشاكل الموحد أضيف عبر PR #50، commit `d3f1a9f6392f1da128fb7d6dfb5fd3ae53ce5b3e`؛ CI PR #50 [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success، وشمل main Lint والاختبارات وDebug وSigned Release APK. تقرير المطابقة التاريخي PR #45 وCI الخاص به موثقان أدناه.
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
@@ -48,13 +48,19 @@
 
 ### تحديث Prompt 11 — 2026-12-06
 
-- PR #53 مدمج توثيقياً بالـ commit 36a348c6cd93939d5767072c2816ee8e5d0b648f؛ تم توحيد حالة PR #52 في سجل المشاكل والخارطة وحالة التنفيذ.
-- PR #55 مفتوح: منع مقارنة الفهارس قبل اكتمال فهرسة الحسابين، مع helper واختبارات سياسة. CI قيد التنفيذ؛ لا يُعد الإصلاح معتمداً حتى نجاحه ومراجعة diff.
+- PR #53 مدمج توثيقياً بالـ commit `36a348c6cd93939d5767072c2816ee8e5d0b648f`؛ تم توحيد حالة PR #52 في سجل المشاكل والخارطة وحالة التنفيذ.
+- PR #55 مدمج برمجياً بالـ commit `f9e3ed842dd823e6feaa68173a44507f2066cba9`؛ يمنع مقارنة الحسابين قبل اكتمال آخر فهرس غير مؤقت لكل منهما. CI PR [47662288227](https://github.com/SACM871/SAMASSVOD/actions/runs/47662288227) — success؛ CI main بعد الدمج [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) قيد التنفيذ عند آخر تحديث.
 
 - PR #49 مدمج: أساس بطاقات مقارنة الحسابات وunknown-safe snapshot وفحص الاتصال عند الطلب. CI PR [47652207981](https://github.com/SACM871/SAMASSVOD/actions/runs/47652207981) وCI main بعد الدمج [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) نجحا.
 - PR #50 مدمج: [سجل المشاكل الموحد Prompts 0–17](docs/ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md). CI PR [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success.
 - PR #51 مدمج: فلاتر إدراج/استبعاد الحسابات دون حذفها. CI PR [47653800994](https://github.com/SACM871/SAMASSVOD/actions/runs/47653800994) success؛ اختبار الواجهة على الجهاز مؤجل إلى Prompt 17.
 - PR #52 مدمج: Full scan للحساب المختار دون تغيير الحساب النشط، وملكية العمليات عبر `operation_accounts` و`account_scope_known`، وترحيل SQLite 17→18، مع parser مستقل عن JSONObject. CI PR وCI main بعد الدمج [47659963048](https://github.com/SACM871/SAMASSVOD/actions/runs/47659963048) — success. العمليات القديمة بلا بيانات حساب صريحة تبقى مجهولة. Prompt 11 ما زال جزئياً حتى استكمال تدقيق المواصفات واختبارات الجهاز/OpenList الحي في Prompt 17.
+
+### مراجعة إضافية لـ Prompt 11
+
+- راجعت مسار المقارنة وحقول `lastIndexedScan`; ترتيب الحقول هو mode, started, item_count, status, error...، لذا فحص الحالة من الموضع الرابع صحيح.
+- راجعت جميع استدعاءات `operationQueue.enqueue` في `MainActivity.kt`؛ جميعها تمرر نطاق الحساب صراحةً عبر `accountUrls`، بما فيها التحويلات متعددة الحسابات ونسخ العناصر الناقصة.
+- لا توجد نتيجة اختبار هاتف/خادم حي جديدة؛ تبقى هذه البنود مؤجلة إلى Prompt 17.
 
 ## هوية التطبيق والبيئة
 
