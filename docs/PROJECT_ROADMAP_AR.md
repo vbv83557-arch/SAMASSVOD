@@ -213,3 +213,19 @@
 - CI PR #57 [47664949339](https://github.com/SACM871/SAMASSVOD/actions/runs/47664949339) — success في Android Lint والاختبارات وبناء Debug APK؛ Signed Release skipped وفق سياسة PR.
 - CI main بعد الدمج [47665294956](https://github.com/SACM871/SAMASSVOD/actions/runs/47665294956) كان queued عند هذا التحديث.
 - المتبقي: ربط المحرك بواجهة CRUD للقاعدة، إتاحة edit/enable/disable/priority وlast-run، توسيع معاينة النتائج لتشمل كل صفحات المجلد، ثم إكمال تسجيل نتائج كل عنصر وحماية منع التكرار في المعالجة الجماعية. لا توجد عمليات قواعد تلقائية؛ التنفيذ يبقى بعد المعاينة والتأكيد.
+## تحديث تدقيق التوثيق التقني — 2026-12-06
+
+أضيفت دفعة وثائق تقنية في الفرع docs/technical-documentation-audit-dec06، ولم تدمج في main بعد:
+- Architecture Overview: خريطة المكونات وتدفق البيانات وحدود MainActivity.
+- Database Schema & Migrations: الجداول ومفاتيحها وتسلسل SQLite 1→19.
+- OpenList API Contract: المسارات وطرق المصادقة والتحويلات والمهلات.
+- Security & Privacy: ضوابط الحماية والمخاطر التي تحتاج قراراً.
+- Test Strategy & Coverage: مستويات الاختبار وحدود CI ومصفوفة التغطية.
+- Development & Troubleshooting: إعداد البناء وأوامر CI واستكشاف الأخطاء.
+- docs/README.md: فهرس موحد، وCHANGELOG.md لسجل التغييرات.
+
+الأعمال التي يجب ألا تختلط بإضافة الوثائق:
+1. معالجة ملاحظات Android Auto Backup وتحديد سياسة واضحة.
+2. مراجعة القيم التاريخية المحتملة في sources.token.
+3. متابعة إلغاء الرفع والتنزيل في PR #58، وتنظيف الفهرس المحلي في PR #60 بعد مراجعة ونجاح CI.
+4. إكمال اختبار الهاتف وOpenList الحي وفق Prompt 17.

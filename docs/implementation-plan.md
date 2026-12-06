@@ -56,3 +56,6 @@ Each phase builds before the next begins. Existing API endpoints and navigation 
 - Upload/download and other same-server task recovery is not yet durable after process death; only eligible cross-server transfers can be reconstructed from saved descriptors.
 - Grid/list and sorting already exist; grid density and more detailed settings are still limited. Folder compare size totals rely on the locally indexed subtree.
 - Broader validation across narrow screens/RTL/English/network loss needs follow-up verification.
+## Documentation entry point
+
+For the current documentation map, see [docs/README.md](README.md). Technical references now include architecture, SQLite schema/migrations, OpenList API contract, security/privacy, test strategy, and development troubleshooting. This historical plan should be reconciled with current source and status before being used as an implementation instruction.
