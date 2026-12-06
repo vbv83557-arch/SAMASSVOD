@@ -3,7 +3,7 @@
 **آخر تحديث:** 2026-12-06  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
-**آخر commit برمجي على main:** `2cc4d14defee57f23e5e068fe75565276dc139ae` (PR #52؛ ملكية العمليات وFull scan للحساب). CI main بعد الدمج [47659963048](https://github.com/SACM871/SAMASSVOD/actions/runs/47659963048) — success. آخر تحديث توثيقي قيد المراجعة في PR #53. سجل المشاكل الموحد PR #50: [الملف](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)، CI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success. PR #49 وCI main بعده [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) success.
+**آخر commit برمجي على main:** `f9e3ed842dd823e6feaa68173a44507f2066cba9` (PR #55؛ حماية مقارنة الفهارس). CI الخاص بـ PR #55 [47662288227](https://github.com/SACM871/SAMASSVOD/actions/runs/47662288227) — success. CI main بعد الدمج [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) قيد التنفيذ عند آخر تحديث. PR #53 مدمج توثيقياً بالـ commit `36a348c6cd93939d5767072c2816ee8e5d0b648f`. سجل المشاكل الموحد PR #50: [الملف](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)، CI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success. PR #49 وCI main بعده [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) success.
 **النسخة المستهدفة حالياً:** 3.3 — versionCode 8
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
@@ -185,13 +185,13 @@
 
 ## تحديث Prompt 11 — 2026-12-06
 
-- **P11-05 — جاهزية الفهرس قبل المقارنة:** اكتُشفت فجوة في مسار «مقارنة الفهارس»؛ إذ كان يقرأ remote_inventory مباشرة دون التحقق من حالة آخر فهرس لكل حساب. PR #55 يضيف شرط اكتمال الفهرسين واختبارات لحالات missing/failed/running/paused/interrupted. CI والمراجعة قيد التنفيذ.
+- **P11-05 — جاهزية الفهرس قبل المقارنة:** تم الإصلاح والدمج في PR #55 بالـ commit `f9e3ed842dd823e6feaa68173a44507f2066cba9`. يمنع مسار المقارنة البدء ما لم تكن حالة آخر فهرس غير مؤقت للحسابين `Completed`. اختبارات السياسة تغطي الحالة المكتملة وmissing/failed/running/paused/interrupted. CI PR [47662288227](https://github.com/SACM871/SAMASSVOD/actions/runs/47662288227) — success؛ CI main بعد الدمج [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) كان قيد التنفيذ عند التوثيق.
 
 - **P11-01 — ملخص الحسابات:** أساس المقارنة مدمج في PR #49؛ يعرض الملفات والمجلدات والحجم وآخر فحص وحالة الفهرس مع إبقاء القيم المجهولة N/A. PR #52 يضيف تحديث فهرس الحساب المختار عبر Full scan دون تغيير الحساب النشط، ويميز فشل المصادقة 401 عن منع الصلاحية 403 وأخطاء الشبكة.
 - **P11-03 — فلاتر الحسابات:** أُنجزت برمجياً في PR #51؛ استبعاد الحساب لا يحذف ملفه أو إعداداته، ويزيله من محددات A/B. اختبارات السياسة وCI PR نجحت. اختبار UI الفعلي مؤجل إلى Prompt 17.
 - **P11-02 — عدد العمليات لكل حساب:** PR #52 يضيف operation_accounts وaccount_scope_known وترحيل SQLite 17→18. العمليات الجديدة تُربط بالحساب/الحسابات الصريحة، وتبقى السجلات القديمة بلا metadata مجهولة. لا تُنسب بالاعتماد على نص العرض.
 - **فشل CI والإصلاح:** CI الأول PR #52 [47656559801](https://github.com/SACM871/SAMASSVOD/actions/runs/47656559801) فشل في 3 من 134 اختباراً؛ صُحح fixture ترحيل schema 13 في commit 89a92cd. التشغيلان [47657319097](https://github.com/SACM871/SAMASSVOD/actions/runs/47657319097) و[47658050626](https://github.com/SACM871/SAMASSVOD/actions/runs/47658050626) كشفا استمرار فشل اختبارَي استخراج account scope؛ عولجت في parser مستقل عن JSONObject في PR #52، وأثبت CI PR وmain نجاحه.
-- **الحالة:** PR #52 مدمج في `main` بالـ commit `2cc4d14defee57f23e5e068fe75565276dc139ae`، وCI main [47659963048](https://github.com/SACM871/SAMASSVOD/actions/runs/47659963048) — success. Prompt 11 ما زال جزئياً بسبب استكمال مطابقة المتطلبات واختبارات الهاتف وOpenList الحي المؤجلة إلى Prompt 17.
+- **الحالة:** PR #52 وPR #55 مدمجان في `main`؛ CI PR #55 نجح، وCI main بعد PR #55 [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) كان قيد التنفيذ عند آخر تحديث. Prompt 11 ما زال جزئياً بسبب اختبار UI على الهاتف وOpenList live QA المؤجلين إلى Prompt 17.
 
 
 ## تحديث تنفيذ Prompt 11 بعد دمج PR #52 — 2026-12-06
@@ -201,4 +201,6 @@
 - أضيفت ملكية العمليات لكل حساب عبر `operation_accounts` و`account_scope_known` وترحيل SQLite 17→18، مع إبقاء العمليات القديمة غير المنسوبة مجهولة عند غياب بيانات صريحة.
 - تمت معالجة فشل parser السابق باستخراج قيم JSON النصية الصريحة وفك escape sequences دون الاعتماد على Android JSONObject.
 - Full scan للحساب المختار يحدث فهرسه دون تغيير الحساب النشط؛ بيانات آخر scan المفهرس مستقلة لكل حساب ولا تستبدلها TEMP scans.
-- Prompt 11 **ما زال جزئياً**: يلزم استكمال مراجعة جميع متطلبات المواصفات، واختبار واجهة A/B والبطاقات وفتح الحساب وFull scan على الهاتف، ثم OpenList live QA ضمن Prompt 17. لا تبدأ Prompt 12 قبل إغلاق المتطلبات البرمجية السابقة أو تسجيل مبرر موثق.
+- تمت مراجعة بنود Prompt 11 البرمجية مقابل المواصفات: بطاقات الحسابات وunknown semantics، فحص الاتصال/المصادقة عند الطلب، اختيار الحسابات، ملكية العمليات، Full scan للحساب المحدد، عزل المخزون، ومنع المقارنة بفهرس غير مكتمل.
+- راجعت جميع استدعاءات `operationQueue.enqueue` الظاهرة في `MainActivity.kt`؛ جميعها تمرر `accountUrls` صراحةً، بما فيها عمليات النقل بين حسابين والنسخ المقترح من المقارنة. لم يظهر مسار enqueue بلا نطاق حساب في هذه المراجعة.
+- Prompt 11 **ما زال جزئياً**: اختبار واجهة A/B والبطاقات وفتح الحساب وFull scan على الهاتف، ثم OpenList live QA ضمن Prompt 17. لا تبدأ Prompt 12 قبل استكمال ما يمكن اختباره برمجياً أو تسجيل سبب تعذر أي متطلب.
