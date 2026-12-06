@@ -121,7 +121,7 @@
 
 ## 7. أولويات الإكمال بعد هذا التدقيق
 
-1. إكمال التحقق الآلي على main بعد دمج PR #44، بما في ذلك Signed Release APK وArtifacts.
+1. **تم** التحقق الآلي على main بعد دمج PR #44: run [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) success، بما في ذلك Lint و113 Unit Tests وDebug APK وSigned Release APK وArtifacts.
 2. معالجة تحذيرات Lint ذات الأثر الوظيفي/الأمني أولاً، مع عدم تغيير SDK أو المكتبات دون اختبارات توافق.
 3. سد فجوات Prompts 11–16 بحسب المتطلبات الأصلية، بدءاً بتوثيق واختبار Account Comparison وAutomation Rules/Batch Workflows وFavorites/Settings.
 4. استكمال فصل الشاشات منخفضة المخاطر من MainActivity؛ لا إعادة كتابة شاملة.
@@ -129,3 +129,12 @@
 6. إبقاء QA الواقعي وخادم OpenList الحي وترقية النسخة مؤجلة إلى Prompt 17، وتنفيذها فقط على بيانات اختبار مع نسخة احتياطية موثقة.
 
 **قرار الإغلاق:** لا يُغلق المشروع ولا Prompt 17 الآن. حالة التنفيذ الصحيحة هي: «الوظائف الأساسية موجودة، توجد فجوات مطابقة مؤكدة عولج جزء منها في PR #44، وبقية الأقسام جزئية، والاختبارات الواقعية النهائية لم تُنفذ بعد».
+
+
+## 8. التحقق النهائي على main بعد الدمج
+
+- PR #44 مدمج بالـ commit `428a87eea3f4b45fbbd87738fb5a9dc332bf0518`.
+- CI على main [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) — **success**: Android Lint، 113 Unit Tests، Debug APK، Signed Release APK، وArtifacts.
+- Debug artifact ZIP: [15984567111](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15984567111/zip) (3,593,859 bytes).
+- Signed Release artifact ZIP: [15984825402](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15984825402/zip) (2,551,106 bytes).
+- لا يثبت هذا التشغيل QA على جهاز أو خادم OpenList حي أو توافق الترقية على تثبيت سابق.
