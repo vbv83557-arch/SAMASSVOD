@@ -192,7 +192,7 @@
 
 ### P11-01 — مؤشرات الحساب وملخص المقارنة
 - **الحالة:** تم تنفيذ الأساس في PR #49؛ التحقق الآلي للـ PR نجح؛ CI على main بعد الدمج كان قيد التنفيذ عند إنشاء هذا السجل.
-- **التنفيذ:** AccountComparisonSnapshotBuilder مع نماذج immutable لكل حساب، وعرض عدد الملفات والمجلدات والحجم وآخر مزامنة وحالة الفهرس، وإظهار unknown كـ N/A بدلاً من صفر زائف، وفحص اتصال/مصادقة عند الطلب، وتحديث بيانات الحساب عبر Full scan للحساب المحدد، وفتح/إدارة الحساب.
+- **التنفيذ:** AccountComparisonSnapshotBuilder مع نماذج immutable لكل حساب، وعرض عدد الملفات والمجلدات والحجم وآخر مزامنة وحالة الفهرس، وإظهار unknown كـ N/A بدلاً من صفر زائف، وفحص اتصال/مصادقة عند الطلب مع تمييز 401 عن 403، وتحديث بيانات الحساب عبر Full scan للحساب المحدد، وفتح/إدارة الحساب.
 - **الدليل:** [PR #49](https://github.com/SACM871/SAMASSVOD/pull/49) مدمج بالـ commit `7ab51c54484a682a39d1e559f1ae6db951a82eb9`. CI PR run [47652207981](https://github.com/SACM871/SAMASSVOD/actions/runs/47652207981) نجح في Unit tests وAndroid Lint وDebug APK؛ Signed Release job skipped وفق سياسة PR. CI main بعد الدمج [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) نجح في Lint والاختبارات وDebug وSigned Release.
 - **المتبقي:** اختبار واجهة/خادم حي على الجهاز مؤجل إلى Prompt 17.
 
