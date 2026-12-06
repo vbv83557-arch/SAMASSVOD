@@ -14,7 +14,7 @@ class CrossAccountTransfer(private val source:OpenListRepository,private val sou
             try{
                 check(!isCancelled()){ "Transfer cancelled between items" }
                 copyEntry(entry.item,entry.sourceParent,entry.targetParent,isCancelled,sourceCancellation,targetCancellation)
-                if(move){val deleted=source.delete(entry.sourceParent,listOf(entry.item.name),sourceCancellation);if(deleted !is ApiResult.Success)throw IllegalStateException("Copied ${entry.item.name} but source deletion failed: ${(deleted as? ApiResult.Failure)?.message.orEmpty()}")}
+                if(move){check(!isCancelled()){ "Transfer cancelled before source deletion; source item was retained" };sourceCancellation?.throwIfCancelled();val deleted=source.delete(entry.sourceParent,listOf(entry.item.name),sourceCancellation);if(deleted !is ApiResult.Success)throw IllegalStateException("Copied ${entry.item.name} but source deletion failed: ${(deleted as? ApiResult.Failure)?.message.orEmpty()}")}
                 progress(index+1)
                 onItemResult?.invoke(entry.item,true,null)
             }catch(error:Throwable){
