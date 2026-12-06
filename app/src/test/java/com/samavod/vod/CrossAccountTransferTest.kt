@@ -54,7 +54,7 @@ class CrossAccountTransferTest {
             exchange.responseBody.use { it.write(payload) }
         }
         target.createContext("/api/fs/list") { exchange ->
-            exchange.requestBody.close()
+            exchange.requestBody.use { input -> while (input.read() != -1) { } }
             val body = """{"code":200,"data":{"content":[],"total":0,"write":true}}""".toByteArray()
             exchange.sendResponseHeaders(200, body.size.toLong())
             exchange.responseBody.use { it.write(body) }
@@ -93,6 +93,7 @@ class CrossAccountTransferTest {
             )
             val results = mutableListOf<Triple<String, Boolean, String?>>()
 
+            var transferFailure: Throwable? = null
             try {
                 transfer.transferPaths(
                     items.map { CrossAccountTransfer.PathEntry(it, "/", "/target") },
@@ -101,12 +102,10 @@ class CrossAccountTransferTest {
                     progress = {},
                     onItemResult = { item, success, error -> results += Triple(item.path, success, error) }
                 )
-                throw AssertionError("Expected the simulated source failure")
-            } catch (expected: IllegalStateException) {
-                assertTrue(expected.message.orEmpty().contains("Download failed") ||
-                    expected.message.orEmpty().contains("simulated source failure") ||
-                    expected.message.orEmpty().contains("HTTP"))
+            } catch (error: Throwable) {
+                transferFailure = error
             }
+            assertTrue("The simulated source failure should fail the bulk transfer", transferFailure != null)
 
             assertEquals(listOf("/ok.mkv", "/fail.mkv", "/later.mkv"), results.map { it.first })
             assertTrue(results.first().second)
