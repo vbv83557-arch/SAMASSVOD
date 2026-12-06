@@ -3,7 +3,7 @@
 **آخر تحديث:** 2026-12-06  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
-**آخر commit مدمج على main:** `64c5a66ad78bbfdc7370dd1697336afea9f9433b` (PR #45 توثيقي فقط). **آخر commit برمجي:** `428a87eea3f4b45fbbd87738fb5a9dc332bf0518` (PR #44؛ CI main [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) success: Lint و113 Unit Tests وDebug وSigned Release APK). CI PR #45 [47642531045](https://github.com/SACM871/SAMASSVOD/actions/runs/47642531045) success؛ CI main بعد PR #45 [47642861755](https://github.com/SACM871/SAMASSVOD/actions/runs/47642861755) success: Lint و113 Unit Tests وDebug وSigned Release APK.  
+**آخر commit برمجي على main:** `428a87eea3f4b45fbbd87738fb5a9dc332bf0518` (PR #44). **تقرير المطابقة الشامل:** نُشر عبر PR #45، commit توثيقي `64c5a66ad78bbfdc7370dd1697336afea9f9433b`. CI main بعد PR #44 [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) success: Lint و113 Unit Tests وDebug وSigned Release APK؛ CI PR #45 [47642531045](https://github.com/SACM871/SAMASSVOD/actions/runs/47642531045) success؛ CI main بعد PR #45 [47642861755](https://github.com/SACM871/SAMASSVOD/actions/runs/47642861755) success: Lint و113 Unit Tests وDebug وSigned Release APK.  
 **النسخة المستهدفة حالياً:** 3.3 — versionCode 8
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
