@@ -5,7 +5,12 @@
 
 ## الحالة الحالية
 
-- آخر commit برمجي على main: `761ebe5763324f50771bb133f78a80e6d36519e9` — PR #57 (محرك قواعد التنظيم وترحيل SQLite 18→19). CI PR #57 [47664949339](https://github.com/SACM871/SAMASSVOD/actions/runs/47664949339) — success. CI main بعد الدمج [47665294956](https://github.com/SACM871/SAMASSVOD/actions/runs/47665294956) كان queued عند آخر تحديث. CI main بعد PR #55 [47663326773](https://github.com/SACM871/SAMASSVOD/actions/runs/47663326773) — success. سجل المشاكل الموحد أضيف عبر PR #50، commit `d3f1a9f6392f1da128fb7d6dfb5fd3ae53ce5b3e`؛ CI PR #50 [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success، وشمل main Lint والاختبارات وDebug وSigned Release APK. تقرير المطابقة التاريخي PR #45 وCI الخاص به موثقان أدناه.
+- آخر commit برمجي موثق على main: `761ebe5763324f50771bb133f78a80e6d36519e9` — PR #57 (محرك قواعد التنظيم وترحيل SQLite 18→19).
+- آخر commit توثيقي: `d5e5769ae7fd80e810d29936e615a7a099efcf8e` — دمج PR #66 لتوحيد تعليمات ChatGPT الرئيسي والثاني وإلزامية القراءة المباشرة من GitHub.
+- CI PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success: Android Lint وUnit Tests وDebug APK؛ Signed Release skipped وفق سياسة PR.
+- CI main بعد PR #66 [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — قيد التنفيذ عند آخر تحقق، ولا يُعد ناجحاً قبل ظهور conclusion=success.
+- PR #58 و#60 مفتوحان، وPR #61 مفتوح كـ Draft. لا تُحسب تغييراتها مدمجة أو مكتملة.
+
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
@@ -210,3 +215,12 @@
 - تمت إضافة ملاحظات أمنية تحتاج قراراً واختباراً: سياسة Android Auto Backup غير محددة صراحة في manifest، وعمود sources.token تاريخي ما زال موجوداً رغم أن AccountRepository الحالي يخزن الرمز عبر SecureStore ويمرر قيمة فارغة إلى db.saveSource.
 - طلبات السحب #48 و#58 و#60 و#61 و#62 كانت مفتوحة وقت إعداد هذه اللقطة؛ لا تعتبر تغييراتها مدمجة في main.
 - هذا التحديث توثيقي فقط ولا يثبت تنفيذ اختبارات جهاز أو خادم OpenList حي، ولا يغير حالة اكتمال Prompts 0–17.
+
+
+## تحديث نموذج الوكلاء وحالة Prompt 12 — 2026-12-06
+
+- **PR #66 مدمج:** commit `d5e5769ae7fd80e810d29936e615a7a099efcf8e`. تم تحديث `AGENTS.md` و`docs/AI_AGENT_START_HERE_AR.md` و`docs/AI_WORK_ASSIGNMENTS.md` لتثبيت نموذج ChatGPT الرئيسي والثاني.
+- ChatGPT الرئيسي يوزع المهام ويراجع تقارير الثاني ويملك الاعتماد والدمج النهائي. ChatGPT الثاني ينفذ التكليف المحدد فقط، ويجري self-review، ويرفع PR وتقريراً بحالة SUBMITTED، ولا يدمج أو يعتمد.
+- قبل كل مهمة يجب جلب آخر commit ونسخ الملفات المرجعية من GitHub `main`. ملفات Project Sources المرفوعة ليست مزامنة تلقائية.
+- CI PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success في Lint وUnit Tests وDebug APK. CI main [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) كان قيد التنفيذ عند التحديث.
+- **Prompt 12:** PR #57 مدمج كنواة محرك القواعد. PR #61 ما زال Draft ومفتوحاً، وPR #58 و#60 ما زالا مفتوحين في نطاقات إلغاء النقل/التنزيل والفهرس/المسح. لا تنتقل إلى Prompt 13 قبل إغلاق Prompt 12 وفق شروط القبول.
