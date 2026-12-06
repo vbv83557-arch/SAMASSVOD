@@ -689,8 +689,10 @@ class MainActivity:Activity(){
                         runOnUiThread{liveStatus.text=if(ar)"الاتصال ناجح؛ المصادقة مقبولة" else "Connected; authentication accepted"}
                     }catch(error:Exception){
                         val message=error.message.orEmpty()
-                        val authFailure=message.contains("401")||message.contains("403")
-                        runOnUiThread{liveStatus.text=if(ar){if(authFailure)"فشل المصادقة أو الصلاحية" else "تعذر الاتصال بالخادم"}else{if(authFailure)"Authentication or permission rejected" else "Server connection failed"}}
+                        val apiCode=(error as? OpenListApiException)?.apiCode
+                        val authenticationFailure=apiCode==401||message.contains("401")
+                        val permissionFailure=apiCode==403||message.contains("403")
+                        runOnUiThread{liveStatus.text=when{authenticationFailure->if(ar)"فشل المصادقة؛ تحقق من رمز الوصول" else "Authentication failed; check the access token";permissionFailure->if(ar)"الحساب متصل لكن لا يملك صلاحية قراءة الجذر" else "Connected, but root access is not permitted";else->if(ar)"تعذر الاتصال بالخادم" else "Server connection failed"}}
                     }
                 }.start()
             },LinearLayout.LayoutParams(0,-2,1f))
