@@ -349,5 +349,5 @@
 - **AI-002: ACCEPTED / مكتمل.** تقرير المراجعة المستقلة دُمج في PR #68 بعد مراجعة ChatGPT الرئيسي.
 - PR #72 دمج معالجة F-01–F-04 وتكامل Prompt 12 بالـ commit `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`; CI PR [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success.
 - PR #61 الأصلي مغلق باعتباره superseded بواسطة PR #72.
-- **توزيع المرحلة التالية:** ChatGPT الرئيسي ينتقل إلى مراجعة Prompt 13 بعد نجاح CI main [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498). لا يُكلف ChatGPT الثاني بمهمة جديدة قبل تحديد نطاق حصري جديد ومنع تعارض الملفات.
+- **توزيع المرحلة التالية:** ChatGPT الرئيسي ينتقل إلى مراجعة Prompt 13 بعد نجاح CI main [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success. لا يُكلف ChatGPT الثاني بمهمة جديدة قبل تحديد نطاق حصري جديد ومنع تعارض الملفات.
 - QA جهاز/SAF/OpenList حي لا يزال مؤجلاً إلى Prompt 17.
