@@ -18,8 +18,8 @@
 
 ## فجوات يلزم استكمالها قبل إغلاق البرومبت
 
-- حالة Unauthorized ليست مميزة بواجهة مستقلة بشكل مؤكد؛ فشل listing الحالي يعرض رسالة خطأ ويحوّل الحالة إلى OFFLINE، وهذا يحتاج تصنيفاً أدق بحسب HTTP/API error.
-- لا توجد حالة Large Directory مستقلة أو معلومات صريحة عن حدّ البحث المنظم؛ التحميل التدريجي موجود لكن اختبار واجهة القوائم الكبيرة غير مثبت.
+- أُغلقت الفجوتان البرمجيتان في PR #33: أصبحت أخطاء OpenList typed وتحافظ على HTTP/API status؛ 401 انتهاء جلسة، و403 مصادقة/صلاحية، و429/5xx أخطاء خادم ولا تُخلط بانقطاع الشبكة.
+- أضيفت حالة Large Directory برسالة عربية/إنجليزية توضح العدد المحمّل والإجمالي وتوجيه المستخدم إلى Load more، مع اختبارات للعتبة وhasMore وتصحيح العدادات.
 - لا توجد UI/Instrumentation tests لتدفق المجلدات وBreadcrumb والبحث والفرز والتنزيل على جهاز فعلي.
 - لا يمكن إثبات صلاحيات الخادم الفعلية أو التنزيل الحي دون حساب OpenList اختباري متاح.
 - لا تدّعي هذه المراجعة اختباراً على هاتف المستخدم أو OpenList حي.
@@ -42,10 +42,16 @@
 - CI بعد الدمج على main: [47625584822](https://github.com/SACM871/SAMASSVOD/actions/runs/47625584822) — success؛ Unit Tests وDebug APK وSigned Release APK.
 - PR #27 أضاف RemoteEntrySorter واختبار الفرز؛ CI PR [47624756413](https://github.com/SACM871/SAMASSVOD/actions/runs/47624756413) وCI main [47625001967](https://github.com/SACM871/SAMASSVOD/actions/runs/47625001967) كلاهما success.
 
-## فجوات الإغلاق
-- حالة Unauthorized تحتاج تصنيفاً وواجهة صريحة بحسب HTTP/API status بدلاً من تحويل كل فشل listing إلى OFFLINE.
-- Large Directory تحتاج حالة تحميل/حدود واضحة واختباراً للصفحات الكثيرة والبحث.
+## إغلاق الفجوات البرمجية — PR #33
+- حفظ OpenList status code في `OpenListApiException` وتصنيف 401/403/429/5xx دون الخلط بينها وبين انقطاع الشبكة.
+- 401 يعرض انتهاء الجلسة، و403 يعرض فشل المصادقة أو نقص الصلاحية، وأخطاء الشبكة تبقى Offline.
+- Large Directory تعرض عدد العناصر المحملة والإجمالي وتوضح الاستمرار عبر Load more.
+- `RemoteListingPresentationTest` يغطي 401 و403 والفرق عن network offline، وعتبة Large Directory وhasMore وحدود الأعداد.
+- CI PR #33: [47627157697](https://github.com/SACM871/SAMASSVOD/actions/runs/47627157697) — success؛ Unit Tests وDebug APK.
+
+## فجوات الإغلاق المتبقية
 - لا توجد UI/Instrumentation tests للمسار وBreadcrumb والفرز والتحميل التدريجي.
 - لا يوجد اختبار حي لصلاحيات OpenList أو التنزيل على خادم اختبار.
+- البحث المنظم داخل المجلد يحدّ الفحص إلى 10,000 عنصر ويعرض تنبيهاً عند بلوغه؛ لا يعتبر ذلك فحصاً كاملاً لمجلد أكبر.
 
-**الحالة:** مدير الملفات تحسن واختبار الفرز ناجح، لكن Prompt 2 ما زال جزئياً حتى معالجة الصلاحيات والقوائم الكبيرة واختبار UI/OpenList الحي.
+**الحالة:** فجوتا Unauthorized وLarge Directory أُغلقتا برمجياً واختُبرتا في PR #33؛ Prompt 2 ما زال جزئياً بسبب UI/device وOpenList live QA.
