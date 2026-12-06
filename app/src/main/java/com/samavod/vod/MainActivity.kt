@@ -696,7 +696,11 @@ class MainActivity:Activity(){
             },LinearLayout.LayoutParams(0,-2,1f))
             actions.addView(UiKit.button(this,if(ar)"فتح الحساب" else "Open account"){accountsRepo.activate(account);section=Sections.FILE_MANAGER;renderSection()},LinearLayout.LayoutParams(0,-2,1f))
             actions.addView(UiKit.button(this,if(ar)"إدارة الحساب" else "Manage account"){section=Sections.SOURCES;renderSection()},LinearLayout.LayoutParams(0,-2,1f))
-            card.addView(actions);p.addView(card)
+            card.addView(actions)
+            card.addView(UiKit.button(this,if(ar)"تحديث بيانات الحساب" else "Refresh account data"){
+                refreshComparisonAccount(account,liveStatus)
+            },LinearLayout.LayoutParams(-1,-2))
+            p.addView(card)
         }
         if(includedProfiles.size<2){p.addView(UiKit.text(this,if(ar)"أدرج حسابين على الأقل في المقارنة باستخدام مفاتيح الاختيار أعلاه." else "Include at least two accounts using the checkboxes above.",13f,Ds.muted()));scroll(p);return}
         fun spinner(initial:Int)=Spinner(this).apply{adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,includedProfiles.map{it.name});setSelection(initial)}
@@ -708,6 +712,53 @@ class MainActivity:Activity(){
             val a=includedProfiles[first.selectedItemPosition];val b=includedProfiles[second.selectedItemPosition];val rootA=from.text.toString().trim().trimEnd('/').ifBlank{"/"};val rootB=to.text.toString().trim().trimEnd('/').ifBlank{"/"}
             results.removeAllViews();results.addView(ProgressBar(this));Thread{val under:(FileItem,String)->String?={item,root->if(root=="/")item.path.trimStart('/') else item.path.removePrefix(root).trimStart('/').takeIf{item.path==root||item.path.startsWith("$root/")}};val inventoryA=db.remoteInventory(a.baseUrl);val inventoryB=db.remoteInventory(b.baseUrl);cacheIndexedSizes(a,inventoryA);cacheIndexedSizes(b,inventoryB);val rowsA=inventoryA.mapNotNull{item->under(item,rootA)?.let{it to item}}.toMap();val rowsB=inventoryB.mapNotNull{item->under(item,rootB)?.let{it to item}}.toMap();val onlyA=rowsA.filterKeys{it !in rowsB};val onlyB=rowsB.filterKeys{it !in rowsA};val both=rowsA.keys.intersect(rowsB.keys);val sizeDiff=both.filter{rowsA[it]?.size!=rowsB[it]?.size};runOnUiThread{results.removeAllViews();results.addView(UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,"${if(ar)"في A فقط" else "Only in A"}: ${onlyA.size}    •    ${if(ar)"في B فقط" else "Only in B"}: ${onlyB.size}",15f,Ds.ink(),true));addView(UiKit.text(this@MainActivity,"${if(ar)"مشتركة" else "In both"}: ${both.size}    •    ${if(ar)"اختلاف الحجم" else "Size differs"}: ${sizeDiff.size}",13f,Ds.teal(),true))});onlyA.entries.take(100).forEach{(relative,item)->results.addView(UiKit.text(this@MainActivity,"A  •  $relative  •  ${insights.readable(indexedSize(a,item))}",12f,Ds.muted()))};onlyB.entries.take(100).forEach{(relative,item)->results.addView(UiKit.text(this@MainActivity,"B  •  $relative  •  ${insights.readable(indexedSize(b,item))}",12f,Ds.muted()))};sizeDiff.take(100).forEach{relative->results.addView(UiKit.text(this@MainActivity,"≠  $relative  •  ${insights.readable(rowsA[relative]?.size?:0)} / ${insights.readable(rowsB[relative]?.size?:0)}",12f,Ds.BRAND))};val missingKeys=onlyA.keys;val topMissing=onlyA.filterKeys{key->val parts=key.split('/').filter{it.isNotBlank()};(1 until parts.size).none{parts.take(it).joinToString("/") in missingKeys}};if(topMissing.isNotEmpty())results.addView(UiKit.button(this@MainActivity,if(ar)"معاينة نسخ العناصر الناقصة إلى B (${topMissing.size})" else "Preview copy of missing items to B (${topMissing.size})",true){val totalBytes=topMissing.values.sumOf{indexedSize(a,it)};val detail=topMissing.entries.take(25).joinToString("\n"){ "${it.key} • ${insights.readable(indexedSize(a,it.value))}" }+if(topMissing.size>25)"\n…" else "";AlertDialog.Builder(this@MainActivity).setTitle(if(ar)"تأكيد نسخ العناصر الناقصة" else "Confirm copy of missing items").setMessage("${topMissing.size} entries • ${insights.readable(totalBytes)}\n${a.name}: $rootA\n→ ${b.name}: $rootB\n\n$detail\n\n${if(ar)"لن يتم استبدال أي عنصر موجود." else "Existing items will never be overwritten."}").setNegativeButton(Tr.text(this@MainActivity,"cancel"),null).setPositiveButton(if(ar)"نسخ" else "Copy"){_,_->enqueueIndexedCopy(a,b,rootA,rootB,topMissing)}.show()})}}.start()
         });addCard(p,results);scroll(p)
+    }
+    private fun refreshComparisonAccount(account:AccountProfile,statusView:TextView){
+        val ar=LanguageManager.rtl(this)
+        if(remoteScanActive||db.scanHistory(100).any{it.split("|").getOrNull(4) in setOf("Running","Paused","Interrupted")}){
+            statusView.text=if(ar)"يوجد فحص آخر قيد التنفيذ؛ انتظر اكتماله أولاً." else "Another scan is active; wait for it to finish."
+            return
+        }
+        if(accountsRepo.token(account).isBlank()){
+            statusView.text=if(ar)"بيانات المصادقة غير متوفرة؛ أعد إدخال الرمز من إدارة الحساب." else "Authentication data unavailable; update the token in account management."
+            return
+        }
+        val runId=db.beginScan(account.baseUrl,"FULL")
+        remoteScanActive=true;remoteScanMode="FULL";remoteScanCount=0;remoteScanPath="/"
+        statusView.text=if(ar)"بدأ تحديث بيانات الحساب وفهرسته…" else "Account data refresh and indexing started…"
+        try{
+            RemoteScanService.start(this,runId,account.baseUrl,"FULL","/")
+        }catch(error:Exception){
+            remoteScanActive=false
+            db.finishScan(runId,0,"Failed",error.message?:"Could not start account refresh")
+            statusView.text=if(ar)"تعذر بدء التحديث: "+(error.message?: "خطأ غير معروف") else "Could not start refresh: "+(error.message?: "Unknown error")
+            return
+        }
+        remoteScanMonitor?.let{searchHandler.removeCallbacks(it)}
+        val poll=object:Runnable{
+            override fun run(){
+                if(isFinishing){remoteScanMonitor=null;return}
+                val scan=db.lastScan(account.baseUrl)?.split('|')
+                val state=scan?.getOrNull(3).orEmpty()
+                if(state in setOf("Running","Paused","Interrupted")){
+                    remoteScanCount=scan?.getOrNull(2)?.toIntOrNull()?:remoteScanCount
+                    statusView.text=if(ar)"تحديث الحساب: ${state} • ${remoteScanCount} عنصر" else "Refreshing account: ${state} • ${remoteScanCount} items"
+                    searchHandler.postDelayed(this,1000)
+                }else{
+                    remoteScanActive=false;remoteScanMonitor=null
+                    if(state=="Completed"){
+                        statusView.text=if(ar)"تم تحديث الفهرس: ${scan?.getOrNull(2)?:0} عنصر" else "Index refreshed: ${scan?.getOrNull(2)?:0} items"
+                    }else{
+                        val error=scan?.getOrNull(4).orEmpty()
+                        val suffix=if(error.isBlank())"" else ": ${error}"
+                        statusView.text=if(ar)"فشل تحديث الحساب${suffix}" else "Account refresh failed${suffix}"
+                    }
+                    if(section==Sections.COMPARE)renderSection()
+                }
+            }
+        }
+        remoteScanMonitor=poll
+        searchHandler.postDelayed(poll,1000)
     }
     private fun indexedSize(account:AccountProfile,item:FileItem):Long=if(!item.isDirectory)item.size else cloudIndexedSizes[account.baseUrl+"::"+item.path]?:item.size
     private fun cacheIndexedSizes(account:AccountProfile,items:List<FileItem>){val prefix=account.baseUrl+"::";cloudIndexedSizes.keys.filter{it.startsWith(prefix)}.forEach{cloudIndexedSizes.remove(it)};items.filterNot{it.isDirectory}.forEach{item->cloudIndexedSizes[prefix+item.path]=item.size;var parent=item.path.substringBeforeLast('/').ifBlank{ "/" };while(parent!="/"){cloudIndexedSizes.merge(prefix+parent,item.size,Long::plus);parent=parent.substringBeforeLast('/').ifBlank{ "/" }};cloudIndexedSizes.merge(prefix+"/",item.size,Long::plus)}}
