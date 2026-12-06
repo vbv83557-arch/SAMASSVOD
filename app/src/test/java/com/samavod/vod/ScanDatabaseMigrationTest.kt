@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -171,6 +172,74 @@ class ScanDatabaseMigrationTest {
             assertTrue(helper.operationScopeKnown(1))
             assertTrue(!helper.operationScopeKnown(2))
             assertNull(helper.operationCountForAccount("https://a.example"))
+        } finally {
+            helper.close()
+        }
+    }
+
+    @Test
+    fun upgradesVersion18AutomationRulesWithoutLosingExistingRules() {
+        val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
+        legacy.execSQL(
+            "CREATE TABLE automation_rules(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',target_path TEXT NOT NULL,move INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL)"
+        )
+        legacy.execSQL(
+            "INSERT INTO automation_rules(id,name,extension,contains_text,target_path,move,created) VALUES(7,'Old rule','mkv','show','/Archive',0,1234)"
+        )
+        legacy.version = 18
+        legacy.close()
+
+        val helper = ScanDatabase(context)
+        try {
+            val upgraded = helper.writableDatabase
+            assertEquals(19, upgraded.version)
+            val columns = tableColumns(upgraded, "automation_rules")
+            assertTrue(columns.containsAll(setOf(
+                "enabled", "priority", "min_size_bytes", "max_size_bytes",
+                "modified_before", "modified_after", "path_prefix", "account_url",
+                "last_run_at", "last_result"
+            )))
+            val rule = helper.automationRules().single()
+            assertEquals(7L, rule.id)
+            assertEquals("Old rule", rule.name)
+            assertTrue(rule.enabled)
+            assertEquals(0, rule.priority)
+            assertNull(rule.minSizeBytes)
+            assertEquals("", rule.lastResult)
+        } finally {
+            helper.close()
+        }
+    }
+
+    @Test
+    fun storesAndUpdatesAdvancedRuleCriteriaAndExecutionResult() {
+        val helper = ScanDatabase(context)
+        try {
+            val id = helper.saveAutomationRule(
+                AutomationRule(
+                    0, "Large media", "mkv", "concert", "/Archive", true,
+                    enabled = false, priority = 8, minSizeBytes = 1024,
+                    maxSizeBytes = 4096, modifiedBeforeMillis = 2000,
+                    modifiedAfterMillis = 1000, pathPrefix = "/media",
+                    accountUrl = "https://a.example"
+                )
+            )
+            val saved = helper.automationRules().single()
+            assertEquals(id, saved.id)
+            assertFalse(saved.enabled)
+            assertEquals(8, saved.priority)
+            assertEquals(1024L, saved.minSizeBytes)
+            assertEquals(4096L, saved.maxSizeBytes)
+            assertEquals("/media", saved.pathPrefix)
+            assertEquals("https://a.example", saved.accountUrl)
+
+            helper.updateAutomationRule(saved.copy(enabled = true, priority = 10))
+            helper.updateAutomationRuleRun(id, "Queued 3 items", 3000)
+            val updated = helper.automationRules().single()
+            assertTrue(updated.enabled)
+            assertEquals(10, updated.priority)
+            assertEquals(3000L, updated.lastRunAtMillis)
+            assertEquals("Queued 3 items", updated.lastResult)
         } finally {
             helper.close()
         }
