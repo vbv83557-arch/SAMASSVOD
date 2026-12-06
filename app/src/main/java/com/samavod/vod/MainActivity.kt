@@ -801,9 +801,236 @@ class MainActivity:Activity(){
         section=Sections.OPERATIONS;renderSection()
     }
 
-    private fun automationRules(){val ar=LanguageManager.rtl(this);val p=page(if(ar)"قواعد التنظيم" else "Automation rules",if(ar)"أنشئ شروطًا محفوظة وراجع العناصر المطابقة قبل أي نقل أو نسخ." else "Save conditions and preview matching files before any copy or move.");val form=UiKit.card(this);val name=EditText(this).apply{hint=if(ar)"اسم القاعدة" else "Rule name";setSingleLine();UiKit.styleInput(this)};val extension=EditText(this).apply{hint=if(ar)"الامتداد (مثل mp4)" else "Extension (e.g. mp4)";setSingleLine();UiKit.styleInput(this)};val contains=EditText(this).apply{hint=if(ar)"الاسم يحتوي (اختياري)" else "Name contains (optional)";setSingleLine();UiKit.styleInput(this)};val target=EditText(this).apply{hint=if(ar)"مسار الوجهة" else "Destination path";setText("/Movies");setSingleLine();UiKit.styleInput(this)};val action=Spinner(this).apply{adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,if(ar)arrayOf("نسخ","نقل")else arrayOf("Copy","Move"))};form.addView(name);form.addView(extension);form.addView(contains);form.addView(target);form.addView(action);form.addView(UiKit.button(this,if(ar)"حفظ القاعدة" else "Save rule",true){val n=name.text.toString().trim();val ext=extension.text.toString().trim().removePrefix(".").lowercase();val word=contains.text.toString().trim();val dst=target.text.toString().trim();if(n.isBlank()||(ext.isBlank()&&word.isBlank())||!dst.startsWith('/')){Toast.makeText(this,if(ar)"أدخل اسم القاعدة وشرطًا واحدًا ومسارًا صحيحًا." else "Enter a name, at least one condition, and an absolute target path.",Toast.LENGTH_LONG).show()}else{db.saveAutomationRule(AutomationRule(0,n,ext,word,dst,action.selectedItemPosition==1));renderSection()}});addCard(p,form)
-        val rules=db.automationRules();if(rules.isEmpty())p.addView(UiKit.text(this,if(ar)"لا توجد قواعد محفوظة." else "No saved rules.",14f,Ds.muted()))
-        rules.forEach{rule->val card=UiKit.card(this);card.addView(UiKit.text(this,rule.name,17f,Ds.ink(),true));card.addView(UiKit.text(this,"WHEN ${if(rule.extension.isNotBlank())"extension=${rule.extension}" else "name contains ${rule.containsText}"}  →  ${if(rule.move)"MOVE" else "COPY"} ${rule.targetPath}",12f,Ds.muted()));card.addView(UiKit.row(this,UiKit.button(this,if(ar)"تجربة ومعاينة" else "Test & preview",true){val matches=remote.filter{!it.isDir&&(rule.extension.isBlank()||it.name.substringAfterLast('.',"").equals(rule.extension,true))&&(rule.containsText.isBlank()||it.name.contains(rule.containsText,true))};if(matches.isEmpty()){Toast.makeText(this,if(ar)"لا توجد عناصر مطابقة في المجلد المفتوح." else "No matches in the current folder.",Toast.LENGTH_SHORT).show()}else{val summary=matches.take(25).joinToString("\n"){it.name}+(if(matches.size>25)"\n…" else "")+"\n\n${matches.size} files • ${insights.readable(matches.sumOf{it.size})}\n→ ${rule.targetPath}";AlertDialog.Builder(this).setTitle(rule.name).setMessage(summary).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(rule.move)if(ar)"تأكيد النقل" else "Confirm move" else if(ar)"تأكيد النسخ" else "Confirm copy"){_,_->val source=accountsRepo.all().firstOrNull{it.baseUrl==activeUrl}?:return@setPositiveButton;preflightAccountTransfer(matches,source,remotePath,source,rule.targetPath,rule.move)}.show()}},UiKit.button(this,if(ar)"حذف" else "Delete"){AlertDialog.Builder(this).setMessage(if(ar)"حذف القاعدة المحفوظة؟" else "Remove this saved rule?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"delete")){_,_->db.removeAutomationRule(rule.id);renderSection()}.show()}));addCard(p,card)};batchWorkflowSection(p);scroll(p)}
+    private fun automationRules() {
+        val ar = LanguageManager.rtl(this)
+        val page = page(
+            if (ar) "قواعد التنظيم" else "Automation rules",
+            if (ar) "حدد الحساب وشروط الملفات، ثم عاين النتائج قبل أي نسخ أو نقل." else "Choose an account and file conditions, then preview every match before copying or moving."
+        )
+        page.addView(UiKit.button(this, if (ar) "＋ إنشاء قاعدة" else "＋ Create rule", true) {
+            editAutomationRule(null)
+        })
+        val rules = OrganizationRuleEngine.ordered(db.automationRules())
+        if (rules.isEmpty()) {
+            page.addView(UiKit.text(this, if (ar) "لا توجد قواعد محفوظة." else "No saved rules.", 14f, Ds.muted()))
+        }
+        rules.forEach { rule ->
+            val card = UiKit.card(this)
+            card.addView(UiKit.text(this, rule.name, 17f, Ds.ink(), true))
+            val conditions = mutableListOf<String>()
+            if (rule.extension.isNotBlank()) conditions += "ext=" + rule.extension
+            if (rule.containsText.isNotBlank()) conditions += "name~" + rule.containsText
+            if (rule.minSizeBytes != null) conditions += "min=" + rule.minSizeBytes + "B"
+            if (rule.maxSizeBytes != null) conditions += "max=" + rule.maxSizeBytes + "B"
+            if (rule.modifiedAfterMillis != null) conditions += "after=" + rule.modifiedAfterMillis
+            if (rule.modifiedBeforeMillis != null) conditions += "before=" + rule.modifiedBeforeMillis
+            if (rule.pathPrefix.isNotBlank()) conditions += "path=" + rule.pathPrefix
+            val accountName = accountsRepo.all().firstOrNull { it.baseUrl == rule.accountUrl }?.name ?: rule.accountUrl
+            card.addView(UiKit.text(this, conditions.joinToString(" • ") + " → " + (if (rule.move) "MOVE " else "COPY ") + rule.targetPath, 12f, Ds.muted()))
+            card.addView(UiKit.text(this, accountName + " • " + (if (rule.enabled) "Enabled" else "Disabled") + " • Priority " + rule.priority, 12f, Ds.muted()))
+            val lastRun = rule.lastRunAtMillis?.let { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) } ?: (if (ar) "لم تنفذ بعد" else "Never run")
+            card.addView(UiKit.text(this, (if (ar) "آخر تشغيل: " else "Last run: ") + lastRun + if (rule.lastResult.isBlank()) "" else " • " + rule.lastResult, 12f, Ds.muted()))
+            card.addView(UiKit.row(this,
+                UiKit.button(this, if (ar) "معاينة وتشغيل" else "Preview & run", true) { previewAutomationRule(rule) },
+                UiKit.button(this, if (ar) "تعديل" else "Edit") { editAutomationRule(rule) }
+            ))
+            card.addView(UiKit.row(this,
+                UiKit.button(this, if (rule.enabled) if (ar) "تعطيل" else "Disable" else if (ar) "تفعيل" else "Enable") {
+                    db.updateAutomationRule(rule.copy(enabled = !rule.enabled))
+                    renderSection()
+                },
+                UiKit.button(this, "↑") {
+                    db.updateAutomationRule(rule.copy(priority = rule.priority + 1))
+                    renderSection()
+                },
+                UiKit.button(this, "↓") {
+                    db.updateAutomationRule(rule.copy(priority = rule.priority - 1))
+                    renderSection()
+                },
+                UiKit.button(this, if (ar) "حذف" else "Delete") {
+                    AlertDialog.Builder(this)
+                        .setMessage(if (ar) "حذف القاعدة المحفوظة؟" else "Delete this saved rule?")
+                        .setNegativeButton(Tr.text(this, "cancel"), null)
+                        .setPositiveButton(Tr.text(this, "delete")) { _, _ ->
+                            db.removeAutomationRule(rule.id)
+                            renderSection()
+                        }.show()
+                }
+            ))
+            addCard(page, card)
+        }
+        batchWorkflowSection(page)
+        scroll(page)
+    }
+
+    private fun editAutomationRule(existing: AutomationRule?) {
+        val ar = LanguageManager.rtl(this)
+        val profiles = accountsRepo.all()
+        if (profiles.isEmpty()) {
+            Toast.makeText(this, if (ar) "أضف حساب OpenList أولاً." else "Add an OpenList account first.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (existing != null && existing.accountUrl.isNotBlank() && profiles.none { it.baseUrl == existing.accountUrl }) {
+            Toast.makeText(this, if (ar) "الحساب المرتبط بهذه القاعدة غير موجود. أعد إضافة الحساب أولاً." else "The rule's account is unavailable. Restore the account first.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        fun field(hint: String, value: String = "", numeric: Boolean = false) = EditText(this).apply {
+            this.hint = hint
+            setSingleLine()
+            setText(value)
+            if (numeric) inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            UiKit.styleInput(this)
+        }
+        fun dateText(value: Long?) = value?.let {
+            java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+        }.orEmpty()
+        val name = field(if (ar) "اسم القاعدة" else "Rule name", existing?.name.orEmpty())
+        val extension = field(if (ar) "الامتداد (مثال mkv)" else "Extension (e.g. mkv)", existing?.extension.orEmpty())
+        val contains = field(if (ar) "الاسم يحتوي (اختياري)" else "Name contains (optional)", existing?.containsText.orEmpty())
+        val minSize = field(if (ar) "أقل حجم بالبايت (اختياري)" else "Minimum size in bytes (optional)", existing?.minSizeBytes?.toString().orEmpty(), true)
+        val maxSize = field(if (ar) "أكبر حجم بالبايت (اختياري)" else "Maximum size in bytes (optional)", existing?.maxSizeBytes?.toString().orEmpty(), true)
+        val afterDate = field(if (ar) "تاريخ التعديل من yyyy-MM-dd (اختياري)" else "Modified after yyyy-MM-dd (optional)", dateText(existing?.modifiedAfterMillis))
+        val beforeDate = field(if (ar) "تاريخ التعديل إلى yyyy-MM-dd (اختياري)" else "Modified before yyyy-MM-dd (optional)", dateText(existing?.modifiedBeforeMillis))
+        val pathPrefix = field(if (ar) "مسار المجلد المطلوب فحصه (اختياري)" else "Folder path scope (optional)", existing?.pathPrefix.orEmpty())
+        val target = field(if (ar) "مسار الوجهة" else "Destination path", existing?.targetPath ?: "/Movies")
+        val account = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, profiles.map { it.name + " • " + it.baseUrl })
+            val selected = profiles.indexOfFirst { it.baseUrl == (existing?.accountUrl?.takeIf { url -> url.isNotBlank() } ?: activeUrl) }
+            setSelection(if (selected >= 0) selected else 0)
+        }
+        val action = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, if (ar) arrayOf("نسخ", "نقل") else arrayOf("Copy", "Move"))
+            setSelection(if (existing?.move == true) 1 else 0)
+        }
+        val priority = field(if (ar) "الأولوية (الأعلى أولاً)" else "Priority (higher first)", (existing?.priority ?: 0).toString(), true)
+        val enabled = CheckBox(this).apply {
+            text = if (ar) "القاعدة مفعّلة" else "Rule enabled"
+            isChecked = existing?.enabled ?: true
+        }
+        listOf(name, extension, contains, minSize, maxSize, afterDate, beforeDate, pathPrefix, target, account, action, priority, enabled).forEach(box::addView)
+        AlertDialog.Builder(this)
+            .setTitle(if (existing == null) if (ar) "إنشاء قاعدة تنظيم" else "Create organization rule" else if (ar) "تعديل قاعدة التنظيم" else "Edit organization rule")
+            .setView(box)
+            .setNegativeButton(Tr.text(this, "cancel"), null)
+            .setPositiveButton(if (ar) "حفظ" else "Save") { _, _ ->
+                val minText = minSize.text.toString().trim()
+                val maxText = maxSize.text.toString().trim()
+                val min = if (minText.isBlank()) null else minText.toLongOrNull()
+                val max = if (maxText.isBlank()) null else maxText.toLongOrNull()
+                val priorityValue = priority.text.toString().trim().toIntOrNull()
+                fun parseDate(text: String): Long? = if (text.isBlank()) null else runCatching {
+                    java.time.LocalDate.parse(text.trim()).atStartOfDay().toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+                }.getOrNull()
+                val afterText = afterDate.text.toString().trim()
+                val beforeText = beforeDate.text.toString().trim()
+                val after = parseDate(afterText)
+                val before = parseDate(beforeText)
+                if ((minText.isNotBlank() && min == null) || (maxText.isNotBlank() && max == null) || priorityValue == null ||
+                    (afterText.isNotBlank() && after == null) || (beforeText.isNotBlank() && before == null)
+                ) {
+                    Toast.makeText(this, if (ar) "تحقق من الحجم والأولوية والتاريخ بصيغة yyyy-MM-dd." else "Check sizes, priority, and dates in yyyy-MM-dd format.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                val selectedAccount = profiles.getOrNull(account.selectedItemPosition) ?: return@setPositiveButton
+                val rule = AutomationRule(
+                    id = existing?.id ?: 0L,
+                    name = name.text.toString().trim(),
+                    extension = extension.text.toString().trim().removePrefix(".").lowercase(Locale.ROOT),
+                    containsText = contains.text.toString().trim(),
+                    targetPath = target.text.toString().trim(),
+                    move = action.selectedItemPosition == 1,
+                    enabled = enabled.isChecked,
+                    priority = priorityValue,
+                    minSizeBytes = min,
+                    maxSizeBytes = max,
+                    modifiedBeforeMillis = before,
+                    modifiedAfterMillis = after,
+                    pathPrefix = pathPrefix.text.toString().trim(),
+                    accountUrl = selectedAccount.baseUrl,
+                    lastRunAtMillis = existing?.lastRunAtMillis,
+                    lastResult = existing?.lastResult.orEmpty()
+                )
+                val errors = OrganizationRuleEngine.validate(rule)
+                if (errors.isNotEmpty()) {
+                    Toast.makeText(this, errors.first(), Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                if (existing == null) db.saveAutomationRule(rule) else db.updateAutomationRule(rule)
+                Toast.makeText(this, if (ar) "تم حفظ القاعدة" else "Rule saved", Toast.LENGTH_SHORT).show()
+                renderSection()
+            }.show()
+    }
+
+    private fun previewAutomationRule(rule: AutomationRule) {
+        val errors = OrganizationRuleEngine.validate(rule)
+        if (errors.isNotEmpty()) {
+            Toast.makeText(this, errors.first(), Toast.LENGTH_LONG).show()
+            return
+        }
+        val account = accountsRepo.all().firstOrNull { it.baseUrl == rule.accountUrl }
+        if (account == null) {
+            Toast.makeText(this, if (LanguageManager.rtl(this)) "الحساب المرتبط بالقاعدة غير متاح." else "The rule account is unavailable.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val token = accountsRepo.token(account)
+        if (token.isBlank()) {
+            Toast.makeText(this, if (LanguageManager.rtl(this)) "بيانات اعتماد الحساب غير متاحة. أعد تسجيل الدخول." else "Account credentials are unavailable. Sign in again.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val scopePath = rule.pathPrefix.ifBlank { "/" }
+        val ruleRepo = OpenListRepository(OpenListApi(ConnectionConfig(account.baseUrl, token)), cache, account.baseUrl)
+        val progress = ProgressBar(this)
+        val loading = AlertDialog.Builder(this)
+            .setTitle(if (LanguageManager.rtl(this)) "فحص كل عناصر المسار" else "Scanning the selected folder tree")
+            .setView(progress)
+            .setNegativeButton(Tr.text(this, "cancel"), null)
+            .create()
+        loading.show()
+        Thread {
+            try {
+                val entries = listAllRemoteEntriesRecursive(ruleRepo, scopePath)
+                val candidates = entries.map { FileItem(it.name, it.path, it.isDir, it.size, it.modified, it.type, it.hash, it.url.ifBlank { null }) }
+                val matchedFiles = OrganizationRuleEngine.matchingFiles(rule, account.baseUrl, candidates)
+                val matchedPaths = matchedFiles.map { it.path }.toSet()
+                val matches = entries.filter { it.path in matchedPaths && !it.isDir }
+                runOnUiThread {
+                    loading.dismiss()
+                    if (matches.isEmpty()) {
+                        db.updateAutomationRuleRun(rule.id, "No matches")
+                        Toast.makeText(this, if (LanguageManager.rtl(this)) "لا توجد ملفات مطابقة." else "No matching files.", Toast.LENGTH_LONG).show()
+                        renderSection()
+                        return@runOnUiThread
+                    }
+                    db.updateAutomationRuleRun(rule.id, "Previewed " + matches.size + " files; awaiting confirmation")
+                    val shown = matches.take(30).joinToString("\n") { it.path } + if (matches.size > 30) "\n…" else ""
+                    val bytes = matches.sumOf { it.size.coerceAtLeast(0L) }
+                    val summary = shown + "\n\n" + matches.size + " files • " + insights.readable(bytes) +
+                        "\n" + account.name + ": " + scopePath + " → " + rule.targetPath
+                    AlertDialog.Builder(this)
+                        .setTitle(rule.name)
+                        .setMessage(summary)
+                        .setNegativeButton(Tr.text(this, "cancel"), null)
+                        .setPositiveButton(if (rule.move) if (LanguageManager.rtl(this)) "متابعة النقل" else "Continue move" else if (LanguageManager.rtl(this)) "متابعة النسخ" else "Continue copy") { _, _ ->
+                            preflightAccountTransfer(
+                                matches, account, scopePath, account, rule.targetPath, rule.move,
+                                onAccepted = { db.updateAutomationRuleRun(rule.id, "Queued " + matches.size + " files") }
+                            )
+                        }.show()
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    loading.dismiss()
+                    db.updateAutomationRuleRun(rule.id, "Preview failed")
+                    showError(error)
+                }
+            }
+        }.start()
+    }
+
     private fun batchWorkflowSection(page:LinearLayout){
         val ar=LanguageManager.rtl(this)
         page.addView(UiKit.text(this,if(ar)"الأوامر الجماعية المحفوظة" else "Saved batch workflows",20f,Ds.ink(),true))
