@@ -51,7 +51,7 @@
 - PR #49 مدمج: أساس بطاقات مقارنة الحسابات وunknown-safe snapshot وفحص الاتصال عند الطلب. CI PR [47652207981](https://github.com/SACM871/SAMASSVOD/actions/runs/47652207981) وCI main بعد الدمج [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) نجحا.
 - PR #50 مدمج: [سجل المشاكل الموحد Prompts 0–17](docs/ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md). CI PR [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success.
 - PR #51 مدمج: فلاتر إدراج/استبعاد الحسابات دون حذفها. CI PR [47653800994](https://github.com/SACM871/SAMASSVOD/actions/runs/47653800994) success؛ اختبار الواجهة على الجهاز مؤجل إلى Prompt 17.
-- PR52 قيد الإعداد: إضافة ملكية العمليات للحساب عبر جدول operation_accounts وaccount_scope_known، وترحيل SQLite من 17 إلى 18، وتحديث جميع مسارات العمليات السحابية المعروفة. سجلات legacy التي لا تحمل account metadata صريحة تبقى غير منسوبة؛ لذلك يبقى العدد N/A بدلاً من إسناد خاطئ. لا يُعد هذا الإصلاح معتمداً حتى نجاح CI ومراجعة الدمج.
+- PR52 قيد الإعداد: إضافة إجراء تحديث بيانات الحساب عبر Full scan للحساب المحدد، وملكية العمليات للحساب عبر جدول operation_accounts وaccount_scope_known، وترحيل SQLite من 17 إلى 18، وتحديث جميع مسارات العمليات السحابية المعروفة. سجلات legacy التي لا تحمل account metadata صريحة تبقى غير منسوبة؛ لذلك يبقى العدد N/A بدلاً من إسناد خاطئ. لا يُعد هذا الإصلاح معتمداً حتى نجاح CI ومراجعة الدمج.
 
 ## هوية التطبيق والبيئة
 
