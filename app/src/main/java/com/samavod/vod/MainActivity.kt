@@ -465,6 +465,24 @@ class MainActivity:Activity(){
         do{val response=repo.list(path,page,200,true);val listing=when(response){is ApiResult.Success->response.value;is ApiResult.Failure->throw IllegalStateException("Cannot load all folder entries: ${response.message}");else->throw IllegalStateException("Folder listing did not finish")};entries+=listing.items.map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,it.rawUrl.orEmpty(),it.type,it.hash)};total=listing.total;page++;if(page>1000&&entries.size<total)throw IllegalStateException("Folder is too large to preview safely") }while(entries.size<total)
         return entries
     }
+    private fun listAllRemoteEntriesRecursive(repo:OpenListRepository,root:String):List<RemoteEntry>{
+        val all=mutableListOf<RemoteEntry>()
+        val pending=java.util.ArrayDeque<Pair<String,Int>>()
+        val visited=mutableSetOf<String>()
+        pending.add(root to 0)
+        while(pending.isNotEmpty()){
+            val (folder,depth)=pending.removeFirst()
+            val normalized=folder.trimEnd('/').ifBlank{"/"}
+            if(!visited.add(normalized))continue
+            if(depth>32)throw IllegalStateException("Folder tree exceeds the safe depth limit; narrow the rule path.")
+            if(visited.size>5000)throw IllegalStateException("Folder tree exceeds 5,000 directories; narrow the rule path.")
+            val entries=listAllRemoteEntries(repo,normalized)
+            all+=entries
+            if(all.size>50000)throw IllegalStateException("Rule preview exceeds 50,000 entries; narrow the rule path.")
+            entries.filter{it.isDir}.forEach{pending.add(it.path to depth+1)}
+        }
+        return all
+    }
     private fun showBulkRenamePreview(changes:List<Pair<String,String>>){
         if(changes.isEmpty())return;val repo=repository?:return;val selectedItems=remote.filter{it.path in remoteSelected};if(selectedItems.any{it.path.substringBeforeLast('/').ifBlank{"/"}!=remotePath}){Toast.makeText(this,if(LanguageManager.rtl(this))"إعادة التسمية الجماعية تتطلب عناصر من مجلد واحد." else "Bulk rename requires items from one folder.",Toast.LENGTH_LONG).show();return}
         val sourceNames=selectedItems.map{it.name.lowercase(Locale.ROOT)}.toSet();val duplicateTargets=changes.map{it.second.lowercase(Locale.ROOT)}.let{it.size!=it.toSet().size}
@@ -538,7 +556,7 @@ class MainActivity:Activity(){
             themedDialog(AlertDialog.Builder(this).setTitle(if(move)if(ar)"نقل إلى ${target.name}" else "Move to ${target.name}" else if(ar)"نسخ إلى ${target.name}" else "Copy to ${target.name}").setView(details).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(move)if(ar)"نقل" else "Move" else if(ar)"نسخ" else "Copy"){_,_->val path=input.text.toString().trim().ifBlank{"/"}.trimEnd('/').ifBlank{"/"};if(!path.startsWith('/')){input.error=if(ar)"يجب أن يبدأ المسار بـ /" else "Path must start with /";return@setPositiveButton};preflightAccountTransfer(items,source,sourcePath,target,path,move,clipboardPaste)}).show()
         });picker.show()
     }
-    private fun preflightAccountTransfer(items:List<RemoteEntry>,source:AccountProfile,sourcePath:String,target:AccountProfile,targetPath:String,move:Boolean,clipboardPaste:Boolean=false){
+    private fun preflightAccountTransfer(items:List<RemoteEntry>,source:AccountProfile,sourcePath:String,target:AccountProfile,targetPath:String,move:Boolean,clipboardPaste:Boolean=false,onAccepted:(()->Unit)?=null){
         if(AccountSafety.isProtected(target)||(move&&AccountSafety.isProtected(source)))Toast.makeText(this,if(LanguageManager.rtl(this))"تنبيه: هذا الحساب محمي." else "Notice: this account is marked protected.",Toast.LENGTH_LONG).show()
         val pathProblem=RemoteTransferPathPolicy.validate(source.baseUrl,sourcePath,items,target.baseUrl,targetPath)
         if(pathProblem!=null){Toast.makeText(this,pathProblem,Toast.LENGTH_LONG).show();return}
@@ -549,7 +567,7 @@ class MainActivity:Activity(){
             do{val result=targetRepo.list(targetPath,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: ${result.message}");else->throw IllegalStateException("Destination listing did not finish")};existing+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("Destination is too large to preflight safely; narrow the destination folder.")}while((page-1)*200<total)
             val conflicts=items.filter{it.name.lowercase(Locale.ROOT) in existing};val allowed=items.filter{it.name.lowercase(Locale.ROOT) !in existing};val sourceInventory=db.remoteInventory(source.baseUrl);cacheIndexedSizes(source,sourceInventory);val bytes=allowed.sumOf{entry->indexedSize(source,FileItem(entry.name,entry.path,entry.isDir,entry.size,entry.modified,entry.type,entry.hash,entry.url.ifBlank{null}))}
             runOnUiThread{if(allowed.isEmpty()){AlertDialog.Builder(this).setMessage(if(LanguageManager.rtl(this))"الوجهة تحتوي كل هذه الأسماء. لم يتم استبدال أي ملف." else "All selected names already exist. Nothing was overwritten.").setPositiveButton(Tr.text(this,"done"),null).show();return@runOnUiThread}
-                themedDialog(AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"تأكيد النقل السحابي" else "Confirm transfer").setMessage("${allowed.size} ${if(LanguageManager.rtl(this))"عناصر" else "items"} • ${insights.readable(bytes)}\n${if(LanguageManager.rtl(this))"المصدر" else "From"}: ${source.name} • ${source.tier}\n$sourcePath\n${if(LanguageManager.rtl(this))"الوجهة" else "To"}: ${target.name} • ${target.tier}\n$targetPath\n${if(LanguageManager.rtl(this))"تعارضات تم تخطيها" else "Conflicts skipped"}: ${conflicts.size}").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(move)if(LanguageManager.rtl(this))"نقل" else "Move" else if(LanguageManager.rtl(this))"نسخ" else "Copy"){_,_->val startTransfer={enqueueAccountTransfer(allowed,source,sourcePath,target,targetPath,move,OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),targetRepo,clipboardPaste&&move)};if(move)confirmAccountDestructiveAction(source,if(LanguageManager.rtl(this))"النقل" else "move",startTransfer)else startTransfer()}).show()
+                themedDialog(AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"تأكيد النقل السحابي" else "Confirm transfer").setMessage("${allowed.size} ${if(LanguageManager.rtl(this))"عناصر" else "items"} • ${insights.readable(bytes)}\n${if(LanguageManager.rtl(this))"المصدر" else "From"}: ${source.name} • ${source.tier}\n$sourcePath\n${if(LanguageManager.rtl(this))"الوجهة" else "To"}: ${target.name} • ${target.tier}\n$targetPath\n${if(LanguageManager.rtl(this))"تعارضات تم تخطيها" else "Conflicts skipped"}: ${conflicts.size}").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(move)if(LanguageManager.rtl(this))"نقل" else "Move" else if(LanguageManager.rtl(this))"نسخ" else "Copy"){_,_->val startTransfer={enqueueAccountTransfer(allowed,source,sourcePath,target,targetPath,move,OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),targetRepo,clipboardPaste&&move);onAccepted?.invoke()};if(move)confirmAccountDestructiveAction(source,if(LanguageManager.rtl(this))"النقل" else "move",startTransfer)else startTransfer()}).show()
             }
         }catch(e:Exception){showError(e)}}.start()
     }
