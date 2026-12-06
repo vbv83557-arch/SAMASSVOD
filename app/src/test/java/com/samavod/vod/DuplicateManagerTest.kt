@@ -15,7 +15,7 @@ class DuplicateManagerTest {
         FileItem(name, path, directory, size, "2026-12-05T10:00:00Z", hash = hash)
 
     @Test fun hashMatchesAreStrongEvenWhenNamesDiffer() {
-        val hash = """{"sha256":"abcdef0123456789"}"""
+        val hash = """{"sha256":"abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"}"""
         val groups = DuplicateManager().remoteGroups(listOf(
             account(1, "https://one.example") to file("first.bin", "/first.bin", 100, hash = hash),
             account(2, "https://two.example") to file("renamed.bin", "/renamed.bin", 100, hash = hash)
