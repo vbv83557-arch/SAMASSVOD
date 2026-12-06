@@ -843,7 +843,7 @@ class MainActivity:Activity(){
         if(snapshot.largestFiles.isEmpty())largestCard.addView(UiKit.text(this,if(ar)"لا توجد ملفات مفهرسة لعرضها." else "No indexed files to rank.",13f,Ds.muted()))
         else snapshot.largestFiles.forEachIndexed{index,item->
             largestCard.addView(UiKit.text(this,"${index+1}. ${item.name}",13f,Ds.ink(),true))
-            largestCard.addView(UiKit.text(this,"${item.accountLabel} • ${insights.readable(item.size)}\n${item.path}",11f,Ds.muted()).apply{maxLines=2;ellipsize(android.text.TextUtils.TruncateAt.END)})
+            largestCard.addView(UiKit.text(this,"${item.accountLabel} • ${insights.readable(item.size)}\n${item.path}",11f,Ds.muted()).apply{maxLines=2;setEllipsize(android.text.TextUtils.TruncateAt.END)})
         }
         addCard(p,largestCard)
         val opCard=UiKit.card(this)
