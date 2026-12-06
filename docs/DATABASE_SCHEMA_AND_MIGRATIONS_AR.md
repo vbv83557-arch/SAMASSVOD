@@ -1,9 +1,9 @@
 # SAMAVOD — مخطط قاعدة البيانات وترحيلاتها
 
-- **مرجع اللقطة:** main عند commit ‏5f68b4172fc4c6b16c10c7b845cfa75b19ebe0a6.
+- **مرجع اللقطة:** main عند commit ‏2e6d7a9b6c32a5b89d7a0800206fce2c97336222.
 - **ملف التنفيذ المرجعي:** app/src/main/java/com/samavod/vod/ScanDatabase.kt.
 - **اسم القاعدة:** samavod.db.
-- **SQLiteOpenHelper version:** 19.
+- **SQLiteOpenHelper version:** 20.
 - **تحذير:** هذه وثيقة جرد بنيوي ووظيفي. تعريف SQL في ScanDatabase.kt هو المرجع النهائي لأي عمود أو قيد أو فهرس؛ حدّث هذه الوثيقة في PR أي Migration.
 
 ## 1. مجموعات الجداول
