@@ -10,9 +10,7 @@ internal object RemoteTransferPathPolicy {
         targetPath: String,
     ): String? {
         if (sourceAccount != targetAccount) return null
-        val source = normalize(sourcePath)
         val target = normalize(targetPath)
-        if (source == target) return "Source and destination are the same folder"
         val invalidFolder = items.firstOrNull { item ->
             if (!item.isDir) false else {
                 val folder = normalize(item.path)
