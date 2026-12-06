@@ -222,3 +222,30 @@
 - عمود sources.token موجود في schema 19، بينما مسار AccountRepository الحالي يحفظ الرمز عبر SecureStore ويكتب قيمة فارغة في ذلك العمود؛ يلزم التحقق من بيانات القواعد القديمة.
 - لا يوجد app/src/androidTest في لقطة main المرجعية؛ اختبار UI والجهاز الفعلي يبقى مطلوباً.
 - لا يعتبر نجاح CI دليلاً على OpenList live QA أو اختبار SAF على جهاز حقيقي.
+
+
+
+## تحديث التدقيق بعد PR #60 ومراجعة Prompt 12 — 2026-12-06
+
+### الفهرس المحلي ونتيجة SAF scan
+- PR #60 مدمج في main بالـ commit `5ac84e77be64f5ea1dbf701a7fb4e031cda6eb5a`.
+- تم تنفيذ scoped stale-row pruning بعد scan مكتمل فقط، ومنع التنظيف عند الإلغاء/الاستثناء، واعتبار null cursor خطأ، وإظهار نتيجة مسح مهيكلة في الواجهة.
+- CI PR [47665980809](https://github.com/SACM871/SAMASSVOD/actions/runs/47665980809) وCI main [47682294833](https://github.com/SACM871/SAMASSVOD/actions/runs/47682294833) — success.
+- حدود الإثبات: اختبارات Robolectric/SQLite ناجحة، لكنها لا تثبت بعد سلوك كل مزود SAF على جهاز فعلي. يبقى اختبار جهاز SAF ضمن Prompt 17.
+
+### إلغاء النقل النشط
+- PR #58 اجتاز CI لكنه غير قابل للدمج؛ PR #70 هو النسخة المعاد تأسيسها على main بعد PR #60. CI [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) كان قيد التنفيذ. لا يتغير حكم المطابقة حتى نجاح CI والمراجعة والدمج، ثم اختبار جهاز/OpenList حي.
+
+### Prompt 12 — نتيجة مراجعة CI الأولية
+- PR #57 يغطي أساس المحرك والحقول الأساسية، ولا يغلق Prompt 12.
+- PR #61 ما زال Draft. CI [47668285674](https://github.com/SACM871/SAMASSVOD/actions/runs/47668285674) فشل في اختبار واحد من 151 متعلق باستعادة `automationRuleItemResults` بعد restore. Lint نجح.
+- لا يتم اعتماد Prompt 12 ولا الانتقال إلى Prompt 13 قبل إصلاح الفشل، استكمال مراجعة AI-002، ومطابقة بقية معايير المعاينة والتنفيذ وتسجيل نتائج العناصر ومنع التكرار.
+
+
+## تحديث تدقيق إلغاء النقل بعد PR #70 — 2026-12-06
+
+- PR #70 مدمج بالـ commit `6285eb034e4d3b6eaa0a50d099bd70e3011afe8d` بعد نجاح CI [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) في Lint وUnit Tests وDebug APK.
+- تم ربط `OperationContext.onCancel` بطلبات upload/download التفاعلية ومسارات الاستعادة، وتمرير `RequestCancellation` إلى Connection لإغلاق الاتصال النشط ومدخل الرفع وفحص الإلغاء أثناء نسخ stream.
+- PR #58 و#69 أُغلقا كنسخ superseded.
+- **حدود الإثبات:** الاختبار المضاف يثبت إلغاء تنزيل HTTP نشط والإلغاء قبل بدء الطلب، لكنه لا يثبت بعد إلغاء رفع نشط أو سلوك SAF/OpenList حي أو معالجة الملف الجزئي. هذه الاختبارات تبقى مفتوحة في Prompt 17.
+- CI main بعد الدمج [47683384047](https://github.com/SACM871/SAMASSVOD/actions/runs/47683384047) كان قيد التنفيذ عند هذا التحديث.
