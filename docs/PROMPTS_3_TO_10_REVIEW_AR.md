@@ -12,10 +12,11 @@
 - المجلدات المتشابهة تُعرض للمراجعة فقط ولا تُعامل كملفات قابلة للحذف الآلي.
 - إزالة الصفوف المكررة على مستوى account/path.
 - PR #29 أضاف اختبارات hash match، weak candidate، اختلاف الحجم، المجلدات، وإزالة الصفوف المكررة.
+- PR #37 أضاف `DuplicateCleanupPolicy` وربطه بمسار الحذف الجماعي: عند تحديد كل عناصر المجموعة تُحمى أحدث نسخة مفهرسة؛ يظل حذف subset مسموحاً إذا بقيت نسخة. الاختبارات تغطي مجموعة واحدة ومجموعات متعددة.
 
 ### المتبقي
-- اختبارات UI لاختيار المكررات وحماية النسخة الأخيرة.
-- تجربة حذف فعلية على خادم اختبار، مع التحقق من عدم حذف كل النسخ وعدم حذف مجلدات تلقائياً.
+- اختبارات UI لاختيار المكررات والتأكيد البصري قبل الحذف.
+- تجربة حذف فعلية على خادم اختبار للتحقق من سلوك المزود وعدم حذف المجلدات تلقائياً.
 
 **الحالة:** منطق أساسي واختبارات وحدات موجودة؛ تحقق UI والخادم غير منفذ.
 
@@ -28,18 +29,20 @@
 - OperationsCenter يعرض الحالة والتقدم بالعناصر، تفاصيل المصدر والوجهة، ورسائل الخطأ، مع مرشحات الحالة.
 - PR #30 أضاف اختبارات Robolectric لإكمال العملية وحفظ التقدم، وإعادة المحاولة الآمنة بعد الفشل، وإلغاء مهمة منتظرة ومنع تشغيلها.
 - CI PR #30: [47625719600](https://github.com/SACM871/SAMASSVOD/actions/runs/47625719600) — success؛ CI main بعد الدمج [47626083609](https://github.com/SACM871/SAMASSVOD/actions/runs/47626083609) — success.
+- PR #38 اختبر استعادة قاعدة البيانات بعد مهمة persisted بحالة Running، وتحويلها إلى Failed برسالة توقف آمنة، ثم canRetry وإنشاء retry جديد وإكماله عبر recovery resolver. CI PR [47628727928](https://github.com/SACM871/SAMASSVOD/actions/runs/47628727928) — success؛ CI main [47629354318](https://github.com/SACM871/SAMASSVOD/actions/runs/47629354318) — success.
 
 ### المتبقي
-- اختبار process death/recovery للعمليات الفعلية بعد إغلاق التطبيق وإعادة فتحه.
+- اختبار process death فعلي على جهاز Android؛ اختبار PR #38 يعيد إنشاء ScanDatabase/OperationQueue ضمن Robolectric ولا يثبت قتل عملية Android حقيقية.
 - اختبار upload/download/copy/move على OpenList test server.
 - التقدم الحالي معروض بعدد العناصر؛ لا تدّعي byte throughput أو ETA بالبايت.
 
-**الحالة:** الطابور والواجهة موجودان واختبارات lifecycle أساسية ناجحة؛ اختبار الاستعادة والنقل الحي ما زال مطلوباً.
+**الحالة:** الطابور والواجهة واختبارات completion/retry/cancel/recovery لقاعدة البيانات موجودة؛ process death الفعلي والنقل الحي ما زالا مطلوبين.
 
 ## Prompt 5 — More
 
 ### المنجز
 - SideDrawer يعرض مجموعات تنقل فعلية: Home، Library، Library tools، Organize، Index & backup، System.
+- PR #36 استخرج تعريف المجموعات إلى `SideDrawerNavigation` واختبر أن كل Section يظهر مرة واحدة وأن العضوية لا تتغير بين العربية والإنجليزية. CI PR [47628104211](https://github.com/SACM871/SAMASSVOD/actions/runs/47628104211) — success.
 - كل عنصر يوجّه إلى Section موجود داخل MainActivity؛ لا تعتمد القائمة على أزرار شكلية.
 - اتجاه الواجهة يتبع LanguageManager.rtl، والعناصر تعرض العدادات عند توفرها.
 
@@ -56,7 +59,7 @@
 - يحسب SHA-256 للملفات الصغيرة فقط (حتى 8 MB) لتجنب قراءة ملفات ضخمة بلا داعٍ.
 - RemoteLibraryScanner وScanDatabase يدعمان فهرسة OpenList، checkpointing، الصفحات، والـ inventory.
 - BackupManager يدعم Full وIncremental backup مع baseline وdelta records وchecksum.
-- PR #18 أضاف اختبارات Incremental Backup/Restore، وPR #20 أضاف Fault Injection للتحقق من rollback عند فشل كتابة remote_inventory.
+- PR #18 أضاف اختبارات Incremental Backup/Restore، وPR #20 أضاف Fault Injection للتحقق من rollback عند فشل كتابة remote_inventory. PR #35 يختبر معاملات inventory وعزل الحسابات، ولا يُعد اختباراً حياً لدورة Backup/Restore كاملة.
 
 ### المتبقي
 - اختبار SAF فعلي مع أذونات Android وإغلاق/استئناف المسح على جهاز.
@@ -74,8 +77,9 @@
 - فتح العنصر يتطلب اتصالاً بالحساب المناسب.
 
 ### المتبقي
-- اختبارات صريحة لعزل الحسابات وعدم تسرب نتائج حساب إلى آخر.
-- اختبارات بحث عربي/إنجليزي، حالة stale index، تحديث الفهرس، وتبديل الحساب.
+- PR #34 اختبر البحث العربي في الاسم والمسار، البحث باسم الحساب، account scoping وحد 500 نتيجة. CI PR [47627507278](https://github.com/SACM871/SAMASSVOD/actions/runs/47627507278) — success.
+- PR #35 اختبر عزل معاملات remote_inventory بين الحسابات وعدم حذف بيانات حساب عند استبدال فهرس حساب آخر. CI PR [47627867854](https://github.com/SACM871/SAMASSVOD/actions/runs/47627867854) — success.
+- ما زالت stale-index وتحديث الفهرس وأداء الفهرس الكبير على جهاز فعلي بحاجة إلى QA.
 - اختبار الأداء على فهرس كبير فعلي.
 
 **الحالة:** التنفيذ موجود جزئياً؛ تغطية الاختبارات المتخصصة غير كافية.
@@ -100,7 +104,7 @@
 ### المنجز
 - VodScanner يصنف الفيديوهات إلى أفلام ومرشحات حلقات ومسلسلات بالاعتماد على أسماء/مسارات العناصر المفهرسة الفعلية.
 - يحدد أرقام المواسم والحلقات، الفجوات والحلقات المكررة، وملفات الترجمة.
-- PR #29 أضاف اختبارات تصنيف الفيلم/المسلسل/الترجمة والفجوات والتكرار.
+- PR #29 أضاف اختبارات تصنيف الفيلم/المسلسل/الترجمة والفجوات والتكرار. لم تتغير آلية تشغيل الوسائط في PRs #32–#38.
 
 ### المتبقي
 - اختبار عرض النتائج على واجهة التطبيق.
@@ -124,6 +128,16 @@
 - أي trend تاريخي يبقى محصوراً في سجلات العمليات الموجودة؛ لا يتم إنشاء تاريخ افتراضي أو تخمين نشاط غير مسجل.
 
 **الحالة:** الفلاتر والتجميعات والرسوم الأساسية مضافة واختباراتها ناجحة في CI؛ اختبار الواجهة على الجهاز مؤجل.
+
+## تحديث التنفيذ اللاحق — PRs #32–#38
+
+- PR #32 مزامن وثائق Prompts 1–10 مع التنفيذ.
+- PR #33 أغلق فجوتي Prompt 2 البرمجيتين: 401/403/429/5xx وLarge Directory؛ CI [47627157697](https://github.com/SACM871/SAMASSVOD/actions/runs/47627157697) — success.
+- PR #34 اختبر Offline Index العربي وعزل الحسابات وحد النتائج؛ CI [47627507278](https://github.com/SACM871/SAMASSVOD/actions/runs/47627507278) — success.
+- PR #35 اختبر معاملات inventory الكامل والتدريجي وعزل الحسابات؛ CI [47627867854](https://github.com/SACM871/SAMASSVOD/actions/runs/47627867854) — success.
+- PR #36 اختبر تغطية مجموعات SideDrawer والتوطين؛ CI [47628104211](https://github.com/SACM871/SAMASSVOD/actions/runs/47628104211) — success.
+- PR #37 منع الحذف الجماعي من إزالة آخر نسخة مفهرسة؛ CI [47628420235](https://github.com/SACM871/SAMASSVOD/actions/runs/47628420235) — success.
+- PR #38 اختبر recovery لعمليات قاعدة البيانات بعد إعادة التشغيل وإعادة المحاولة الآمنة؛ CI PR [47628727928](https://github.com/SACM871/SAMASSVOD/actions/runs/47628727928) — success؛ CI main [47629354318](https://github.com/SACM871/SAMASSVOD/actions/runs/47629354318) — success.
 
 ## بوابة QA المشتركة
 
