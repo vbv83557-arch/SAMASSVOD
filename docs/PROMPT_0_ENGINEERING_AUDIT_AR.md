@@ -242,3 +242,9 @@ SAMAVOD تطبيق Android أصلي قائم بالفعل على Kotlin وAndroi
 - PR #44 صحح أخطاء Lint التي ظهرت أثناء تفعيل الفحص، بما فيها WrongConstant وMissingTranslation وGestureBackNavigation.
 - بقيت اختبارات الجهاز وOpenList الحي والترقية الحقيقية مؤجلة إلى Prompt 17.
 - التقرير الشامل: [FULL_PROMPT_COMPLIANCE_AUDIT_AR.md](FULL_PROMPT_COMPLIANCE_AUDIT_AR.md).
+
+
+### CI على main بعد دمج PR #44
+
+- [run 47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) — success: Android Lint، 113 Unit Tests، Debug APK، Signed Release APK، ورفع Artifacts.
+- نجاح Signed Release في CI يثبت إنشاء artifact بالتوقيع المضبوط في بيئة GitHub، ولا يثبت التثبيت على هاتف أو توافق الشهادة مع نسخة مثبتة سابقة.
