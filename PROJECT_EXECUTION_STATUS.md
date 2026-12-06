@@ -5,7 +5,7 @@
 
 ## الحالة الحالية
 
-- آخر commit مدمج في main عند إعداد هذا التحديث: `478118531b49736d48ce1e8db9b2a565b6848c2e` — دمج PR #42. CI الخاص بـ PR #42: [47635806171](https://github.com/SACM871/SAMASSVOD/actions/runs/47635806171) — success؛ Unit Tests وDebug APK، مع تخطي Signed Release في مسار PR. تشغيل CI على main بعد الدمج [47635986601](https://github.com/SACM871/SAMASSVOD/actions/runs/47635986601) قيد التحقق عند تحرير هذا السجل.
+- آخر commit مدمج في main عند إعداد هذا التحديث: `478118531b49736d48ce1e8db9b2a565b6848c2e` — دمج PR #42. CI الخاص بـ PR #42: [47635806171](https://github.com/SACM871/SAMASSVOD/actions/runs/47635806171) — success؛ Unit Tests وDebug APK، مع تخطي Signed Release في مسار PR. CI على `main` بعد الدمج [47635986601](https://github.com/SACM871/SAMASSVOD/actions/runs/47635986601) — success؛ Unit Tests وDebug APK وSigned Release APK ورفع Artifacts. Artifacts: [Debug ZIP 15982475111](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982475111/zip) و[Release ZIP 15982121242](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982121242/zip).
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
