@@ -424,3 +424,14 @@
 - **الاختبار:** `ConnectionCancellationTest` يختبر إلغاء تنزيل HTTP نشط والإلغاء قبل بدء الطلب. لا يوجد بعد اختبار مخصص لإلغاء رفع HTTP نشط.
 - **المتبقي:** اختبار upload نشط، SAF provider فعلي، OpenList حي، وفحص الملفات الجزئية بعد الإلغاء. لا تدّعِ أن الإلغاء يعكس بيانات رفع استقبلها الخادم بالفعل.
 - PR #58 و#69 مغلقان كنسخ superseded؛ PR #70 هو التغيير المدمج.
+
+
+## تحديث P12 بعد تقرير AI-002 وPR #72 — 2026-12-06
+
+- AI-002 report قُبل ودُمج في PR #68. تم اعتماد F-01 إلى F-04 كملاحظات صحيحة على النسخة التي راجعها التقرير.
+- **F-01 Backup/Restore:** PR #72 يعيد automationRuleItemResults ويختبر سجلات Completed/Failed ومعرفات rule/operation ورسائل الخطأ والطابع الزمني.
+- **F-02 Duplicate execution:** PR #72 يضيف atomic per-rule gate يغطي المعاينة وpreflight والتأكيد، مع اختبار عدم التكرار.
+- **F-03 Preview cancellation:** PR #72 يربط زر الإلغاء بـ RequestCancellation ويفحص cancellation بين المجلدات والصفحات، مع اختبار checkpoint/token.
+- **F-04 Preview details:** PR #72 يعرض جميع المسارات في ScrollView ويعرض كل تعارض مع سببه، مع اختبار عدم الاقتطاع وسياسة التعارضات.
+- أضيفت اختبارات لعدم وجود نتائج، تعارض أسماء الوجهة/العناصر المكررة، وفشل النقل الجزئي مع نتائج العناصر وNot attempted.
+- أحدث PR #72 head `b541823973e13a66d2203add395f4c97a56749a6`; CI [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) قيد التنفيذ. لا تغلق المشكلة حتى ينجح CI ويُدمج PR #72.
