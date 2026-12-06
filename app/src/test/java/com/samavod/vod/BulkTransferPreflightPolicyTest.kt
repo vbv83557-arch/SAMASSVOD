@@ -10,11 +10,11 @@ class BulkTransferPreflightPolicyTest {
 
     @Test
     fun destinationConflictsAreCaseInsensitiveAndNeverAllowed() {
-        val existing = file("Movie.mkv", "/target/Movie.mkv")
+        val conflicting = file("movie.MKV", "/source/movie.MKV")
         val unique = file("Other.mkv", "/source/Other.mkv")
 
         val result = BulkTransferPreflightPolicy.evaluate(
-            listOf(existing.copy(name = "movie.MKV", path = "/source/movie.MKV"), unique),
+            listOf(conflicting, unique),
             setOf("MOVIE.mkv")
         )
 
