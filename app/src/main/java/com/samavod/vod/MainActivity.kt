@@ -660,7 +660,7 @@ class MainActivity:Activity(){
         if(profiles.isEmpty()){p.addView(UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,if(ar)"لم تتم إضافة أي حساب بعد." else "No accounts have been added yet.",14f,Ds.muted()))});scroll(p);return}
         val rows=AccountComparisonSnapshotBuilder.build(profiles.map{account->
             // Read the latest scan by account instead of a global bounded history window.
-            val latest=db.lastScan(account.baseUrl)?.split("|")
+            val latest=db.lastIndexedScan(account.baseUrl)?.split("|")
             val inventory=if(latest?.getOrNull(3)?.equals("Completed",true)==true)db.remoteInventory(account.baseUrl)else null
             // Legacy operations without explicit account metadata remain unknown, never guessed.
             val operationCount=db.operationCountForAccount(account.baseUrl)
