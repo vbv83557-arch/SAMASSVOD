@@ -580,7 +580,7 @@ class MainActivity:Activity(){
         if(AccountSafety.isProtected(target)||(move&&AccountSafety.isProtected(source)))Toast.makeText(this,if(LanguageManager.rtl(this))"تنبيه: هذا الحساب محمي." else "Notice: this account is marked protected.",Toast.LENGTH_LONG).show()
         val pathProblem=RemoteTransferPathPolicy.validate(source.baseUrl,sourcePath,items,target.baseUrl,targetPath)
         if(pathProblem!=null){Toast.makeText(this,pathProblem,Toast.LENGTH_LONG).show();onCancelled?.invoke();return}
-        if(clipboardPaste){val problem=fileClipboard.validateTarget(fileClipboard.current()?:return,target.baseUrl,targetPath);if(problem!=null){Toast.makeText(this,problem,Toast.LENGTH_LONG).show();onCancelled?.invoke();return}}
+        if(clipboardPaste){val current=fileClipboard.current();if(current==null){onCancelled?.invoke();return};val problem=fileClipboard.validateTarget(current,target.baseUrl,targetPath);if(problem!=null){Toast.makeText(this,problem,Toast.LENGTH_LONG).show();onCancelled?.invoke();return}}
         val targetRepo=OpenListRepository(OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),cache,target.baseUrl)
         Thread{try{
             val existing=mutableSetOf<String>();var page=1;var total:Int
