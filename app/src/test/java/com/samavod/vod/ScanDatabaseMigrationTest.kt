@@ -281,6 +281,24 @@ class ScanDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun updatesSavedWorkflowWithoutCreatingDuplicate() {
+        val helper = ScanDatabase(context)
+        try {
+            val id = helper.saveWorkflow(SavedWorkflow(0, "Original", "mkv", "", -1, "", "", "COPY", "/Archive"))
+            val original = helper.workflows().single()
+            assertEquals(id, original.id)
+            helper.updateWorkflow(original.copy(name = "Edited", action = "MOVE", targetPath = "/Series"))
+            val updated = helper.workflows().single()
+            assertEquals(id, updated.id)
+            assertEquals("Edited", updated.name)
+            assertEquals("MOVE", updated.action)
+            assertEquals("/Series", updated.targetPath)
+        } finally {
+            helper.close()
+        }
+    }
+
     private fun tableExists(db: SQLiteDatabase, name: String): Boolean =
         db.rawQuery(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
