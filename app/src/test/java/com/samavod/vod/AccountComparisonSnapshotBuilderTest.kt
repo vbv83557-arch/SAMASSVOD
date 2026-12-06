@@ -57,6 +57,57 @@ class AccountComparisonSnapshotBuilderTest {
     }
 
     @Test
+    fun supportsSeveralAccountsWithoutCrossContaminatingTheirInventories() {
+        val rows = AccountComparisonSnapshotBuilder.build(
+            listOf(
+                AccountComparisonInput("a", "A", "https://a.example", inventory = listOf(item("a.bin", "/a.bin", false, 10))),
+                AccountComparisonInput("b", "B", "https://b.example", inventory = listOf(item("b.bin", "/b.bin", false, 20))),
+                AccountComparisonInput("c", "C", "https://c.example", inventory = listOf(item("c.bin", "/c.bin", false, 30)))
+            )
+        )
+
+        assertEquals(3, rows.size)
+        assertEquals(10L, rows[0].totalBytes)
+        assertEquals(20L, rows[1].totalBytes)
+        assertEquals(30L, rows[2].totalBytes)
+    }
+
+    @Test
+    fun refreshingOneAccountDoesNotChangeAnotherAccountsSnapshot() {
+        val before = listOf(
+            AccountComparisonInput("a", "A", "https://a.example", inventory = listOf(item("old.bin", "/old.bin", false, 10))),
+            AccountComparisonInput("b", "B", "https://b.example", inventory = listOf(item("stable.bin", "/stable.bin", false, 20)))
+        )
+        val after = listOf(
+            before[0].copy(inventory = listOf(item("new.bin", "/new.bin", false, 99))),
+            before[1]
+        )
+
+        val beforeRows = AccountComparisonSnapshotBuilder.build(before)
+        val afterRows = AccountComparisonSnapshotBuilder.build(after)
+
+        assertEquals(10L, beforeRows[0].totalBytes)
+        assertEquals(99L, afterRows[0].totalBytes)
+        assertEquals(20L, beforeRows[1].totalBytes)
+        assertEquals(20L, afterRows[1].totalBytes)
+    }
+
+    @Test
+    fun keepsConnectionAndAuthenticationStatesDistinctPerAccount() {
+        val rows = AccountComparisonSnapshotBuilder.build(
+            listOf(
+                AccountComparisonInput("a", "A", "https://a.example", connectionStatus = "offline", authenticationStatus = "unknown"),
+                AccountComparisonInput("b", "B", "https://b.example", connectionStatus = "connected", authenticationStatus = "expired")
+            )
+        )
+
+        assertEquals("offline", rows[0].connectionStatus)
+        assertEquals("unknown", rows[0].authenticationStatus)
+        assertEquals("connected", rows[1].connectionStatus)
+        assertEquals("expired", rows[1].authenticationStatus)
+    }
+
+    @Test
     fun duplicateAccountInputsDoNotCreateDuplicateRows() {
         val row = AccountComparisonSnapshotBuilder.build(
             listOf(
