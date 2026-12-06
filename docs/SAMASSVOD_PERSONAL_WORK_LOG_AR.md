@@ -171,3 +171,13 @@
 - تم إنشاء PR #72 على أحدث main بعد PR #60 و#70، وضم إصلاحات F-01–F-04 واختبارات preflight/preview/partial transfer/cancellation.
 - CI السابق [47687320951](https://github.com/SACM871/SAMASSVOD/actions/runs/47687320951) أكمل Android Lint وبناء Debug، وبدأ 165 اختباراً؛ فشل اختبار واحد فقط بسبب عدم وصول طلب OpenList mutation إلى خادم الاختبار المحلي. تم تعديل الاختبار لاستخدام Connection.request مباشرة وإعادة CI.
 - CI الحالي [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) قيد التنفيذ. لا تُسجل ساعات عمل فعلية؛ مدة الجلسة غير مقاسة.
+
+
+## إغلاق PR #72 ومتابعة CI main — 2026-12-06
+
+- PR #72 مدمج بالـ commit `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`، وPR #61 مغلق باعتباره superseded.
+- CI PR [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success في Android Lint وUnit Tests وDebug APK.
+- تقرير AI-002 مقبول ومُدمج عبر PR #68.
+- تم تحديث سجل المشاكل وخارطة الطريق وقائمة الميزات والتدقيق الفني واستراتيجية الاختبار ومخطط قاعدة البيانات وقائمة QA.
+- CI main بعد الدمج [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) كان قيد التنفيذ، بما فيه Signed Release APK.
+- الوقت الفعلي للجلسة غير مسجل؛ لا تُحسب نافذة GitHub على أنها ساعات عمل.
