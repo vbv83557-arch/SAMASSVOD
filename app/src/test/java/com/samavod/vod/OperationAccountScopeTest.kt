@@ -27,5 +27,6 @@ class OperationAccountScopeTest {
         assertEquals(emptySet<String>(), OperationAccountScope.fromResumePayload(""))
         assertEquals(emptySet<String>(), OperationAccountScope.fromResumePayload("not-json"))
         assertEquals(emptySet<String>(), OperationAccountScope.fromResumePayload("""{"kind":"rename"}"""))
+        assertEquals(emptySet<String>(), OperationAccountScope.fromResumePayload("""{"account":null}"""))
     }
 }
