@@ -24,15 +24,10 @@ class SideDrawer(
         content.addView(heading)
         content.addView(UiKit.text(context,if(LanguageManager.rtl(context))"إدارة مكتبتك السحابية" else "Your cloud library",13f,Ds.muted()).apply{setPadding(dp(8),dp(2),dp(8),dp(16))})
 
-        val groups=listOf(
-            (if(LanguageManager.rtl(context))"الرئيسية" else "Home") to listOf(Sections.HOME),
-            (if(LanguageManager.rtl(context))"المكتبة" else "Library") to listOf(Sections.FILE_MANAGER,Sections.SOURCES,Sections.FAVORITES,Sections.RECENT),
-            (if(LanguageManager.rtl(context))"أدوات المكتبة" else "Library tools") to listOf(Sections.OPERATIONS,Sections.DUPLICATES,Sections.COMPARE,Sections.AUTOMATION,Sections.SERIES),
-            (if(LanguageManager.rtl(context))"التنظيم" else "Organize") to listOf(Sections.MOVIES,Sections.ANALYTICS),
-            (if(LanguageManager.rtl(context))"الفهرسة والنسخ الاحتياطي" else "Index & backup") to listOf(Sections.SCAN,Sections.OFFLINE_INDEX),
-            (if(LanguageManager.rtl(context))"النظام" else "System") to listOf(Sections.LOGS,Sections.SETTINGS,Sections.HELP),
-        )
-        groups.forEachIndexed{index,(title,sections)->
+        val groups=SideDrawerNavigation.groups(LanguageManager.rtl(context))
+        groups.forEachIndexed{index,navGroup->
+            val title=navGroup.title
+            val sections=navGroup.sections
             val expanded=booleanArrayOf(sections.contains(active)||index==0)
             val group=LinearLayout(context).apply{orientation=LinearLayout.VERTICAL}
             val entries=LinearLayout(context).apply{orientation=LinearLayout.VERTICAL}
