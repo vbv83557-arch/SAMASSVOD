@@ -27,6 +27,10 @@ internal object AppErrorMapper {
         val chain=generateSequence(error){it.cause}.take(8).toList()
         val text=chain.joinToString(" "){it.message.orEmpty()}.lowercase()
         val classes=chain.map{it.javaClass.simpleName.lowercase()}
+        val apiCode=chain.filterIsInstance<OpenListApiException>().firstOrNull()?.apiCode
+        if(apiCode==401)return AppErrorKind.SESSION_EXPIRED
+        if(apiCode==403)return AppErrorKind.AUTHENTICATION_FAILED
+        if(apiCode==429||apiCode in 500..599)return AppErrorKind.SERVER_ERROR
 
         if (text.contains("enospc") || text.contains("no space left") ||
             text.contains("not enough space") || text.contains("disk full") ||
