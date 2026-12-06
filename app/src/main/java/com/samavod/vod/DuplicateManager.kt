@@ -21,9 +21,10 @@ class DuplicateManager{
     private fun canonicalFileName(name:String):String{val extension=name.substringAfterLast('.',"").lowercase();return "${canonicalName(name)}.$extension"}
     private fun canonicalHash(raw:String?):String?{
         if(raw.isNullOrBlank()||raw=="null"||raw=="{}")return null
-        val value=try{org.json.JSONObject(raw)}catch(_:Exception){null}
-        if(value!=null){for(key in listOf("sha256","sha1","md5","hash")){val found=value.optString(key).trim().lowercase();if(found.isNotBlank()&&found!="null")return "$key:$found"};return null}
-        return raw.trim().lowercase().takeIf{it.matches(Regex("[a-f0-9]{32,128}"))}
+        val text=raw.trim()
+        val structured=Regex("\"(sha256|sha1|md5|hash)\"\\s*:\\s*\"([a-fA-F0-9]{32,128})\"",RegexOption.IGNORE_CASE).find(text)
+        if(structured!=null)return "${structured.groupValues[1].lowercase()}:${structured.groupValues[2].lowercase()}"
+        return text.lowercase().takeIf{it.matches(Regex("[a-f0-9]{32,128}"))}
     }
     private fun canonicalName(name:String):String=name.substringBeforeLast('.',name).lowercase().replace(Regex("\\s*(?:\\(\\d+\\)|\\[?copy(?:\\s*\\d+)?\\]?|[-_]copy(?:[-_ ]?\\d+)?)\\s*$"),"").replace(Regex("\\s+")," ").trim()
 }
