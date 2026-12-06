@@ -69,7 +69,8 @@ class OperationQueueTest {
             source = "/remote/retry.mp4",
             target = "content://downloads/retry.mp4",
             total = 1,
-            retrySafeAfterProgress = true
+            retrySafeAfterProgress = true,
+            accountUrls = setOf("https://retry.example")
         ) {
             if (attempts.incrementAndGet() == 1) throw IllegalStateException("temporary failure")
             it.progress(1)
@@ -82,6 +83,7 @@ class OperationQueueTest {
         assertTrue("Retry should complete", completed.await(5, TimeUnit.SECONDS))
         assertEquals(2, attempts.get())
         assertEquals("Completed", database!!.tasks().first { it.id == retryId }.status)
+        assertEquals(2, database!!.operationCountForAccount("https://retry.example"))
     }
 
     @Test
@@ -119,6 +121,25 @@ class OperationQueueTest {
         assertTrue(retryId != null)
         assertTrue("Recovered retry should complete", completed.await(5, TimeUnit.SECONDS))
         assertEquals("Completed", recoveredDatabase.tasks().first { it.id == retryId }.status)
+    }
+
+    @Test
+    fun accountAssociationsArePersistedForOperationCounts() {
+        val completed = CountDownLatch(1)
+        val dbQueue = newQueue { if (it.status == "Completed") completed.countDown() }
+
+        dbQueue.enqueue(
+            type = "Cross account copy",
+            source = "Account A:/",
+            target = "Account B:/",
+            total = 1,
+            accountUrls = setOf("https://a.example", "https://b.example")
+        ) { it.progress(1) }
+
+        assertTrue("Operation should finish", completed.await(5, TimeUnit.SECONDS))
+        assertEquals(1, database!!.operationCountForAccount("https://a.example"))
+        assertEquals(1, database!!.operationCountForAccount("https://b.example"))
+        assertEquals(0, database!!.operationCountForAccount("https://c.example"))
     }
 
     @Test
