@@ -30,6 +30,7 @@ class MainActivity:Activity(){
         val documentCount:Int,
         val otherCount:Int,
         val accountFileCounts:List<Pair<AccountProfile,Int>>,
+        val largestFiles:List<AnalyticsLargestFile>,
         val tasks:List<FileOperation>,
         val scanSummaries:List<Pair<String,String>>
     )
@@ -348,7 +349,9 @@ class MainActivity:Activity(){
     }
     private fun remoteIcon(item:RemoteEntry):String{if(item.isDir)return "📁";return when(item.name.substringAfterLast('.',"").lowercase()){"mkv","mp4","avi","mov","wmv","flv","webm","m4v","ts"->"🎬";"srt","ass","ssa","vtt","sub"->"CC";"mp3","aac","flac","wav","m4a"->"♫";"jpg","jpeg","png","webp","gif"->"▧";"zip","rar","7z","tar","gz"->"▤";"pdf"->"PDF";else->"📄"}}
     private fun sortRemoteDialog(){val choices=arrayOf(if(LanguageManager.rtl(this))"الاسم" else "Name",if(LanguageManager.rtl(this))"التاريخ" else "Date",if(LanguageManager.rtl(this))"الحجم" else "Size",if(LanguageManager.rtl(this))"النوع" else "Type",if(LanguageManager.rtl(this))"عكس الترتيب" else "Toggle direction");AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"ترتيب الملفات" else "Sort files").setItems(choices){_,which->if(which==4)remoteSortDescending=!remoteSortDescending else remoteSort=arrayOf("name","date","size","type")[which];sortRemote();renderSection()}.show()}
-    private fun sortRemote(){val dirs=remote.filter{it.isDir};val files=remote.filterNot{it.isDir};val comparator=when(remoteSort){"date"->compareBy<RemoteEntry>{it.modified};"size"->compareBy{it.size};"type"->compareBy{it.name.substringAfterLast('.',"").lowercase()};else->compareBy{it.name.lowercase()}};val ordered=(if(remoteSortDescending)files.sortedWith(comparator.reversed())else files.sortedWith(comparator));remote=(dirs.sortedBy{it.name.lowercase()}+ordered).toMutableList()}
+    private fun sortRemote(){
+        remote=RemoteEntrySorter.sort(remote,remoteSort,remoteSortDescending).toMutableList()
+    }
     private fun showClassificationPreview(){val ar=LanguageManager.rtl(this);val videos=remote.filter{!it.isDir&&mimeFor(it.name).startsWith("video/")};val subtitles=remote.filter{!it.isDir&&it.name.substringAfterLast('.',"").lowercase() in setOf("srt","ass","ssa","vtt","sub")};val series=videos.filter{Regex("(?i)(s\\d{1,2}\\s*e\\d{1,3}|episode\\s*\\d+|bölüm\\s*\\d+)").containsMatchIn(it.name)};val movies=videos.filterNot{it in series};val report=buildString{append(if(ar)"فيديو: ${videos.size}\nمرشحات المسلسلات: ${series.size}\nمرشحات الأفلام: ${movies.size}\nالترجمات: ${subtitles.size}" else "Videos: ${videos.size}\nSeries candidates: ${series.size}\nMovie candidates: ${movies.size}\nSubtitles: ${subtitles.size}");append(if(ar)"\n\nاقتراحات فقط؛ لن يتم نقل أو حذف أي ملف." else "\n\nSuggestions only. No files will be moved or deleted.");if(series.isNotEmpty())append("\n\nSeries\n").append(series.take(12).joinToString("\n"){it.name});if(movies.isNotEmpty())append("\n\nMovies\n").append(movies.take(12).joinToString("\n"){it.name})};AlertDialog.Builder(this).setTitle(if(ar)"معاينة التصنيف" else "Classification preview").setMessage(report).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"تحديد مرشحات المسلسلات" else "Select series candidates"){_,_->remoteSelected.clear();series.forEach{remoteSelected.add(it.path)};renderSection()}.setNeutralButton(if(ar)"تحديد الفيديوهات" else "Select videos"){_,_->remoteSelected.clear();videos.forEach{remoteSelected.add(it.path)};renderSection()}.show()}
     private fun remoteSelectionBar(parent:LinearLayout){val bar=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(7),dp(5),dp(7),dp(5));background=android.graphics.drawable.GradientDrawable().apply{setColor(Ds.subtle());cornerRadius=dp(18).toFloat()}};bar.addView(UiKit.text(this,"☑ ${remoteSelected.size}",13f,Ds.teal(),true),LinearLayout.LayoutParams(0,dp(42),.85f).apply{gravity=Gravity.CENTER_VERTICAL});bar.addView(UiKit.button(this,if(LanguageManager.rtl(this))"الكل" else "All"){remote.forEach{remoteSelected.add(it.path)};renderSection()},LinearLayout.LayoutParams(0,dp(42),1f));bar.addView(UiKit.button(this,if(LanguageManager.rtl(this))"نسخ" else "Copy"){saveSelectionToClipboard(false)},LinearLayout.LayoutParams(0,dp(42),1f));bar.addView(UiKit.button(this,if(LanguageManager.rtl(this))"نقل" else "Move"){transferDialog(true)},LinearLayout.LayoutParams(0,dp(42),1f));val more=UiKit.button(this,"⋮",false){};more.minWidth=dp(38);more.setOnClickListener{val ar=LanguageManager.rtl(this);val opts=if(ar)arrayOf("قص","لصق","تحديد حسب…","إعادة تسمية","معلومات","تصدير","حذف","إلغاء التحديد")else arrayOf("Cut","Paste","Select by…","Rename","Details","Export","Delete","Clear selection");android.widget.PopupMenu(this,more).apply{opts.forEachIndexed{i,label->menu.add(0,i+1,i,label)};setOnMenuItemClickListener{item->when(item.itemId){1->saveSelectionToClipboard(true);2->pasteClipboard();3->selectRemoteByDialog();4->if(remoteSelected.size==1)renameRemoteSelected()else bulkRenameRemote();5->remote.firstOrNull{it.path in remoteSelected}?.let(::remoteDetails);6->exportSelectedRemote();7->deleteRemoteSelected();8->{remoteSelected.clear();renderSection()}};true};show()}};bar.addView(more,LinearLayout.LayoutParams(dp(42),dp(42)));parent.addView(bar,LinearLayout.LayoutParams(-1,dp(54)).apply{bottomMargin=dp(6)})}
     private fun modifiedMillis(value:String):Long?{value.toLongOrNull()?.let{return it};return runCatching{java.time.Instant.parse(value).toEpochMilli()}.getOrNull()?:runCatching{java.time.OffsetDateTime.parse(value).toInstant().toEpochMilli()}.getOrNull()?:runCatching{java.time.LocalDate.parse(value.take(10)).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()}.getOrNull()}
@@ -771,6 +774,7 @@ class MainActivity:Activity(){
                     mimeForName=::mimeFor
                 )
                 val duplicateCandidates=DuplicateManager().remoteGroups(cloud).sumOf{(it.items.size-1).coerceAtLeast(0)}
+                val largestFiles=AnalyticsLargestFiles.top(local,cloud.map{(profile,item)->profile.name to AnalyticsCloudFile(profile.baseUrl,item.name,item.isDirectory,item.size,item.path)})
                 val snapshot=AnalyticsSnapshot(
                     profiles=profiles,
                     files=counts.files,
@@ -785,6 +789,7 @@ class MainActivity:Activity(){
                     documentCount=counts.documentCount,
                     otherCount=counts.otherCount,
                     accountFileCounts=profiles.map{profile->profile to cloud.count{it.first.baseUrl==profile.baseUrl&&!it.second.isDirectory}},
+                    largestFiles=largestFiles,
                     tasks=db.tasks(),
                     scanSummaries=profiles.map{profile->profile.name to (db.lastScan(profile.baseUrl)?.split('|')?.getOrNull(2)?:if(ar)"لم يُفحص بعد" else "Not scanned")}
                 )
@@ -833,6 +838,14 @@ class MainActivity:Activity(){
             analyticsBar(accountCard,"${profile.name}  •  ${profile.tier}",count,snapshot.files,Ds.BRAND)
         }
         addCard(p,accountCard)
+        val largestCard=UiKit.card(this)
+        largestCard.addView(UiKit.text(this,if(ar)"أكبر الملفات المفهرسة" else "Largest indexed files",18f,Ds.ink(),true))
+        if(snapshot.largestFiles.isEmpty())largestCard.addView(UiKit.text(this,if(ar)"لا توجد ملفات مفهرسة لعرضها." else "No indexed files to rank.",13f,Ds.muted()))
+        else snapshot.largestFiles.forEachIndexed{index,item->
+            largestCard.addView(UiKit.text(this,"${index+1}. ${item.name}",13f,Ds.ink(),true))
+            largestCard.addView(UiKit.text(this,"${item.accountLabel} • ${insights.readable(item.size)}\n${item.path}",11f,Ds.muted()).apply{maxLines=2;ellipsize(android.text.TextUtils.TruncateAt.END)})
+        }
+        addCard(p,largestCard)
         val opCard=UiKit.card(this)
         opCard.addView(UiKit.text(this,if(ar)"حالة العمليات" else "Operation status",18f,Ds.ink(),true))
         listOf("Running","Waiting","Paused","Completed","Failed","Cancelled").forEach{state->

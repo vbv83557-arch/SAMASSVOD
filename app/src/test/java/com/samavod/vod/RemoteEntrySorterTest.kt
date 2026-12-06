@@ -32,7 +32,7 @@ class RemoteEntrySorterTest {
 
     @Test fun sortsByExtensionType() {
         val input = listOf(entry("b.mp4"), entry("a.pdf"), entry("c.mkv"))
-        assertEquals(listOf("a.pdf", "c.mkv", "b.mp4"),
+        assertEquals(listOf("c.mkv", "b.mp4", "a.pdf"),
             RemoteEntrySorter.sort(input, "type", false).map { it.name })
     }
 }
