@@ -5,7 +5,7 @@
 
 ## الحالة الحالية
 
-- آخر commit مدمج في main عند إعداد هذا التحديث: `478118531b49736d48ce1e8db9b2a565b6848c2e` — دمج PR #42. CI الخاص بـ PR #42: [47635806171](https://github.com/SACM871/SAMASSVOD/actions/runs/47635806171) — success؛ Unit Tests وDebug APK، مع تخطي Signed Release في مسار PR. CI على `main` بعد الدمج [47635986601](https://github.com/SACM871/SAMASSVOD/actions/runs/47635986601) — success؛ Unit Tests وDebug APK وSigned Release APK ورفع Artifacts. Artifacts: [Debug ZIP 15982475111](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982475111/zip) و[Release ZIP 15982121242](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982121242/zip).
+- آخر commit مدمج في main: `428a87eea3f4b45fbbd87738fb5a9dc332bf0518` — دمج PR #44. CI الخاص بـ PR #44 [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/47641482693) — success: Android Lint، 113 Unit Tests، وDebug APK. CI على main بعد الدمج [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) — **success**: Android Lint و113 Unit Tests وDebug APK وSigned Release APK ورفع Artifacts. Debug ZIP [15984567111](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15984567111/zip)، Release ZIP [15984825402](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15984825402/zip).
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
@@ -147,3 +147,13 @@
 - نجاح CI وبناء APK لا يثبت سلوك الجهاز أو توافق شهادة التوقيع مع النسخة المثبتة.
 - البرومبتات 0–17 تظل مواصفات المالك؛ لا توضع علامة اكتمال لقسم إلا بوجود أدلة تنفيذ واختبارات مناسبة.
 - تمت مزامنة المواصفات الكاملة المعدّلة إلى `docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md` عبر PR #42. حافظت النسخة على تفاصيل الأصل (2,079 سطراً) مع إضافات التفويض المعتمد وضبط موضع QA النهائي، فأصبحت 2,107 أسطر و40,222 حرفاً. لا تُعد هذه المزامنة دليلاً على اكتمال الميزات البرمجية.
+
+
+## ملحق التدقيق الشامل ومطابقة المواصفات — 2026-12-06
+
+- أُنجز تدقيق فعلي مقابل ملف المالك الأصلي Prompts 0–17، وليس مراجعة أسماء الشاشات فقط. التقرير التفصيلي: [FULL_PROMPT_COMPLIANCE_AUDIT_AR.md](docs/FULL_PROMPT_COMPLIANCE_AUDIT_AR.md).
+- الحكم: **المشروع غير مكتمل بعد**؛ Prompts 0–16 فيها وظائف منفذة بدرجات متفاوتة لكنها جزئية وفق معايير القبول الكاملة، وPrompt 17 غير مكتمل بسبب غياب QA الجهاز وOpenList الحي واختبار الترقية الفعلي.
+- جرد main بعد PR #44: 51 ملف Kotlin إنتاجي، 30 ملف اختبار وحدة، ولا توجد ملفات Android Instrumentation Tests.
+- PR #44 مدمج بالـ commit `428a87eea3f4b45fbbd87738fb5a9dc332bf0518`: حماية حذف المكررات المحلية والسحابية، اختيار أقدم النسخ بوقت تعديل parsed، إصلاح page-size pagination، حماية مسارات النقل/النسخ، إزالة تكامل AppMama، وإضافة Android Lint إلى CI.
+- CI PR #44 [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/47641482693): 113 اختباراً، صفر فشل وصفر skipped؛ Lint success مع 88 Warning؛ Debug APK success. Artifact ZIP [15984277544](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15984277544/zip).
+- لا يعتبر هذا الملحق إثباتاً لاختبار هاتف فعلي أو OpenList حي أو ترقية مثبتة. تبقى هذه البنود في Prompt 17.

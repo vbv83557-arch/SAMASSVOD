@@ -231,3 +231,20 @@ SAMAVOD تطبيق Android أصلي قائم بالفعل على Kotlin وAndroi
 
 ### ما لا يزال خارج إثبات هذا التدقيق
 لم يتحول هذا الملحق إلى إعادة تدقيق شامل لكل سطر أو إلى اختبار على هاتف فعلي. كما لم يتم اختبار خادم OpenList حي أو ترقية APK على تثبيت حقيقي. تبقى هذه البنود مطلوبة ضمن QA النهائي في Prompt 17.
+
+
+## ملحق إعادة التدقيق الشامل — PR #44 — 2026-12-06
+
+أعيدت مراجعة مواصفات المالك 0–17 مقابل كود main ونتائج الاختبارات. النتيجة ليست إغلاق Prompt 0 بالكامل؛ الأساس التقني والأمان وCI موجودة، لكن فصل المعمارية ما زال محدوداً، و`MainActivity.kt` بلغ 231,783 حرفاً و1,233 سطراً. عدد ملفات Kotlin الإنتاجية 51 وملفات Unit Tests 30 ولا توجد Android Instrumentation Tests.
+
+- PR #44 أزال تسليم تقارير الانهيار ولقطات الشاشة إلى AppMama، وأزال package visibility وintent filter المرتبطين به، وأضاف CI guard يمنع عودة التكامل الخارجي.
+- أضيف Android Lint إلى CI؛ في run [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/47641482693) نجح Lint دون Errors، مع 88 Warning: 45 UseKtx، و14 RtlHardcoded، و8 UnusedResources، و8 SetTextI18n، و6 ObsoleteSdkInt، و7 تحذيرات أخرى. التحذيرات لم تُعتبر مغلقة.
+- PR #44 صحح أخطاء Lint التي ظهرت أثناء تفعيل الفحص، بما فيها WrongConstant وMissingTranslation وGestureBackNavigation.
+- بقيت اختبارات الجهاز وOpenList الحي والترقية الحقيقية مؤجلة إلى Prompt 17.
+- التقرير الشامل: [FULL_PROMPT_COMPLIANCE_AUDIT_AR.md](FULL_PROMPT_COMPLIANCE_AUDIT_AR.md).
+
+
+### CI على main بعد دمج PR #44
+
+- [run 47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) — success: Android Lint، 113 Unit Tests، Debug APK، Signed Release APK، ورفع Artifacts.
+- نجاح Signed Release في CI يثبت إنشاء artifact بالتوقيع المضبوط في بيئة GitHub، ولا يثبت التثبيت على هاتف أو توافق الشهادة مع نسخة مثبتة سابقة.
