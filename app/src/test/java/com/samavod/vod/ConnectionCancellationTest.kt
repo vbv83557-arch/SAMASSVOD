@@ -79,4 +79,45 @@ class ConnectionCancellationTest {
             server.stop(0)
         }
     }
+    @Test fun cancellingActiveOpenListMutationDisconnectsTheRequest() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val started = CountDownLatch(1)
+        server.createContext("/api/fs/copy") { exchange ->
+            exchange.requestBody.use { input -> while (input.read() != -1) { } }
+            started.countDown()
+            try {
+                Thread.sleep(500)
+                val body = """{"code":200,"message":"ok"}""".toByteArray()
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            } catch (_: Exception) {
+                // The client is expected to disconnect after cancellation.
+            } finally {
+                try { exchange.close() } catch (_: Exception) {}
+            }
+        }
+        server.start()
+        val cancellation = RequestCancellation()
+        val failure = AtomicReference<Throwable?>()
+        val worker = Thread {
+            try {
+                OpenListApi(ConnectionConfig("http://127.0.0.1:${server.address.port}"))
+                    .copy("/source", "/target", listOf("item.mkv"), cancellation)
+            } catch (error: Throwable) {
+                failure.set(error)
+            }
+        }
+        worker.start()
+        try {
+            assertTrue("The OpenList mutation request should reach the local server", started.await(3, TimeUnit.SECONDS))
+            cancellation.cancel()
+            worker.join(3000)
+            assertTrue("The cancelled request should stop its worker", !worker.isAlive)
+            assertTrue("The cancelled request should not report success", failure.get() != null)
+        } finally {
+            cancellation.cancel()
+            server.stop(0)
+        }
+    }
+
 }
