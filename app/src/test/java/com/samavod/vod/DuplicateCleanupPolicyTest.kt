@@ -14,8 +14,8 @@ class DuplicateCleanupPolicyTest {
             item("movie-copy.mp4", "content://new", 200)
         )
 
-        assertEquals(setOf("content://new"), DuplicateCleanupPolicy.protectedUris(group.let(::listOf), setOf("content://old", "content://new")))
-        assertEquals(setOf("content://old"), DuplicateCleanupPolicy.safeSelection(group.let(::listOf), setOf("content://old", "content://new")))
+        assertEquals(setOf("content://new"), DuplicateCleanupPolicy.protectedUris(listOf(group), setOf("content://old", "content://new")))
+        assertEquals(setOf("content://old"), DuplicateCleanupPolicy.safeSelection(listOf(group), setOf("content://old", "content://new")))
     }
 
     @Test
@@ -25,8 +25,8 @@ class DuplicateCleanupPolicyTest {
             item("movie-copy.mp4", "content://new", 200)
         )
 
-        assertEquals(emptySet<String>(), DuplicateCleanupPolicy.protectedUris(group.let(::listOf), setOf("content://old")))
-        assertEquals(setOf("content://old"), DuplicateCleanupPolicy.safeSelection(group.let(::listOf), setOf("content://old")))
+        assertEquals(emptySet<String>(), DuplicateCleanupPolicy.protectedUris(listOf(group), setOf("content://old")))
+        assertEquals(setOf("content://old"), DuplicateCleanupPolicy.safeSelection(listOf(group), setOf("content://old")))
     }
 
     @Test
