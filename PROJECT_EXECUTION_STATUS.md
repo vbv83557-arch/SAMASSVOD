@@ -235,3 +235,13 @@
 - **إلغاء upload/download:** PR #58 اجتاز CI [47665820956](https://github.com/SACM871/SAMASSVOD/actions/runs/47665820956) لكنه أصبح غير قابل للدمج بعد تقدم main. نُقلت التغييرات إلى PR #70 المبني على main بعد PR #60؛ CI [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) كان قيد التنفيذ عند هذا التحديث. PR #69 فرع وسيط متجاوز. لا يُغلق #58/#69 قبل دمج البديل #70.
 - **Prompt 12:** PR #57 مدمج (محرك القواعد). PR #61 لا يزال Draft؛ CI [47668285674](https://github.com/SACM871/SAMASSVOD/actions/runs/47668285674) فشل في اختبار واحد من 151: `ScanDatabaseMigrationTest.backupAndRestorePreserveAdvancedAutomationRuleSettings` عند السطر 327. أضيف تعليق مراجعة يحدد أن `restoreSnapshot()` لا يعيد `automationRuleItemResults` بعد أن يحذفها `restoreSnapshotReplacing()`. تقرير AI-002 من ChatGPT الثاني لم يُسجل بعد؛ لا يُدمج PR #61 حتى إصلاح الاختبار ومراجعة التقرير ونجاح CI.
 - **الترتيب:** Prompt 12 ما زال مفتوحاً. لا يبدأ Prompt 13 قبل إغلاقه. QA جهاز SAF وOpenList الحي يبقى مؤجلاً إلى Prompt 17.
+
+
+## تحديث الحالة بعد دمج PR #70 — 2026-12-06
+
+- **آخر main:** `6285eb034e4d3b6eaa0a50d099bd70e3011afe8d` — PR #70 مدمج لإيقاف upload/download HTTP فعلياً عند الإلغاء.
+- CI PR #70 [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) — success في Android Lint وUnit Tests وDebug APK؛ Signed Release skipped على PR.
+- PR #58 وPR #69 أُغلقا باعتبارهما superseded بواسطة PR #70.
+- CI main بعد PR #70 [47683384047](https://github.com/SACM871/SAMASSVOD/actions/runs/47683384047) كان قيد التنفيذ عند آخر تحديث.
+- الإلغاء أصبح موصولاً بمسارات الرفع والتنزيل التفاعلية والاستعادة، لكن اختبار HTTP النشط المضاف يغطي التنزيل فقط؛ يلزم اختبار رفع نشط وQA على SAF/OpenList حي ضمن Prompt 17.
+- Prompt 12 ما زال مفتوحاً بسبب اختبار Backup/Restore الفاشل في PR #61 وتقرير AI-002 المنتظر. لا يبدأ Prompt 13.
