@@ -15,7 +15,7 @@ object OrganizationRuleEngine {
         if (rule.extension.isBlank() && rule.containsText.isBlank() &&
             rule.minSizeBytes == null && rule.maxSizeBytes == null &&
             rule.modifiedBeforeMillis == null && rule.modifiedAfterMillis == null &&
-            rule.pathPrefix.isBlank() && rule.accountUrl.isBlank()
+            rule.pathPrefix.isBlank()
         ) errors += "At least one matching condition is required"
         if (rule.minSizeBytes != null && rule.minSizeBytes < 0L) errors += "Minimum size cannot be negative"
         if (rule.maxSizeBytes != null && rule.maxSizeBytes < 0L) errors += "Maximum size cannot be negative"
@@ -45,7 +45,7 @@ object OrganizationRuleEngine {
     }
 
     fun matches(rule: AutomationRule, accountUrl: String, item: FileItem): Boolean {
-        if (!rule.enabled || item.isDirectory || validate(rule).isNotEmpty()) return false
+        if (!rule.enabled || item.isDirectory || !isSafeAbsolutePath(item.path) || validate(rule).isNotEmpty()) return false
         if (rule.accountUrl.isNotBlank() && rule.accountUrl != accountUrl) return false
         if (rule.extension.isNotBlank() &&
             !item.name.substringAfterLast('.', "").equals(rule.extension.removePrefix("."), true)
