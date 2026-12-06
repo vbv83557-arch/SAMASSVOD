@@ -24,3 +24,13 @@
 - اجتاز الكود فحص التحليل النحوي Kotlin، واجتاز مصنف الحسابات اختباراً مستقلاً.
 - لم يُنفذ `assembleDebug` ولم يُنشأ APK؛ لا تتوفر بيئة Android SDK/Gradle أو محاكي في بيئة العمل.
 - يجب استيراد المشروع في Android Studio أو CodeAssist، ومزامنة Gradle ثم تنفيذ بناء Android واختبار تدفقات OpenList على جهاز فعلي قبل اعتباره إصداراً إنتاجياً.
+## توضيح تاريخي لحالة البناء — 2026-12-06
+
+الملاحظة أعلاه التي تفيد بأن Gradle لم يُشغّل ولم يُنشأ APK تصف بيئة جلسة تنفيذ سابقة، ولا ينبغي اعتبارها حالة CI الحالية للمستودع. تحقق من آخر GitHub Actions run قبل وصف حالة البناء.
+
+وفق workflow الحالي، أوامر CI هي:
+- gradle lintDebug --stacktrace
+- gradle testDebugUnitTest assembleDebug --continue --stacktrace
+- gradle assembleRelease --stacktrace عند تشغيل job الإصدار وتوفر أسرار التوقيع.
+
+نجاح هذه الأوامر في CI لا يثبت اختبار التطبيق على جهاز Android فعلي أو الاتصال بخادم OpenList حي. راجع TEST_STRATEGY_AND_COVERAGE_AR.md وقائمة الجهاز.
