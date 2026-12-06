@@ -61,3 +61,13 @@ Before distributing or installing the Release APK, verify:
 - A Full Backup has been exported and its checksum verified.
 
 A successful CI build does not install the APK on your phone. Do not remove the old installation until the backup and the new signing identity have been verified.
+
+
+## حالة بناء الإصدار — 2026-12-06
+
+آخر CI موثق على `main` بعد دمج PR #39 هو [run 47630466319](https://github.com/SACM871/SAMASSVOD/actions/runs/47630466319)، وحالة Unit Tests وDebug APK وSigned Release APK ورفع Artifacts هي success. هذا يثبت أن مسار البناء الموقّع في CI اكتمل لهذا commit، ولا يعني أن APK ثُبّت أو اختُبر على هاتف المستخدم.
+
+- Commit: `d431a0fb8554459323f4260fdae4835d3161691a`.
+- استخدم Artifact الخاص بالـ Signed Release APK من صفحة الـ workflow، وتحقق من شهادة التوقيع قبل التثبيت.
+- لا تحذف النسخة المثبتة ولا تمسح بياناتها لمعالجة اختلاف شهادة التوقيع. لا يمكن استنتاج المفتاح الأصلي من APK.
+- لا تنشر التطبيق على متجر أو توزّع APK على جمهور دون طلب صريح.
