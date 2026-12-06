@@ -487,8 +487,8 @@ class MainActivity:Activity(){
             cancellation?.checkpoint()
             val response=repo.list(path,page,200,true,cancellation?.requestToken)
             cancellation?.checkpoint()
-            val listing=when(response){is ApiResult.Success->response.value;is ApiResult.Failure->throw IllegalStateException("Cannot load all folder entries: \${response.message}");else->throw IllegalStateException("Folder listing did not finish")}
-            listing.items.forEach{item->if(seen.add(item.path))entries+=RemoteEntry(item.name,item.path,item.isDir,item.size,item.modified,item.rawUrl.orEmpty(),item.type,item.hash)}
+            val listing=when(response){is ApiResult.Success->response.value;is ApiResult.Failure->throw IllegalStateException("Cannot load all folder entries: ${response.message}");else->throw IllegalStateException("Folder listing did not finish")}
+            listing.items.forEach{item->if(seen.add(item.path))entries+=RemoteEntry(item.name,item.path,item.isDirectory,item.size,item.modified,item.rawUrl.orEmpty(),item.type,item.hash)}
             total=listing.total
             page++
             if(page>1000&&(page-1)*200<total)throw IllegalStateException("Folder is too large to preview safely")
@@ -584,7 +584,7 @@ class MainActivity:Activity(){
         val targetRepo=OpenListRepository(OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),cache,target.baseUrl)
         Thread{try{
             val existing=mutableSetOf<String>();var page=1;var total:Int
-            do{val result=targetRepo.list(targetPath,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: \${result.message}");else->throw IllegalStateException("Destination listing did not finish")};existing+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("Destination is too large to preflight safely; narrow the destination folder.")}while((page-1)*200<total)
+            do{val result=targetRepo.list(targetPath,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: ${result.message}");else->throw IllegalStateException("Destination listing did not finish")};existing+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("Destination is too large to preflight safely; narrow the destination folder.")}while((page-1)*200<total)
             val preflight=BulkTransferPreflightPolicy.evaluate(items,existing)
             val conflicts=preflight.conflicts
             val allowed=preflight.allowed
@@ -600,7 +600,12 @@ class MainActivity:Activity(){
                 onCancelled?.invoke()
                 return@runOnUiThread
             }
-                val message="\${allowed.size} \${if(ar)"عناصر" else "items"} • \${insights.readable(bytes)}\n\${if(ar)"المصدر" else "From"}: \${source.name} • \${source.tier}\n$sourcePath\n\${if(ar)"الوجهة" else "To"}: \${target.name} • \${target.tier}\n$targetPath\n\${if(ar)"تعارضات تم تخطيها" else "Conflicts skipped"}: \${conflicts.size}"+if(conflicts.isNotEmpty())"\n\n\${if(ar)"تفاصيل التعارضات" else "Conflict details"}:\n$conflictDetails" else ""
+                val itemsLabel=if(ar)"عناصر" else "items"
+                val fromLabel=if(ar)"المصدر" else "From"
+                val toLabel=if(ar)"الوجهة" else "To"
+                val conflictLabel=if(ar)"تعارضات تم تخطيها" else "Conflicts skipped"
+                val conflictHeader=if(ar)"تفاصيل التعارضات" else "Conflict details"
+                val message="${allowed.size} $itemsLabel • ${insights.readable(bytes)}\n$fromLabel: ${source.name} • ${source.tier}\n$sourcePath\n$toLabel: ${target.name} • ${target.tier}\n$targetPath\n$conflictLabel: ${conflicts.size}"+if(conflicts.isNotEmpty())"\n\n$conflictHeader:\n$conflictDetails" else ""
                 val confirmation=themedDialog(AlertDialog.Builder(this).setTitle(if(ar)"تأكيد النقل السحابي" else "Confirm transfer").setMessage(message)
                     .setNegativeButton(Tr.text(this,"cancel")){_,_->onCancelled?.invoke()}
                     .setPositiveButton(if(move)if(ar)"نقل" else "Move" else if(ar)"نسخ" else "Copy"){_,_->
