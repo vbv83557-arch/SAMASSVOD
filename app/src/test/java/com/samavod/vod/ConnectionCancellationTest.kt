@@ -109,7 +109,7 @@ class ConnectionCancellationTest {
         }
         worker.start()
         try {
-            assertTrue("The OpenList mutation request should reach the local server", started.await(3, TimeUnit.SECONDS))
+            assertTrue("The OpenList mutation request should reach the local server; worker failure: ${failure.get()}", started.await(3, TimeUnit.SECONDS))
             cancellation.cancel()
             worker.join(3000)
             assertTrue("The cancelled request should stop its worker", !worker.isAlive)
