@@ -114,4 +114,5 @@
   - `ConnectionCancellationTest`: إلغاء HTTP download وupload وmutation نشطة.
   - `ScanDatabaseMigrationTest`: ترحيل schema20 واستعادة نتائج عناصر قواعد التنظيم.
   - `OrganizationRuleEngineTest`: حالة لا توجد نتائج مطابقة.
+- **CI main بعد الدمج:** [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success في Unit Tests وDebug APK وSigned Release APK.
 - CI لا يثبت سلوك dialogs وRTL وSAF providers أو OpenList حي؛ تبقى هذه ضمن UI/Device/Live OpenList QA في Prompt 17.
