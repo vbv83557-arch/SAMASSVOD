@@ -128,6 +128,24 @@ class ScanDatabaseMigrationTest {
     }
 
     @Test
+    fun temporaryScanDoesNotReplaceLastIndexedAccountScan() {
+        val helper = ScanDatabase(context)
+        try {
+            val full = helper.beginScan("https://a.example", "FULL")
+            helper.finishScan(full, 12, "Completed")
+            val temporary = helper.beginScan("https://a.example", "TEMP")
+            helper.finishScan(temporary, 99, "Completed")
+
+            val indexed = helper.lastIndexedScan("https://a.example")!!.split("|")
+            assertEquals("FULL", indexed[0])
+            assertEquals("12", indexed[2])
+            assertEquals("Completed", indexed[3])
+        } finally {
+            helper.close()
+        }
+    }
+
+    @Test
     fun migrationBackfillsExplicitAccountMetadataAndKeepsUnknownRowsUnknown() {
         val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
         legacy.execSQL(
