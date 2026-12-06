@@ -23,6 +23,7 @@
 | app_clipboard | حافظة النسخ/القص | ترتيب العنصر، حساب المصدر، المسار، العملية، الاسم والبيانات الوصفية |
 | saved_batch_commands | أوامر جماعية محفوظة | name، mode، first_arg، second_arg، created |
 | automation_rules | قواعد التنظيم | شروط الامتداد والنص والحجم والتاريخ والمسار والحساب، target_path، move، enabled، priority، last_run_at، last_result |
+| automation_rule_item_results | نتائج كل عنصر في تنفيذ القاعدة | rule_id، operation_id، item_path، status، error، updated_at؛ UNIQUE(operation_id,item_path) |
 | batch_workflows | سير عمل جماعي محفوظ | شروط المطابقة، rename_mode، first_arg، second_arg، action، target_path، created |
 | scan_stage | نتائج فحص مرحلية | account_url، path، بيانات الملف؛ مفتاح مركب |
 | inventory_fingerprints | بصمات الجرد المعتمد | account_url، path، fingerprint، algorithm، created |
