@@ -249,6 +249,23 @@ class ScanDatabaseMigrationTest {
     }
 
     @Test
+    fun previewStatusDoesNotOverwriteLastExecutionTimestamp() {
+        val helper = ScanDatabase(context)
+        try {
+            val id = helper.saveAutomationRule(
+                AutomationRule(0, "Preview", "mkv", "", "/Archive", false)
+            )
+            helper.updateAutomationRuleRun(id, "Queued", 3000L)
+            helper.updateAutomationRulePreview(id, "Previewed 4 files; not executed")
+            val saved = helper.automationRules().single()
+            assertEquals(3000L, saved.lastRunAtMillis)
+            assertEquals("Previewed 4 files; not executed", saved.lastResult)
+        } finally {
+            helper.close()
+        }
+    }
+
+    @Test
     fun backupAndRestorePreserveAdvancedAutomationRuleSettings() {
         val helper = ScanDatabase(context)
         try {
