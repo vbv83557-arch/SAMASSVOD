@@ -509,7 +509,7 @@ class MainActivity:Activity(){
         when {
             AccountSafety.isCompleted(account.name)->{
                 val input=EditText(this).apply{hint=if(ar)"اكتب اسم الحساب كما هو للمتابعة" else "Type the exact account name to continue";setSingleLine();UiKit.styleInput(this)}
-                val message=if(ar)"هذا العنصر موجود داخل حساب مكتمل. حذفه أو نقله قد يؤدي إلى فقدان نسخة أرشيفية مهمة. تابع فقط إذا كنت متأكداً.\n\nاكتب اسم الحساب: \${account.name}" else "This item belongs to a completed account. Deleting or moving it may remove an important archive copy. Continue only if certain.\n\nType account name: \${account.name}"
+                val message=if(ar)"هذا العنصر موجود داخل حساب مكتمل. حذفه أو نقله قد يؤدي إلى فقدان نسخة أرشيفية مهمة. تابع فقط إذا كنت متأكداً.\n\nاكتب اسم الحساب: ${account.name}" else "This item belongs to a completed account. Deleting or moving it may remove an important archive copy. Continue only if certain.\n\nType account name: ${account.name}"
                 val dialog=AlertDialog.Builder(this).setTitle(if(ar)"تحذير: حساب مكتمل" else "Warning: completed account").setMessage(message).setView(input).setNegativeButton(Tr.text(this,"cancel")){_,_->onCancelled?.invoke()}.setPositiveButton(if(ar)"تأكيد $action" else "Confirm $action",null).create()
                 dialog.setOnCancelListener{onCancelled?.invoke()}
                 dialog.setOnShowListener{dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
@@ -1143,7 +1143,7 @@ class MainActivity:Activity(){
                     }
                     db.updateAutomationRulePreview(rule.id, "Previewed " + matches.size + " files; not executed")
                     val bytes = matches.sumOf { it.size.coerceAtLeast(0L) }
-                    val summary = "\${matches.size} files • \${insights.readable(bytes)}\n\${account.name}: $scopePath → \${rule.targetPath}\n\n\${RulePreviewDetails.allPaths(matches.map { it.path })}"
+                    val summary = "${matches.size} files • ${insights.readable(bytes)}\n${account.name}: $scopePath → ${rule.targetPath}\n\n${RulePreviewDetails.allPaths(matches.map { it.path })}"
                     val previewScroll = ScrollView(this).apply { isFillViewport = true }
                     val previewText = UiKit.text(this, summary, 13f, Ds.ink()).apply { setPadding(dp(12), dp(8), dp(12), dp(8)) }
                     previewScroll.addView(previewText)
