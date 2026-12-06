@@ -25,9 +25,9 @@ class SideDrawer(
         content.addView(UiKit.text(context,if(LanguageManager.rtl(context))"إدارة مكتبتك السحابية" else "Your cloud library",13f,Ds.muted()).apply{setPadding(dp(8),dp(2),dp(8),dp(16))})
 
         val groups=SideDrawerNavigation.groups(LanguageManager.rtl(context))
-        groups.forEachIndexed{index,group->
-            val title=group.title
-            val sections=group.sections
+        groups.forEachIndexed{index,navGroup->
+            val title=navGroup.title
+            val sections=navGroup.sections
             val expanded=booleanArrayOf(sections.contains(active)||index==0)
             val group=LinearLayout(context).apply{orientation=LinearLayout.VERTICAL}
             val entries=LinearLayout(context).apply{orientation=LinearLayout.VERTICAL}
