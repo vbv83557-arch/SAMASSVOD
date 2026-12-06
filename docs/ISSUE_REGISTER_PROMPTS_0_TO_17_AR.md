@@ -391,7 +391,7 @@
 - PR #66 مدمج توثيقياً بالـ commit `d5e5769ae7fd80e810d29936e615a7a099efcf8e`.
 - CI PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success في Android Lint وUnit Tests وDebug APK؛ Signed Release skipped في PR.
 - CI main بعد PR #66 [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — success: Lint وUnit Tests وDebug APK وSigned Release APK.
-- PR #58 مفتوح، PR #60 مفتوح، وPR #61 مفتوح كـ Draft؛ لا تعتبرها منجزة أو مدمجة.
+- حالة تاريخية عند إنشاء السجل: PR #58 و#60 و#61 كانت مفتوحة؛ حالياً PR #60 مدمج، وPR #58 و#61 مغلقان، وPR #72 مدمج.
 - سياسة توزيع الأدوار أصبحت موثقة في `AGENTS.md` و`docs/AI_AGENT_START_HERE_AR.md` و`docs/AI_WORK_ASSIGNMENTS.md`: ChatGPT الرئيسي وحده يعتمد ويدمج، والثاني ينفذ تكليفاً محدداً ويرفع تقرير SUBMITTED.
 - GitHub `main` هو مصدر الحقيقة. ملفات Project Sources لا تتزامن تلقائياً ويجب إعادة جلب أحدث نسخة قبل كل مهمة.
 
