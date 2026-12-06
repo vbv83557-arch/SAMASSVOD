@@ -43,6 +43,20 @@ class RemoteTransferPathPolicyTest {
     }
 
     @Test
+    fun allowsMovingNestedFileToRuleScopeRoot() {
+        assertEquals(
+            null,
+            RemoteTransferPathPolicy.validate(
+                "https://one",
+                "/",
+                listOf(entry("/Movies/Season 1/episode.mkv", false)),
+                "https://one",
+                "/"
+            )
+        )
+    }
+
+    @Test
     fun allowsUnrelatedAndCrossAccountDestinations() {
         val folder = entry("/Movies/Series")
         assertEquals(null, RemoteTransferPathPolicy.validate("https://one", "/Movies", listOf(folder), "https://one", "/Archive"))
