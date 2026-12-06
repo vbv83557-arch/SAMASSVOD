@@ -3,7 +3,7 @@
 **آخر تحديث:** 2026-12-06  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
-**آخر commit مدمج على main عند تحرير التحديث:** fdda9bede33285f18ef4cb0323a82a4567a34aca (بعد PR #31؛ CI بعد الدمج قيد التشغيل)  
+**آخر commit مدمج على main عند تحرير التحديث:** `377d6be58ba07b3fca9fdb68ab8cff3df0c8c40d` (بعد PR #38؛ CI بعد الدمج ناجح: [47629354318](https://github.com/SACM871/SAMASSVOD/actions/runs/47629354318))  
 **النسخة المستهدفة حالياً:** 3.3 — versionCode 8
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
@@ -49,6 +49,13 @@
 - [x] PR #29 — File Manager sorting tests، DuplicateManager/VodScanner tests، Analytics largest files؛ CI PR [47625404137](https://github.com/SACM871/SAMASSVOD/actions/runs/47625404137) success، وCI main [47625584822](https://github.com/SACM871/SAMASSVOD/actions/runs/47625584822) success.
 - [x] PR #30 — OperationQueue completion/retry/cancel tests؛ CI PR [47625719600](https://github.com/SACM871/SAMASSVOD/actions/runs/47625719600) success، وCI main [47626083609](https://github.com/SACM871/SAMASSVOD/actions/runs/47626083609) success.
 - [x] PR #31 — Analytics filters, size/type breakdowns, recent activity chart and last-updated timestamp؛ CI PR [47626152821](https://github.com/SACM871/SAMASSVOD/actions/runs/47626152821) success؛ CI main [47626332839](https://github.com/SACM871/SAMASSVOD/actions/runs/47626332839) success؛ Unit Tests وDebug APK وSigned Release APK وArtifacts.
+- [x] PR #32 — مزامنة توثيق Prompts 1–10 ومراجعاتها.
+- [x] PR #33 — File Manager: تصنيف أخطاء OpenList 401/403/429/5xx وحالات الجلسة/الصلاحيات وتنبيه Large Directory؛ CI [47627157697](https://github.com/SACM871/SAMASSVOD/actions/runs/47627157697) success.
+- [x] PR #34 — Offline Index: بحث عربي وعزل الحسابات وحد 500 نتيجة؛ CI [47627507278](https://github.com/SACM871/SAMASSVOD/actions/runs/47627507278) success.
+- [x] PR #35 — اختبارات full inventory replacement وincremental preservation وعزل الحسابات؛ CI [47627867854](https://github.com/SACM871/SAMASSVOD/actions/runs/47627867854) success.
+- [x] PR #36 — SideDrawer groups واختبار تغطية الوجهات وثباتها بين اللغتين؛ CI [47628104211](https://github.com/SACM871/SAMASSVOD/actions/runs/47628104211) success.
+- [x] PR #37 — حماية أحدث نسخة من الحذف الجماعي للمكررات؛ CI [47628420235](https://github.com/SACM871/SAMASSVOD/actions/runs/47628420235) success.
+- [x] PR #38 — استعادة العمليات المنقطعة وإعادة المحاولة الآمنة؛ CI PR [47628727928](https://github.com/SACM871/SAMASSVOD/actions/runs/47628727928) success؛ CI main [47629354318](https://github.com/SACM871/SAMASSVOD/actions/runs/47629354318) success (Unit Tests + Debug APK + Signed Release APK).
 
 ## 4. مسار المواصفات 0–17
 
@@ -62,8 +69,8 @@
 2. [x] Fault Injection وrollback — PR #20.
 3. [x] فجوات Prompt 0 (Reduce Motion وتصنيف الأخطاء) — PR #24.
 4. [x] إصلاحات Dashboard — PR #23.
-5. [ ] إغلاق مراجعة البرومبت 1 بمعايير القبول المتبقية.
-6. [ ] البرومبت 2: مدير الملفات، بعد إغلاق البرومبت 1 ووفق مواصفات المالك.
+5. [ ] إغلاق Prompt 1 باختبارات UI/Instrumentation والتحقق على جهاز Android؛ الوظائف الأساسية وبيانات Dashboard محدثة.
+6. [x] معالجة فجوتي Prompt 2 البرمجيتين (Unauthorized وLarge Directory) واختبارهما عبر PR #33؛ تبقى UI/Instrumentation وOpenList live QA.
 
 ### المرحلة C — شاشات القراءة منخفضة المخاطر
 
@@ -100,16 +107,16 @@
 
 | Prompt | الحالة | ما أُنجز | ما بقي |
 |---|---|---|---|
-| 1 Dashboard | جزئي | تحديث الحالات والبيانات الجزئية والتنزيلات النشطة — PR #26/#27 | UI tests، أحجام الشاشات، RTL والجهاز |
-| 2 File Manager | جزئي | فرز مستقل واختبارات الاسم/الحجم/التاريخ/النوع — PR #27/#29 | Unauthorized، Large Directory، UI وOpenList live |
-| 3 Duplicate Finder | منطق واختبارات أساسية | hash قوي، مرشح اسم+حجم ضعيف، حماية المجلدات — PR #29 | اختبارات UI وسلوك الحذف الفعلي على بيانات اختبار |
-| 4 Operations Center | منطق واختبارات أساسية | queue completion/retry/cancel — PR #30 | استعادة بعد process death واختبارات نقل حقيقية |
-| 5 More | جرد تنقل | SideDrawer بمجموعات وأقسام فعلية ودعم RTL | UI/accessibility tests على الجهاز |
-| 6 Scan & Backup | جزئي مع اختبارات سلامة | scan/index وFull/Incremental وrollback — PR #18/#20 | اختبار SAF/OpenList حي ودورة scan/backup على الجهاز |
-| 7 Offline Index | جزئي | metadata محلي وبحث ضمن الفهرس المحفوظ | account isolation والبحث العربي وstale-index tests |
-| 8 Backup & Restore | الأساس مختبر | checksum، tamper rejection، rollback، incremental baseline | restore/upgrade على جهاز وتحقق النسخة المثبتة |
-| 9 Movies & Series | منطق واختبارات أساسية | تصنيف المسلسلات والحلقات والترجمات والفجوات — PR #29 | اختبار تشغيل ملفات فعلية ومراجعة UI |
-| 10 Analytics | منطق وفلاتر ورسوم واختبارات | largest files — PR #29؛ filters/distributions/activity — PR #31 | UI/device validation، والتاريخ يظل محدوداً بالسجل الموجود |
+| 1 Dashboard | جزئي | بيانات وحالات الاتصال والتحديث والبيانات الجزئية والتنزيلات — PR #23/#26/#27 | UI/Instrumentation، RTL وأحجام الشاشات والجهاز |
+| 2 File Manager | منطق أساسي واختبارات وحدة | الفرز والبحث والصفحات، 401/403 ورسائل الجلسة/الصلاحيات، Large Directory — PR #27/#29/#33 | UI/Instrumentation وOpenList live |
+| 3 Duplicate Finder | منطق واختبارات وحدة | hash قوي/weak candidate، المجلدات مراجعة، حماية أحدث نسخة في الحذف الجماعي — PR #29/#37 | UI واختبار حذف فعلي على خادم اختبار |
+| 4 Operations Center | منطق واختبارات وحدة/Robolectric | completion/retry/cancel، تعافي قاعدة البيانات بعد إعادة التشغيل وإعادة المحاولة — PR #30/#38 | process death فعلي وعمليات نقل على OpenList حي |
+| 5 More | تنقل واختبارات وحدة | SideDrawer groups، كل وجهة مرة واحدة وثبات الوجهات بالعربية/الإنجليزية — PR #36 | UI/accessibility والجهاز |
+| 6 Scan & Backup | أساس وظيفي واختبارات سلامة SQLite | Full/Incremental، rollback، full inventory replacement، incremental preservation، account isolation — PR #18/#20/#35 | SAF/OpenList live ودورة كاملة على الجهاز |
+| 7 Offline Index | metadata search واختبارات متخصصة | بحث عربي/مسار/اسم، account scoping وحد 500، عزل inventory — PR #34/#35 | stale-index وlarge-index performance على الجهاز |
+| 8 Backup & Restore | أساس سلامة البيانات مختبر | checksum، tamper rejection، rollback، Full/Incremental baseline — PR #18/#20 | استعادة وترقية النسخة المثبتة على جهاز |
+| 9 Movies & Series | منطق تصنيف واختبارات وحدة | أفلام/مسلسلات/ترجمات وفجوات/تكرار الحلقات — PR #29 | تشغيل ملفات فعلية ومراجعة UI |
+| 10 Analytics | فلاتر وتوزيعات ورسوم واختبارات | largest files — PR #29؛ filters/distributions/activity/last-updated — PR #31 | UI/device validation؛ التاريخ من السجل الحقيقي فقط |
 
 **قاعدة الحالة:** نجاح Unit Tests وDebug APK يثبت ما نفذه CI فقط؛ لا يثبت تجربة هاتف أو OpenList حي. QA الواقعي يبقى في Prompt 17 كما طلب المالك.
 
