@@ -1,0 +1,110 @@
+# SAMAVOD — مخطط قاعدة البيانات وترحيلاتها
+
+- **مرجع اللقطة:** main عند commit ‏5f68b4172fc4c6b16c10c7b845cfa75b19ebe0a6.
+- **ملف التنفيذ المرجعي:** app/src/main/java/com/samavod/vod/ScanDatabase.kt.
+- **اسم القاعدة:** samavod.db.
+- **SQLiteOpenHelper version:** 19.
+- **تحذير:** هذه وثيقة جرد بنيوي ووظيفي. تعريف SQL في ScanDatabase.kt هو المرجع النهائي لأي عمود أو قيد أو فهرس؛ حدّث هذه الوثيقة في PR أي Migration.
+
+## 1. مجموعات الجداول
+
+| الجدول | الغرض | أعمدة/مفاتيح مهمة |
+|---|---|---|
+| media | فهرس ملفات الجهاز | id، name، uri UNIQUE، size، mime، modified، hash، scanned |
+| operations | سجل النشاط | id، action، detail، time |
+| sources | تعريف حساب OpenList | id، url UNIQUE، token legacy column، path، synced، account_name، tier، protected، active |
+| favorites | المفضلة السحابية | account_url، path، label، kind؛ UNIQUE(account_url,path) |
+| recent_locations | المسارات المفتوحة حديثاً | account_url، path، opened؛ UNIQUE(account_url,path) |
+| recent_files | الملفات المفتوحة حديثاً | account_url، path، opened؛ UNIQUE(account_url,path) |
+| operation_queue | طابور عمليات الملفات | id، type، source، target، total، completed، status، error، created، updated، resume_payload، account_scope_known |
+| operation_accounts | الحسابات المرتبطة بالعملية | operation_id، account_url؛ المفتاح المركب |
+| remote_inventory | الجرد السحابي المعتمد | account_url، path؛ المفتاح المركب، مع name/is_dir/size/modified/mime/hash/scanned |
+| scan_runs | سجل عمليات الفحص | account_url، mode، started، finished، item_count، status، error، added_count، modified_count، deleted_count، requests_made، folders_skipped، requests_avoided، retry_count، current_path |
+| app_clipboard | حافظة النسخ/القص | ترتيب العنصر، حساب المصدر، المسار، العملية، الاسم والبيانات الوصفية |
+| saved_batch_commands | أوامر جماعية محفوظة | name، mode، first_arg، second_arg، created |
+| automation_rules | قواعد التنظيم | شروط الامتداد والنص والحجم والتاريخ والمسار والحساب، target_path، move، enabled، priority، last_run_at، last_result |
+| batch_workflows | سير عمل جماعي محفوظ | شروط المطابقة، rename_mode، first_arg، second_arg، action، target_path، created |
+| scan_stage | نتائج فحص مرحلية | account_url، path، بيانات الملف؛ مفتاح مركب |
+| inventory_fingerprints | بصمات الجرد المعتمد | account_url، path، fingerprint، algorithm، created |
+| backup_history | سجل النسخ الاحتياطي | backup_id، created، size، sha256، destination، status |
+| remote_scan_checkpoint | نقطة استئناف الفحص السحابي | run_id، account_url، mode، root، created، active_path، next_page، page_total، first_page_fingerprint |
+| remote_scan_pending | مجلدات تنتظر الفحص | run_id، path، id |
+| remote_scan_visited | المجلدات التي تمت زيارتها | run_id، path؛ مفتاح مركب |
+| remote_scan_items | عناصر الفحص المؤقتة | run_id، path، بيانات الملف؛ مفتاح مركب |
+| remote_scan_fingerprints | بصمات الفحص المؤقت | run_id، path، fingerprint |
+| remote_scan_page_items | عناصر الصفحات المحفوظة | run_id، folder_path، page_num، item_path؛ مفتاح مركب |
+| temporary_scan | فهرس/نتيجة مؤقتة للفحص | account_url، path، بيانات الملف، root، created؛ مفتاح مركب |
+
+## 2. ملاحظات ملكية البيانات
+
+- بيانات الجرد السحابي في remote_inventory مرتبطة بالحساب عبر account_url.
+- المفضلة والمسارات الحديثة والملفات الحديثة مرتبطة أيضاً بـ account_url.
+- operation_accounts تربط العملية بحساب واحد أو أكثر، وتدعم معرفة نطاق الحساب. الحقل account_scope_known يميز النطاق المعروف من السجلات القديمة التي لم يكن لها نطاق محفوظ.
+- scan_stage وinventory_fingerprints وtemporary_scan مرتبطة بالحساب والمسار.
+- جداول remote_scan_* مرتبطة بـ run_id، ويجب تنظيفها عند انتهاء أو استبدال الفحص وفق وظائف ScanDatabase.
+- لا تخلط بين قاعدة البيانات الدائمة وبيانات الفحص المرحلية أو المؤقتة.
+
+## 3. تسلسل الترحيلات
+
+| الانتقال | التغيير المسجل في الكود |
+|---|---|
+| 1 → 2 | إضافة بيانات الحساب account_name/tier/protected/active، وإنشاء favorites وrecent_locations وoperation_queue |
+| 2 → 3 | إنشاء remote_inventory |
+| 3 → 4 | إنشاء scan_runs |
+| 4 → 5 | إنشاء app_clipboard |
+| 5 → 6 | إنشاء saved_batch_commands |
+| 6 → 7 | إنشاء automation_rules الأساسية |
+| 7 → 8 | إضافة resume_payload إلى operation_queue |
+| 8 → 9 | إنشاء recent_files |
+| 9 → 10 | إنشاء batch_workflows |
+| 10 → 11 | إنشاء scan_stage وinventory_fingerprints وbackup_history والفهارس المرتبطة |
+| 11 → 12 | إضافة added_count وmodified_count وdeleted_count إلى scan_runs |
+| 12 → 13 | إنشاء جداول استئناف الفحص السحابي: checkpoint/pending/visited/items/fingerprints |
+| 13 → 14 | إضافة حالة الصفحة إلى checkpoint وإنشاء remote_scan_page_items |
+| 14 → 15 | إضافة حقول telemetry إلى scan_runs: requests_made وfolders_skipped وrequests_avoided وretry_count وcurrent_path |
+| 15 → 16 | استدعاء createScanTelemetrySupport مرة أخرى؛ الدالة تتحقق من وجود الأعمدة قبل الإضافة، فلا تضيف الأعمدة المكررة |
+| 16 → 17 | إنشاء temporary_scan |
+| 17 → 18 | إضافة account_scope_known وإنشاء operation_accounts وفهرس الحساب ثم backfill للسجلات القديمة |
+| 18 → 19 | إضافة enabled وpriority وشروط الحجم والتاريخ والمسار والحساب وبيانات آخر تشغيل إلى automation_rules |
+
+ملاحظة: onCreate ينشئ البنية الحالية مباشرة، بينما onUpgrade ينفذ سلسلة الترحيلات على قواعد البيانات الأقدم. لا تستنتج من جدول الترحيلات أن كل حالة بيانات قديمة اختُبرت على جهاز فعلي؛ اختبارات الترحيل الآلية لا تغني عن اختبار ترقية نسخة مثبتة.
+
+## 4. الفهارس المعرّفة صراحة
+
+- idx_operation_accounts_account على operation_accounts(account_url).
+- idx_remote_account_dir على remote_inventory(account_url,is_dir).
+- idx_scan_runs_account على scan_runs(account_url,started).
+- idx_scan_pending_run على remote_scan_pending(run_id,id).
+
+راجع المصدر قبل إضافة فهرس جديد أو تغيير ترتيب أعمدة مفتاح مركب.
+
+## 5. علاقة نسخة SQLite بصيغة النسخ الاحتياطي
+
+هناك رقمان مستقلان يجب عدم الخلط بينهما:
+- SQLiteOpenHelper schema version في main: 19.
+- BackupManager يكتب schemaVersion: 16 في ملف النسخ الاحتياطي.
+
+رقم النسخة داخل ملف النسخ الاحتياطي يصف تنسيق الملف، وليس إصدار SQLite. أي تغيير في بنية قاعدة البيانات لا يفرض تلقائياً تغيير صيغة النسخ، والعكس صحيح. يجب مراجعة BackupManager واختبارات التوافق قبل تغيير أي منهما.
+
+## 6. سياسة إضافة Migration
+
+1. ارفع رقم SQLiteOpenHelper بمقدار واحد فقط.
+2. أضف ترحيلاً متسلسلاً داخل onUpgrade، مع مراعاة قاعدة قديمة جداً تمر بجميع الانتقالات.
+3. اجعل إنشاء الجداول والفهارس آمناً عند إعادة الاستدعاء عند الحاجة باستخدام IF NOT EXISTS أو فحص PRAGMA.
+4. لا تحذف أو تعيد تسمية عمود/جدول دون خطة نقل بيانات واضحة.
+5. أضف اختبارات من إصدارات سابقة متعددة، لا من الإصدار السابق فقط.
+6. أضف اختبار حفظ واستعادة النسخة الاحتياطية إذا تأثرت المجموعة.
+7. حدّث هذه الوثيقة وسجل المشكلات وقائمة QA.
+8. لا تعتبر الاختبار ناجحاً إلا إذا أرفق CI نتيجته الفعلية.
+
+## 7. نقاط تحتاج تدقيقاً مستقبلياً
+
+- العمود token ما زال موجوداً في sources لأسباب توافقية؛ AccountRepository الحالي يخزن الرمز في SecureStore ويستدعي db.saveSource(normalized,"")، لكن ينبغي اختبار/معالجة أي قيمة قديمة باقية في العمود من إصدارات سابقة.
+- راجع سياسة الاحتفاظ بسجلات العمليات والبيانات المؤقتة.
+- راجع الفهارس على الجداول الكبيرة مع أحجام بيانات واقعية.
+- راجع سيناريوهات استعادة قاعدة قديمة مع عمليات وفحوصات غير مكتملة.
+- لا تحذف جداول أو أعمدة قديمة لمجرد أنها غير ظاهرة في الواجهة قبل التأكد من عدم استخدامها في التصدير أو الاستعادة.
+
+## 8. المصدر
+
+ScanDatabase.kt هو المرجع الوحيد لتعريف الجداول والترحيلات. اختبارات ScanDatabaseMigrationTest.kt تغطي حالات ترحيل آلية، ويجب إضافة أي حالة جديدة إلى الاختبار نفسه أو ملف اختبار متخصص.
