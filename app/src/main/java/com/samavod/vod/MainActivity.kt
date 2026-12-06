@@ -585,15 +585,15 @@ class MainActivity:Activity(){
         Thread{try{
             val existing=mutableSetOf<String>();var page=1;var total:Int
             do{val result=targetRepo.list(targetPath,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: \${result.message}");else->throw IllegalStateException("Destination listing did not finish")};existing+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("Destination is too large to preflight safely; narrow the destination folder.")}while((page-1)*200<total)
-            val nameCounts=items.groupingBy{it.name.lowercase(Locale.ROOT)}.eachCount()
-            val conflicts=items.filter{val name=it.name.lowercase(Locale.ROOT);name in existing||(nameCounts[name]?:0)>1}
-            val allowed=items.filter{val name=it.name.lowercase(Locale.ROOT);name !in existing&&(nameCounts[name]?:0)==1}
+            val preflight=BulkTransferPreflightPolicy.evaluate(items,existing)
+            val conflicts=preflight.conflicts
+            val allowed=preflight.allowed
             val sourceInventory=db.remoteInventory(source.baseUrl);cacheIndexedSizes(source,sourceInventory)
             val bytes=allowed.sumOf{entry->indexedSize(source,FileItem(entry.name,entry.path,entry.isDir,entry.size,entry.modified,entry.type,entry.hash,entry.url.ifBlank{null}))}
             val ar=LanguageManager.rtl(this)
-            val conflictDetails=RulePreviewDetails.conflictDetails(conflicts.map{entry->
-                val name=entry.name.lowercase(Locale.ROOT)
-                entry.path to if(name in existing)if(ar)"الاسم موجود مسبقاً في الوجهة" else "Already exists at destination" else if(ar)"اسم مكرر ضمن العناصر المحددة" else "Duplicate selected name"
+            val conflictDetails=RulePreviewDetails.conflictDetails(conflicts.map{conflict->
+                val reason=when(conflict.reason){BulkTransferConflictReason.DESTINATION_EXISTS->if(ar)"الاسم موجود مسبقاً في الوجهة" else "Already exists at destination";BulkTransferConflictReason.DUPLICATE_SELECTION->if(ar)"اسم مكرر ضمن العناصر المحددة" else "Duplicate selected name"}
+                conflict.item.path to reason
             })
             runOnUiThread{if(allowed.isEmpty()){
                 AlertDialog.Builder(this).setMessage(if(ar)"كل الأسماء متعارضة أو مكررة. لم يتم استبدال أي ملف.\n\n$conflictDetails" else "All selected names conflict or are duplicated. Nothing was overwritten.\n\n$conflictDetails").setPositiveButton(Tr.text(this,"done"),null).show()
