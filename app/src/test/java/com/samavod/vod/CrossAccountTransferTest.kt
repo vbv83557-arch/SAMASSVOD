@@ -110,7 +110,7 @@ class CrossAccountTransferTest {
             assertEquals(listOf("/ok.mkv", "/fail.mkv", "/later.mkv"), results.map { it.first })
             assertTrue(results.first().second)
             assertFalse(results[1].second)
-            assertTrue(results[2].error.orEmpty().startsWith("Not attempted"))
+            assertTrue(results[2].third.orEmpty().startsWith("Not attempted"))
         } finally {
             db.close()
             source.stop(0)
