@@ -5,11 +5,11 @@
 
 ## الحالة الحالية
 
-- آخر commit برمجي موثق على main: `5ac84e77be64f5ea1dbf701a7fb4e031cda6eb5a` — PR #60 (سلامة فهرس SAF ونتيجة المسح).
+- آخر commit برمجي موثق على main: `6285eb034e4d3b6eaa0a50d099bd70e3011afe8d` — PR #70 (إلغاء نقل HTTP النشط).
 - آخر commit توثيقي: `d5e5769ae7fd80e810d29936e615a7a099efcf8e` — دمج PR #66 لتوحيد تعليمات ChatGPT الرئيسي والثاني وإلزامية القراءة المباشرة من GitHub.
 - CI PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success: Android Lint وUnit Tests وDebug APK؛ Signed Release skipped وفق سياسة PR.
 - CI main بعد PR #66 [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — success: Lint وUnit Tests وDebug APK وSigned Release APK.
-- PR #60 مدمج؛ PR #58 أصبح غير قابل للدمج ويجري استبداله بـ PR #70؛ PR #69 محاولة وسيطة؛ PR #61 مفتوح كـ Draft وCI فشل في اختبار Backup/Restore واحد. PR #70 CI قيد التنفيذ عند هذا التحديث.
+- PR #60 و#70 مدمجان؛ PR #58 و#69 مغلقان كنسخ superseded؛ PR #61 مفتوح كـ Draft وCI فشل في اختبار Backup/Restore واحد. CI main بعد PR #70 كان قيد التنفيذ عند هذا التحديث.
 
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
