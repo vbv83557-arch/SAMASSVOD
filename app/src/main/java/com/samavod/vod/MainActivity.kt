@@ -545,7 +545,7 @@ class MainActivity:Activity(){
             themedDialog(AlertDialog.Builder(this).setTitle(if(move)if(ar)"نقل إلى ${target.name}" else "Move to ${target.name}" else if(ar)"نسخ إلى ${target.name}" else "Copy to ${target.name}").setView(details).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(move)if(ar)"نقل" else "Move" else if(ar)"نسخ" else "Copy"){_,_->val path=input.text.toString().trim().ifBlank{"/"}.trimEnd('/').ifBlank{"/"};if(!path.startsWith('/')){input.error=if(ar)"يجب أن يبدأ المسار بـ /" else "Path must start with /";return@setPositiveButton};preflightAccountTransfer(items,source,sourcePath,target,path,move,clipboardPaste)}).show()
         });picker.show()
     }
-    private fun preflightAccountTransfer(items:List<RemoteEntry>,source:AccountProfile,sourcePath:String,target:AccountProfile,targetPath:String,move:Boolean,clipboardPaste:Boolean=false,onAccepted:(()->Unit)?=null){
+    private fun preflightAccountTransfer(items:List<RemoteEntry>,source:AccountProfile,sourcePath:String,target:AccountProfile,targetPath:String,move:Boolean,clipboardPaste:Boolean=false,onAccepted:((Long)->Unit)?=null){
         if(AccountSafety.isProtected(target)||(move&&AccountSafety.isProtected(source)))Toast.makeText(this,if(LanguageManager.rtl(this))"تنبيه: هذا الحساب محمي." else "Notice: this account is marked protected.",Toast.LENGTH_LONG).show()
         val pathProblem=RemoteTransferPathPolicy.validate(source.baseUrl,sourcePath,items,target.baseUrl,targetPath)
         if(pathProblem!=null){Toast.makeText(this,pathProblem,Toast.LENGTH_LONG).show();return}
@@ -556,7 +556,7 @@ class MainActivity:Activity(){
             do{val result=targetRepo.list(targetPath,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: ${result.message}");else->throw IllegalStateException("Destination listing did not finish")};existing+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("Destination is too large to preflight safely; narrow the destination folder.")}while((page-1)*200<total)
             val conflicts=items.filter{it.name.lowercase(Locale.ROOT) in existing};val allowed=items.filter{it.name.lowercase(Locale.ROOT) !in existing};val sourceInventory=db.remoteInventory(source.baseUrl);cacheIndexedSizes(source,sourceInventory);val bytes=allowed.sumOf{entry->indexedSize(source,FileItem(entry.name,entry.path,entry.isDir,entry.size,entry.modified,entry.type,entry.hash,entry.url.ifBlank{null}))}
             runOnUiThread{if(allowed.isEmpty()){AlertDialog.Builder(this).setMessage(if(LanguageManager.rtl(this))"الوجهة تحتوي كل هذه الأسماء. لم يتم استبدال أي ملف." else "All selected names already exist. Nothing was overwritten.").setPositiveButton(Tr.text(this,"done"),null).show();return@runOnUiThread}
-                themedDialog(AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"تأكيد النقل السحابي" else "Confirm transfer").setMessage("${allowed.size} ${if(LanguageManager.rtl(this))"عناصر" else "items"} • ${insights.readable(bytes)}\n${if(LanguageManager.rtl(this))"المصدر" else "From"}: ${source.name} • ${source.tier}\n$sourcePath\n${if(LanguageManager.rtl(this))"الوجهة" else "To"}: ${target.name} • ${target.tier}\n$targetPath\n${if(LanguageManager.rtl(this))"تعارضات تم تخطيها" else "Conflicts skipped"}: ${conflicts.size}").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(move)if(LanguageManager.rtl(this))"نقل" else "Move" else if(LanguageManager.rtl(this))"نسخ" else "Copy"){_,_->val startTransfer={enqueueAccountTransfer(allowed,source,sourcePath,target,targetPath,move,OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),targetRepo,clipboardPaste&&move);onAccepted?.invoke()};if(move)confirmAccountDestructiveAction(source,if(LanguageManager.rtl(this))"النقل" else "move",startTransfer)else startTransfer()}).show()
+                themedDialog(AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"تأكيد النقل السحابي" else "Confirm transfer").setMessage("${allowed.size} ${if(LanguageManager.rtl(this))"عناصر" else "items"} • ${insights.readable(bytes)}\n${if(LanguageManager.rtl(this))"المصدر" else "From"}: ${source.name} • ${source.tier}\n$sourcePath\n${if(LanguageManager.rtl(this))"الوجهة" else "To"}: ${target.name} • ${target.tier}\n$targetPath\n${if(LanguageManager.rtl(this))"تعارضات تم تخطيها" else "Conflicts skipped"}: ${conflicts.size}").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(move)if(LanguageManager.rtl(this))"نقل" else "Move" else if(LanguageManager.rtl(this))"نسخ" else "Copy"){_,_->val startTransfer={val operationId=enqueueAccountTransfer(allowed,source,sourcePath,target,targetPath,move,OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),targetRepo,clipboardPaste&&move);onAccepted?.invoke(operationId)};if(move)confirmAccountDestructiveAction(source,if(LanguageManager.rtl(this))"النقل" else "move",startTransfer)else startTransfer()}).show()
             }
         }catch(e:Exception){showError(e)}}.start()
     }
@@ -624,7 +624,7 @@ class MainActivity:Activity(){
         val api=OpenListApi(ConnectionConfig(account.baseUrl,accountsRepo.token(account)));val repo=OpenListRepository(api,cache,account.baseUrl)
         return OperationWork{ctx->ctx.checkpoint();when(val r=repo.createFolder(path)){is ApiResult.Success->ctx.progress(1);is ApiResult.Failure->throw IllegalStateException(r.message);else->throw IllegalStateException("Create folder did not finish")}}
     }
-    private fun enqueueAccountTransfer(items:List<RemoteEntry>,source:AccountProfile,sourcePath:String,target:AccountProfile,targetPath:String,move:Boolean,targetApi:OpenListApi,targetRepo:OpenListRepository,clearCutClipboard:Boolean=false){
+    private fun enqueueAccountTransfer(items:List<RemoteEntry>,source:AccountProfile,sourcePath:String,target:AccountProfile,targetPath:String,move:Boolean,targetApi:OpenListApi,targetRepo:OpenListRepository,clearCutClipboard:Boolean=false):Long{
         if(AccountSafety.isProtected(target)||(move&&AccountSafety.isProtected(source)))Toast.makeText(this,if(LanguageManager.rtl(this))"تنبيه: هذا الحساب محمي." else "Notice: this account is marked protected.",Toast.LENGTH_LONG).show()
         val sourceApi=OpenListApi(ConnectionConfig(source.baseUrl,accountsRepo.token(source)));val sourceRepo=OpenListRepository(sourceApi,cache,source.baseUrl)
         val entries=items.map{item->CrossAccountTransfer.PathEntry(FileItem(item.name,item.path,item.isDir,item.size,item.modified,item.type,item.hash,item.url.ifBlank{null}),sourcePath,targetPath)}
@@ -634,6 +634,7 @@ class MainActivity:Activity(){
             if(clearCutClipboard){fileClipboard.removePaths(items.map{it.path}.toSet());runOnUiThread{syncClipboard();if(section==Sections.FILE_MANAGER)renderSection()}}
         }
         runOnUiThread{section=Sections.FILE_MANAGER;remoteSelected.clear();renderSection();showTransferProgress(taskId,if(move)"نقل الملفات" else "نسخ الملفات")}
+        return taskId
     }
     private fun showTransferProgress(id:Long,title:String){
         transferDialog?.dismiss()
@@ -1031,7 +1032,7 @@ class MainActivity:Activity(){
                         .setPositiveButton(if (rule.move) if (LanguageManager.rtl(this)) "متابعة النقل" else "Continue move" else if (LanguageManager.rtl(this)) "متابعة النسخ" else "Continue copy") { _, _ ->
                             preflightAccountTransfer(
                                 matches, account, scopePath, account, rule.targetPath, rule.move,
-                                onAccepted = { db.updateAutomationRuleRun(rule.id, "Queued " + matches.size + " files") }
+                                onAccepted = { operationId -> db.updateAutomationRuleRun(rule.id, "operation:" + operationId + "|Queued " + matches.size + " files") }
                             )
                         }.show()
                 }
