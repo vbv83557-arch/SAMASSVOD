@@ -100,3 +100,18 @@
 - CI نجح في بناء Debug.
 
 الإغلاق يحتاج: مطابقة المواصفة، اختبار آلي مناسب، معالجة حالات الفشل، اختبار واجهة/جهاز عند انطباقه، واختبار OpenList حي للوظائف السحابية، مع دليل قابل للمراجعة.
+
+
+## تحديث التغطية بعد دمج Prompt 12 — 2026-12-06
+
+- **ملفات الاختبار الحالية:** 42 ملف Kotlin في `app/src/test` بعد دمج PR #72؛ لا يزال `app/src/androidTest` غير موجود.
+- **CI PR #72:** [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success في Android Lint وUnit Tests وDebug APK.
+- اختبارات جديدة:
+  - `RulePreviewExecutionTest`: منع تكرار المعاينة، cancellation checkpoints، وعدم اقتطاع المسارات والتعارضات.
+  - `BulkTransferPreflightPolicyTest`: أسماء موجودة بالوجهة، duplicate names، والحالات الفريدة.
+  - `CrossAccountTransferTest`: نجاح عنصر، فشل شبكة لعنصر تالٍ، وتسجيل Not attempted لبقية العناصر.
+- اختبارات موسعة:
+  - `ConnectionCancellationTest`: إلغاء HTTP download وupload وmutation نشطة.
+  - `ScanDatabaseMigrationTest`: ترحيل schema20 واستعادة نتائج عناصر قواعد التنظيم.
+  - `OrganizationRuleEngineTest`: حالة لا توجد نتائج مطابقة.
+- CI لا يثبت سلوك dialogs وRTL وSAF providers أو OpenList حي؛ تبقى هذه ضمن UI/Device/Live OpenList QA في Prompt 17.
