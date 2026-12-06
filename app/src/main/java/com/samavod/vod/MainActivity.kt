@@ -1048,12 +1048,12 @@ class MainActivity:Activity(){
                 runOnUiThread {
                     loading.dismiss()
                     if (matches.isEmpty()) {
-                        db.updateAutomationRuleRun(rule.id, "No matches")
+                        db.updateAutomationRulePreview(rule.id, "No matches")
                         Toast.makeText(this, if (LanguageManager.rtl(this)) "لا توجد ملفات مطابقة." else "No matching files.", Toast.LENGTH_LONG).show()
                         renderSection()
                         return@runOnUiThread
                     }
-                    db.updateAutomationRuleRun(rule.id, "Previewed " + matches.size + " files; not executed")
+                    db.updateAutomationRulePreview(rule.id, "Previewed " + matches.size + " files; not executed")
                     val shown = matches.take(30).joinToString("\n") { it.path } + if (matches.size > 30) "\n…" else ""
                     val bytes = matches.sumOf { it.size.coerceAtLeast(0L) }
                     val summary = shown + "\n\n" + matches.size + " files • " + insights.readable(bytes) +
@@ -1072,7 +1072,7 @@ class MainActivity:Activity(){
             } catch (error: Exception) {
                 runOnUiThread {
                     loading.dismiss()
-                    db.updateAutomationRuleRun(rule.id, "Preview failed")
+                    db.updateAutomationRulePreview(rule.id, "Preview failed")
                     showError(error)
                 }
             }
