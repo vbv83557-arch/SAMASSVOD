@@ -656,8 +656,34 @@ class MainActivity:Activity(){
     private fun searchScreen(){globalSearch=true;fileManager()}
     private fun operations(){body.addView(OperationsCenter(this,db,operationQueue){source->val account=accountsRepo.all().firstOrNull{source==it.baseUrl||source.startsWith(it.name+":")};account?.name?:source}.view(),LinearLayout.LayoutParams(-1,-1))}
     private fun compareAccounts(){
-        val ar=LanguageManager.rtl(this);val profiles=accountsRepo.all();val p=page(if(ar)"مقارنة الحسابات" else "Compare accounts",if(ar)"قارن الفهارس المحفوظة بعد فحص كل حساب." else "Compare saved indexes after scanning each account.")
-        if(profiles.size<2){p.addView(UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,if(ar)"أضف حسابين على الأقل ثم افحص مكتبتيهما." else "Add at least two accounts and scan their libraries first.",14f,Ds.muted()))});scroll(p);return}
+        val ar=LanguageManager.rtl(this);val profiles=accountsRepo.all();val p=page(if(ar)"مقارنة الحسابات" else "Compare accounts",if(ar)"قارن بيانات كل حساب بصورة مستقلة." else "Compare each account independently.")
+        if(profiles.isEmpty()){p.addView(UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,if(ar)"لم تتم إضافة أي حساب بعد." else "No accounts have been added yet.",14f,Ds.muted()))});scroll(p);return}
+        val history=db.scanHistory(100).mapNotNull{it.split("|").takeIf{parts->parts.size>=6}}
+        val tasks=db.tasks()
+        val rows=AccountComparisonSnapshotBuilder.build(profiles.map{account->
+            val latest=history.filter{it[0]==account.baseUrl}.maxByOrNull{it[2].toLongOrNull()?:0L}
+            val inventory=if(latest?.get(4)?.equals("Completed",true)==true)db.remoteInventory(account.baseUrl)else null
+            val operationCount=tasks.count{task->task.source.contains(account.baseUrl)||task.target.contains(account.baseUrl)||task.source.startsWith(account.name+":")||task.target.startsWith(account.name+":")}
+            AccountComparisonInput(account.baseUrl,account.name,account.baseUrl,"not_checked","not_checked",inventory,latest?.get(2)?.toLongOrNull(),latest?.get(4)?:"not_scanned",operationCount)
+        })
+        p.addView(UiKit.text(this,if(ar)"الحسابات المشمولة في المقارنة" else "Accounts included in comparison",16f,Ds.ink(),true))
+        rows.forEach{row->
+            val account=profiles.firstOrNull{it.baseUrl==row.baseUrl}?:return@forEach
+            val card=UiKit.card(this)
+            val include=CheckBox(this).apply{text=if(ar)"إدراج "+row.accountName else "Include "+row.accountName;isChecked=true;setOnCheckedChangeListener{_,checked->card.visibility=if(checked)View.VISIBLE else View.GONE}}
+            card.addView(include)
+            card.addView(UiKit.text(this,row.accountName+" • "+row.baseUrl,12f,Ds.muted()))
+            card.addView(UiKit.text(this,if(ar)"الاتصال والمصادقة: لم يتم الفحص الحي بعد" else "Connection and authentication: live check not run",12f,Ds.muted()))
+            card.addView(UiKit.text(this,(if(ar)"الملفات: " else "Files: ")+(row.fileCount?.toString()?:if(ar)"غير متاح" else "N/A")+" • "+(if(ar)"المجلدات: " else "Folders: ")+(row.folderCount?.toString()?:if(ar)"غير متاح" else "N/A"),13f,Ds.ink(),true))
+            card.addView(UiKit.text(this,(if(ar)"الحجم: " else "Size: ")+(row.totalBytes?.let{insights.readable(it)}?:if(ar)"غير متاح" else "N/A")+" • "+(if(ar)"العمليات: " else "Operations: ")+(row.operationCount?.toString()?:if(ar)"غير متاح" else "N/A"),13f,Ds.ink()))
+            val sync=row.lastSyncMillis?.let{java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it))}?:if(ar)"غير متاح" else "N/A"
+            card.addView(UiKit.text(this,(if(ar)"آخر مزامنة: " else "Last sync: ")+sync+" • "+(if(ar)"الفهرس: " else "Index: ")+row.indexStatus,12f,Ds.muted()))
+            val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+            actions.addView(UiKit.button(this,if(ar)"فتح الحساب" else "Open account"){accountsRepo.activate(account);section=Sections.FILE_MANAGER;renderSection()},LinearLayout.LayoutParams(0,-2,1f))
+            actions.addView(UiKit.button(this,if(ar)"إدارة الحساب" else "Manage account"){section=Sections.SOURCES;renderSection()},LinearLayout.LayoutParams(0,-2,1f))
+            card.addView(actions);p.addView(card)
+        }
+        if(profiles.size<2){p.addView(UiKit.text(this,if(ar)"أضف حساباً آخر لمقارنة مكتبتين." else "Add another account to compare two libraries.",13f,Ds.muted()));scroll(p);return}
         fun spinner(initial:Int)=Spinner(this).apply{adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,profiles.map{it.name});setSelection(initial)}
         val first=spinner(0);val second=spinner(1);val from=EditText(this).apply{hint=if(ar)"مسار الجذر في الحساب A" else "Root path in account A";setText("/");setSingleLine();UiKit.styleInput(this)};val to=EditText(this).apply{hint=if(ar)"مسار الوجهة في الحساب B" else "Destination path in account B";setText("/");setSingleLine();UiKit.styleInput(this)}
         p.addView(UiKit.text(this,if(ar)"الحساب A" else "Account A",14f,Ds.muted(),true));p.addView(first);p.addView(UiKit.text(this,if(ar)"الحساب B" else "Account B",14f,Ds.muted(),true));p.addView(second);p.addView(from);p.addView(to)
