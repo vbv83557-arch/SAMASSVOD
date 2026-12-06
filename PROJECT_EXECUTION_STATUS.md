@@ -5,7 +5,7 @@
 
 ## الحالة الحالية
 
-- آخر commit برمجي على main: `f606ec26ab588649594d9733f02d1a4e58f5678c` — PR #51 (فلاتر إدراج/استبعاد الحسابات في Prompt 11). CI PR #51 [47653800994](https://github.com/SACM871/SAMASSVOD/actions/runs/47653800994) success: Android Lint والاختبارات وبناء Debug APK؛ Signed Release skipped وفق سياسة PR. CI main بعد PR #51 [47654410266](https://github.com/SACM871/SAMASSVOD/actions/runs/47654410266) كان in_progress عند آخر فحص. سجل المشاكل الموحد أضيف عبر PR #50، commit `d3f1a9f6392f1da128fb7d6dfb5fd3ae53ce5b3e`؛ CI PR #50 [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success، وشمل main Lint والاختبارات وDebug وSigned Release APK. تقرير المطابقة التاريخي PR #45 وCI الخاص به موثقان أدناه.
+- آخر commit برمجي على main: `2cc4d14defee57f23e5e068fe75565276dc139ae` — PR #52 (ملكية العمليات حسب الحساب وFull scan مستقل). CI main بعد الدمج [47659963048](https://github.com/SACM871/SAMASSVOD/actions/runs/47659963048) — success. PR #53 تحديث توثيقي فقط وما زال قيد مراجعة CI. سجل المشاكل الموحد أضيف عبر PR #50، commit `d3f1a9f6392f1da128fb7d6dfb5fd3ae53ce5b3e`؛ CI PR #50 [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success، وشمل main Lint والاختبارات وDebug وSigned Release APK. تقرير المطابقة التاريخي PR #45 وCI الخاص به موثقان أدناه.
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
@@ -51,7 +51,7 @@
 - PR #49 مدمج: أساس بطاقات مقارنة الحسابات وunknown-safe snapshot وفحص الاتصال عند الطلب. CI PR [47652207981](https://github.com/SACM871/SAMASSVOD/actions/runs/47652207981) وCI main بعد الدمج [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) نجحا.
 - PR #50 مدمج: [سجل المشاكل الموحد Prompts 0–17](docs/ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md). CI PR [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success.
 - PR #51 مدمج: فلاتر إدراج/استبعاد الحسابات دون حذفها. CI PR [47653800994](https://github.com/SACM871/SAMASSVOD/actions/runs/47653800994) success؛ اختبار الواجهة على الجهاز مؤجل إلى Prompt 17.
-- PR #52 مفتوح: إضافة تحديث فهرس الحساب المحدد، وملكية العمليات عبر operation_accounts وaccount_scope_known، وترحيل SQLite 17→18. CI الأول 47656559801 كشف 3 اختبارات فاشلة من 134؛ إصلاح fixture الترحيل في 89a92cd عالج فشل migration test. CI [47657319097](https://github.com/SACM871/SAMASSVOD/actions/runs/47657319097) ثم [47658050626](https://github.com/SACM871/SAMASSVOD/actions/runs/47658050626) أكدا استمرار فشل اختبارَي استخراج account scope، مع نجاح Lint. أرسل إصلاح parser مستقل عن JSONObject في commit f407559؛ ينتظر CI. لا دمج قبل نجاح جميع الاختبارات ومراجعة diff.
+- PR #52 مدمج: Full scan للحساب المختار دون تغيير الحساب النشط، وملكية العمليات عبر `operation_accounts` و`account_scope_known`، وترحيل SQLite 17→18، مع parser مستقل عن JSONObject. CI PR وCI main بعد الدمج [47659963048](https://github.com/SACM871/SAMASSVOD/actions/runs/47659963048) — success. العمليات القديمة بلا بيانات حساب صريحة تبقى مجهولة. Prompt 11 ما زال جزئياً حتى استكمال تدقيق المواصفات واختبارات الجهاز/OpenList الحي في Prompt 17.
 
 ## هوية التطبيق والبيئة
 
@@ -59,7 +59,7 @@
 - `applicationId` و`namespace`: `com.samavod.vod`.
 - `versionName = 3.3`، `versionCode = 8`.
 - `minSdk = 26`، `compileSdk = 36`، `targetSdk = 36`.
-- SQLite schema version على main قبل PR52: 17؛ PR52 الجاري يضيف ترحيلاً آمناً إلى 18 لتوثيق ملكية عمليات الحساب.
+- SQLite schema version على main: 18؛ PR #52 أضاف ترحيلاً آمناً من 17 إلى 18 لتوثيق ملكية عمليات الحساب.
 - CI: JDK 21، Gradle 9.9.3، Android SDK 36، Build Tools 36.0.0.
 
 ## الإنجازات المثبتة في المستودع
