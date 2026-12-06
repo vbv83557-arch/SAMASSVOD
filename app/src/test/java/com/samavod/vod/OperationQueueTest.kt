@@ -122,6 +122,25 @@ class OperationQueueTest {
     }
 
     @Test
+    fun accountAssociationsArePersistedForOperationCounts() {
+        val completed = CountDownLatch(1)
+        val dbQueue = newQueue { if (it.status == "Completed") completed.countDown() }
+
+        dbQueue.enqueue(
+            type = "Cross account copy",
+            source = "Account A:/",
+            target = "Account B:/",
+            total = 1,
+            accountUrls = setOf("https://a.example", "https://b.example")
+        ) { it.progress(1) }
+
+        assertTrue("Operation should finish", completed.await(5, TimeUnit.SECONDS))
+        assertEquals(1, database!!.operationCountForAccount("https://a.example"))
+        assertEquals(1, database!!.operationCountForAccount("https://b.example"))
+        assertEquals(0, database!!.operationCountForAccount("https://c.example"))
+    }
+
+    @Test
     fun cancellingQueuedWorkPreventsItFromStarting() {
         val firstStarted = CountDownLatch(1)
         val releaseFirst = CountDownLatch(1)
