@@ -170,7 +170,7 @@
 - اختبار الهاتف الحقيقي واتصال OpenList حيّاً ما زالا غير مثبتين.
 - **مطابقة المواصفات:** تمت استعادة النص الكامل المعدّل لبرومبتات 0–17 في `docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md` عبر PR #42 (2,107 أسطر و40,222 حرفاً). النسخة تحفظ تفاصيل المصدر الأصلي وتضم تعديلات التفويض المعتمدة وموضع اختبار الهاتف في Prompt 17.
 - CI الخاص بـ PR #42 [47635806171](https://github.com/SACM871/SAMASSVOD/actions/runs/47635806171) — success؛ Unit Tests وDebug APK. CI على `main` بعد الدمج [47635986601](https://github.com/SACM871/SAMASSVOD/actions/runs/47635986601) — success؛ Unit Tests وDebug APK وSigned Release APK وArtifacts.
-- Artifacts على main: [Debug ZIP 15982475111](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982475111/zip) و[Signed Release ZIP 15982121242](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982121242/zip).
+- Artifacts بعد PR #72 على main: [Debug APK ZIP](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498/artifacts/16004481375) (3,662,675 bytes، SHA-256 `a8b6e58a8b5971ab4603d10de34157adccd1ae57f8b601ca85386cf9cdd227c4`) و[Signed Release APK ZIP](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498/artifacts/16004016824) (2,590,040 bytes، SHA-256 `1b074643a697a51b3ba3994354589df2d13cc09ae8ec31e429ee4d9ae52f7fec`).
 - PR #42 توثيقي فقط؛ لا يغيّر حالة تنفيذ الميزات البرمجية. اختبار الهاتف الحقيقي واتصال OpenList حيّاً ما زالا غير مثبتين.
 
 
