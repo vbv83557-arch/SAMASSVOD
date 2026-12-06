@@ -7,7 +7,7 @@ object OperationAccountScope {
     fun fromResumePayload(payload: String): Set<String> = try {
         val json = JSONObject(payload)
         listOf("account", "sourceUrl", "targetUrl", "sourceAccount", "targetAccount")
-            .mapNotNull { key -> (json.opt(key) as? String)?.takeIf { it.isNotBlank() } }
+            .mapNotNull { key -> json.optString(key).takeIf { it.isNotBlank() && it != "null" } }
             .toSet()
     } catch (_: Exception) {
         emptySet()
