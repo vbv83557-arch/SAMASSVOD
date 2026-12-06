@@ -108,6 +108,17 @@ class OrganizationRuleEngineTest {
     }
 
     @Test
+    fun returnsNoMatchesWhenNoFileSatisfiesTheRule() {
+        val matches = OrganizationRuleEngine.matchingFiles(
+            rule(extension = "mkv", contains = "season"),
+            "https://a.example",
+            listOf(file("movie.mp4", "/movie.mp4"), file("episode.mkv", "/episode.mkv"))
+        )
+
+        assertTrue(matches.isEmpty())
+    }
+
+    @Test
     fun ordersHigherPriorityRulesFirst() {
         val ordered = OrganizationRuleEngine.ordered(
             listOf(rule(extension = "mkv").copy(id = 1, priority = 1), rule(extension = "mp4").copy(id = 2, priority = 5))
