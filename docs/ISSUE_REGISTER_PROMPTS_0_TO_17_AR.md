@@ -414,3 +414,13 @@
 - **الدليل:** CI [47668285674](https://github.com/SACM871/SAMASSVOD/actions/runs/47668285674): 151 tests completed, 1 failed — `ScanDatabaseMigrationTest.backupAndRestorePreserveAdvancedAutomationRuleSettings` عند السطر 327.
 - **السبب المراجع:** `exportSnapshot()` يضم `automationRuleItemResults`، و`restoreSnapshotReplacing()` يحذف الجدول عند استبدال saved، لكن `restoreSnapshot()` لا يعيد صفوف النتائج؛ الاستعادة موجودة في `replaceBackupCollections()` فقط، وقد أزيل استدعاؤها من مسار الاستبدال.
 - **الإجراء:** أضيف تعليق للمراجعة الرئيسية على PR #61 يطلب إعادة استعادة النتائج وإضافة اختبار يغطي rule_id/operation_id/path/status/error/timestamp. يبقى AI-002 تقريراً مستقلاً مطلوباً.
+
+
+## تحديث P4-CANCEL-01 بعد دمج PR #70 — 2026-12-06
+
+- **الحالة البرمجية:** مدمج في main بالـ commit `6285eb034e4d3b6eaa0a50d099bd70e3011afe8d`.
+- **CI:** PR [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) — success في Android Lint وUnit Tests وDebug APK؛ Signed Release skipped في PR. CI main بعد الدمج [47683384047](https://github.com/SACM871/SAMASSVOD/actions/runs/47683384047) كان قيد التنفيذ عند التحديث.
+- **التغيير:** ربط `OperationContext.onCancel` بـ `RequestCancellation` في مسارات الرفع والتنزيل والاستعادة، وإغلاق HttpURLConnection النشط ومدخل الرفع، والتحقق أثناء نسخ stream.
+- **الاختبار:** `ConnectionCancellationTest` يختبر إلغاء تنزيل HTTP نشط والإلغاء قبل بدء الطلب. لا يوجد بعد اختبار مخصص لإلغاء رفع HTTP نشط.
+- **المتبقي:** اختبار upload نشط، SAF provider فعلي، OpenList حي، وفحص الملفات الجزئية بعد الإلغاء. لا تدّعِ أن الإلغاء يعكس بيانات رفع استقبلها الخادم بالفعل.
+- PR #58 و#69 مغلقان كنسخ superseded؛ PR #70 هو التغيير المدمج.
