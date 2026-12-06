@@ -847,7 +847,7 @@ class MainActivity:Activity(){
                         val failed=page(if(ar)"تعذر تحميل التحليلات" else "Analytics unavailable")
                         failed.addView(UiKit.text(this,error.message?:if(ar)"حدث خطأ أثناء قراءة الفهرس." else "The index could not be read.",13f,Ds.muted()))
                         failed.addView(UiKit.button(this,if(ar)"إعادة المحاولة" else "Retry"){renderSection()})
-                        scroll(failed)
+                        AnalyticsPageHost.replace(body){scroll(failed)}
                     }
                 }
             }
@@ -929,7 +929,7 @@ class MainActivity:Activity(){
         indexCard.addView(UiKit.text(this,"${if(ar)"ملفات الجهاز" else "Device files"}: ${snapshot.localFileCount}  •  ${if(ar)"عناصر OpenList المفهرسة" else "Indexed OpenList entries"}: ${snapshot.cloudEntryCount}",13f,Ds.muted()))
         snapshot.scanSummaries.forEach{(name,status)->indexCard.addView(UiKit.text(this,"$name: $status",12f,Ds.teal()))}
         addCard(p,indexCard)
-        scroll(p)
+        AnalyticsPageHost.replace(body){scroll(p)}
     }
 
     private fun showAnalyticsFilters(snapshot:AnalyticsSnapshot){
