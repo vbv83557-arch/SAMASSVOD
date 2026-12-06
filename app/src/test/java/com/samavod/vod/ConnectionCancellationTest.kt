@@ -101,8 +101,13 @@ class ConnectionCancellationTest {
         val failure = AtomicReference<Throwable?>()
         val worker = Thread {
             try {
-                OpenListApi(ConnectionConfig("http://127.0.0.1:${server.address.port}"))
-                    .copy("/source", "/target", listOf("item.mkv"), cancellation)
+                Connection.request(
+                    ConnectionConfig("http://127.0.0.1:${server.address.port}"),
+                    "/api/fs/copy",
+                    "POST",
+                    """{"src_dir":"/source","dst_dir":"/target","names":["item.mkv"]}""",
+                    cancellation
+                )
             } catch (error: Throwable) {
                 failure.set(error)
             }
