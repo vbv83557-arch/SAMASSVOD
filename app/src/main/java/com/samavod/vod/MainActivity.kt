@@ -658,13 +658,13 @@ class MainActivity:Activity(){
     private fun compareAccounts(){
         val ar=LanguageManager.rtl(this);val profiles=accountsRepo.all();val comparisonPrefs=getSharedPreferences("account_comparison",MODE_PRIVATE);val excludedAccounts=comparisonPrefs.getStringSet("excluded_accounts",emptySet()).orEmpty().toMutableSet();val includedAccountIds=AccountComparisonSelection.includedAccountIds(profiles.map{it.baseUrl},excludedAccounts);val includedProfiles=profiles.filter{it.baseUrl in includedAccountIds};val p=page(if(ar)"مقارنة الحسابات" else "Compare accounts",if(ar)"قارن بيانات كل حساب بصورة مستقلة." else "Compare each account independently.")
         if(profiles.isEmpty()){p.addView(UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,if(ar)"لم تتم إضافة أي حساب بعد." else "No accounts have been added yet.",14f,Ds.muted()))});scroll(p);return}
-        val history=db.scanHistory(100).mapNotNull{it.split("|").takeIf{parts->parts.size>=6}}
         val rows=AccountComparisonSnapshotBuilder.build(profiles.map{account->
-            val latest=history.filter{it[0]==account.baseUrl}.maxByOrNull{it[2].toLongOrNull()?:0L}
-            val inventory=if(latest?.get(4)?.equals("Completed",true)==true)db.remoteInventory(account.baseUrl)else null
+            // Read the latest scan by account instead of a global bounded history window.
+            val latest=db.lastScan(account.baseUrl)?.split("|")
+            val inventory=if(latest?.getOrNull(3)?.equals("Completed",true)==true)db.remoteInventory(account.baseUrl)else null
             // Legacy operations without explicit account metadata remain unknown, never guessed.
             val operationCount=db.operationCountForAccount(account.baseUrl)
-            AccountComparisonInput(account.baseUrl,account.name,account.baseUrl,"not_checked","not_checked",inventory,latest?.get(2)?.toLongOrNull(),latest?.get(4)?:"not_scanned",operationCount)
+            AccountComparisonInput(account.baseUrl,account.name,account.baseUrl,"not_checked","not_checked",inventory,latest?.getOrNull(1)?.toLongOrNull(),latest?.getOrNull(3)?:"not_scanned",operationCount)
         })
         p.addView(UiKit.text(this,if(ar)"الحسابات المشمولة في المقارنة" else "Accounts included in comparison",16f,Ds.ink(),true))
         rows.forEach{row->
