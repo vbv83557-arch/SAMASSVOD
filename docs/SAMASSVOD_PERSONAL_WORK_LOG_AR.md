@@ -183,3 +183,5 @@
 - تم تحديث سجل المشاكل وخارطة الطريق وقائمة الميزات والتدقيق الفني واستراتيجية الاختبار ومخطط قاعدة البيانات وقائمة QA.
 - CI main بعد الدمج [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success، بما فيه Signed Release APK.
 - الوقت الفعلي للجلسة غير مسجل؛ لا تُحسب نافذة GitHub على أنها ساعات عمل.
+
+- Artifacts CI main بعد PR #72: Debug ZIP [16004481375](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498/artifacts/16004481375)، 3,662,675 bytes، SHA-256 `a8b6e58a8b5971ab4603d10de34157adccd1ae57f8b601ca85386cf9cdd227c4`; Signed Release ZIP [16004016824](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498/artifacts/16004016824)، 2,590,040 bytes، SHA-256 `1b074643a697a51b3ba3994354589df2d13cc09ae8ec31e429ee4d9ae52f7fec`.
