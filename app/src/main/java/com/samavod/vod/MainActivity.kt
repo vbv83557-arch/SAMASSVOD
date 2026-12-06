@@ -881,9 +881,9 @@ class MainActivity:Activity(){
             card.addView(UiKit.text(this, (if (ar) "آخر تشغيل: " else "Last run: ") + lastRun + if (resultLabel.isBlank()) "" else " • " + resultLabel + itemSummary, 12f, Ds.muted()))
             if (itemResults.isNotEmpty()) {
                 card.addView(UiKit.button(this, if (ar) "عرض نتيجة كل ملف" else "View each item result") {
-                    val details = itemResults.take(100).joinToString("\\n") { result ->
-                        result.status + " • " + result.itemPath + if (result.error.isBlank()) "" else "\\n" + result.error
-                    }
+                    val details = itemResults.take(100).joinToString("\n") { result ->
+                        result.status + " • " + result.itemPath + if (result.error.isBlank()) "" else "\n" + result.error
+                    } + if (itemResults.size > 100) "\n… " + (itemResults.size - 100) + " more" else ""
                     AlertDialog.Builder(this).setTitle(if (ar) "نتائج عناصر القاعدة" else "Rule item results")
                         .setMessage(details).setPositiveButton(Tr.text(this, "done"), null).show()
                 })
