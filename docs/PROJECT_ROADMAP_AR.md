@@ -48,7 +48,7 @@
 - [x] PR #27 — Dashboard download progress وRemoteEntrySorter الأساسي؛ CI PR [47624756413](https://github.com/SACM871/SAMASSVOD/actions/runs/47624756413) success، وCI main [47625001967](https://github.com/SACM871/SAMASSVOD/actions/runs/47625001967) success.
 - [x] PR #29 — File Manager sorting tests، DuplicateManager/VodScanner tests، Analytics largest files؛ CI PR [47625404137](https://github.com/SACM871/SAMASSVOD/actions/runs/47625404137) success، وCI main [47625584822](https://github.com/SACM871/SAMASSVOD/actions/runs/47625584822) success.
 - [x] PR #30 — OperationQueue completion/retry/cancel tests؛ CI PR [47625719600](https://github.com/SACM871/SAMASSVOD/actions/runs/47625719600) success، وCI main [47626083609](https://github.com/SACM871/SAMASSVOD/actions/runs/47626083609) success.
-- [x] PR #31 — Analytics filters, size/type breakdowns, recent activity chart and last-updated timestamp؛ CI PR [47626152821](https://github.com/SACM871/SAMASSVOD/actions/runs/47626152821) success؛ CI main [47626332839](https://github.com/SACM871/SAMASSVOD/actions/runs/47626332839) pending at this documentation update.
+- [x] PR #31 — Analytics filters, size/type breakdowns, recent activity chart and last-updated timestamp؛ CI PR [47626152821](https://github.com/SACM871/SAMASSVOD/actions/runs/47626152821) success؛ CI main [47626332839](https://github.com/SACM871/SAMASSVOD/actions/runs/47626332839) success؛ Unit Tests وDebug APK وSigned Release APK وArtifacts.
 
 ## 4. مسار المواصفات 0–17
 
@@ -150,3 +150,6 @@
 - [قائمة QA على جهاز Android](ANDROID_DEVICE_QA_CHECKLIST_AR.md)
 - [دليل توقيع Android Release](ANDROID_RELEASE_SIGNING.md)
 - [ملاحظات التنفيذ السابقة](implementation-plan.md)
+
+
+**مرجع المواصفات:** ملف المالك الأصلي المرفوع «برومبتات SAMAVOD – بناء واختبار APK chatgpt.md» هو المرجع التفصيلي الكامل بكل الأقسام الفرعية. وثيقة SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md في المستودع لا تستبدل الأصل ولا تبرر اختصار متطلباته؛ يجب الحفاظ على النص الأصلي كما هو عند أي مزامنة مستقبلية.
