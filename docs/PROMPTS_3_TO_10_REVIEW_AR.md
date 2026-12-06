@@ -117,7 +117,7 @@
 - PR #31 أضاف فلاتر الحساب ونوع الملف والمسار/الاسم وفترة تعديل الملف (كل الوقت/7/30/90 يوماً).
 - أضاف توزيع أنواع الملفات وأحجامها، أكبر الملفات بعد تطبيق الفلاتر، وعدّادات حسب الحساب.
 - أضيف مخطط نشاط آخر 7 أيام فقط إذا وجدت عمليات مسجلة حديثة فعلاً، ووقت آخر تحديث للملخص.
-- CI PR #31: [47626152821](https://github.com/SACM871/SAMASSVOD/actions/runs/47626152821) — success؛ Unit Tests وDebug APK.
+- CI PR #31: [47626152821](https://github.com/SACM871/SAMASSVOD/actions/runs/47626152821) — success؛ Unit Tests وDebug APK. CI بعد الدمج على main: [47626332839](https://github.com/SACM871/SAMASSVOD/actions/runs/47626332839) — success؛ Unit Tests وDebug APK وSigned Release APK.
 
 ### المتبقي
 - التحقق البصري والتفاعلي للفلاتر والرسوم على جهاز Android.
