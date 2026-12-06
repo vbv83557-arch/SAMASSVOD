@@ -3,7 +3,7 @@ package com.samavod.vod
 /** Extract only explicit account identifiers from persisted recovery metadata. */
 object OperationAccountScope {
     private val accountValuePattern = Regex(
-        "\\"(account|sourceUrl|targetUrl|sourceAccount|targetAccount)\\"\\s*:\\s*\\"((?:\\\\.|[^\\\"\\\\])*)\\""
+        """["](account|sourceUrl|targetUrl|sourceAccount|targetAccount)["]\s*:\s*["]((?:\\.|[^"\\])*)["]"""
     )
 
     fun fromResumePayload(payload: String): Set<String> {
@@ -19,18 +19,18 @@ object OperationAccountScope {
             var index = 0
             while (index < value.length) {
                 val char = value[index++]
-                if (char != '\\\\') {
+                if (char != '\\') {
                     append(char)
                     continue
                 }
                 if (index >= value.length) return null
                 when (val escaped = value[index++]) {
-                    '"', '\\\\', '/' -> append(escaped)
-                    'b' -> append('\\b')
-                    'f' -> append('\\u000C')
-                    'n' -> append('\\n')
-                    'r' -> append('\\r')
-                    't' -> append('\\t')
+                    '"', '\\', '/' -> append(escaped)
+                    'b' -> append('\b')
+                    'f' -> append('\u000C')
+                    'n' -> append('\n')
+                    'r' -> append('\r')
+                    't' -> append('\t')
                     'u' -> {
                         if (index + 4 > value.length) return null
                         val code = value.substring(index, index + 4).toIntOrNull(16) ?: return null
