@@ -9,8 +9,20 @@ import java.util.concurrent.atomic.AtomicReference
 class CrossAccountTransfer(private val source:OpenListRepository,private val sourceApi:OpenListApi,private val target:OpenListRepository,private val targetApi:OpenListApi){
     data class PathEntry(val item:FileItem,val sourceParent:String,val targetParent:String)
     fun transfer(items:List<FileItem>,sourceParent:String,targetParent:String,move:Boolean,isCancelled:()->Boolean,progress:(Int)->Unit)=transferPaths(items.map{PathEntry(it,sourceParent,targetParent)},move,isCancelled,progress)
-    fun transferPaths(entries:List<PathEntry>,move:Boolean,isCancelled:()->Boolean,progress:(Int)->Unit){
-        entries.forEachIndexed{index,entry->check(!isCancelled()){ "Transfer cancelled between items" };copyEntry(entry.item,entry.sourceParent,entry.targetParent,isCancelled);if(move){val deleted=source.delete(entry.sourceParent,listOf(entry.item.name));if(deleted !is ApiResult.Success)throw IllegalStateException("Copied ${entry.item.name} but source deletion failed: ${(deleted as? ApiResult.Failure)?.message.orEmpty()}")};progress(index+1)}
+    fun transferPaths(entries:List<PathEntry>,move:Boolean,isCancelled:()->Boolean,progress:(Int)->Unit,onItemResult:((FileItem,Boolean,String?)->Unit)?=null){
+        entries.forEachIndexed{index,entry->
+            try{
+                check(!isCancelled()){ "Transfer cancelled between items" }
+                copyEntry(entry.item,entry.sourceParent,entry.targetParent,isCancelled)
+                if(move){val deleted=source.delete(entry.sourceParent,listOf(entry.item.name));if(deleted !is ApiResult.Success)throw IllegalStateException("Copied ${entry.item.name} but source deletion failed: ${(deleted as? ApiResult.Failure)?.message.orEmpty()}")}
+                onItemResult?.invoke(entry.item,true,null)
+                progress(index+1)
+            }catch(error:Throwable){
+                onItemResult?.invoke(entry.item,false,error.message?:error.javaClass.simpleName)
+                entries.drop(index+1).forEach{remaining->onItemResult?.invoke(remaining.item,false,"Not attempted: an earlier item failed or the operation was cancelled")}
+                throw error
+            }
+        }
     }
     private fun copyEntry(item:FileItem,sourceParent:String,targetParent:String,isCancelled:()->Boolean){
         check(!isCancelled()){ "Transfer cancelled" };ensureTargetDirectory(targetParent,isCancelled)
