@@ -245,6 +245,39 @@ class ScanDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun backupAndRestorePreserveAdvancedAutomationRuleSettings() {
+        val helper = ScanDatabase(context)
+        try {
+            helper.saveAutomationRule(
+                AutomationRule(
+                    0, "Old media", "mkv", "film", "/Archive", true,
+                    enabled = false, priority = 4, minSizeBytes = 500,
+                    maxSizeBytes = 5000, modifiedBeforeMillis = 9000,
+                    modifiedAfterMillis = 1000, pathPrefix = "/media",
+                    accountUrl = "https://a.example", lastRunAtMillis = 8000,
+                    lastResult = "Completed: 2 items"
+                )
+            )
+            val snapshot = helper.exportSnapshot()
+            helper.restoreSnapshotReplacing(snapshot, setOf("saved"))
+            val restored = helper.automationRules().single()
+            assertEquals("Old media", restored.name)
+            assertFalse(restored.enabled)
+            assertEquals(4, restored.priority)
+            assertEquals(500L, restored.minSizeBytes)
+            assertEquals(5000L, restored.maxSizeBytes)
+            assertEquals(9000L, restored.modifiedBeforeMillis)
+            assertEquals(1000L, restored.modifiedAfterMillis)
+            assertEquals("/media", restored.pathPrefix)
+            assertEquals("https://a.example", restored.accountUrl)
+            assertEquals(8000L, restored.lastRunAtMillis)
+            assertEquals("Completed: 2 items", restored.lastResult)
+        } finally {
+            helper.close()
+        }
+    }
+
     private fun tableExists(db: SQLiteDatabase, name: String): Boolean =
         db.rawQuery(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
