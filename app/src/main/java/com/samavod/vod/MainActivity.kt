@@ -461,8 +461,15 @@ class MainActivity:Activity(){
         return names
     }
     private fun listAllRemoteEntries(repo:OpenListRepository,path:String):List<RemoteEntry>{
-        val entries=mutableListOf<RemoteEntry>();var page=1;var total:Int
-        do{val response=repo.list(path,page,200,true);val listing=when(response){is ApiResult.Success->response.value;is ApiResult.Failure->throw IllegalStateException("Cannot load all folder entries: ${response.message}");else->throw IllegalStateException("Folder listing did not finish")};entries+=listing.items.map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,it.rawUrl.orEmpty(),it.type,it.hash)};total=listing.total;page++;if(page>1000&&entries.size<total)throw IllegalStateException("Folder is too large to preview safely") }while(entries.size<total)
+        val entries=mutableListOf<RemoteEntry>();val seen=mutableSetOf<String>();var page=1;var total:Int
+        do{
+            val response=repo.list(path,page,200,true)
+            val listing=when(response){is ApiResult.Success->response.value;is ApiResult.Failure->throw IllegalStateException("Cannot load all folder entries: ${response.message}");else->throw IllegalStateException("Folder listing did not finish")}
+            listing.items.forEach{item->if(seen.add(item.path))entries+=RemoteEntry(item.name,item.path,item.isDirectory,item.size,item.modified,item.rawUrl.orEmpty(),item.type,item.hash)}
+            total=listing.total
+            page++
+            if(page>1000&&(page-1)*200<total)throw IllegalStateException("Folder is too large to preview safely")
+        }while((page-1)*200<total)
         return entries
     }
     private fun showBulkRenamePreview(changes:List<Pair<String,String>>){
