@@ -179,5 +179,5 @@
 - CI PR [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success في Android Lint وUnit Tests وDebug APK.
 - تقرير AI-002 مقبول ومُدمج عبر PR #68.
 - تم تحديث سجل المشاكل وخارطة الطريق وقائمة الميزات والتدقيق الفني واستراتيجية الاختبار ومخطط قاعدة البيانات وقائمة QA.
-- CI main بعد الدمج [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) كان قيد التنفيذ، بما فيه Signed Release APK.
+- CI main بعد الدمج [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success، بما فيه Signed Release APK.
 - الوقت الفعلي للجلسة غير مسجل؛ لا تُحسب نافذة GitHub على أنها ساعات عمل.
