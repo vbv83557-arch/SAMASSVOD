@@ -1002,7 +1002,7 @@ class MainActivity:Activity(){
         Thread{
             try{
                 val all=profiles.flatMap{profile->db.remoteInventory(profile.baseUrl).map{profile to it}}
-                val entries=all.filter{offlineIndexQuery.isBlank()||it.second.name.contains(offlineIndexQuery,true)||it.second.path.contains(offlineIndexQuery,true)||it.first.name.contains(offlineIndexQuery,true)}.take(500)
+                val entries=OfflineIndexSearch.filter(all,offlineIndexQuery)
                 runOnUiThread{
                     if(isFinishing||section!=Sections.OFFLINE_INDEX)return@runOnUiThread
                     results.removeAllViews()
