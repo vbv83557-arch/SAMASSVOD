@@ -213,3 +213,10 @@
 - CI PR #57 [47664949339](https://github.com/SACM871/SAMASSVOD/actions/runs/47664949339) — success في Android Lint والاختبارات وبناء Debug APK؛ Signed Release skipped وفق سياسة PR.
 - CI main بعد الدمج [47665294956](https://github.com/SACM871/SAMASSVOD/actions/runs/47665294956) كان queued عند هذا التحديث.
 - المتبقي: ربط المحرك بواجهة CRUD للقاعدة، إتاحة edit/enable/disable/priority وlast-run، توسيع معاينة النتائج لتشمل كل صفحات المجلد، ثم إكمال تسجيل نتائج كل عنصر وحماية منع التكرار في المعالجة الجماعية. لا توجد عمليات قواعد تلقائية؛ التنفيذ يبقى بعد المعاينة والتأكيد.
+
+## تحديث هندسي — إلغاء النقل — 2026-12-06
+
+- **P4-CANCEL-01:** ظهرت فجوة بين حالة OperationQueue وإيقاف نقل HTTP الفعلي: callback الإلغاء لم يكن مرتبطاً بطلبات upload/download أو عمليات الاستعادة. أُعد إصلاح على فرع `fix/transfer-cancellation-audit-dec06-chatgpt` يربط OperationContext.onCancel بـ RequestCancellation، ويمرر token عبر OpenListApi إلى Connection، ويفحصه أثناء stream copy.
+- أضيف اختبار إلغاء تنزيل نشط عبر HTTP محلي واختبار إلغاء قبل بدء الطلب. ينتظران CI؛ لم ينفذ Gradle محلياً في هذه الجلسة.
+- **الحالة:** لا تغلق P4-CANCEL-01 قبل CI ناجح ومراجعة PR واختبار SAF/OpenList حي على جهاز. لا يؤثر هذا التغيير على main أو PR #57، ولا يغير schema أو package/version/signing.
+- **تحسين إضافي:** عند إلغاء الرفع، يغلق RequestCancellation أيضاً InputStream المحلي المرتبط بالعملية حتى لا يبقى عامل النقل عالقاً في قراءة مصدر SAF؛ يظل اختبار SAF الفعلي مطلوباً.

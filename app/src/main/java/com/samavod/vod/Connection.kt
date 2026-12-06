@@ -6,12 +6,18 @@ import java.net.URL
 data class ConnectionConfig(val baseUrl:String,val token:String="")
 class RequestCancellation {
     @Volatile private var connection:HttpURLConnection?=null
+    @Volatile private var input:java.io.InputStream?=null
     @Volatile var isCancelled:Boolean=false;private set
     @Synchronized fun attach(value:HttpURLConnection){connection=value;if(isCancelled)value.disconnect()}
     @Synchronized fun detach(value:HttpURLConnection){if(connection===value)connection=null}
+    @Synchronized fun attachInput(value:java.io.InputStream){input=value;if(isCancelled)try{value.close()}catch(_:Exception){}}
+    @Synchronized fun detachInput(value:java.io.InputStream){if(input===value)input=null}
     fun cancel(){
-        val active=synchronized(this){isCancelled=true;connection.also{connection=null}}
-        active?.let{conn->Thread({try{conn.disconnect()}catch(_:Exception){}}, "openlist-request-cancel").apply{isDaemon=true;start()}}
+        val active=synchronized(this){isCancelled=true;val values=connection to input;connection=null;input=null;values}
+        Thread({
+            try{active.first?.disconnect()}catch(_:Exception){}
+            try{active.second?.close()}catch(_:Exception){}
+        }, "openlist-request-cancel").apply{isDaemon=true;start()}
     }
     fun throwIfCancelled(){if(isCancelled||Thread.currentThread().isInterrupted)throw InterruptedException("Request cancelled")}
 }
@@ -86,16 +92,29 @@ object Connection {
         }
     }
 
-    /** Redirects are followed manually so the Authorization header is only sent to the OpenList origin, never to a storage/CDN host. */
-    fun download(config:ConnectionConfig,source:String,destination:java.io.OutputStream){
+    private fun copyCancellable(input:java.io.InputStream,output:java.io.OutputStream,cancellation:RequestCancellation?){
+        val buffer=ByteArray(32*1024)
+        while(true){
+            cancellation?.throwIfCancelled()
+            val read=input.read(buffer)
+            if(read<0)break
+            if(read>0){output.write(buffer,0,read);cancellation?.throwIfCancelled()}
+        }
+    }
+
+    /** Redirects are followed manually so credentials stay on the OpenList origin; cancellation closes the active socket. */
+    fun download(config:ConnectionConfig,source:String,destination:java.io.OutputStream,cancellation:RequestCancellation?=null){
         requireSecureUrl(config.baseUrl)
         requireSecureUrl(source)
         var target=source;var hops=0
         while(true){
+            cancellation?.throwIfCancelled()
             val conn=URL(target).openConnection() as HttpURLConnection
+            cancellation?.attach(conn)
             try{
                 conn.instanceFollowRedirects=false;conn.connectTimeout=12000;conn.readTimeout=30000
                 if(config.token.isNotBlank()&&sameOrigin(config.baseUrl,target))conn.setRequestProperty("Authorization",config.token)
+                cancellation?.throwIfCancelled()
                 val code=conn.responseCode
                 if(code==301||code==302||code==303||code==307||code==308){
                     val next=conn.getHeaderField("Location")?:throw IllegalStateException("HTTP $code without Location")
@@ -105,15 +124,19 @@ object Connection {
                     continue
                 }
                 if(code !in 200..299)throw IllegalStateException("HTTP $code")
-                conn.inputStream.use{it.copyTo(destination)};return
-            }finally{conn.disconnect()}
+                conn.inputStream.use{copyCancellable(it,destination,cancellation)}
+                cancellation?.throwIfCancelled()
+                return
+            }finally{cancellation?.detach(conn);conn.disconnect()}
         }
     }
 
     /** Upload redirects are rejected: an InputStream cannot safely be replayed and credentials must not be forwarded. */
-    fun upload(config:ConnectionConfig,path:String,input:java.io.InputStream,length:Long,mime:String="application/octet-stream"):String{
+    fun upload(config:ConnectionConfig,path:String,input:java.io.InputStream,length:Long,mime:String="application/octet-stream",cancellation:RequestCancellation?=null):String{
         requireSecureUrl(config.baseUrl)
+        cancellation?.throwIfCancelled()
         val conn=(URL(config.baseUrl.trimEnd('/')+"/api/fs/put").openConnection() as HttpURLConnection)
+        cancellation?.attach(conn)
         try{
             conn.instanceFollowRedirects=false
             conn.requestMethod="PUT"
@@ -124,11 +147,20 @@ object Connection {
             conn.setRequestProperty("Content-Type",mime)
             conn.setRequestProperty("File-Path",java.net.URLEncoder.encode(path,java.nio.charset.StandardCharsets.UTF_8.name()).replace("+","%20"))
             if(config.token.isNotBlank())conn.setRequestProperty("Authorization",config.token)
-            input.use{src->conn.outputStream.use{dst->src.copyTo(dst)}}
+            cancellation?.throwIfCancelled()
+            cancellation?.attachInput(input)
+            try{input.use{src->conn.outputStream.use{dst->copyCancellable(src,dst,cancellation)}}}
+            finally{cancellation?.detachInput(input)}
+            cancellation?.throwIfCancelled()
             val code=conn.responseCode
-            val body=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{it.readText()}.orEmpty()
+            val body=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{reader->
+                val chars=CharArray(4096);val result=StringBuilder()
+                while(true){cancellation?.throwIfCancelled();val read=reader.read(chars);if(read<0)break;result.append(chars,0,read);if(result.length>16384)break}
+                result.toString()
+            }.orEmpty()
+            cancellation?.throwIfCancelled()
             if(code !in 200..299)throw IllegalStateException("HTTP $code: ${body.take(250)}")
             return body
-        }finally{conn.disconnect()}
+        }finally{cancellation?.detach(conn);conn.disconnect()}
     }
 }
