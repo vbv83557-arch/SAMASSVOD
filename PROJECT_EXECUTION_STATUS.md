@@ -5,7 +5,7 @@
 
 ## الحالة الحالية
 
-- آخر commit مدمج في main عند إعداد هذا التحديث: `d431a0fb8554459323f4260fdae4835d3161691a` — دمج PR #39. CI بعد الدمج: [47630466319](https://github.com/SACM871/SAMASSVOD/actions/runs/47630466319) — success؛ Unit Tests وDebug APK وSigned Release APK وArtifacts.
+- آخر commit مدمج في main عند إعداد هذا التحديث: `478118531b49736d48ce1e8db9b2a565b6848c2e` — دمج PR #42. CI الخاص بـ PR #42: [47635806171](https://github.com/SACM871/SAMASSVOD/actions/runs/47635806171) — success؛ Unit Tests وDebug APK، مع تخطي Signed Release في مسار PR. CI على `main` بعد الدمج [47635986601](https://github.com/SACM871/SAMASSVOD/actions/runs/47635986601) — success؛ Unit Tests وDebug APK وSigned Release APK ورفع Artifacts. Artifacts: [Debug ZIP 15982475111](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982475111/zip) و[Release ZIP 15982121242](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982121242/zip).
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
@@ -119,14 +119,20 @@
 لا تعتبر أي من اختبارات CI اختباراً على هاتف المستخدم أو خادم OpenList حي. PR #33 أغلق فجوتي Unauthorized وLarge Directory برمجياً؛ المتبقي UI والجهاز والخادم.
 
 
-**مرجع المواصفات:** ملف المالك الأصلي المرفوع «برومبتات SAMAVOD – بناء واختبار APK chatgpt.md» هو المرجع التفصيلي الكامل بكل الأقسام الفرعية. وثيقة SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md في المستودع لا تستبدل الأصل ولا تبرر اختصار متطلباته؛ يجب الحفاظ على النص الأصلي كما هو عند أي مزامنة مستقبلية.
+**مرجع المواصفات:** تمت استعادة النص الكامل المعدّل لملف المالك «برومبتات SAMAVOD – بناء واختبار APK chatgpt.md» إلى `docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md` عبر PR #42. يحافظ الملف على تفاصيل الأقسام 0–17 ويطبق تعديلات التفويض المعتمدة وموضع اختبار الهاتف في Prompt 17؛ النسخة الحالية 2,107 أسطر و40,222 حرفاً.
 
-## سجل التحديث — 2026-12-06 (PR #39 وما قبله)
+## سجل التحديث — 2026-12-06 (PR #42 وما قبله)
 
 ### حالة المستودع وCI
 - PR #39 مدمج في `main`، commit: `d431a0fb8554459323f4260fdae4835d3161691a`.
 - CI بعد الدمج: [47630466319](https://github.com/SACM871/SAMASSVOD/actions/runs/47630466319) — نجاح اختبارات الوحدة وبناء Debug APK وSigned Release APK ورفع Artifacts.
 - PR #39 حدّث سجل التنفيذ والخارطة ومراجعات Prompts 2 و3–10 ووثيقة المواصفات الحالية لتتوافق مع التفويض التنفيذي الحالي.
+
+### توثيق استعادة المواصفات الكاملة — PR #42
+- PR #42 مدمج في `main` بالالتزام `478118531b49736d48ce1e8db9b2a565b6848c2e`، واستعاد النص الكامل المعدّل لبرومبتات Native Android من 0 إلى 17 في `docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md`.
+- النسخة في المستودع: 2,107 أسطر و40,222 حرفاً، وتحتوي العناوين الـ18 من Prompt 0 إلى Prompt 17. أُجريت تعديلات التفويض المعتمدة فقط، وأُبقي اختبار الجهاز الحقيقي في المرحلة 12 من Prompt 17 قبل التقرير النهائي في المرحلة 13.
+- PR #42 توثيقي فقط؛ لا يضيف وظائف تطبيق جديدة ولا يغيّر حالة الإنجاز البرمجي المثبتة حتى PR #39.
+- CI الخاص بالـ PR [47635806171](https://github.com/SACM871/SAMASSVOD/actions/runs/47635806171) — success؛ Unit Tests وDebug APK، وSigned Release job skipped.
 
 ### الإنجازات الموثقة حتى PR #38
 - PR #33: أخطاء OpenList المصنفة 401/403/429/5xx وحالة Large Directory.
@@ -140,4 +146,4 @@
 - لم يثبت اختبار التطبيق على هاتف Android فعلي، ولم يثبت الاتصال بخادم OpenList حي أو اختبار الترقية الفعلية فوق تثبيت قائم.
 - نجاح CI وبناء APK لا يثبت سلوك الجهاز أو توافق شهادة التوقيع مع النسخة المثبتة.
 - البرومبتات 0–17 تظل مواصفات المالك؛ لا توضع علامة اكتمال لقسم إلا بوجود أدلة تنفيذ واختبارات مناسبة.
-- ملف البرومبت الأصلي المرفوع (2,079 سطراً) لم تتم مزامنته حرفياً إلى `docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md` بعد؛ النسخة الموجودة في GitHub مختصرة ويجب عدم وصفها بأنها مطابقة للأصل.
+- تمت مزامنة المواصفات الكاملة المعدّلة إلى `docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md` عبر PR #42. حافظت النسخة على تفاصيل الأصل (2,079 سطراً) مع إضافات التفويض المعتمد وضبط موضع QA النهائي، فأصبحت 2,107 أسطر و40,222 حرفاً. لا تُعد هذه المزامنة دليلاً على اكتمال الميزات البرمجية.

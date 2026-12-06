@@ -65,9 +65,11 @@ A successful CI build does not install the APK on your phone. Do not remove the 
 
 ## حالة بناء الإصدار — 2026-12-06
 
-آخر CI موثق على `main` بعد دمج PR #39 هو [run 47630466319](https://github.com/SACM871/SAMASSVOD/actions/runs/47630466319)، وحالة Unit Tests وDebug APK وSigned Release APK ورفع Artifacts هي success. هذا يثبت أن مسار البناء الموقّع في CI اكتمل لهذا commit، ولا يعني أن APK ثُبّت أو اختُبر على هاتف المستخدم.
+آخر CI موثق على `main` بعد دمج PR #42 هو [run 47635986601](https://github.com/SACM871/SAMASSVOD/actions/runs/47635986601)، وحالة Unit Tests وDebug APK وSigned Release APK ورفع Artifacts هي success. هذا يثبت اكتمال مسار البناء الموقّع في CI لهذا commit، ولا يعني أن APK ثُبّت أو اختُبر على هاتف المستخدم.
 
-- Commit: `d431a0fb8554459323f4260fdae4835d3161691a`.
+- Commit: `478118531b49736d48ce1e8db9b2a565b6848c2e`.
+- Signed Release artifact: [ZIP 15982121242](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982121242/zip).
+- Debug artifact: [ZIP 15982475111](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982475111/zip).
 - استخدم Artifact الخاص بالـ Signed Release APK من صفحة الـ workflow، وتحقق من شهادة التوقيع قبل التثبيت.
 - لا تحذف النسخة المثبتة ولا تمسح بياناتها لمعالجة اختلاف شهادة التوقيع. لا يمكن استنتاج المفتاح الأصلي من APK.
 - لا تنشر التطبيق على متجر أو توزّع APK على جمهور دون طلب صريح.
