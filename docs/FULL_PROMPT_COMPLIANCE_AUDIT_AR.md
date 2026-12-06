@@ -266,5 +266,5 @@
 - **AI-002:** التقرير المستقل قُبل ودُمج عبر PR #68؛ PR #61 القديم أُغلق superseded.
 - **التغطية الجديدة:** استعادة نتائج القواعد، منع التكرار، إلغاء المعاينة، full preview paths/conflicts، preflight policy، عدم وجود نتائج، partial transfer، network failure، cancellation active HTTP upload/mutation، migration 19→20.
 - **قاعدة البيانات:** schema version 20 وجدول `automation_rule_item_results` مع دعم backup/restore.
-- **CI main:** run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) كان قيد التنفيذ عند التحديث؛ يجب تحديث هذا الحكم بعد اكتماله.
+- **CI main:** run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success في Unit Tests وDebug APK وSigned Release APK.
 - **حدود QA:** لا توجد UI instrumentation أو QA جهاز/SAF/OpenList حي لهذه الوظائف بعد. هذه تظل بنود Prompt 17 ولا تُحسب منجزة بسبب CI.
