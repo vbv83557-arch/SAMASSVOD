@@ -23,7 +23,7 @@ class ScanDatabaseMigrationTest {
     }
 
     @Test
-    fun upgradesVersion13To17WithoutLosingExistingScanRowsOrCheckpoint() {
+    fun upgradesVersion13To18WithoutLosingExistingScanRowsOrCheckpoint() {
         val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
         legacy.execSQL(
             """
@@ -65,7 +65,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(17, upgraded.version)
+            assertEquals(18, upgraded.version)
 
             upgraded.rawQuery(
                 "SELECT account_url,mode,root FROM remote_scan_checkpoint WHERE run_id=7",
@@ -104,18 +104,50 @@ class ScanDatabaseMigrationTest {
     @Test
     fun upgradesVersion16ByCreatingTemporaryScanTable() {
         val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
+        legacy.execSQL(
+            "CREATE TABLE operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER, resume_payload TEXT NOT NULL DEFAULT '')"
+        )
         legacy.version = 16
         legacy.close()
 
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(17, upgraded.version)
+            assertEquals(18, upgraded.version)
             assertTrue(tableExists(upgraded, "temporary_scan"))
             val columns = tableColumns(upgraded, "temporary_scan")
             assertTrue(columns.containsAll(setOf(
                 "account_url", "path", "name", "is_dir", "size", "modified", "hash", "root", "created"
             )))
+            assertTrue(tableColumns(upgraded, "operation_queue").contains("account_scope_known"))
+            assertTrue(tableExists(upgraded, "operation_accounts"))
+        } finally {
+            helper.close()
+        }
+    }
+
+    @Test
+    fun migrationBackfillsExplicitAccountMetadataAndKeepsUnknownRowsUnknown() {
+        val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
+        legacy.execSQL(
+            "CREATE TABLE operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER, resume_payload TEXT NOT NULL DEFAULT '')"
+        )
+        legacy.execSQL(
+            """INSERT INTO operation_queue(id,type,resume_payload) VALUES
+                (1,'Download','{"kind":"download","account":"https://a.example"}'),
+                (2,'Rename','')"""
+        )
+        legacy.version = 17
+        legacy.close()
+
+        val helper = ScanDatabase(context)
+        try {
+            val upgraded = helper.writableDatabase
+            assertEquals(18, upgraded.version)
+            assertEquals(listOf("https://a.example"), helper.operationAccounts(1))
+            assertTrue(helper.operationScopeKnown(1))
+            assertTrue(!helper.operationScopeKnown(2))
+            assertEquals(null, helper.operationCountForAccount("https://a.example"))
         } finally {
             helper.close()
         }
