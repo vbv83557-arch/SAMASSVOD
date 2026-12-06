@@ -41,6 +41,7 @@ class MainActivity:Activity(){
     private var transferDialog:AlertDialog?=null
     private val cloudIndexedSizes=java.util.concurrent.ConcurrentHashMap<String,Long>()
     private val cloudDuplicateSelected=linkedSetOf<String>()
+    private val rulePreviewExecutionGate=RulePreviewExecutionGate()
     private var remoteSearchActive=false;private var remoteSearchText="";private var remoteSearchPage=1;private var localSearchResults:List<RemoteEntry>?=null;private var localSearchOffset=0;private var searchGeneration=0
     private lateinit var db:ScanDatabase;private lateinit var engine:ScanEngine;private lateinit var files:FileOps;private lateinit var cleanup:DuplicateCleanupEngine;private lateinit var insights:Insights;private lateinit var secure:SecureStore;private lateinit var accountsRepo:AccountRepository;private lateinit var cache:CacheManager;private lateinit var operationQueue:OperationQueue;private lateinit var fileClipboard:FileClipboard
     private lateinit var root:LinearLayout;private lateinit var body:LinearLayout;private lateinit var footer:LinearLayout;private var api:OpenListApi?=null;private var repository:OpenListRepository?=null;private var connectionState=ConnectionState.OFFLINE;private var remoteListingAvailable=false;private var remoteStale=false;private var remoteTotal=0;private var directoryWritable=false;private var gridView=false;private var globalSearch=false;private var remoteQuery="";private var remoteSort="name";private var remoteSortDescending=false;private var remoteScanner:RemoteLibraryScanner?=null;private var remoteScanActive=false;@Volatile private var remoteScanCount=0;@Volatile private var remoteScanPath="/";private var remoteScanLastUiUpdate=0L;private var remoteScanOperationId=0L;private var remoteScanMode="FULL";private var remoteScanMonitor:Runnable?=null;private var transientScanItems:List<FileItem> = emptyList();private var remoteClipboard:List<RemoteEntry> = emptyList();private var clipboardAccount="";private var clipboardPath="/";private var clipboardMove=false;private var networkCallback:android.net.ConnectivityManager.NetworkCallback?=null;private var analyticsLoadGeneration=0;private var analyticsFilter=AnalyticsFilter();private var analyticsPeriodDays=0;private var searchHandler=android.os.Handler(android.os.Looper.getMainLooper());private var searchJob:Runnable?=null;private var section=Sections.HOME;private var query="";private var filter="all";private var scanUri:Uri?=null;private var scanning=false;private var scanPaused=false;private var scanCount=0;private var scanLastUiUpdate=0L;private var organizingMove=false;private var pendingRemote:RemoteEntry?=null;private var pendingBackup:ByteArray?=null;private var pendingExport:ByteArray?=null;private val selected=linkedSetOf<String>();private val remoteSelected=linkedSetOf<String>();private val dupeSelected=linkedSetOf<String>();private var remote= mutableListOf<RemoteEntry>();private var remoteError:String?=null;private var remotePath="/";private var activeUrl="";private var activeToken="";private var popup:PopupWindow?=null
@@ -460,36 +461,41 @@ class MainActivity:Activity(){
         do{val result=repo.list(path,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot verify destination names: ${result.message}");else->throw IllegalStateException("Destination name check did not finish")};names+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("This folder has too many entries to verify safely") }while((page-1)*200<total)
         return names
     }
-    private fun listAllRemoteEntriesRecursive(repo:OpenListRepository,root:String):List<RemoteEntry>{
+    private fun listAllRemoteEntriesRecursive(repo:OpenListRepository,root:String,checkpoint:()->Unit={}):List<RemoteEntry>{
         val all=mutableListOf<RemoteEntry>()
         val pending=java.util.ArrayDeque<Pair<String,Int>>()
         val visited=mutableSetOf<String>()
         pending.add(root to 0)
         while(pending.isNotEmpty()){
+            checkpoint()
             val (folder,depth)=pending.removeFirst()
             val normalized=folder.trimEnd('/').ifBlank{"/"}
             if(!visited.add(normalized))continue
             if(depth>32)throw IllegalStateException("Folder tree exceeds the safe depth limit; narrow the rule path.")
             if(visited.size>5000)throw IllegalStateException("Folder tree exceeds 5,000 directories; narrow the rule path.")
-            val entries=listAllRemoteEntries(repo,normalized)
+            val entries=listAllRemoteEntries(repo,normalized,checkpoint)
+            checkpoint()
             all+=entries
             if(all.size>50000)throw IllegalStateException("Rule preview exceeds 50,000 entries; narrow the rule path.")
             entries.filter{it.isDir}.forEach{pending.add(it.path to depth+1)}
         }
         return all
     }
-    private fun listAllRemoteEntries(repo:OpenListRepository,path:String):List<RemoteEntry>{
+    private fun listAllRemoteEntries(repo:OpenListRepository,path:String,checkpoint:()->Unit={}):List<RemoteEntry>{
         val entries=mutableListOf<RemoteEntry>();val seen=mutableSetOf<String>();var page=1;var total:Int
         do{
+            checkpoint()
             val response=repo.list(path,page,200,true)
-            val listing=when(response){is ApiResult.Success->response.value;is ApiResult.Failure->throw IllegalStateException("Cannot load all folder entries: ${response.message}");else->throw IllegalStateException("Folder listing did not finish")}
-            listing.items.forEach{item->if(seen.add(item.path))entries+=RemoteEntry(item.name,item.path,item.isDirectory,item.size,item.modified,item.rawUrl.orEmpty(),item.type,item.hash)}
+            checkpoint()
+            val listing=when(response){is ApiResult.Success->response.value;is ApiResult.Failure->throw IllegalStateException("Cannot load all folder entries: \${response.message}");else->throw IllegalStateException("Folder listing did not finish")}
+            listing.items.forEach{item->if(seen.add(item.path))entries+=RemoteEntry(item.name,item.path,item.isDir,item.size,item.modified,item.rawUrl.orEmpty(),item.type,item.hash)}
             total=listing.total
             page++
             if(page>1000&&(page-1)*200<total)throw IllegalStateException("Folder is too large to preview safely")
         }while((page-1)*200<total)
         return entries
     }
+
     private fun showBulkRenamePreview(changes:List<Pair<String,String>>){
         if(changes.isEmpty())return;val repo=repository?:return;val selectedItems=remote.filter{it.path in remoteSelected};if(selectedItems.any{it.path.substringBeforeLast('/').ifBlank{"/"}!=remotePath}){Toast.makeText(this,if(LanguageManager.rtl(this))"إعادة التسمية الجماعية تتطلب عناصر من مجلد واحد." else "Bulk rename requires items from one folder.",Toast.LENGTH_LONG).show();return}
         val sourceNames=selectedItems.map{it.name.lowercase(Locale.ROOT)}.toSet();val duplicateTargets=changes.map{it.second.lowercase(Locale.ROOT)}.let{it.size!=it.toSet().size}
@@ -498,29 +504,36 @@ class MainActivity:Activity(){
     }
 
     /** Extra confirmation gate for completed archive accounts; all naming rules live in AccountSafety. */
-    private fun confirmAccountDestructiveAction(account:AccountProfile,action:String,proceed:()->Unit){
+    private fun confirmAccountDestructiveAction(account:AccountProfile,action:String,onCancelled:(()->Unit)?=null,proceed:()->Unit){
         val ar=LanguageManager.rtl(this)
         when {
             AccountSafety.isCompleted(account.name)->{
                 val input=EditText(this).apply{hint=if(ar)"اكتب اسم الحساب كما هو للمتابعة" else "Type the exact account name to continue";setSingleLine();UiKit.styleInput(this)}
-                val message=if(ar)"هذا العنصر موجود داخل حساب مكتمل. حذفه أو نقله قد يؤدي إلى فقدان نسخة أرشيفية مهمة. تابع فقط إذا كنت متأكداً.\n\nاكتب اسم الحساب: ${account.name}" else "This item belongs to a completed account. Deleting or moving it may remove an important archive copy. Continue only if certain.\n\nType account name: ${account.name}"
-                val dialog=AlertDialog.Builder(this).setTitle(if(ar)"تحذير: حساب مكتمل" else "Warning: completed account").setMessage(message).setView(input).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"تأكيد $action" else "Confirm $action",null).create()
+                val message=if(ar)"هذا العنصر موجود داخل حساب مكتمل. حذفه أو نقله قد يؤدي إلى فقدان نسخة أرشيفية مهمة. تابع فقط إذا كنت متأكداً.\n\nاكتب اسم الحساب: \${account.name}" else "This item belongs to a completed account. Deleting or moving it may remove an important archive copy. Continue only if certain.\n\nType account name: \${account.name}"
+                val dialog=AlertDialog.Builder(this).setTitle(if(ar)"تحذير: حساب مكتمل" else "Warning: completed account").setMessage(message).setView(input).setNegativeButton(Tr.text(this,"cancel")){_,_->onCancelled?.invoke()}.setPositiveButton(if(ar)"تأكيد $action" else "Confirm $action",null).create()
+                dialog.setOnCancelListener{onCancelled?.invoke()}
                 dialog.setOnShowListener{dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
                     if(input.text.toString().trim()!=account.name.trim())input.error=if(ar)"اسم الحساب غير مطابق" else "Account name does not match"
                     else{dialog.dismiss();proceed()}
                 }}
                 dialog.show()
             }
-            AccountSafety.isTemporary(account.name)->AlertDialog.Builder(this)
-                .setTitle(if(ar)"تنبيه: حساب مؤقت" else "Notice: temporary account")
-                .setMessage(if(ar)"هذا العنصر موجود داخل حساب مؤقت. تأكد من عدم الحاجة إليه قبل $action." else "This item belongs to a temporary account. Make sure it is no longer needed before $action.")
-                .setNegativeButton(Tr.text(this,"cancel"),null)
-                .setPositiveButton(if(ar)"متابعة" else "Continue"){_,_->proceed()}.show()
-            account.protected->AlertDialog.Builder(this)
-                .setTitle(if(ar)"حساب محمي" else "Protected account")
-                .setMessage(if(ar)"هذا الحساب معلّم كمحمي. تأكد من رغبتك في المتابعة." else "This account is marked as protected. Confirm that you want to continue.")
-                .setNegativeButton(Tr.text(this,"cancel"),null)
-                .setPositiveButton(if(ar)"متابعة" else "Continue"){_,_->proceed()}.show()
+            AccountSafety.isTemporary(account.name)->{
+                val dialog=AlertDialog.Builder(this).setTitle(if(ar)"تنبيه: حساب مؤقت" else "Notice: temporary account")
+                    .setMessage(if(ar)"هذا العنصر موجود داخل حساب مؤقت. تأكد من عدم الحاجة إليه قبل $action." else "This item belongs to a temporary account. Make sure it is no longer needed before $action.")
+                    .setNegativeButton(Tr.text(this,"cancel")){_,_->onCancelled?.invoke()}
+                    .setPositiveButton(if(ar)"متابعة" else "Continue"){_,_->proceed()}.create()
+                dialog.setOnCancelListener{onCancelled?.invoke()}
+                dialog.show()
+            }
+            account.protected->{
+                val dialog=AlertDialog.Builder(this).setTitle(if(ar)"حساب محمي" else "Protected account")
+                    .setMessage(if(ar)"هذا الحساب معلّم كمحمي. تأكد من رغبتك في المتابعة." else "This account is marked as protected. Confirm that you want to continue.")
+                    .setNegativeButton(Tr.text(this,"cancel")){_,_->onCancelled?.invoke()}
+                    .setPositiveButton(if(ar)"متابعة" else "Continue"){_,_->proceed()}.create()
+                dialog.setOnCancelListener{onCancelled?.invoke()}
+                dialog.show()
+            }
             else->proceed()
         }
     }
@@ -563,21 +576,48 @@ class MainActivity:Activity(){
             themedDialog(AlertDialog.Builder(this).setTitle(if(move)if(ar)"نقل إلى ${target.name}" else "Move to ${target.name}" else if(ar)"نسخ إلى ${target.name}" else "Copy to ${target.name}").setView(details).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(move)if(ar)"نقل" else "Move" else if(ar)"نسخ" else "Copy"){_,_->val path=input.text.toString().trim().ifBlank{"/"}.trimEnd('/').ifBlank{"/"};if(!path.startsWith('/')){input.error=if(ar)"يجب أن يبدأ المسار بـ /" else "Path must start with /";return@setPositiveButton};preflightAccountTransfer(items,source,sourcePath,target,path,move,clipboardPaste)}).show()
         });picker.show()
     }
-    private fun preflightAccountTransfer(items:List<RemoteEntry>,source:AccountProfile,sourcePath:String,target:AccountProfile,targetPath:String,move:Boolean,clipboardPaste:Boolean=false,onAccepted:((Long)->Unit)?=null,onItemResult:((Long,RemoteEntry,Boolean,String?)->Unit)?=null){
+    private fun preflightAccountTransfer(items:List<RemoteEntry>,source:AccountProfile,sourcePath:String,target:AccountProfile,targetPath:String,move:Boolean,clipboardPaste:Boolean=false,onAccepted:((Long)->Unit)?=null,onItemResult:((Long,RemoteEntry,Boolean,String?)->Unit)?=null,onCancelled:(()->Unit)?=null){
         if(AccountSafety.isProtected(target)||(move&&AccountSafety.isProtected(source)))Toast.makeText(this,if(LanguageManager.rtl(this))"تنبيه: هذا الحساب محمي." else "Notice: this account is marked protected.",Toast.LENGTH_LONG).show()
         val pathProblem=RemoteTransferPathPolicy.validate(source.baseUrl,sourcePath,items,target.baseUrl,targetPath)
-        if(pathProblem!=null){Toast.makeText(this,pathProblem,Toast.LENGTH_LONG).show();return}
-        if(clipboardPaste){val problem=fileClipboard.validateTarget(fileClipboard.current()?:return,target.baseUrl,targetPath);if(problem!=null){Toast.makeText(this,problem,Toast.LENGTH_LONG).show();return}}
+        if(pathProblem!=null){Toast.makeText(this,pathProblem,Toast.LENGTH_LONG).show();onCancelled?.invoke();return}
+        if(clipboardPaste){val problem=fileClipboard.validateTarget(fileClipboard.current()?:return,target.baseUrl,targetPath);if(problem!=null){Toast.makeText(this,problem,Toast.LENGTH_LONG).show();onCancelled?.invoke();return}}
         val targetRepo=OpenListRepository(OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),cache,target.baseUrl)
         Thread{try{
             val existing=mutableSetOf<String>();var page=1;var total:Int
-            do{val result=targetRepo.list(targetPath,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: ${result.message}");else->throw IllegalStateException("Destination listing did not finish")};existing+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("Destination is too large to preflight safely; narrow the destination folder.")}while((page-1)*200<total)
-            val nameCounts=items.groupingBy{it.name.lowercase(Locale.ROOT)}.eachCount();val conflicts=items.filter{val name=it.name.lowercase(Locale.ROOT);name in existing||(nameCounts[name]?:0)>1};val allowed=items.filter{val name=it.name.lowercase(Locale.ROOT);name !in existing&&(nameCounts[name]?:0)==1};val sourceInventory=db.remoteInventory(source.baseUrl);cacheIndexedSizes(source,sourceInventory);val bytes=allowed.sumOf{entry->indexedSize(source,FileItem(entry.name,entry.path,entry.isDir,entry.size,entry.modified,entry.type,entry.hash,entry.url.ifBlank{null}))}
-            runOnUiThread{if(allowed.isEmpty()){AlertDialog.Builder(this).setMessage(if(LanguageManager.rtl(this))"كل الأسماء متعارضة أو مكررة. لم يتم استبدال أي ملف." else "All selected names conflict or are duplicated. Nothing was overwritten.").setPositiveButton(Tr.text(this,"done"),null).show();return@runOnUiThread}
-                themedDialog(AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"تأكيد النقل السحابي" else "Confirm transfer").setMessage("${allowed.size} ${if(LanguageManager.rtl(this))"عناصر" else "items"} • ${insights.readable(bytes)}\n${if(LanguageManager.rtl(this))"المصدر" else "From"}: ${source.name} • ${source.tier}\n$sourcePath\n${if(LanguageManager.rtl(this))"الوجهة" else "To"}: ${target.name} • ${target.tier}\n$targetPath\n${if(LanguageManager.rtl(this))"تعارضات تم تخطيها" else "Conflicts skipped"}: ${conflicts.size}").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(move)if(LanguageManager.rtl(this))"نقل" else "Move" else if(LanguageManager.rtl(this))"نسخ" else "Copy"){_,_->val startTransfer:()->Unit={val operationId=enqueueAccountTransfer(allowed,source,sourcePath,target,targetPath,move,OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),targetRepo,clipboardPaste&&move,onItemResult = onItemResult);onAccepted?.invoke(operationId)};if(move)confirmAccountDestructiveAction(source,if(LanguageManager.rtl(this))"النقل" else "move",startTransfer)else startTransfer()}).show()
+            do{val result=targetRepo.list(targetPath,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: \${result.message}");else->throw IllegalStateException("Destination listing did not finish")};existing+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("Destination is too large to preflight safely; narrow the destination folder.")}while((page-1)*200<total)
+            val nameCounts=items.groupingBy{it.name.lowercase(Locale.ROOT)}.eachCount()
+            val conflicts=items.filter{val name=it.name.lowercase(Locale.ROOT);name in existing||(nameCounts[name]?:0)>1}
+            val allowed=items.filter{val name=it.name.lowercase(Locale.ROOT);name !in existing&&(nameCounts[name]?:0)==1}
+            val sourceInventory=db.remoteInventory(source.baseUrl);cacheIndexedSizes(source,sourceInventory)
+            val bytes=allowed.sumOf{entry->indexedSize(source,FileItem(entry.name,entry.path,entry.isDir,entry.size,entry.modified,entry.type,entry.hash,entry.url.ifBlank{null}))}
+            val ar=LanguageManager.rtl(this)
+            val conflictDetails=RulePreviewDetails.conflictDetails(conflicts.map{entry->
+                val name=entry.name.lowercase(Locale.ROOT)
+                entry.path to if(name in existing)if(ar)"الاسم موجود مسبقاً في الوجهة" else "Already exists at destination" else if(ar)"اسم مكرر ضمن العناصر المحددة" else "Duplicate selected name"
+            })
+            runOnUiThread{if(allowed.isEmpty()){
+                AlertDialog.Builder(this).setMessage(if(ar)"كل الأسماء متعارضة أو مكررة. لم يتم استبدال أي ملف.\n\n$conflictDetails" else "All selected names conflict or are duplicated. Nothing was overwritten.\n\n$conflictDetails").setPositiveButton(Tr.text(this,"done"),null).show()
+                onCancelled?.invoke()
+                return@runOnUiThread
             }
-        }catch(e:Exception){showError(e)}}.start()
+                val message="\${allowed.size} \${if(ar)"عناصر" else "items"} • \${insights.readable(bytes)}\n\${if(ar)"المصدر" else "From"}: \${source.name} • \${source.tier}\n$sourcePath\n\${if(ar)"الوجهة" else "To"}: \${target.name} • \${target.tier}\n$targetPath\n\${if(ar)"تعارضات تم تخطيها" else "Conflicts skipped"}: \${conflicts.size}"+if(conflicts.isNotEmpty())"\n\n\${if(ar)"تفاصيل التعارضات" else "Conflict details"}:\n$conflictDetails" else ""
+                val confirmation=themedDialog(AlertDialog.Builder(this).setTitle(if(ar)"تأكيد النقل السحابي" else "Confirm transfer").setMessage(message)
+                    .setNegativeButton(Tr.text(this,"cancel")){_,_->onCancelled?.invoke()}
+                    .setPositiveButton(if(move)if(ar)"نقل" else "Move" else if(ar)"نسخ" else "Copy"){_,_->
+                        val startTransfer:()->Unit={
+                            try{
+                                val operationId=enqueueAccountTransfer(allowed,source,sourcePath,target,targetPath,move,OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),targetRepo,clipboardPaste&&move,onItemResult = onItemResult)
+                                onAccepted?.invoke(operationId)
+                            }catch(error:Exception){onCancelled?.invoke();showError(error)}
+                        }
+                        if(move)confirmAccountDestructiveAction(source,if(ar)"النقل" else "move",onCancelled,startTransfer)else startTransfer()
+                    }))
+                confirmation.setOnCancelListener{onCancelled?.invoke()}
+                confirmation.show()
+            }
+        }catch(e:Exception){runOnUiThread{onCancelled?.invoke();showError(e)}}}.start()
     }
+
     private fun transferPayload(sourceUrl:String,targetUrl:String,move:Boolean,entries:List<CrossAccountTransfer.PathEntry>,safeRetryAfterProgress:Boolean=false,kind:String="cloud_transfer"):String {
         val array=org.json.JSONArray();entries.forEach{entry->val item=entry.item;array.put(org.json.JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("type",item.type).put("hash",item.hash?:"").put("url",item.rawUrl?:"").put("sourceParent",entry.sourceParent).put("targetParent",entry.targetParent))}
         return org.json.JSONObject().put("kind",kind).put("sourceUrl",sourceUrl).put("targetUrl",targetUrl).put("account",sourceUrl).put("move",move).put("safeRetryAfterProgress",safeRetryAfterProgress).put("start",0).put("items",array).toString()
@@ -1040,70 +1080,99 @@ class MainActivity:Activity(){
             Toast.makeText(this, if (LanguageManager.rtl(this)) "هناك تنفيذ سابق لهذه القاعدة قيد العمل." else "A previous run of this rule is still active.", Toast.LENGTH_LONG).show()
             return
         }
+        if (!rulePreviewExecutionGate.tryAcquire(rule.id)) {
+            Toast.makeText(this, if (LanguageManager.rtl(this)) "فحص هذه القاعدة أو تأكيدها جارٍ بالفعل." else "A preview or confirmation for this rule is already in progress.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val releaseGate = { rulePreviewExecutionGate.release(rule.id) }
         val errors = OrganizationRuleEngine.validate(rule)
         if (errors.isNotEmpty()) {
+            releaseGate()
             Toast.makeText(this, errors.first(), Toast.LENGTH_LONG).show()
             return
         }
         val account = accountsRepo.all().firstOrNull { it.baseUrl == rule.accountUrl }
         if (account == null) {
+            releaseGate()
             Toast.makeText(this, if (LanguageManager.rtl(this)) "الحساب المرتبط بالقاعدة غير متاح." else "The rule account is unavailable.", Toast.LENGTH_LONG).show()
             return
         }
         val token = accountsRepo.token(account)
         if (token.isBlank()) {
+            releaseGate()
             Toast.makeText(this, if (LanguageManager.rtl(this)) "بيانات اعتماد الحساب غير متاحة. أعد تسجيل الدخول." else "Account credentials are unavailable. Sign in again.", Toast.LENGTH_LONG).show()
             return
         }
         val scopePath = rule.pathPrefix.ifBlank { "/" }
         val ruleRepo = OpenListRepository(OpenListApi(ConnectionConfig(account.baseUrl, token)), cache, account.baseUrl)
+        val cancellation = RulePreviewCancellation()
         val progress = ProgressBar(this)
         val loading = AlertDialog.Builder(this)
             .setTitle(if (LanguageManager.rtl(this)) "فحص كل عناصر المسار" else "Scanning all pages and subfolders")
             .setView(progress)
-            .setNegativeButton(Tr.text(this, "cancel"), null)
+            .setNegativeButton(Tr.text(this, "cancel")) { _, _ -> cancellation.cancel() }
             .create()
+        loading.setOnCancelListener { cancellation.cancel() }
         loading.show()
         Thread {
             try {
-                val entries = listAllRemoteEntriesRecursive(ruleRepo, scopePath)
+                val entries = listAllRemoteEntriesRecursive(ruleRepo, scopePath) { cancellation.checkpoint() }
+                cancellation.checkpoint()
                 val candidates = entries.map { FileItem(it.name, it.path, it.isDir, it.size, it.modified, it.type, it.hash, it.url.ifBlank { null }) }
                 val matchedFiles = OrganizationRuleEngine.matchingFiles(rule, account.baseUrl, candidates)
                 val matchedPaths = matchedFiles.map { it.path }.toSet()
                 val matches = entries.filter { it.path in matchedPaths && !it.isDir }
                 runOnUiThread {
                     loading.dismiss()
+                    if (cancellation.isCancelled) {
+                        db.updateAutomationRulePreview(rule.id, "Preview cancelled")
+                        releaseGate()
+                        return@runOnUiThread
+                    }
                     if (matches.isEmpty()) {
                         db.updateAutomationRulePreview(rule.id, "No matches")
+                        releaseGate()
                         Toast.makeText(this, if (LanguageManager.rtl(this)) "لا توجد ملفات مطابقة." else "No matching files.", Toast.LENGTH_LONG).show()
                         renderSection()
                         return@runOnUiThread
                     }
                     db.updateAutomationRulePreview(rule.id, "Previewed " + matches.size + " files; not executed")
-                    val shown = matches.take(30).joinToString("\n") { it.path } + if (matches.size > 30) "\n…" else ""
                     val bytes = matches.sumOf { it.size.coerceAtLeast(0L) }
-                    val summary = shown + "\n\n" + matches.size + " files • " + insights.readable(bytes) +
-                        "\n" + account.name + ": " + scopePath + " → " + rule.targetPath
-                    AlertDialog.Builder(this)
+                    val summary = "\${matches.size} files • \${insights.readable(bytes)}\n\${account.name}: $scopePath → \${rule.targetPath}\n\n\${RulePreviewDetails.allPaths(matches.map { it.path })}"
+                    val previewScroll = ScrollView(this).apply { isFillViewport = true }
+                    val previewText = UiKit.text(this, summary, 13f, Ds.ink()).apply { setPadding(dp(12), dp(8), dp(12), dp(8)) }
+                    previewScroll.addView(previewText)
+                    val previewDialog = AlertDialog.Builder(this)
                         .setTitle(rule.name)
-                        .setMessage(summary)
-                        .setNegativeButton(Tr.text(this, "cancel"), null)
+                        .setView(previewScroll)
+                        .setNegativeButton(Tr.text(this, "cancel")) { _, _ -> releaseGate() }
                         .setPositiveButton(if (rule.move) if (LanguageManager.rtl(this)) "متابعة النقل" else "Continue move" else if (LanguageManager.rtl(this)) "متابعة النسخ" else "Continue copy") { _, _ ->
                             preflightAccountTransfer(
                                 matches, account, scopePath, account, rule.targetPath, rule.move,
-                                onAccepted = { operationId -> db.updateAutomationRuleRun(rule.id, "operation:" + operationId + "|Queued " + matches.size + " files") },
-                                onItemResult = { operationId, item, success, error ->
+                                onAccepted = { acceptedOperationId ->
+                                    db.updateAutomationRuleRun(rule.id, "operation:" + acceptedOperationId + "|Queued " + matches.size + " files")
+                                    releaseGate()
+                                },
+                                onItemResult = { itemOperationId, item, success, error ->
                                     val status = if (success) "Completed" else if (error?.startsWith("Not attempted") == true) "Not attempted" else "Failed"
-                                    db.recordAutomationRuleItemResult(rule.id, operationId, item.path, status, error.orEmpty())
-                                }
+                                    db.recordAutomationRuleItemResult(rule.id, itemOperationId, item.path, status, error.orEmpty())
+                                },
+                                onCancelled = releaseGate
                             )
-                        }.show()
+                        }.create()
+                    previewDialog.setOnCancelListener { releaseGate() }
+                    previewDialog.show()
                 }
             } catch (error: Exception) {
                 runOnUiThread {
                     loading.dismiss()
-                    db.updateAutomationRulePreview(rule.id, "Preview failed")
-                    showError(error)
+                    if (cancellation.isCancelled || error is InterruptedException) {
+                        db.updateAutomationRulePreview(rule.id, "Preview cancelled")
+                    } else {
+                        db.updateAutomationRulePreview(rule.id, "Preview failed")
+                        showError(error)
+                    }
+                    releaseGate()
                 }
             }
         }.start()
