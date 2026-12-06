@@ -819,6 +819,7 @@ class MainActivity:Activity(){
             editAutomationRule(null)
         })
         fun dateLabel(value: Long?) = value?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString() }.orEmpty()
+        val tasksById = db.tasks().associateBy { it.id }
         val rules = OrganizationRuleEngine.ordered(db.automationRules())
         if (rules.isEmpty()) {
             page.addView(UiKit.text(this, if (ar) "لا توجد قواعد محفوظة." else "No saved rules.", 14f, Ds.muted()))
@@ -838,7 +839,21 @@ class MainActivity:Activity(){
             card.addView(UiKit.text(this, conditions.joinToString(" • ") + " → " + (if (rule.move) "MOVE " else "COPY ") + rule.targetPath, 12f, Ds.muted()))
             card.addView(UiKit.text(this, accountName + " • " + (if (rule.enabled) "Enabled" else "Disabled") + " • Priority " + rule.priority, 12f, Ds.muted()))
             val lastRun = rule.lastRunAtMillis?.let { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) } ?: (if (ar) "لم تنفذ بعد" else "Never run")
-            card.addView(UiKit.text(this, (if (ar) "آخر تشغيل: " else "Last run: ") + lastRun + if (rule.lastResult.isBlank()) "" else " • " + rule.lastResult, 12f, Ds.muted()))
+            val operationId = rule.lastResult.takeIf { it.startsWith("operation:") }?.substringAfter("operation:")?.substringBefore("|")?.toLongOrNull()
+            val task = operationId?.let { tasksById[it] }
+            val resultLabel = if (task != null && operationId != null) {
+                val result = when (task.status) {
+                    "Completed" -> "Completed: " + task.completed + "/" + task.total
+                    "Failed" -> "Failed"
+                    "Cancelled" -> "Cancelled"
+                    "Paused" -> "Paused: " + task.completed + "/" + task.total
+                    "Waiting" -> "Queued"
+                    else -> "Running: " + task.completed + "/" + task.total
+                }
+                db.updateAutomationRuleRun(rule.id, "operation:" + operationId + "|" + result, rule.lastRunAtMillis ?: System.currentTimeMillis())
+                result
+            } else if (rule.lastResult.startsWith("operation:")) rule.lastResult.substringAfter("|", "Queued") else rule.lastResult
+            card.addView(UiKit.text(this, (if (ar) "آخر تشغيل: " else "Last run: ") + lastRun + if (resultLabel.isBlank()) "" else " • " + resultLabel, 12f, Ds.muted()))
             card.addView(UiKit.row(this,
                 UiKit.button(this, if (ar) "معاينة وتشغيل" else "Preview & run", true) { previewAutomationRule(rule) },
                 UiKit.button(this, if (ar) "تعديل" else "Edit") { editAutomationRule(rule) }
