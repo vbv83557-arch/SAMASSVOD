@@ -31,6 +31,8 @@ class MainActivity:Activity(){
         val otherCount:Int,
         val accountFileCounts:List<Pair<AccountProfile,Int>>,
         val largestFiles:List<AnalyticsLargestFile>,
+        val records:List<AnalyticsFileRecord>,
+        val generatedAt:Long,
         val tasks:List<FileOperation>,
         val scanSummaries:List<Pair<String,String>>
     )
@@ -41,7 +43,7 @@ class MainActivity:Activity(){
     private val cloudDuplicateSelected=linkedSetOf<String>()
     private var remoteSearchActive=false;private var remoteSearchText="";private var remoteSearchPage=1;private var localSearchResults:List<RemoteEntry>?=null;private var localSearchOffset=0;private var searchGeneration=0
     private lateinit var db:ScanDatabase;private lateinit var engine:ScanEngine;private lateinit var files:FileOps;private lateinit var cleanup:DuplicateCleanupEngine;private lateinit var insights:Insights;private lateinit var secure:SecureStore;private lateinit var accountsRepo:AccountRepository;private lateinit var cache:CacheManager;private lateinit var operationQueue:OperationQueue;private lateinit var fileClipboard:FileClipboard
-    private lateinit var root:LinearLayout;private lateinit var body:LinearLayout;private lateinit var footer:LinearLayout;private var api:OpenListApi?=null;private var repository:OpenListRepository?=null;private var connectionState=ConnectionState.OFFLINE;private var remoteListingAvailable=false;private var remoteStale=false;private var remoteTotal=0;private var directoryWritable=false;private var gridView=false;private var globalSearch=false;private var remoteQuery="";private var remoteSort="name";private var remoteSortDescending=false;private var remoteScanner:RemoteLibraryScanner?=null;private var remoteScanActive=false;@Volatile private var remoteScanCount=0;@Volatile private var remoteScanPath="/";private var remoteScanLastUiUpdate=0L;private var remoteScanOperationId=0L;private var remoteScanMode="FULL";private var remoteScanMonitor:Runnable?=null;private var transientScanItems:List<FileItem> = emptyList();private var remoteClipboard:List<RemoteEntry> = emptyList();private var clipboardAccount="";private var clipboardPath="/";private var clipboardMove=false;private var networkCallback:android.net.ConnectivityManager.NetworkCallback?=null;private var analyticsLoadGeneration=0;private var searchHandler=android.os.Handler(android.os.Looper.getMainLooper());private var searchJob:Runnable?=null;private var section=Sections.HOME;private var query="";private var filter="all";private var scanUri:Uri?=null;private var scanning=false;private var scanPaused=false;private var scanCount=0;private var scanLastUiUpdate=0L;private var organizingMove=false;private var pendingRemote:RemoteEntry?=null;private var pendingBackup:ByteArray?=null;private var pendingExport:ByteArray?=null;private val selected=linkedSetOf<String>();private val remoteSelected=linkedSetOf<String>();private val dupeSelected=linkedSetOf<String>();private var remote= mutableListOf<RemoteEntry>();private var remoteError:String?=null;private var remotePath="/";private var activeUrl="";private var activeToken="";private var popup:PopupWindow?=null
+    private lateinit var root:LinearLayout;private lateinit var body:LinearLayout;private lateinit var footer:LinearLayout;private var api:OpenListApi?=null;private var repository:OpenListRepository?=null;private var connectionState=ConnectionState.OFFLINE;private var remoteListingAvailable=false;private var remoteStale=false;private var remoteTotal=0;private var directoryWritable=false;private var gridView=false;private var globalSearch=false;private var remoteQuery="";private var remoteSort="name";private var remoteSortDescending=false;private var remoteScanner:RemoteLibraryScanner?=null;private var remoteScanActive=false;@Volatile private var remoteScanCount=0;@Volatile private var remoteScanPath="/";private var remoteScanLastUiUpdate=0L;private var remoteScanOperationId=0L;private var remoteScanMode="FULL";private var remoteScanMonitor:Runnable?=null;private var transientScanItems:List<FileItem> = emptyList();private var remoteClipboard:List<RemoteEntry> = emptyList();private var clipboardAccount="";private var clipboardPath="/";private var clipboardMove=false;private var networkCallback:android.net.ConnectivityManager.NetworkCallback?=null;private var analyticsLoadGeneration=0;private var analyticsFilter=AnalyticsFilter();private var analyticsPeriodDays=0;private var searchHandler=android.os.Handler(android.os.Looper.getMainLooper());private var searchJob:Runnable?=null;private var section=Sections.HOME;private var query="";private var filter="all";private var scanUri:Uri?=null;private var scanning=false;private var scanPaused=false;private var scanCount=0;private var scanLastUiUpdate=0L;private var organizingMove=false;private var pendingRemote:RemoteEntry?=null;private var pendingBackup:ByteArray?=null;private var pendingExport:ByteArray?=null;private val selected=linkedSetOf<String>();private val remoteSelected=linkedSetOf<String>();private val dupeSelected=linkedSetOf<String>();private var remote= mutableListOf<RemoteEntry>();private var remoteError:String?=null;private var remotePath="/";private var activeUrl="";private var activeToken="";private var popup:PopupWindow?=null
     override fun attachBaseContext(newBase:Context){super.attachBaseContext(LanguageManager.localized(newBase))}
     // targetSdk 36: onBackPressed() is no longer called, so back must be handled through OnBackInvokedCallback (API 33+).
     private fun registerBackHandler(){if(android.os.Build.VERSION.SDK_INT>=33){val callback=android.window.OnBackInvokedCallback{handleBack()};onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback)}}
@@ -806,6 +808,7 @@ class MainActivity:Activity(){
                 )
                 val duplicateCandidates=DuplicateManager().remoteGroups(cloud).sumOf{(it.items.size-1).coerceAtLeast(0)}
                 val largestFiles=AnalyticsLargestFiles.top(local,cloud.map{(profile,item)->profile.name to AnalyticsCloudFile(profile.baseUrl,item.name,item.isDirectory,item.size,item.path)})
+                val records=local.map{AnalyticsFileRecord("Device",it.name,it.uri,it.size,it.mime,it.modified,false)}+cloud.map{(profile,item)->AnalyticsFileRecord(profile.name,item.name,item.path,item.size,mimeFor(item.name),AnalyticsDashboardBuilder.parseModified(item.modified),item.isDirectory)}
                 val snapshot=AnalyticsSnapshot(
                     profiles=profiles,
                     files=counts.files,
@@ -821,6 +824,8 @@ class MainActivity:Activity(){
                     otherCount=counts.otherCount,
                     accountFileCounts=profiles.map{profile->profile to cloud.count{it.first.baseUrl==profile.baseUrl&&!it.second.isDirectory}},
                     largestFiles=largestFiles,
+                    records=records,
+                    generatedAt=System.currentTimeMillis(),
                     tasks=db.tasks(),
                     scanSummaries=profiles.map{profile->profile.name to (db.lastScan(profile.baseUrl)?.split('|')?.getOrNull(2)?:if(ar)"لم يُفحص بعد" else "Not scanned")}
                 )
@@ -845,38 +850,58 @@ class MainActivity:Activity(){
 
     private fun renderAnalyticsContent(snapshot:AnalyticsSnapshot){
         val ar=LanguageManager.rtl(this)
+        val filtered=AnalyticsDashboardBuilder.filter(snapshot.records,analyticsFilter)
+        val summary=AnalyticsDashboardBuilder.summarize(filtered)
         val p=page(if(ar)"التحليلات" else "Analytics",if(ar)"ملخص مبني على الفهارس المحفوظة على هذا الجهاز." else "A view of indexes saved on this device.")
+        val activeFilters=buildList{
+            analyticsFilter.account?.let{add(it)}
+            analyticsFilter.type?.let{add(if(ar)when(it){"video"->"فيديو";"audio"->"صوت";"image"->"صور";"document"->"مستندات";"archive"->"أرشيف";"folder"->"مجلدات";else->"أخرى"}else it)}
+            if(analyticsFilter.pathQuery.isNotBlank())add(analyticsFilter.pathQuery)
+            if(analyticsPeriodDays>0)add(if(ar)"آخر $analyticsPeriodDays يوم" else "Last $analyticsPeriodDays days")
+        }.joinToString(" • ").ifBlank{if(ar)"بدون فلاتر" else "No filters"}
+        val filterCard=UiKit.card(this)
+        filterCard.addView(UiKit.text(this,if(ar)"تصفية التحليلات" else "Analytics filters",16f,Ds.ink(),true))
+        filterCard.addView(UiKit.text(this,activeFilters,12f,Ds.muted()))
+        filterCard.addView(UiKit.button(this,if(ar)"تعديل الفلاتر" else "Edit filters"){showAnalyticsFilters(snapshot)})
+        addCard(p,filterCard)
+
         val overview=UiKit.card(this)
         overview.addView(UiKit.text(this,if(ar)"ملخص المكتبة" else "Library overview",18f,Ds.ink(),true))
-        overview.addView(UiKit.text(this,"${snapshot.files} ${if(ar)"ملف" else "files"}  •  ${snapshot.folders} ${if(ar)"مجلد" else "folders"}  •  ${insights.readable(snapshot.totalBytes)}",14f,Ds.teal(),true))
-        overview.addView(UiKit.text(this,"${if(ar)"الحسابات" else "Accounts"}: ${snapshot.profiles.size}  •  ${if(ar)"التكرارات المحتملة" else "Duplicate candidates"}: ${snapshot.duplicateCandidates}",12f,Ds.muted()))
+        overview.addView(UiKit.text(this,"${summary.files} ${if(ar)"ملف" else "files"}  •  ${summary.folders} ${if(ar)"مجلد" else "folders"}  •  ${insights.readable(summary.totalBytes)}",14f,Ds.teal(),true))
+        overview.addView(UiKit.text(this,"${if(ar)"الحسابات" else "Accounts"}: ${summary.accountCounts.size}  •  ${if(ar)"التكرارات المحتملة" else "Duplicate candidates"}: ${snapshot.duplicateCandidates}",12f,Ds.muted()))
+        overview.addView(UiKit.text(this,"${if(ar)"آخر تحديث" else "Last updated"}: ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(snapshot.generatedAt))}",11f,Ds.muted()))
         addCard(p,overview)
-        val typeCounts=listOf(
-            (if(ar)"فيديو" else "Video") to snapshot.videoCount,
-            (if(ar)"صوت" else "Audio") to snapshot.audioCount,
-            (if(ar)"صور" else "Images") to snapshot.imageCount,
-            (if(ar)"مستندات" else "Documents") to snapshot.documentCount,
-            (if(ar)"أخرى" else "Other") to snapshot.otherCount
-        )
+
+        val typeLabels=mapOf("video" to if(ar)"فيديو" else "Video","audio" to if(ar)"صوت" else "Audio","image" to if(ar)"صور" else "Images","document" to if(ar)"مستندات" else "Documents","archive" to if(ar)"أرشيف" else "Archives","other" to if(ar)"أخرى" else "Other")
         val types=UiKit.card(this)
-        types.addView(UiKit.text(this,if(ar)"أنواع الملفات المفهرسة" else "Indexed file types",18f,Ds.ink(),true))
-        typeCounts.forEach{(label,count)->analyticsBar(types,label,count,snapshot.files,Ds.teal())}
+        types.addView(UiKit.text(this,if(ar)"توزيع أنواع الملفات" else "File type distribution",18f,Ds.ink(),true))
+        summary.byType.forEach{row->analyticsBar(types,typeLabels[row.key]?:row.key,row.count,summary.files,Ds.teal())}
         addCard(p,types)
+
+        val sizes=UiKit.card(this)
+        sizes.addView(UiKit.text(this,if(ar)"توزيع أحجام الملفات" else "File size distribution",18f,Ds.ink(),true))
+        val sizeLabels=mapOf("under_10_mb" to if(ar)"أقل من 10 MB" else "Under 10 MB","10_to_100_mb" to "10–100 MB","100_mb_to_1_gb" to "100 MB–1 GB","1_gb_plus" to if(ar)"1 GB فأكثر" else "1 GB and above")
+        summary.bySize.forEach{row->
+            analyticsBar(sizes,sizeLabels[row.key]?:row.key,row.count,summary.files,Ds.BRAND)
+            sizes.addView(UiKit.text(this,insights.readable(row.bytes),11f,Ds.muted()))
+        }
+        addCard(p,sizes)
+
         val accountCard=UiKit.card(this)
         accountCard.addView(UiKit.text(this,if(ar)"حسب الحساب" else "By account",18f,Ds.ink(),true))
-        if(snapshot.profiles.isEmpty())accountCard.addView(UiKit.text(this,if(ar)"لا توجد حسابات محفوظة." else "No saved accounts.",13f,Ds.muted()))
-        else snapshot.accountFileCounts.forEach{(profile,count)->
-            analyticsBar(accountCard,"${profile.name}  •  ${profile.tier}",count,snapshot.files,Ds.BRAND)
-        }
+        if(summary.accountCounts.isEmpty())accountCard.addView(UiKit.text(this,if(ar)"لا توجد ملفات مطابقة للفلاتر." else "No files match the selected filters.",13f,Ds.muted()))
+        else summary.accountCounts.forEach{(account,count)->analyticsBar(accountCard,account,count,summary.files,Ds.BRAND)}
         addCard(p,accountCard)
+
         val largestCard=UiKit.card(this)
-        largestCard.addView(UiKit.text(this,if(ar)"أكبر الملفات المفهرسة" else "Largest indexed files",18f,Ds.ink(),true))
-        if(snapshot.largestFiles.isEmpty())largestCard.addView(UiKit.text(this,if(ar)"لا توجد ملفات مفهرسة لعرضها." else "No indexed files to rank.",13f,Ds.muted()))
-        else snapshot.largestFiles.forEachIndexed{index,item->
+        largestCard.addView(UiKit.text(this,if(ar)"أكبر الملفات المطابقة" else "Largest matching files",18f,Ds.ink(),true))
+        if(summary.largestFiles.isEmpty())largestCard.addView(UiKit.text(this,if(ar)"لا توجد ملفات مفهرسة لعرضها." else "No indexed files to rank.",13f,Ds.muted()))
+        else summary.largestFiles.forEachIndexed{index,item->
             largestCard.addView(UiKit.text(this,"${index+1}. ${item.name}",13f,Ds.ink(),true))
-            largestCard.addView(UiKit.text(this,"${item.accountLabel} • ${insights.readable(item.size)}\\n${item.path}",11f,Ds.muted()).apply{maxLines=2;setEllipsize(android.text.TextUtils.TruncateAt.END)})
+            largestCard.addView(UiKit.text(this,"${item.account} • ${insights.readable(item.size)}\\n${item.path}",11f,Ds.muted()).apply{maxLines=2;setEllipsize(android.text.TextUtils.TruncateAt.END)})
         }
         addCard(p,largestCard)
+
         val opCard=UiKit.card(this)
         opCard.addView(UiKit.text(this,if(ar)"حالة العمليات" else "Operation status",18f,Ds.ink(),true))
         listOf("Running","Waiting","Paused","Completed","Failed","Cancelled").forEach{state->
@@ -885,14 +910,57 @@ class MainActivity:Activity(){
         }
         if(snapshot.tasks.isEmpty())opCard.addView(UiKit.text(this,if(ar)"لا توجد عمليات مسجلة." else "No recorded operations.",13f,Ds.muted()))
         addCard(p,opCard)
+
+        val activity=AnalyticsDashboardBuilder.recentOperationActivity(snapshot.tasks,snapshot.generatedAt)
+        val activityCard=UiKit.card(this)
+        activityCard.addView(UiKit.text(this,if(ar)"نشاط العمليات — آخر 7 أيام" else "Operation activity — last 7 days",18f,Ds.ink(),true))
+        if(activity.isEmpty())activityCard.addView(UiKit.text(this,if(ar)"لا يوجد سجل عمليات حديث كافٍ لعرض اتجاه زمني." else "No recent operation history is available for a time trend.",13f,Ds.muted()))
+        else activity.forEach{day->analyticsBar(activityCard,day.label,day.count,activity.maxOf{it.count}.coerceAtLeast(1),Ds.teal())}
+        addCard(p,activityCard)
+
         val indexCard=UiKit.card(this)
         indexCard.addView(UiKit.text(this,if(ar)"الفهرسة" else "Index coverage",18f,Ds.ink(),true))
         indexCard.addView(UiKit.text(this,"${if(ar)"ملفات الجهاز" else "Device files"}: ${snapshot.localFileCount}  •  ${if(ar)"عناصر OpenList المفهرسة" else "Indexed OpenList entries"}: ${snapshot.cloudEntryCount}",13f,Ds.muted()))
-        snapshot.scanSummaries.forEach{(name,status)->
-            indexCard.addView(UiKit.text(this,"$name: $status",12f,Ds.teal()))
-        }
+        snapshot.scanSummaries.forEach{(name,status)->indexCard.addView(UiKit.text(this,"$name: $status",12f,Ds.teal()))}
         addCard(p,indexCard)
         scroll(p)
+    }
+
+    private fun showAnalyticsFilters(snapshot:AnalyticsSnapshot){
+        val ar=LanguageManager.rtl(this)
+        val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(8),dp(18),dp(4))}
+        fun addLabel(value:String){panel.addView(UiKit.text(this,value,13f,Ds.muted()).apply{setPadding(0,dp(8),0,dp(3))})}
+        val accounts=listOf(if(ar)"كل الحسابات" else "All accounts")+snapshot.records.map{it.account}.distinct().sorted()
+        val accountSpinner=Spinner(this).apply{adapter=android.widget.ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,accounts)}
+        accountSpinner.setSelection(analyticsFilter.account?.let{accounts.indexOf(it).coerceAtLeast(0)}?:0)
+        addLabel(if(ar)"الحساب" else "Account");panel.addView(accountSpinner)
+        val typeKeys=listOf("all","video","audio","image","document","archive","other","folder")
+        val typeLabels=if(ar)listOf("كل الأنواع","فيديو","صوت","صور","مستندات","أرشيف","أخرى","مجلدات")else listOf("All types","Video","Audio","Images","Documents","Archives","Other","Folders")
+        val typeSpinner=Spinner(this).apply{adapter=android.widget.ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,typeLabels)}
+        typeSpinner.setSelection(typeKeys.indexOf(analyticsFilter.type?: "all").coerceAtLeast(0))
+        addLabel(if(ar)"نوع العنصر" else "Item type");panel.addView(typeSpinner)
+        val periods=listOf(0,7,30,90)
+        val periodLabels=if(ar)listOf("كل الفترات","آخر 7 أيام","آخر 30 يوماً","آخر 90 يوماً")else listOf("All time","Last 7 days","Last 30 days","Last 90 days")
+        val periodSpinner=Spinner(this).apply{adapter=android.widget.ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,periodLabels)}
+        periodSpinner.setSelection(periods.indexOf(analyticsPeriodDays).coerceAtLeast(0))
+        addLabel(if(ar)"الفترة حسب تاريخ تعديل الملف" else "Period by file modification date");panel.addView(periodSpinner)
+        val pathInput=EditText(this).apply{hint=if(ar)"تصفية حسب المسار أو الاسم" else "Filter by path or name";setSingleLine();setText(analyticsFilter.pathQuery);UiKit.styleInput(this)}
+        addLabel(if(ar)"المسار أو الاسم" else "Path or name");panel.addView(pathInput)
+        AlertDialog.Builder(this).setTitle(if(ar)"فلاتر التحليلات" else "Analytics filters").setView(panel)
+            .setNegativeButton(Tr.text(this,"cancel"),null)
+            .setNeutralButton(if(ar)"مسح الفلاتر" else "Clear filters"){_,_->analyticsFilter=AnalyticsFilter();analyticsPeriodDays=0;renderAnalyticsContent(snapshot)}
+            .setPositiveButton(Tr.text(this,"apply")){_,_->
+                val accountIndex=accountSpinner.selectedItemPosition
+                val typeIndex=typeSpinner.selectedItemPosition
+                analyticsPeriodDays=periods[periodSpinner.selectedItemPosition.coerceIn(periods.indices)]
+                analyticsFilter=AnalyticsFilter(
+                    account=accounts.getOrNull(accountIndex)?.takeIf{accountIndex>0},
+                    type=typeKeys[typeIndex.coerceIn(typeKeys.indices)].takeIf{it!="all"},
+                    pathQuery=pathInput.text.toString(),
+                    modifiedAfterMillis=if(analyticsPeriodDays>0)System.currentTimeMillis()-analyticsPeriodDays*24L*60*60*1000 else null
+                )
+                renderAnalyticsContent(snapshot)
+            }.show()
     }
     private fun analyticsBar(parent:LinearLayout,label:String,count:Int,total:Int,color:Int){val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL};row.addView(UiKit.text(this,label,13f,Ds.ink()),LinearLayout.LayoutParams(0,-2,1f));row.addView(UiKit.text(this,count.toString(),13f,Ds.teal(),true));parent.addView(row);val track=android.widget.FrameLayout(this).apply{background=android.graphics.drawable.GradientDrawable().apply{setColor(Ds.subtle());cornerRadius=dp(5).toFloat()}};val ratio=if(total>0)count.toFloat()/total else 0f;val fill=View(this).apply{background=android.graphics.drawable.GradientDrawable().apply{setColor(color);cornerRadius=dp(5).toFloat()}};track.addView(fill,android.widget.FrameLayout.LayoutParams(0,dp(7)));track.addOnLayoutChangeListener{view,_,_,_,_,_,_,_,_->val lp=fill.layoutParams as android.widget.FrameLayout.LayoutParams;lp.width=(view.width*ratio.coerceIn(0f,1f)).toInt().coerceAtLeast(if(count>0)dp(4)else 0);fill.layoutParams=lp};parent.addView(track,LinearLayout.LayoutParams(-1,dp(7)).apply{topMargin=dp(5);bottomMargin=dp(10)})}
     private fun favoritesScreen(){
