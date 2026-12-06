@@ -586,7 +586,7 @@ class MainActivity:Activity(){
         val payload=try{org.json.JSONObject(task.resumePayload)}catch(_:Exception){return null};val kind=payload.optString("kind")
         if(kind=="remote_scan")return restoreRemoteScan(task,payload)
         if(kind=="cloud_transfer")return restoreCloudTransfer(task,payload)
-        if(kind=="same_copy"||kind=="same_move")return restoreSameServerTransfer(task,payload)
+        if(kind=="same_copy"||kind=="same_move")return restoreCloudTransfer(task,payload)?:restoreSameServerTransfer(task,payload)
         if(kind=="same_delete")return restoreSameServerDelete(task,payload)
         if(kind=="same_create_folder")return restoreSameServerCreateFolder(task,payload)
         if(kind=="upload")return restoreUpload(payload)
