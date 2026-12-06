@@ -43,5 +43,5 @@
 - PR #72: دمج قواعد التنظيم والعمليات الجماعية، atomic preview gate، إلغاء المعاينة النشطة، عرض كامل المسارات والتعارضات، سياسة preflight، نتائج العناصر، Backup/Restore، وإلغاء طلبات النقل same-server/cross-server.
 - DB schema 20 مع جدول automation_rule_item_results وترحيل 19→20.
 - CI PR #72 [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success في Lint وUnit Tests وDebug APK.
-- CI main بعد PR #72 [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) كان قيد التنفيذ عند إعداد هذه الوثيقة.
+- CI main بعد PR #72 [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success، بما فيه Signed Release APK.
 - لا يثبت CI اختبار هاتف حقيقي أو OpenList حي؛ راجع قائمة الجهاز واستراتيجية الاختبار.
