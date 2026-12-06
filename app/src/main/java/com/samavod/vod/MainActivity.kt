@@ -871,7 +871,23 @@ class MainActivity:Activity(){
                 db.updateAutomationRuleRun(rule.id, "operation:" + operationId + "|" + result, rule.lastRunAtMillis ?: System.currentTimeMillis())
                 result
             } else if (rule.lastResult.startsWith("operation:")) rule.lastResult.substringAfter("|", "Queued") else rule.lastResult
-            card.addView(UiKit.text(this, (if (ar) "آخر تشغيل: " else "Last run: ") + lastRun + if (resultLabel.isBlank()) "" else " • " + resultLabel, 12f, Ds.muted()))
+            val itemResults = operationId?.let { db.automationRuleItemResults(it) }.orEmpty()
+            val itemSummary = if (itemResults.isEmpty()) "" else {
+                val succeeded = itemResults.count { it.status == "Completed" }
+                val failed = itemResults.count { it.status == "Failed" }
+                val notAttempted = itemResults.count { it.status == "Not attempted" }
+                " • Items: $succeeded completed, $failed failed, $notAttempted not attempted"
+            }
+            card.addView(UiKit.text(this, (if (ar) "آخر تشغيل: " else "Last run: ") + lastRun + if (resultLabel.isBlank()) "" else " • " + resultLabel + itemSummary, 12f, Ds.muted()))
+            if (itemResults.isNotEmpty()) {
+                card.addView(UiKit.button(this, if (ar) "عرض نتيجة كل ملف" else "View each item result") {
+                    val details = itemResults.joinToString("\\n") { result ->
+                        result.status + " • " + result.itemPath + if (result.error.isBlank()) "" else "\\n" + result.error
+                    }
+                    AlertDialog.Builder(this).setTitle(if (ar) "نتائج عناصر القاعدة" else "Rule item results")
+                        .setMessage(details).setPositiveButton(Tr.text(this, "done"), null).show()
+                })
+            }
             card.addView(UiKit.row(this,
                 UiKit.button(this, if (ar) "معاينة وتشغيل" else "Preview & run", true) { previewAutomationRule(rule) },
                 UiKit.button(this, if (ar) "تعديل" else "Edit") { editAutomationRule(rule) }
@@ -1065,7 +1081,11 @@ class MainActivity:Activity(){
                         .setPositiveButton(if (rule.move) if (LanguageManager.rtl(this)) "متابعة النقل" else "Continue move" else if (LanguageManager.rtl(this)) "متابعة النسخ" else "Continue copy") { _, _ ->
                             preflightAccountTransfer(
                                 matches, account, scopePath, account, rule.targetPath, rule.move,
-                                onAccepted = { operationId -> db.updateAutomationRuleRun(rule.id, "operation:" + operationId + "|Queued " + matches.size + " files") }
+                                onAccepted = { operationId -> db.updateAutomationRuleRun(rule.id, "operation:" + operationId + "|Queued " + matches.size + " files") },
+                                onItemResult = { operationId, item, success, error ->
+                                    val status = if (success) "Completed" else if (error?.startsWith("Not attempted") == true) "Not attempted" else "Failed"
+                                    db.recordAutomationRuleItemResult(rule.id, operationId, item.path, status, error.orEmpty())
+                                }
                             )
                         }.show()
                 }
