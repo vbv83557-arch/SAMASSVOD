@@ -95,3 +95,8 @@
 - PR #44 أضاف سياسات مستقلة واختباراتها للمكررات السحابية، pagination، ومسارات النقل؛ هذه تحسينات منطقية وليست استخراجاً لشاشات أو إغلاقاً للمرحلة C.
 - لا يوجد دليل أن Help Center أو Favorites أو Recent أو Offline Index قد استخرجت من MainActivity. تبقى المرحلة C غير منجزة.
 - التقرير الشامل: [FULL_PROMPT_COMPLIANCE_AUDIT_AR.md](FULL_PROMPT_COMPLIANCE_AUDIT_AR.md).
+
+
+### تحقق CI بعد PR #44
+
+CI PR [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/47641482693) وCI main [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) — success. لم يستخرج PR #44 أي شاشة إضافية من MainActivity؛ كان تركيزه على سياسات حماية واختبارات وCI.
