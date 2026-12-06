@@ -662,8 +662,8 @@ class MainActivity:Activity(){
         val rows=AccountComparisonSnapshotBuilder.build(profiles.map{account->
             val latest=history.filter{it[0]==account.baseUrl}.maxByOrNull{it[2].toLongOrNull()?:0L}
             val inventory=if(latest?.get(4)?.equals("Completed",true)==true)db.remoteInventory(account.baseUrl)else null
-            // operation_queue has no account_id column; do not guess ownership from display strings.
-            val operationCount:Int?=null
+            // Legacy operations without explicit account metadata remain unknown, never guessed.
+            val operationCount=db.operationCountForAccount(account.baseUrl)
             AccountComparisonInput(account.baseUrl,account.name,account.baseUrl,"not_checked","not_checked",inventory,latest?.get(2)?.toLongOrNull(),latest?.get(4)?:"not_scanned",operationCount)
         })
         p.addView(UiKit.text(this,if(ar)"الحسابات المشمولة في المقارنة" else "Accounts included in comparison",16f,Ds.ink(),true))
