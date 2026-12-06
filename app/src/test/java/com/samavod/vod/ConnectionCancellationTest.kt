@@ -120,4 +120,52 @@ class ConnectionCancellationTest {
         }
     }
 
+    @Test fun cancellingActiveOpenListUploadClosesTheSourceStream() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val started = CountDownLatch(1)
+        server.createContext("/api/fs/put") { exchange ->
+            try {
+                exchange.requestBody.use { input ->
+                    val buffer = ByteArray(8 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        started.countDown()
+                        Thread.sleep(10)
+                    }
+                }
+                val body = """{"code":200,"message":"ok"}""".toByteArray()
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            } catch (_: Exception) {
+                // The client is expected to close the request body and disconnect.
+            } finally {
+                try { exchange.close() } catch (_: Exception) {}
+            }
+        }
+        server.start()
+        val cancellation = RequestCancellation()
+        val failure = AtomicReference<Throwable?>()
+        val bytes = ByteArray(4 * 1024 * 1024)
+        val worker = Thread {
+            try {
+                OpenListApi(ConnectionConfig("http://127.0.0.1:${server.address.port}"))
+                    .upload("/destination.bin", bytes.inputStream(), bytes.size.toLong(), cancellation = cancellation)
+            } catch (error: Throwable) {
+                failure.set(error)
+            }
+        }
+        worker.start()
+        try {
+            assertTrue("The upload body should reach the local server", started.await(3, TimeUnit.SECONDS))
+            cancellation.cancel()
+            worker.join(3000)
+            assertTrue("The cancelled upload should stop its worker", !worker.isAlive)
+            assertTrue("The cancelled upload should not report success", failure.get() != null)
+        } finally {
+            cancellation.cancel()
+            server.stop(0)
+        }
+    }
+
 }
