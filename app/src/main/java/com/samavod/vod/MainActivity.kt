@@ -673,12 +673,27 @@ class MainActivity:Activity(){
             val include=CheckBox(this).apply{text=if(ar)"إدراج "+row.accountName else "Include "+row.accountName;isChecked=true;setOnCheckedChangeListener{_,checked->card.visibility=if(checked)View.VISIBLE else View.GONE}}
             card.addView(include)
             card.addView(UiKit.text(this,row.accountName+" • "+row.baseUrl,12f,Ds.muted()))
-            card.addView(UiKit.text(this,if(ar)"الاتصال والمصادقة: لم يتم الفحص الحي بعد" else "Connection and authentication: live check not run",12f,Ds.muted()))
+            val liveStatus=UiKit.text(this,if(ar)"الاتصال والمصادقة: لم يتم الفحص الحي بعد" else "Connection and authentication: live check not run",12f,Ds.muted())
+            card.addView(liveStatus)
             card.addView(UiKit.text(this,(if(ar)"الملفات: " else "Files: ")+(row.fileCount?.toString()?:if(ar)"غير متاح" else "N/A")+" • "+(if(ar)"المجلدات: " else "Folders: ")+(row.folderCount?.toString()?:if(ar)"غير متاح" else "N/A"),13f,Ds.ink(),true))
             card.addView(UiKit.text(this,(if(ar)"الحجم: " else "Size: ")+(row.totalBytes?.let{insights.readable(it)}?:if(ar)"غير متاح" else "N/A")+" • "+(if(ar)"العمليات: " else "Operations: ")+(row.operationCount?.toString()?:if(ar)"غير متاح" else "N/A"),13f,Ds.ink()))
             val sync=row.lastSyncMillis?.let{java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it))}?:if(ar)"غير متاح" else "N/A"
             card.addView(UiKit.text(this,(if(ar)"آخر مزامنة: " else "Last sync: ")+sync+" • "+(if(ar)"الفهرس: " else "Index: ")+row.indexStatus,12f,Ds.muted()))
             val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+            actions.addView(UiKit.button(this,if(ar)"فحص الاتصال" else "Check connection"){
+                val token=accountsRepo.token(account)
+                if(token.isBlank()){liveStatus.text=if(ar)"بيانات المصادقة غير متوفرة" else "Authentication data unavailable"}
+                else Thread{
+                    try{
+                        OpenListApi(ConnectionConfig(account.baseUrl,token)).listDirectory("/",1,1,true)
+                        runOnUiThread{liveStatus.text=if(ar)"الاتصال ناجح؛ المصادقة مقبولة" else "Connected; authentication accepted"}
+                    }catch(error:Exception){
+                        val message=error.message.orEmpty()
+                        val authFailure=message.contains("401")||message.contains("403")
+                        runOnUiThread{liveStatus.text=if(ar){if(authFailure)"فشل المصادقة أو الصلاحية" else "تعذر الاتصال بالخادم"}else{if(authFailure)"Authentication or permission rejected" else "Server connection failed"}}
+                    }
+                }.start()
+            },LinearLayout.LayoutParams(0,-2,1f))
             actions.addView(UiKit.button(this,if(ar)"فتح الحساب" else "Open account"){accountsRepo.activate(account);section=Sections.FILE_MANAGER;renderSection()},LinearLayout.LayoutParams(0,-2,1f))
             actions.addView(UiKit.button(this,if(ar)"إدارة الحساب" else "Manage account"){section=Sections.SOURCES;renderSection()},LinearLayout.LayoutParams(0,-2,1f))
             card.addView(actions);p.addView(card)
