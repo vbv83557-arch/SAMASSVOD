@@ -52,4 +52,14 @@ class CloudDuplicateCleanupPolicyTest {
         assertEquals(setOf(CloudDuplicateCleanupPolicy.key(second), CloudDuplicateCleanupPolicy.key(fourth)), plan.retainedKeys)
         assertEquals(setOf(CloudDuplicateCleanupPolicy.key(first), CloudDuplicateCleanupPolicy.key(third)), plan.deletableKeys)
     }
+
+
+    @Test
+    fun selectsOlderCopiesUsingParsedTimestampsRatherThanLexicographicOrder() {
+        val older = candidate("one", "/older.mp4", "900000000")
+        val newer = candidate("two", "/newer.mp4", "1700000000")
+        val group = RemoteDuplicateGroup("same hash", "hash match", listOf(older, newer), false)
+
+        assertEquals(setOf(CloudDuplicateCleanupPolicy.key(older)), CloudDuplicateCleanupPolicy.olderKeys(listOf(group)))
+    }
 }
