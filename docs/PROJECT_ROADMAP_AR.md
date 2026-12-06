@@ -279,5 +279,5 @@
 - تم إغلاق F-01 إلى F-04: استعادة نتائج القواعد، atomic execution gate، cancellation token للمعاينة، عرض كامل المسارات والتعارضات. أضيفت اختبارات preflight، عدم وجود نتائج، partial transfer، cancellation، Backup/Restore.
 - رُبط إلغاء OperationQueue بطلبات OpenList same-server/cross-server، بما فيها upload/download/copy/move/delete/list/details/create-folder؛ يتم فحص الإلغاء قبل حذف المصدر في move.
 - SQLite schema version 20، migration 19→20، وحفظ/استعادة automation_rule_item_results.
-- CI main بعد الدمج [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) كان قيد التنفيذ؛ يبدأ Prompt 13 بعد نجاحه.
+- CI main بعد الدمج [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success، بما فيه Signed Release APK؛ يمكن الانتقال إلى Prompt 13.
 - QA جهاز حقيقي وOpenList حي وSAF provider يبقى مؤجلاً إلى Prompt 17، ولا يعده CI منجزاً.
