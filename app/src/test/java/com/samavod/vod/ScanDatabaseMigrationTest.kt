@@ -25,10 +25,11 @@ class ScanDatabaseMigrationTest {
     }
 
     @Test
-    fun upgradesVersion13To18WithoutLosingExistingScanRowsOrCheckpoint() {
+    fun upgradesVersion13To19WithoutLosingExistingScanRowsOrCheckpoint() {
         val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
         legacy.execSQL(
             "CREATE TABLE operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER, resume_payload TEXT NOT NULL DEFAULT '')"
+        legacy.execSQL("CREATE TABLE automation_rules(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',target_path TEXT NOT NULL,move INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL)")
         )
         legacy.execSQL(
             """
@@ -70,7 +71,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(18, upgraded.version)
+            assertEquals(19, upgraded.version)
 
             upgraded.rawQuery(
                 "SELECT account_url,mode,root FROM remote_scan_checkpoint WHERE run_id=7",
@@ -111,6 +112,7 @@ class ScanDatabaseMigrationTest {
         val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
         legacy.execSQL(
             "CREATE TABLE operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER, resume_payload TEXT NOT NULL DEFAULT '')"
+        legacy.execSQL("CREATE TABLE automation_rules(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',target_path TEXT NOT NULL,move INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL)")
         )
         legacy.version = 16
         legacy.close()
@@ -118,7 +120,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(18, upgraded.version)
+            assertEquals(19, upgraded.version)
             assertTrue(tableExists(upgraded, "temporary_scan"))
             val columns = tableColumns(upgraded, "temporary_scan")
             assertTrue(columns.containsAll(setOf(
@@ -154,6 +156,7 @@ class ScanDatabaseMigrationTest {
         val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
         legacy.execSQL(
             "CREATE TABLE operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER, resume_payload TEXT NOT NULL DEFAULT '')"
+        legacy.execSQL("CREATE TABLE automation_rules(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',target_path TEXT NOT NULL,move INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL)")
         )
         legacy.execSQL(
             """INSERT INTO operation_queue(id,type,resume_payload) VALUES
@@ -166,7 +169,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(18, upgraded.version)
+            assertEquals(19, upgraded.version)
             assertEquals(listOf("https://a.example"), helper.operationAccounts(1))
             assertEquals("Download", helper.tasks().first { it.id == 1L }.type)
             assertTrue(helper.operationScopeKnown(1))
