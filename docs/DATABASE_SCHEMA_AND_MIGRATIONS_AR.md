@@ -108,3 +108,25 @@
 ## 8. المصدر
 
 ScanDatabase.kt هو المرجع الوحيد لتعريف الجداول والترحيلات. اختبارات ScanDatabaseMigrationTest.kt تغطي حالات ترحيل آلية، ويجب إضافة أي حالة جديدة إلى الاختبار نفسه أو ملف اختبار متخصص.
+
+
+## تحديث مخطط قاعدة البيانات بعد PR #72 — 2026-12-06
+
+- **SQLiteOpenHelper version الحالي:** 20.
+- **Migration 19→20:** إنشاء جدول `automation_rule_item_results` وفهرسه.
+- **الجدول الجديد:**
+
+| العمود | النوع | الغرض |
+|---|---|---|
+| id | INTEGER PRIMARY KEY AUTOINCREMENT | معرّف سجل النتيجة |
+| rule_id | INTEGER NOT NULL | القاعدة التي نفذت العنصر |
+| operation_id | INTEGER NOT NULL | العملية المرتبطة |
+| item_path | TEXT NOT NULL | مسار العنصر |
+| status | TEXT NOT NULL | Completed / Failed / Not attempted |
+| error | TEXT NOT NULL DEFAULT '' | تفاصيل الخطأ أو سبب عدم المحاولة |
+| updated_at | INTEGER NOT NULL | وقت تسجيل النتيجة |
+
+- قيد UNIQUE على `(operation_id,item_path)`، وفهرس `idx_rule_item_results_rule(rule_id,operation_id)`.
+- تصدير saved snapshot يتضمن نتائج العناصر، والاستعادة تعيدها بعد استبدال القواعد؛ اختبار `backupAndRestorePreserveAdvancedAutomationRuleSettings` يغطي ذلك.
+- لا توجد تغييرات على applicationId أو إصدار التطبيق أو إعدادات التوقيع.
+- المرجع النهائي لتعريف SQL والترحيل هو `ScanDatabase.kt`، واختبارات `ScanDatabaseMigrationTest.kt`.
