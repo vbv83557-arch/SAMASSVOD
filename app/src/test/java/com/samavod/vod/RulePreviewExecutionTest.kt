@@ -26,6 +26,7 @@ class RulePreviewExecutionTest {
         cancellation.cancel()
 
         assertTrue(cancellation.isCancelled)
+        assertTrue(cancellation.requestToken.isCancelled)
         try {
             cancellation.checkpoint()
             throw AssertionError("Expected cancellation checkpoint to stop traversal")
