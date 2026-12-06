@@ -51,7 +51,7 @@
 - PR #49 مدمج: أساس بطاقات مقارنة الحسابات وunknown-safe snapshot وفحص الاتصال عند الطلب. CI PR [47652207981](https://github.com/SACM871/SAMASSVOD/actions/runs/47652207981) وCI main بعد الدمج [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) نجحا.
 - PR #50 مدمج: [سجل المشاكل الموحد Prompts 0–17](docs/ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md). CI PR [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success.
 - PR #51 مدمج: فلاتر إدراج/استبعاد الحسابات دون حذفها. CI PR [47653800994](https://github.com/SACM871/SAMASSVOD/actions/runs/47653800994) success؛ اختبار الواجهة على الجهاز مؤجل إلى Prompt 17.
-- PR #52 مفتوح: إضافة تحديث فهرس الحساب المحدد، وملكية العمليات عبر operation_accounts وaccount_scope_known، وترحيل SQLite 17→18. CI الأول 47656559801 نجح في Lint والتجميع لكنه فشل في 3 اختبارات من 134؛ عولجت قراءة JSON وfixture ترحيل schema 13 في commitين 6320c18 و89a92cd. إعادة CI 47657158181 قيد التنفيذ؛ لا دمج قبل نجاحها ومراجعة diff.
+- PR #52 مفتوح: إضافة تحديث فهرس الحساب المحدد، وملكية العمليات عبر operation_accounts وaccount_scope_known، وترحيل SQLite 17→18. CI الأول 47656559801 فشل في 3 اختبارات من 134؛ إصلاح fixture الترحيل في 89a92cd أزال فشل الترحيل، لكن CI التالي 47657319097 كشف فشل اختبارين لاستخراج JSON رغم نجاح Lint والتجميع وDebug APK. أرسل إصلاح استخراج جديداً في ce8356d، وتشغيل CI 47657953914 قيد التنفيذ. لا دمج قبل نجاح جميع الاختبارات ومراجعة diff.
 
 ## هوية التطبيق والبيئة
 
