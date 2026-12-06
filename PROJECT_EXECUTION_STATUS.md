@@ -5,7 +5,7 @@
 
 ## الحالة الحالية
 
-- آخر commit برمجي على main: `428a87eea3f4b45fbbd87738fb5a9dc332bf0518` — PR #44. تقرير المطابقة الشامل نُشر عبر PR #45، commit توثيقي `64c5a66ad78bbfdc7370dd1697336afea9f9433b`. CI PR #44 [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/47641482693) success، وCI main بعد PR #44 [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) success (Lint، 113 Unit Tests، Debug وSigned Release APK). CI PR #45 [47642531045](https://github.com/SACM871/SAMASSVOD/actions/runs/47642531045) success؛ وCI main بعد PR #45 [47642861755](https://github.com/SACM871/SAMASSVOD/actions/runs/47642861755) success (Lint، 113 Unit Tests، Debug وSigned Release APK؛ Debug ZIP [15984374830](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15984374830/zip)، Release ZIP [15985185776](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15985185776/zip)).
+- آخر commit برمجي على main: `f606ec26ab588649594d9733f02d1a4e58f5678c` — PR #51 (فلاتر إدراج/استبعاد الحسابات في Prompt 11). CI PR #51 [47653800994](https://github.com/SACM871/SAMASSVOD/actions/runs/47653800994) success: Android Lint والاختبارات وبناء Debug APK؛ Signed Release skipped وفق سياسة PR. CI main بعد PR #51 [47654410266](https://github.com/SACM871/SAMASSVOD/actions/runs/47654410266) كان in_progress عند آخر فحص. سجل المشاكل الموحد أضيف عبر PR #50، commit `d3f1a9f6392f1da128fb7d6dfb5fd3ae53ce5b3e`؛ CI PR #50 [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main بعده [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success، وشمل main Lint والاختبارات وDebug وSigned Release APK. تقرير المطابقة التاريخي PR #45 وCI الخاص به موثقان أدناه.
 - PR #14 — استخراج `AnalyticsSnapshotBuilder`: **مُدمج** بعد نجاح اختبارات الوحدة وبناء Debug في CI run [47550722444](https://github.com/SACM871/SAMASSVOD/actions/runs/47550722444).
 - CI بعد PR #14: [run 47551501853](https://github.com/SACM871/SAMASSVOD/actions/runs/47551501853) — success، اختبارات الوحدة وDebug وRelease الموقّع ورفع artifact.
 - PR #15 — **مُدمج**؛ CI بعده [run 47564030390](https://github.com/SACM871/SAMASSVOD/actions/runs/47564030390) — success.
@@ -46,13 +46,20 @@
 - **حالة التنفيذ الحالية:** Prompt 0 مكتمل في التدقيق والتأسيس واختبارات CI، مع تأجيل QA الواقعي إلى Prompt 17. أُضيفت تغطية واختبارات لـ Prompts 1–10 عبر PRs #27 و#29–#38، بما يشمل تصنيف أخطاء مدير الملفات والقوائم الكبيرة، البحث العربي وعزل الحسابات في Offline Index، معاملات inventory، تنقل More، حماية النسخة الأخيرة للمكررات، واستعادة العمليات بعد إعادة التشغيل. ما زالت اختبارات UI/Instrumentation والجهاز وOpenList الحي مطلوبة؛ نجاح CI لا يغلق كل معايير القبول.
 - مواصفات 0–17 هي هدف المنتج؛ لا تعني أن كل ميزة غير موجودة. يجب فحص التنفيذ والاختبارات قبل إعادة العمل.
 
+### تحديث Prompt 11 — 2026-12-06
+
+- PR #49 مدمج: أساس بطاقات مقارنة الحسابات وunknown-safe snapshot وفحص الاتصال عند الطلب. CI PR [47652207981](https://github.com/SACM871/SAMASSVOD/actions/runs/47652207981) وCI main بعد الدمج [47652857069](https://github.com/SACM871/SAMASSVOD/actions/runs/47652857069) نجحا.
+- PR #50 مدمج: [سجل المشاكل الموحد Prompts 0–17](docs/ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md). CI PR [47653079578](https://github.com/SACM871/SAMASSVOD/actions/runs/47653079578) وCI main [47653403338](https://github.com/SACM871/SAMASSVOD/actions/runs/47653403338) success.
+- PR #51 مدمج: فلاتر إدراج/استبعاد الحسابات دون حذفها. CI PR [47653800994](https://github.com/SACM871/SAMASSVOD/actions/runs/47653800994) success؛ اختبار الواجهة على الجهاز مؤجل إلى Prompt 17.
+- PR #52 مفتوح: إضافة تحديث فهرس الحساب المحدد، وملكية العمليات عبر operation_accounts وaccount_scope_known، وترحيل SQLite 17→18. CI الأول 47656559801 كشف 3 اختبارات فاشلة من 134؛ إصلاح fixture الترحيل في 89a92cd عالج فشل migration test. CI [47657319097](https://github.com/SACM871/SAMASSVOD/actions/runs/47657319097) ثم [47658050626](https://github.com/SACM871/SAMASSVOD/actions/runs/47658050626) أكدا استمرار فشل اختبارَي استخراج account scope، مع نجاح Lint. أرسل إصلاح parser مستقل عن JSONObject في commit f407559؛ ينتظر CI. لا دمج قبل نجاح جميع الاختبارات ومراجعة diff.
+
 ## هوية التطبيق والبيئة
 
 - Android أصلي: Kotlin + Android Views.
 - `applicationId` و`namespace`: `com.samavod.vod`.
 - `versionName = 3.3`، `versionCode = 8`.
 - `minSdk = 26`، `compileSdk = 36`، `targetSdk = 36`.
-- SQLite schema version: 17.
+- SQLite schema version على main قبل PR52: 17؛ PR52 الجاري يضيف ترحيلاً آمناً إلى 18 لتوثيق ملكية عمليات الحساب.
 - CI: JDK 21، Gradle 9.9.3، Android SDK 36، Build Tools 36.0.0.
 
 ## الإنجازات المثبتة في المستودع
