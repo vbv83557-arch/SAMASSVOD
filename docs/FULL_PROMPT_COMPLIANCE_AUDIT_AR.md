@@ -240,3 +240,12 @@
 - PR #57 يغطي أساس المحرك والحقول الأساسية، ولا يغلق Prompt 12.
 - PR #61 ما زال Draft. CI [47668285674](https://github.com/SACM871/SAMASSVOD/actions/runs/47668285674) فشل في اختبار واحد من 151 متعلق باستعادة `automationRuleItemResults` بعد restore. Lint نجح.
 - لا يتم اعتماد Prompt 12 ولا الانتقال إلى Prompt 13 قبل إصلاح الفشل، استكمال مراجعة AI-002، ومطابقة بقية معايير المعاينة والتنفيذ وتسجيل نتائج العناصر ومنع التكرار.
+
+
+## تحديث تدقيق إلغاء النقل بعد PR #70 — 2026-12-06
+
+- PR #70 مدمج بالـ commit `6285eb034e4d3b6eaa0a50d099bd70e3011afe8d` بعد نجاح CI [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) في Lint وUnit Tests وDebug APK.
+- تم ربط `OperationContext.onCancel` بطلبات upload/download التفاعلية ومسارات الاستعادة، وتمرير `RequestCancellation` إلى Connection لإغلاق الاتصال النشط ومدخل الرفع وفحص الإلغاء أثناء نسخ stream.
+- PR #58 و#69 أُغلقا كنسخ superseded.
+- **حدود الإثبات:** الاختبار المضاف يثبت إلغاء تنزيل HTTP نشط والإلغاء قبل بدء الطلب، لكنه لا يثبت بعد إلغاء رفع نشط أو سلوك SAF/OpenList حي أو معالجة الملف الجزئي. هذه الاختبارات تبقى مفتوحة في Prompt 17.
+- CI main بعد الدمج [47683384047](https://github.com/SACM871/SAMASSVOD/actions/runs/47683384047) كان قيد التنفيذ عند هذا التحديث.
