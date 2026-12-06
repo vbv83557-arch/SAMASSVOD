@@ -435,3 +435,14 @@
 - **F-04 Preview details:** PR #72 يعرض جميع المسارات في ScrollView ويعرض كل تعارض مع سببه، مع اختبار عدم الاقتطاع وسياسة التعارضات.
 - أضيفت اختبارات لعدم وجود نتائج، تعارض أسماء الوجهة/العناصر المكررة، وفشل النقل الجزئي مع نتائج العناصر وNot attempted.
 - أحدث PR #72 head `b541823973e13a66d2203add395f4c97a56749a6`; CI [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) قيد التنفيذ. لا تغلق المشكلة حتى ينجح CI ويُدمج PR #72.
+
+
+## إغلاق عيوب Prompt 12 — 2026-12-06
+
+- **P12-BACKUP-RESULTS-01:** أُصلح في PR #72؛ `restoreSnapshot()` يعيد `automationRuleItemResults`، واختبار Backup/Restore يغطي سجلات Completed وFailed ومعرفات القاعدة والعملية والمسار والخطأ والطابع الزمني.
+- **P12-DUPLICATE-EXECUTION-01:** أُصلح بإضافة `RulePreviewExecutionGate` ذري يمنع معاينات/تأكيدات متزامنة للقاعدة نفسها، ويُفرج القفل عند القبول أو الإلغاء أو الفشل.
+- **P12-PREVIEW-CANCEL-01:** أُصلح بربط زر Cancel بـ `RulePreviewCancellation` و`RequestCancellation` لإيقاف طلب OpenList النشط ومنع طلب الصفحات/المجلدات التالية.
+- **P12-PREVIEW-DETAILS-01:** أُصلح بعرض كل المسارات في ScrollView، مع تفاصيل كل تعارض وسببه؛ أضيفت سياسة preflight مستقلة واختبارات للأسماء المتعارضة والمكررة.
+- **P12-PARTIAL-RESULTS-01:** أضيف اختبار نقل جزئي يثبت تسجيل العنصر الناجح والفاشل والعناصر التي لم تُحاول بعد فشل الشبكة.
+- **الحالة:** PR #72 مدمج بالـ commit `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`، CI PR [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success. CI main [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) كان قيد التنفيذ.
+- **المتبقي خارج إغلاق الكود:** QA جهاز/SAF/OpenList حي، اختبار RTL وتدفق dialogs فعلياً، والتحقق من الملفات الجزئية بعد الإلغاء ضمن Prompt 17.
