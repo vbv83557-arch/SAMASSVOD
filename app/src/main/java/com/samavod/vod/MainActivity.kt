@@ -940,13 +940,16 @@ class MainActivity:Activity(){
                 val min = if (minText.isBlank()) null else minText.toLongOrNull()
                 val max = if (maxText.isBlank()) null else maxText.toLongOrNull()
                 val priorityValue = priority.text.toString().trim().toIntOrNull()
-                fun parseDate(text: String): Long? = if (text.isBlank()) null else runCatching {
-                    java.time.LocalDate.parse(text.trim()).atStartOfDay().toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+                fun parseDate(text: String, endOfDay: Boolean): Long? = if (text.isBlank()) null else runCatching {
+                    val date = java.time.LocalDate.parse(text.trim())
+                    val day = if (endOfDay) date.plusDays(1) else date
+                    val start = day.atStartOfDay().toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+                    if (endOfDay) start - 1L else start
                 }.getOrNull()
                 val afterText = afterDate.text.toString().trim()
                 val beforeText = beforeDate.text.toString().trim()
-                val after = parseDate(afterText)
-                val before = parseDate(beforeText)
+                val after = parseDate(afterText, false)
+                val before = parseDate(beforeText, true)
                 if ((minText.isNotBlank() && min == null) || (maxText.isNotBlank() && max == null) || priorityValue == null ||
                     (afterText.isNotBlank() && after == null) || (beforeText.isNotBlank() && before == null)
                 ) {
@@ -1023,7 +1026,7 @@ class MainActivity:Activity(){
                         renderSection()
                         return@runOnUiThread
                     }
-                    db.updateAutomationRuleRun(rule.id, "Previewed " + matches.size + " files; awaiting confirmation")
+                    db.updateAutomationRuleRun(rule.id, "Previewed " + matches.size + " files; not executed")
                     val shown = matches.take(30).joinToString("\n") { it.path } + if (matches.size > 30) "\n…" else ""
                     val bytes = matches.sumOf { it.size.coerceAtLeast(0L) }
                     val summary = shown + "\n\n" + matches.size + " files • " + insights.readable(bytes) +
