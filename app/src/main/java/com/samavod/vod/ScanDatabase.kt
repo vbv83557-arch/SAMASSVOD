@@ -284,6 +284,22 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 20) {
             if(included("saved")){
                 val commands=root.optJSONArray("savedBatchCommands")?:JSONArray();for(i in 0 until commands.length()){val item=commands.optJSONObject(i)?:continue;db.insert("saved_batch_commands",null,ContentValues().apply{put("name",item.optString("name"));put("mode",item.optInt("mode"));put("first_arg",item.optString("first"));put("second_arg",item.optString("second"));put("created",System.currentTimeMillis())})}
                 val rules=root.optJSONArray("automationRules")?:JSONArray();for(i in 0 until rules.length()){val item=rules.optJSONObject(i)?:continue;db.insert("automation_rules",null,ContentValues().apply{if(item.has("id"))put("id",item.optLong("id"));put("name",item.optString("name"));put("extension",item.optString("extension"));put("contains_text",item.optString("contains"));put("target_path",item.optString("target"));put("move",if(item.optBoolean("move"))1 else 0);put("created",System.currentTimeMillis());put("enabled",if(item.optBoolean("enabled",true))1 else 0);put("priority",item.optInt("priority",0));if(item.has("minSizeBytes")&&!item.isNull("minSizeBytes"))put("min_size_bytes",item.optLong("minSizeBytes"));if(item.has("maxSizeBytes")&&!item.isNull("maxSizeBytes"))put("max_size_bytes",item.optLong("maxSizeBytes"));if(item.has("modifiedBeforeMillis")&&!item.isNull("modifiedBeforeMillis"))put("modified_before",item.optLong("modifiedBeforeMillis"));if(item.has("modifiedAfterMillis")&&!item.isNull("modifiedAfterMillis"))put("modified_after",item.optLong("modifiedAfterMillis"));put("path_prefix",item.optString("pathPrefix"));put("account_url",item.optString("accountUrl"));if(item.has("lastRunAtMillis")&&!item.isNull("lastRunAtMillis"))put("last_run_at",item.optLong("lastRunAtMillis"));put("last_result",item.optString("lastResult"))})}
+                val itemResults=root.optJSONArray("automationRuleItemResults")?:JSONArray()
+                for(i in 0 until itemResults.length()){
+                    val item=itemResults.optJSONObject(i)?:continue
+                    val ruleId=item.optLong("ruleId")
+                    val operationId=item.optLong("operationId")
+                    val itemPath=item.optString("itemPath")
+                    if(ruleId<=0L||operationId<=0L||itemPath.isBlank())continue
+                    db.insertWithOnConflict("automation_rule_item_results",null,ContentValues().apply{
+                        put("rule_id",ruleId)
+                        put("operation_id",operationId)
+                        put("item_path",itemPath)
+                        put("status",item.optString("status"))
+                        put("error",item.optString("error"))
+                        put("updated_at",item.optLong("updatedAt",System.currentTimeMillis()))
+                    },SQLiteDatabase.CONFLICT_REPLACE)
+                }
                 val workflows=root.optJSONArray("batchWorkflows")?:JSONArray();for(i in 0 until workflows.length()){val item=workflows.optJSONObject(i)?:continue;db.insert("batch_workflows",null,ContentValues().apply{put("name",item.optString("name"));put("extension",item.optString("extension"));put("contains_text",item.optString("contains"));put("rename_mode",item.optInt("renameMode",-1));put("first_arg",item.optString("first"));put("second_arg",item.optString("second"));put("action",item.optString("action","NONE"));put("target_path",item.optString("target"));put("created",System.currentTimeMillis())})}
             }
             if(included("activity")){val incremental=root.optString("backupKind")=="Incremental";if(!incremental)db.delete("operations",null,null);val rows=root.optJSONArray("activity")?:JSONArray();for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;db.insert("operations",null,ContentValues().apply{put("action",item.optString("action"));put("detail",item.optString("detail"));put("time",item.optLong("time",System.currentTimeMillis()))})}
