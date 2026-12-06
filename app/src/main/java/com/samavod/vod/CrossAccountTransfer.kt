@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicReference
 /** Cross-server bytes are streamed through a bounded pipe; same-server copies use OpenList endpoints. */
 class CrossAccountTransfer(private val source:OpenListRepository,private val sourceApi:OpenListApi,private val target:OpenListRepository,private val targetApi:OpenListApi){
     data class PathEntry(val item:FileItem,val sourceParent:String,val targetParent:String)
-    fun transfer(items:List<FileItem>,sourceParent:String,targetParent:String,move:Boolean,isCancelled:()->Boolean,progress:(Int)->Unit)=transferPaths(items.map{PathEntry(it,sourceParent,targetParent)},move,isCancelled,progress)
+    fun transfer(items:List<FileItem>,sourceParent:String,targetParent:String,move:Boolean,isCancelled:()->Boolean,progress:(Int)->Unit,onItemResult:((FileItem,Boolean,String?)->Unit)?=null)=transferPaths(items.map{PathEntry(it,sourceParent,targetParent)},move,isCancelled,progress,onItemResult)
     fun transferPaths(entries:List<PathEntry>,move:Boolean,isCancelled:()->Boolean,progress:(Int)->Unit,onItemResult:((FileItem,Boolean,String?)->Unit)?=null){
         entries.forEachIndexed{index,entry->
             try{
