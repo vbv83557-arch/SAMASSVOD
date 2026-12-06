@@ -190,3 +190,13 @@
 - **P11-02 — عدد العمليات لكل حساب:** PR #52 يضيف operation_accounts وaccount_scope_known وترحيل SQLite 17→18. العمليات الجديدة تُربط بالحساب/الحسابات الصريحة، وتبقى السجلات القديمة بلا metadata مجهولة. لا تُنسب بالاعتماد على نص العرض.
 - **فشل CI والإصلاح:** CI الأول PR #52 [47656559801](https://github.com/SACM871/SAMASSVOD/actions/runs/47656559801) فشل في 3 من 134 اختباراً؛ صُحح fixture ترحيل schema 13 في commit 89a92cd. التشغيلان [47657319097](https://github.com/SACM871/SAMASSVOD/actions/runs/47657319097) و[47658050626](https://github.com/SACM871/SAMASSVOD/actions/runs/47658050626) نجحا في Lint لكنهما كشفا استمرار فشل اختبارَي استخراج account scope. أرسل parser مستقل عن JSONObject في commit f40755945d0a0e4af720c4b679e38500439e062f؛ CI لهذا الإصلاح لم يصدر بعد.
 - **الحالة:** PR #52 غير مدمج؛ لا تعتمد P11-01/P11-02 نهائياً حتى نجاح CI ومراجعة diff. لا توجد بعد نتيجة اختبار Full scan على OpenList حي. لا يزال Prompt 11 جزئياً بسبب تحقق الجهاز/الخادم ومتطلبات المقارنة الشاملة المتبقية.
+
+
+## تحديث تنفيذ Prompt 11 بعد دمج PR #52 — 2026-12-06
+
+- PR #52 مدمج في `main` بالـ commit `2cc4d14defee57f23e5e068fe75565276dc139ae`.
+- CI على `main` بعد الدمج [47659963048](https://github.com/SACM871/SAMASSVOD/actions/runs/47659963048) — success.
+- أضيفت ملكية العمليات لكل حساب عبر `operation_accounts` و`account_scope_known` وترحيل SQLite 17→18، مع إبقاء العمليات القديمة غير المنسوبة مجهولة عند غياب بيانات صريحة.
+- تمت معالجة فشل parser السابق باستخراج قيم JSON النصية الصريحة وفك escape sequences دون الاعتماد على Android JSONObject.
+- Full scan للحساب المختار يحدث فهرسه دون تغيير الحساب النشط؛ بيانات آخر scan المفهرس مستقلة لكل حساب ولا تستبدلها TEMP scans.
+- Prompt 11 **ما زال جزئياً**: يلزم استكمال مراجعة جميع متطلبات المواصفات، واختبار واجهة A/B والبطاقات وفتح الحساب وFull scan على الهاتف، ثم OpenList live QA ضمن Prompt 17. لا تبدأ Prompt 12 قبل إغلاق المتطلبات البرمجية السابقة أو تسجيل مبرر موثق.
