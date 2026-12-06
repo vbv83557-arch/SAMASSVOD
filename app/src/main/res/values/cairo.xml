@@ -1,1 +1,1 @@
-<resources><string name="cairo_font">Cairo VF</string></resources>
+<resources><string name="cairo_font" translatable="false">Cairo VF</string></resources>

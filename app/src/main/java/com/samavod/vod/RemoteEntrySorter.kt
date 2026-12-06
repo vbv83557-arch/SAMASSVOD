@@ -20,7 +20,7 @@ internal object RemoteEntrySorter {
             entries.filterNot { it.isDir }.sortedWith(comparator)
     }
 
-    private fun modifiedMillis(value: String): Long? {
+    internal fun modifiedMillis(value: String): Long? {
         value.toLongOrNull()?.let { return it }
         return runCatching { Instant.parse(value).toEpochMilli() }.getOrNull()
             ?: runCatching { OffsetDateTime.parse(value).toInstant().toEpochMilli() }.getOrNull()
