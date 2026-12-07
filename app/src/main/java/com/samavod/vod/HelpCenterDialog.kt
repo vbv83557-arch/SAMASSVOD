@@ -358,8 +358,11 @@ private class DirectionLockedLinearLayout(
 
     override fun onRtlPropertiesChanged(layoutDirection: Int) {
         super.onRtlPropertiesChanged(layoutDirection)
-        if (layoutDirection != requiredDirection && this.layoutDirection != requiredDirection) {
-            this.layoutDirection = requiredDirection
+        // Re-check the View's resolved value itself. The callback argument may
+        // describe a parent/configuration resolution that does not match the
+        // explicit direction currently required by the selected app language.
+        if (this.layoutDirection != requiredDirection) {
+            setLayoutDirection(requiredDirection)
         }
     }
 
