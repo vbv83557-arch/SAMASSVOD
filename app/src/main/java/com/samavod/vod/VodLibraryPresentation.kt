@@ -35,7 +35,7 @@ object VodLibraryPresentation {
                 )
         }
         return when (sort) {
-            VodLibrarySort.NAME -> filtered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { title(it.name) }.thenBy { it.path })
+            VodLibrarySort.NAME -> filtered.sortedWith(compareBy<FileItem> { title(it.name).lowercase(Locale.ROOT) }.thenBy { it.path })
             VodLibrarySort.LAST_MODIFIED -> filtered.sortedWith(
                 compareByDescending<FileItem> { modifiedMillis(it.modified) ?: Long.MIN_VALUE }
                     .thenBy { title(it.name).lowercase(Locale.ROOT) }
