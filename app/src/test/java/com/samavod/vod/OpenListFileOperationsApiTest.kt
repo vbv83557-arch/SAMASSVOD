@@ -18,7 +18,7 @@ class OpenListFileOperationsApiTest {
         val requests = mutableListOf<Pair<String, JSONObject>>()
         server.createContext("/api/fs") { exchange ->
             val body = exchange.requestBody.bufferedReader().use { it.readText() }
-            requests += exchange.requestURI.path to JSONObject(body)
+            requests.add(exchange.requestURI.path to JSONObject(body))
             val response = """{"code":200,"message":"success","data":null}""".toByteArray()
             exchange.sendResponseHeaders(200, response.size.toLong())
             exchange.responseBody.use { it.write(response) }
