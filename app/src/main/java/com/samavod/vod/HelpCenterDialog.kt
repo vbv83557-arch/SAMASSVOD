@@ -2,7 +2,7 @@ package com.samavod.vod
 
 import android.app.Activity
 import android.content.Context
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.drawable.ColorDrawable
 import android.text.Editable
 import android.text.TextWatcher
@@ -26,14 +26,14 @@ internal class HelpCenterDialog(
     private lateinit var viewContext: Context
     private val navigation = HelpCenterNavigation(HelpCenterCatalog.guides.map { it.id }.toSet())
     private var query = ""
-    private lateinit var dialog: AlertDialog
+    private lateinit var dialog: Dialog
     private lateinit var headerTitle: TextView
     private lateinit var headerBack: TextView
     private lateinit var search: EditText
     private lateinit var content: LinearLayout
     private var directionLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
 
-    fun show(): AlertDialog {
+    fun show(): Dialog {
         val arabic = LanguageManager.rtl(activity)
         // Build the custom hierarchy with the selected locale configuration.
         // The host Activity may be a plain Activity in tests or retain an older
@@ -137,11 +137,14 @@ internal class HelpCenterDialog(
             applyDirections()
         }
 
-        // Build the window/decor with the same localized configuration as its custom
-        // content. Preserve the Activity theme while avoiding an LTR host context
-        // resetting the attached Help Center hierarchy.
+        // Use a plain Dialog and attach the localized root directly to its content
+        // frame. AlertDialog.Builder inserts extra alert-panel containers whose
+        // inherited layout direction can override the custom hierarchy in Robolectric
+        // and on devices after attachment.
         val dialogContext = ContextThemeWrapper(viewContext, activity.theme)
-        dialog = AlertDialog.Builder(dialogContext).setView(root).create()
+        dialog = Dialog(dialogContext).apply {
+            setContentView(root)
+        }
         dialog.setCanceledOnTouchOutside(true)
         dialog.setOnDismissListener {
             directionLayoutListener?.let { listener ->
