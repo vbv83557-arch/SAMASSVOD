@@ -1636,8 +1636,17 @@ class MainActivity:Activity(){
     }
 
     private fun openVodFile(item:FileItem){
-        val local=db.items().firstOrNull{it.uri==item.path}
-        if(local!=null)playItem(local) else playRemote(RemoteEntry(item.name,item.path,false,item.size,item.modified))
+        when(val target=VodPlaybackTargetResolver.resolve(item,db.items(),activeUrl,connectionState==ConnectionState.CONNECTED)){
+            is VodPlaybackTarget.Local->playItem(target.item)
+            is VodPlaybackTarget.Remote->playRemote(target.entry)
+            is VodPlaybackTarget.RequiresConnection->{
+                val ar=LanguageManager.rtl(this)
+                AlertDialog.Builder(this).setTitle(if(ar)"الاتصال مطلوب" else "Connection required")
+                    .setMessage(if(ar)"هذا الملف من فهرس OpenList المحفوظ. اتصل بالحساب المرتبط لفتح المسار الحقيقي." else "This file is from the saved OpenList index. Connect to the associated account to open its live path.")
+                    .setNegativeButton(Tr.text(this,"cancel"),null)
+                    .setPositiveButton(if(ar)"الحسابات" else "Accounts"){_,_->section=Sections.SOURCES;renderSection()}.show()
+            }
+        }
     }
     private fun moviesScreen(){
         val report=localVod()
