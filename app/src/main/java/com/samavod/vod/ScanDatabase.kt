@@ -149,6 +149,11 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
         return out
     }
     fun recentVideos(limit:Int=12):List<MediaItem>{val out=mutableListOf<MediaItem>();readableDatabase.rawQuery("SELECT id,name,uri,size,mime,modified,hash FROM media WHERE mime LIKE 'video/%' ORDER BY modified DESC LIMIT ?",arrayOf(limit.coerceIn(1,100).toString())).use{while(it.moveToNext())out+=MediaItem(it.getLong(0),it.getString(1)?:"",it.getString(2)?:"",it.getLong(3),it.getString(4)?:"",it.getLong(5),it.getString(6)?:"")};return out}
+    fun estimatedIndexBytes():Long {
+        val local=readableDatabase.rawQuery("SELECT COALESCE(SUM(LENGTH(CAST(COALESCE(name,'') AS BLOB))+LENGTH(CAST(COALESCE(uri,'') AS BLOB))+LENGTH(CAST(COALESCE(mime,'') AS BLOB))+LENGTH(CAST(COALESCE(hash,'') AS BLOB))+32),0) FROM media",null).use{if(it.moveToFirst())it.getLong(0)else 0L}
+        val remote=readableDatabase.rawQuery("SELECT COALESCE(SUM(LENGTH(CAST(COALESCE(account_url,'') AS BLOB))+LENGTH(CAST(COALESCE(path,'') AS BLOB))+LENGTH(CAST(COALESCE(name,'') AS BLOB))+LENGTH(CAST(COALESCE(modified,'') AS BLOB))+LENGTH(CAST(COALESCE(mime,'') AS BLOB))+LENGTH(CAST(COALESCE(hash,'') AS BLOB))+48),0) FROM remote_inventory",null).use{if(it.moveToFirst())it.getLong(0)else 0L}
+        return local+remote
+    }
     fun count()=readableDatabase.rawQuery("SELECT COUNT(*) FROM media",null).use { if(it.moveToFirst())it.getInt(0) else 0 }
     fun totalSize()=readableDatabase.rawQuery("SELECT COALESCE(SUM(size),0) FROM media",null).use { if(it.moveToFirst())it.getLong(0) else 0L }
     fun dupes(): List<List<MediaItem>> = items().filter { it.hash.isNotBlank() }.groupBy { it.hash }.values.filter { it.size>1 }
