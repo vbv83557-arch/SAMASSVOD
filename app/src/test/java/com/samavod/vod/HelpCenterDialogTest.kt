@@ -108,6 +108,10 @@ class HelpCenterDialogTest {
 
             val contentRoot = findParentLinearLayout(root, search!!)
             assertNotNull("Dialog must have a vertical content root", contentRoot)
+            assertTrue(
+                "Production direction target must be the exact LinearLayout parent found for Search",
+                contentRoot === search.parent
+            )
             val expectedDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             val actualDirection = contentRoot!!.layoutDirection
             val searchLayoutDirection = search.layoutDirection
