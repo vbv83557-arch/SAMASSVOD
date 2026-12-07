@@ -30,6 +30,20 @@ class RemoteTransferPathPolicyTest {
     }
 
     @Test
+    fun blocksNoOpFolderTransferToItsCurrentParent() {
+        assertEquals(
+            "Source and destination are the same folder",
+            RemoteTransferPathPolicy.validate(
+                "https://one",
+                "/Movies",
+                listOf(entry("/Movies/Series")),
+                "https://one",
+                "/Movies"
+            )
+        )
+    }
+
+    @Test
     fun blocksMovingFolderIntoItselfOrDescendant() {
         val folder = entry("/Movies/Series")
         assertEquals(
