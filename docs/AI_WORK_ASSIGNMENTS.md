@@ -432,3 +432,16 @@
 | AI-016 P7 freshness policy | #89 | 11 JVM policy tests + 3 Robolectric DB tests؛ CI run 47820193877 قيد التنفيذ على رأس سابق، أحدث commit d7ad91e يحتاج latest-head CI |
 
 لا merge دون موافقة المالك؛ لا Emulator/Instrumentation أو live OpenList/SAF قبل المرحلة النهائية.
+
+
+### تحديث قرارات المراجعة — 2026-12-07
+
+| المهمة | PR | القرار |
+|---|---:|---|
+| AI-014 Prompt 2 | #86 | ACCEPTED BY SALEM بعد Ali read-only re-review؛ CI ناجح؛ لا دمج، وQA الجهاز مؤجل |
+| AI-015 Prompts 3–4 | #87 | إصلاح ملاحظتي Ali committed؛ latest-head CI 47821927066 قيد التنفيذ؛ إعادة مراجعة مطلوبة |
+| AI-016 P7 freshness | #89 | CI ناجح؛ 194 tests / 0 failures / 0 skipped؛ MainActivity UI integration متبقية |
+| AI-016 audit P6–11 | #88 | CI ناجح؛ يحدد P9 UI وP10 main-thread aggregation كفجوات مصدرية |
+| AI-008 Prompt 13 | #90 | CI فشل compileDebugUnitTestKotlin (ConcurrentHashMap.contains)؛ ملاحظتا سلامة من سالم ما زالتا مفتوحتين |
+
+لا merge دون موافقة المالك؛ كل اختبارات الجهاز وlive QA مؤجلة.
