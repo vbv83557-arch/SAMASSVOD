@@ -3,7 +3,7 @@
 **Owner:** Salem  
 **Prompt:** 2 — File Manager  
 **Branch:** `ai/salem/prompt-2-file-manager-state`  
-**Status:** IMPLEMENTED — CI SUCCESS; Salem review complete; Ali independent review pending
+**Status:** IMPLEMENTATION REVISED AFTER INDEPENDENT REVIEW — new CI pending; not accepted
 
 ## Scope and findings
 
@@ -18,7 +18,10 @@ The existing browser kept its asynchronous request generation and pagination sta
 - Guarded search and pagination success/failure callbacks against stale responses.
 - Prevented concurrent "Load more" requests and tracked the explicit current directory page.
 - Added path-based duplicate suppression while appending pages, preserving first-seen order.
-- Kept OpenList endpoints, request parameters, headers, authentication, redirect behavior, and response parsing contract unchanged.
+- Added `RemotePageLoadGate` so a first-page search/list request must finish before Load More can begin; every success/failure/cancel terminal path reopens the gate.
+- Fixed the ordinary text-search first-page success path to clear loading state, restoring page 2+ pagination.
+- Extended cancellation through `OpenListApi.search` and `OpenListRepository.search`; changing the query immediately invalidates the old epoch and disconnects its active HTTP request. Search-page requests and Activity destruction also cancel active requests.
+- Kept the OpenList search/list endpoints, request body fields, headers, authentication, redirect behavior, and response parsing contract unchanged; cancellation is transport lifecycle only.
 
 ## Tests
 
@@ -26,14 +29,21 @@ The existing browser kept its asynchronous request generation and pagination sta
 - Extended `RemotePaginationTest` for page sizes 50/100/200 and duplicate-free ordered accumulation.
 - Extended `RemoteListingPresentationTest` for 429, 500 and 503 server failures; existing 401/403 authentication and offline cases remain covered.
 - Extended `RemoteSearchSpecTest` for Arabic and long filenames.
+- Added three `RemotePageLoadGateTest` cases covering first-page completion, sequential page gating, and a newer search superseding an in-flight page.
+- Extended `ConnectionCancellationTest` to verify an active OpenList search request is disconnected when cancelled.
 - No live OpenList, Emulator, Instrumentation, or physical-device test was run; those remain deferred to final QA.
 
-## Review points
+## Review points and independent review response
 
-- Verify that all File Manager state changes from asynchronous listing/search/page callbacks are guarded and occur on the UI thread.
-- Verify cancellation is not interpreted as an application error.
-- Confirm that server page progression remains one-based and uses the selected page size.
-- Confirm no OpenList API/HTTP behavior or unrelated Settings/Favorites/Help files changed.
+Ali's read-only review on the first green code head identified a blocking defect: the ordinary text-search first-page success path left the page-loading flag set, preventing all subsequent Load More requests. Ali also noted that epoch guards ignored stale search responses but did not cancel the HTTP request itself.
+
+Both findings have been addressed:
+- Replaced the raw loading flag with `RemotePageLoadGate`; the ordinary search first-page success path now completes the gate, and a regression test covers it.
+- Added `RequestCancellation` to the OpenList API and repository search methods, passed it from initial and subsequent search pages, and cancel the previous request immediately when the query changes.
+- Added an HTTP cancellation test for `/api/fs/search`.
+- No OpenList endpoint, body field, auth header, or response contract was changed.
+
+Ali is requested to re-review the corrected head. Do not accept until the new CI and read-only re-review pass.
 
 ## CI evidence
 
@@ -46,4 +56,4 @@ The existing browser kept its asynchronous request generation and pagination sta
 - Signed Release APK job was skipped by the PR workflow.
 - No Emulator, Instrumentation, live OpenList, or physical-device validation was performed.
 
-CI is green on the latest code/test head. Salem's diff review is complete; Ali's independent read-only review remains requested. Do not merge or mark the ten-task program complete from this CI result alone.
+The previous code/test head passed CI, but Ali's review found the functional issue described above. The current follow-up changes require a fresh latest-head CI run and Ali's re-review before AI-014 can be accepted. Do not merge or mark the ten-task program complete from this earlier CI result.
