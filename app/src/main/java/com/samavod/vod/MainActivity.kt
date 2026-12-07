@@ -1468,7 +1468,7 @@ class MainActivity:Activity(){
                 }
                 if((transformed.isNotEmpty()||workflow.action=="MOVE")&&!listing.writable)throw IllegalStateException("Source folder is not writable: $parent")
                 val names=listAllRemoteNames(repo,parent)
-                val missing=group.firstOrNull{it.name !in names}
+                val missing=group.firstOrNull{it.name.lowercase(Locale.ROOT) !in names}
                 if(missing!=null)throw IllegalStateException("Source item is missing: ${missing.path}")
                 sourceNamesByParent[parent]=names
             }
