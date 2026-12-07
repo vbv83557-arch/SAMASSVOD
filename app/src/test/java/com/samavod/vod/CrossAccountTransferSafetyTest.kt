@@ -319,6 +319,144 @@ class CrossAccountTransferSafetyTest {
         assertEquals(0, source.deleteCount.get())
     }
 
+
+    @Test
+    fun partialDirectoryReplacementRestoresPreviousDestinationWhenNestedItemIsSkipped() {
+        val source = server()
+        val target = server()
+        source.directories += "/Series"
+        source.files["/Series/episode.mkv"] = byteArrayOf(1, 2, 3)
+        target.directories += "/destination"
+        target.directories += "/destination/Series"
+        target.files["/destination/Series/old.mkv"] = byteArrayOf(8, 8)
+        target.afterMkdir = { target.files["/destination/Series/episode.mkv"] = byteArrayOf(9, 9) }
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        fixture(source, target).transferPaths(
+            listOf(CrossAccountTransfer.PathEntry(FileItem("Series", "/Series", true, 0, ""), "/", "/destination")),
+            move = true,
+            isCancelled = { false },
+            progress = {},
+            conflictResolver = { item, _ ->
+                if (item.isDirectory) TransferConflictDecision(TransferConflictAction.REPLACE, confirmed = true)
+                else TransferConflictDecision(TransferConflictAction.SKIP)
+            },
+            onItemStatus = { _, status, _ -> statuses += status }
+        )
+
+        assertTrue("Previous destination child must be restored", "/destination/Series/old.mkv" in target.files)
+        assertFalse("Partial replacement child must not replace the old folder", "/destination/Series/episode.mkv" in target.files)
+        assertFalse("No backup directory should remain", target.directories.any { it.contains(".samavod-backup-") })
+        assertTrue("Source folder must remain after partial replacement", "/Series/episode.mkv" in source.files)
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.PARTIAL), statuses)
+    }
+
+    @Test
+    fun failedFirstTimeUploadIsReportedPartialAndSourceRemains() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(1, 2, 3, 4)
+        source.files["/movie.mkv"] = payload
+        target.directories += "/destination"
+        target.failUpload = true
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, payload.size.toLong(), ""), "/", "/destination")),
+                move = true,
+                isCancelled = { false },
+                progress = {},
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull(failure)
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertTrue("Partial destination is retained but must not be reported complete", (target.files["/destination/movie.mkv"]?.size ?: payload.size) < payload.size)
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.PARTIAL), statuses)
+    }
+
+    @Test
+    fun midUploadCancellationRetainsSourceAndReportsCancelledPartialDestination() {
+        val source = server()
+        val target = server()
+        val payload = ByteArray(1024 * 1024) { (it % 127).toByte() }
+        source.files["/movie.mkv"] = payload
+        target.directories += "/destination"
+        val cancelled = AtomicBoolean(false)
+        source.afterDownloadChunk = { cancelled.set(true) }
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, payload.size.toLong(), ""), "/", "/destination")),
+                move = true,
+                isCancelled = { cancelled.get() },
+                progress = {},
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull(failure)
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertTrue(statuses.single() == CrossAccountTransfer.ItemStatus.CANCELLED)
+        assertTrue("Any retained destination must be visibly incomplete", (target.files["/destination/movie.mkv"]?.size ?: 0) < payload.size)
+    }
+
+    @Test
+    fun matchingHashesAreComparedWhenBothSidesExposeThem() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(3, 2, 1)
+        source.files["/movie.mkv"] = payload
+        target.directories += "/destination"
+        target.hashOnUpload = """{"md5":"same","sha1":"same-too"}"""
+
+        fixture(source, target).transferPaths(
+            listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, 3, "", 0, """{"sha1":"same-too","md5":"same"}"""), "/", "/destination")),
+            move = false,
+            isCancelled = { false },
+            progress = {}
+        )
+
+        assertArrayEquals(payload, target.files["/destination/movie.mkv"])
+    }
+
+    @Test
+    fun mismatchingHashesFailVerificationAndRetainSource() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(3, 2, 1)
+        source.files["/movie.mkv"] = payload
+        target.directories += "/destination"
+        target.hashOnUpload = """{"md5":"different"}"""
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, 3, "", 0, """{"md5":"expected"}"""), "/", "/destination")),
+                move = true,
+                isCancelled = { false },
+                progress = {},
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull(failure)
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.PARTIAL), statuses)
+    }
+
     @Test
     fun sourceDeleteFailureIsReportedAndSourceRemainsAvailable() {
         val source = server()
