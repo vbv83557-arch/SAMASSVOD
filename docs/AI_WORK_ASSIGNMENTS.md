@@ -368,3 +368,22 @@
 - فروع سالم الجديدة: `ai/salem/<prompt>-<task>`. فروع علي الجديدة: `ai/ali/<prompt>-<task>`.
 - تقارير علي الجديدة: `docs/ai-reports/ali/AI-<ID>-report.md`. المسار التاريخي `docs/ai-reports/secondary-chatgpt/AI-002-report.md` محفوظ كما هو لأن تقرير AI-002 الفعلي أُودع سابقاً بهذا المسار؛ لا يعاد تسمية مسار تاريخي دون حاجة.
 - جميع قواعد الجودة ومنع التعارض وصلاحية الاعتماد والدمج الواردة أعلاه تظل سارية دون تخفيف.
+
+
+---
+
+## 15. خطة إغلاق Prompts 0–16 وتأجيل الاختبارات الواقعية — 2026-12-07
+
+المرجع التنفيذي التفصيلي هو [خطة إغلاق فجوات Prompts 0–16 قبل Prompt 17](PRE_PROMPT_17_REMAINING_WORK_PLAN_AR.md).
+
+### قرار AI-006 / PR #82
+- بناءً على توجيه المالك، أُوقف مسار Android Instrumentation/Emulator وأُجّل مع اختبار الهاتف الحقيقي إلى آخر مرحلة مباشرة قبل Prompt 17.
+- PR #82 أُغلق دون دمج، والفرع `ai/ali/p0-instrumentation-smoke` محفوظ؛ HEAD الأخير `8121314e4a58b7071686fb60f57b045c8aacdcbe`.
+- CI run [47804479546](https://github.com/SACM871/SAMASSVOD/actions/runs/47804479546) انتهى `completed / cancelled` بعد إغلاق PR. لا توجد نتيجة Instrumentation نهائية ولا تقرير نجاح؛ الحالة `DEFERRED / NOT_RUN`.
+- يمنع إعادة تشغيل Emulator CI أو نقل اختبار AI-006 إلى main حتى المرحلة النهائية قبل Prompt 17. يُعاد تقييمه حينها مع اختبار الهاتف الحقيقي وOpenList/SAF live QA.
+
+### التكليفات الجديدة
+- **علي:** AI-007 Prompt 16 Settings (متابعة PR #80)، AI-008 فجوات Prompt 13، AI-009 فجوات Prompt 14، AI-010 فجوات Prompt 15، AI-011 اختبارات Dashboard/More باستخدام Unit/Robolectric فقط.
+- **سالم:** AI-012 استخراج معماري تدريجي لـ Prompt 0، AI-013 تدقيق Lint، AI-014 File Manager state/pagination/search، AI-015 Duplicate Finder/Operations Center، AI-016 Scan/Offline Index/Backup/Restore/Media/Analytics/Account Comparison.
+- لكل مهمة فرع مستقل وOwner واحد ونطاق ملفات مقيد؛ لا تداخل ولا كتابة متزامنة. تفاصيل النطاق ومعايير القبول في الخطة المرتبطة أعلاه.
+- لا يبدأ Prompt 17 قبل قبول جميع المهام المطلوبة وإغلاق جميع فجوات Prompts 0–16 بتدقيق مطابقة مستقل. انتهاء المهام العشر وحده لا يكفي إذا بقيت فجوات أخرى.
