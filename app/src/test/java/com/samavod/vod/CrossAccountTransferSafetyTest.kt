@@ -1,0 +1,310 @@
+package com.samavod.vod
+
+import android.content.Context
+import com.sun.net.httpserver.HttpServer
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.net.InetSocketAddress
+import java.net.URLDecoder
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class CrossAccountTransferSafetyTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    private val servers = mutableListOf<TransferServer>()
+
+    @After fun cleanup() {
+        servers.forEach { it.close() }
+        context.deleteDatabase("samavod.db")
+    }
+
+    private fun fixture(source: TransferServer, target: TransferServer) =
+        CrossAccountTransfer(
+            OpenListRepository(OpenListApi(ConnectionConfig(source.baseUrl)), CacheManager(context, ScanDatabase(context)), source.baseUrl),
+            OpenListApi(ConnectionConfig(source.baseUrl)),
+            OpenListRepository(OpenListApi(ConnectionConfig(target.baseUrl)), CacheManager(context, ScanDatabase(context)), target.baseUrl),
+            OpenListApi(ConnectionConfig(target.baseUrl))
+        )
+
+    @Test
+    fun cancellationAfterCopyBeforeMoveDeleteRetainsSource() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(1, 2, 3, 4)
+        source.files["/movie.mkv"] = payload
+        target.directories += "/destination"
+        val cancelled = AtomicBoolean(false)
+        target.afterUpload = { cancelled.set(true) }
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, payload.size.toLong(), ""), "/", "/destination")),
+                move = true,
+                isCancelled = { cancelled.get() },
+                progress = {},
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull("Cancellation after upload must stop before deleting the source", failure)
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertEquals(0, source.deleteCount.get())
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.CANCELLED), statuses)
+    }
+
+    @Test
+    fun skipConflictDoesNotDownloadOverwriteOrDeleteSource() {
+        val source = server()
+        val target = server()
+        source.files["/movie.mkv"] = byteArrayOf(1, 2, 3)
+        target.directories += "/destination"
+        target.files["/destination/movie.mkv"] = byteArrayOf(9, 9)
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        fixture(source, target).transferPaths(
+            listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, 3, ""), "/", "/destination")),
+            move = true,
+            isCancelled = { false },
+            progress = {},
+            conflictResolver = { _, _ -> TransferConflictDecision(TransferConflictAction.SKIP) },
+            onItemStatus = { _, status, _ -> statuses += status }
+        )
+
+        assertEquals(0, source.downloadCount.get())
+        assertEquals(0, source.deleteCount.get())
+        assertArrayEquals(byteArrayOf(9, 9), target.files["/destination/movie.mkv"])
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.SKIPPED), statuses)
+    }
+
+    @Test
+    fun renameConflictCopiesToNewUniqueNameAndPreservesBothFiles() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(1, 2, 3)
+        source.files["/movie.mkv"] = payload
+        target.directories += "/destination"
+        target.files["/destination/movie.mkv"] = byteArrayOf(9, 9)
+
+        fixture(source, target).transferPaths(
+            listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, payload.size.toLong(), ""), "/", "/destination")),
+            move = false,
+            isCancelled = { false },
+            progress = {},
+            conflictResolver = { _, _ -> TransferConflictDecision(TransferConflictAction.RENAME, newName = "movie-copy.mkv") }
+        )
+
+        assertArrayEquals(byteArrayOf(9, 9), target.files["/destination/movie.mkv"])
+        assertArrayEquals(payload, target.files["/destination/movie-copy.mkv"])
+        assertEquals(1, source.downloadCount.get())
+    }
+
+    @Test
+    fun confirmedReplaceUsesBackupAndRemovesBackupOnlyAfterVerifiedCopy() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(1, 2, 3, 4)
+        source.files["/movie.mkv"] = payload
+        target.directories += "/destination"
+        target.files["/destination/movie.mkv"] = byteArrayOf(9, 9)
+
+        fixture(source, target).transferPaths(
+            listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, payload.size.toLong(), ""), "/", "/destination")),
+            move = false,
+            isCancelled = { false },
+            progress = {},
+            conflictResolver = { _, _ -> TransferConflictDecision(TransferConflictAction.REPLACE, confirmed = true) }
+        )
+
+        assertArrayEquals(payload, target.files["/destination/movie.mkv"])
+        assertFalse(target.files.keys.any { it.contains(".samavod-backup-") })
+    }
+
+    @Test
+    fun failedReplacementRestoresPreviousDestinationAndRetainsSource() {
+        val source = server()
+        val target = server()
+        val oldDestination = byteArrayOf(8, 8, 8)
+        source.files["/movie.mkv"] = byteArrayOf(1, 2, 3, 4)
+        target.directories += "/destination"
+        target.files["/destination/movie.mkv"] = oldDestination
+        target.failUpload = true
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, 4, ""), "/", "/destination")),
+                move = true,
+                isCancelled = { false },
+                progress = {},
+                conflictResolver = { _, _ -> TransferConflictDecision(TransferConflictAction.REPLACE, confirmed = true) }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull(failure)
+        assertArrayEquals(oldDestination, target.files["/destination/movie.mkv"])
+        assertFalse(target.files.keys.any { it.contains(".samavod-backup-") })
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertEquals(0, source.deleteCount.get())
+    }
+
+    @Test
+    fun sourceDeleteFailureIsReportedAndSourceRemainsAvailable() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(1, 2, 3)
+        source.files["/movie.mkv"] = payload
+        source.failDelete = true
+        target.directories += "/destination"
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, 3, ""), "/", "/destination")),
+                move = true,
+                isCancelled = { false },
+                progress = {},
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull(failure)
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertArrayEquals(payload, target.files["/destination/movie.mkv"])
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.FAILED), statuses)
+    }
+
+    private fun server(): TransferServer = TransferServer().also { servers += it }
+
+    private class TransferServer {
+        val files = ConcurrentHashMap<String, ByteArray>()
+        val directories = ConcurrentHashMap.newKeySet<String>().apply { add("/") }
+        val deleteCount = AtomicInteger()
+        val downloadCount = AtomicInteger()
+        @Volatile var failDelete = false
+        @Volatile var failUpload = false
+        @Volatile var afterUpload: (() -> Unit)? = null
+        private val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val baseUrl = "http://127.0.0.1:${http.address.port}"
+
+        init {
+            http.createContext("/") { exchange ->
+                try {
+                    val path = exchange.requestURI.path
+                    val request = runCatching { JSONObject(exchange.requestBody.bufferedReader().use { it.readText() }) }.getOrDefault(JSONObject())
+                    when {
+                        path == "/api/fs/list" -> {
+                            val parent = request.optString("path", "/").trimEnd('/').ifBlank { "/" }
+                            if (parent !in directories) respond(exchange, 200, JSONObject().put("code", 404).put("message", "Folder not found"))
+                            else {
+                                val prefix = if (parent == "/") "/" else "$parent/"
+                                val names = linkedMapOf<String, Boolean>()
+                                files.keys.filter { it.startsWith(prefix) }.forEach { key ->
+                                    val rest = key.removePrefix(prefix)
+                                    if (rest.isNotBlank() && !rest.contains('/')) names[rest] = false
+                                }
+                                directories.filter { it.startsWith(prefix) && it != parent }.forEach { key ->
+                                    val rest = key.removePrefix(prefix).trimEnd('/')
+                                    if (rest.isNotBlank() && !rest.contains('/')) names[rest] = true
+                                }
+                                val content = JSONArray()
+                                names.forEach { (name, directory) ->
+                                    val full = prefix + name
+                                    content.put(JSONObject().put("name", name).put("is_dir", directory).put("size", files[full]?.size ?: 0).put("modified", ""))
+                                }
+                                respond(exchange, 200, JSONObject().put("code", 200).put("data", JSONObject().put("content", content).put("total", content.length()).put("write", true)))
+                            }
+                        }
+                        path == "/api/fs/get" -> {
+                            val filePath = request.optString("path")
+                            val bytes = files[filePath]
+                            if (bytes == null) respond(exchange, 200, JSONObject().put("code", 404).put("message", "File not found"))
+                            else respond(exchange, 200, JSONObject().put("code", 200).put("data", JSONObject().put("name", filePath.substringAfterLast('/')).put("size", bytes.size).put("is_dir", false).put("raw_url", "$baseUrl/download${filePath}")))
+                        }
+                        path.startsWith("/download/") -> {
+                            downloadCount.incrementAndGet()
+                            val filePath = path.removePrefix("/download")
+                            val bytes = files[filePath] ?: byteArrayOf()
+                            exchange.sendResponseHeaders(200, bytes.size.toLong())
+                            exchange.responseBody.use { it.write(bytes) }
+                        }
+                        path == "/api/fs/put" -> {
+                            val filePath = URLDecoder.decode(exchange.requestHeaders.getFirst("File-Path"), Charsets.UTF_8.name())
+                            val bytes = exchange.requestBody.use { it.readBytes() }
+                            if (failUpload) respond(exchange, 500, JSONObject().put("code", 500).put("message", "upload failed"))
+                            else {
+                                files[filePath] = bytes
+                                afterUpload?.invoke()
+                                respond(exchange, 200, JSONObject().put("code", 200).put("message", "ok"))
+                            }
+                        }
+                        path == "/api/fs/mkdir" -> {
+                            directories += request.optString("path")
+                            respond(exchange, 200, JSONObject().put("code", 200).put("message", "ok"))
+                        }
+                        path == "/api/fs/rename" -> {
+                            val oldPath = request.optString("path")
+                            val newPath = oldPath.substringBeforeLast('/').ifBlank { "/" }.trimEnd('/') + "/" + request.optString("name")
+                            val bytes = files.remove(oldPath)
+                            if (bytes != null) files[newPath] = bytes
+                            else if (oldPath in directories) {
+                                directories.remove(oldPath)
+                                directories += newPath
+                            }
+                            respond(exchange, 200, JSONObject().put("code", 200).put("message", "ok"))
+                        }
+                        path == "/api/fs/remove" -> {
+                            deleteCount.incrementAndGet()
+                            if (failDelete) respond(exchange, 200, JSONObject().put("code", 500).put("message", "delete failed"))
+                            else {
+                                val parent = request.optString("dir").trimEnd('/')
+                                val names = request.optJSONArray("names") ?: JSONArray()
+                                for (i in 0 until names.length()) {
+                                    val target = "$parent/${names.getString(i)}"
+                                    files.remove(target)
+                                    directories.remove(target)
+                                }
+                                respond(exchange, 200, JSONObject().put("code", 200).put("message", "ok"))
+                            }
+                        }
+                        else -> respond(exchange, 404, JSONObject().put("code", 404).put("message", "unknown endpoint"))
+                    }
+                } catch (error: Throwable) {
+                    respond(exchange, 500, JSONObject().put("code", 500).put("message", error.message ?: "server error"))
+                }
+            }
+            http.start()
+        }
+
+        fun close() = http.stop(0)
+
+        private fun respond(exchange: com.sun.net.httpserver.HttpExchange, status: Int, body: JSONObject) {
+            val bytes = body.toString().toByteArray()
+            exchange.sendResponseHeaders(status, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+    }
+}
