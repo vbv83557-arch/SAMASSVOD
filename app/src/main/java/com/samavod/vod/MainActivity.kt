@@ -1663,9 +1663,8 @@ class MainActivity:Activity(){
             if(visible.isEmpty()){
                 val empty=UiKit.text(this,if(ar)"لا توجد أفلام مطابقة. افحص المكتبة أو غيّر البحث." else "No matching movies. Scan the library or change your search.",14f,Ds.muted())
                 grid.addView(empty,GridLayout.LayoutParams().apply{width=-1;height=-2;columnSpec=GridLayout.spec(0,2)})
-                return
-            }
-            visible.forEachIndexed{index,item->
+            } else {
+                visible.forEachIndexed{index,item->
                 val card=UiKit.card(this).apply{setPadding(dp(12),dp(12),dp(12),dp(12))}
                 card.addView(UiKit.text(this@MainActivity,"🎬",30f,Ds.teal(),true).apply{gravity=Gravity.CENTER})
                 card.addView(UiKit.text(this@MainActivity,VodLibraryPresentation.title(item.name).ifBlank{item.name},15f,Ds.ink(),true).apply{maxLines=2})
