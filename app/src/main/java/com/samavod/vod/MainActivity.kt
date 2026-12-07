@@ -1666,6 +1666,9 @@ class MainActivity:Activity(){
         p.addView(UiKit.text(this,if(ar)"تاريخ الإضافة غير متاح من بيانات OpenList الحالية؛ الفرز الزمني يستخدم تاريخ آخر تعديل." else "OpenList does not expose an added date here; time sorting uses the server's last-modified value.",11f,Ds.muted()))
         val grid=GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
         p.addView(grid,LinearLayout.LayoutParams(-1,-2))
+        p.addView(UiKit.text(this,if(ar)"فيديوهات غير مصنفة" else "Unclassified video files",16f,Ds.ink(),true).apply{setPadding(0,dp(14),0,dp(6))})
+        val unclassifiedResults=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        p.addView(unclassifiedResults)
         renderCards = {
             grid.removeAllViews()
             unclassifiedResults.removeAllViews()
