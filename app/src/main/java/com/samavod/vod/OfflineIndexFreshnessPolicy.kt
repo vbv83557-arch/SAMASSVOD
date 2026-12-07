@@ -30,7 +30,7 @@ internal object OfflineIndexFreshnessPolicy {
         if (status.equals("Running", ignoreCase = true)) {
             return OfflineIndexState.INDEXING
         }
-        if (!isConnected && count > 0) {
+        if (!isConnected && (count > 0 || hasSuccessfulIndexedScan)) {
             return OfflineIndexState.OFFLINE
         }
 
