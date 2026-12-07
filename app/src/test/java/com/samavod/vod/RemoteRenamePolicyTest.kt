@@ -34,7 +34,7 @@ class RemoteRenamePolicyTest {
         assertFalse(RemoteRenamePolicy.isSafeSegment("."))
         assertFalse(RemoteRenamePolicy.isSafeSegment(".."))
         assertFalse(RemoteRenamePolicy.isSafeSegment("../secret.txt"))
-        assertFalse(RemoteRenamePolicy.isSafeSegment("folder\\\\secret.txt"))
+        assertFalse(RemoteRenamePolicy.isSafeSegment("folder\\secret.txt"))
     }
 
     @Test
