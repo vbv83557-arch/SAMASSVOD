@@ -38,8 +38,8 @@ class VodScannerTest {
     @Test fun separatesMoviesAndSubtitlesFromEpisodicVideos() {
         val report = VodScanner.analyze(listOf(
             item("Standalone Film.mkv", "/Movies/Standalone Film.mkv"),
-            item("Episode S01E01.mp4", "/Series/Season 1/Episode S01E01.mp4"),
-            item("Episode S01E01.srt", "/Series/Season 1/Episode S01E01.srt"),
+            item("Show S01E01.mp4", "/Series/Season 1/Show S01E01.mp4"),
+            item("Show S01E01.srt", "/Series/Season 1/Show S01E01.srt"),
             item("Season 1", "/Series/Season 1", directory = true)
         ))
 
