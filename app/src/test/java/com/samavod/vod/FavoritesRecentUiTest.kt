@@ -8,7 +8,6 @@ import android.widget.EditText
 import android.widget.TextView
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,7 +15,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowToast
@@ -59,7 +57,7 @@ class FavoritesRecentUiTest {
         val search = findEditText("Search favorites")
         val sort = findTextView { it.text.toString() == "Sort: name A-Z" }
         assertNotNull(sort)
-        assertEquals(listOf("Alpha", "Beta", "Gamma"), favoriteRows().map { it.text.toString().substringAfter("★  ").substringBefore("\\n") })
+        assertEquals(listOf("Alpha", "Beta", "Gamma"), favoriteRows().map { it.text.toString().substringAfter("★  ").substringBefore("\n") })
 
         sort!!.performClick()
         assertTrue(findTextView { it.text.toString() == "Sort: name Z-A" } != null)
