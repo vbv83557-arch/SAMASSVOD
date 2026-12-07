@@ -19,7 +19,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w320dp-h568dp", manifest = "src/main/AndroidManifest.xml")
+@Config(sdk = [35], qualifiers = "w320dp-h568dp", manifest = "src/main/AndroidManifest.xml", application = android.app.Application::class)
 class HelpCenterDialogTest {
     @Test
     fun topicIndexOpensDetailsRelatedTopicsAndNavigatesBack() {
