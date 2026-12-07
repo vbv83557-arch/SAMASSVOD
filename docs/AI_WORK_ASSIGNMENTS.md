@@ -445,3 +445,16 @@
 | AI-008 Prompt 13 | #90 | CI فشل compileDebugUnitTestKotlin (ConcurrentHashMap.contains)؛ ملاحظتا سلامة من سالم ما زالتا مفتوحتين |
 
 لا merge دون موافقة المالك؛ كل اختبارات الجهاز وlive QA مؤجلة.
+
+
+### أحدث متابعة — 2026-12-07
+
+| المهمة | PR | الحالة |
+|---|---:|---|
+| AI-014 | #86 | Accepted by Salem بعد مراجعة علي؛ مفتوح غير مدمج |
+| AI-015 | #87 | إصلاحات مراجعة علي committed؛ CI 47822405356 قيد التنفيذ؛ إعادة مراجعة علي pending |
+| AI-008 | #90 | إصلاحات partial replacement / partial upload committed؛ CI 47822533271 قيد التنفيذ؛ مراجعة hash algorithm intersection pending |
+| AI-016 P7 | #89 | CI success 194/0/0؛ UI integration pending |
+| AI-016 audit | #88 | CI success؛ P9 Movies/Series UI وP10 main-thread aggregation موثقان |
+
+لا merge دون موافقة المالك. QA الواقعي مؤجل للمرحلة النهائية.
