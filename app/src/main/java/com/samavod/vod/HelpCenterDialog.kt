@@ -70,7 +70,7 @@ internal class HelpCenterDialog(
             // Set the input alignment explicitly so Arabic text and the cursor
             // start at the right edge independently of parent direction resolution.
             gravity = (if (arabic) Gravity.RIGHT else Gravity.LEFT) or Gravity.CENTER_VERTICAL
-            textDirection = if (arabic) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+            textDirection = View.TEXT_DIRECTION_FIRST_STRONG
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -106,7 +106,7 @@ internal class HelpCenterDialog(
             headerBack.layoutDirection = desiredLayoutDirection
             headerTitle.layoutDirection = desiredLayoutDirection
             search.layoutDirection = desiredLayoutDirection
-            search.textDirection = if (arabic) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+            search.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
             scroll.layoutDirection = desiredLayoutDirection
             content.layoutDirection = desiredLayoutDirection
         }
