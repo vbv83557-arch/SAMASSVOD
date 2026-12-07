@@ -37,11 +37,11 @@ internal object RemoteTransferPathPolicy {
         value.isNotBlank() &&
             value != "." &&
             value != ".." &&
-            value.none { it == '/' || it == '\\\\' || it.code < 32 || it.code == 127 }
+            value.none { it == '/' || it == '\\' || it.code < 32 || it.code == 127 }
 
     private fun isSafeAbsolutePath(value: String): Boolean {
         val path = value.trim()
-        if (!path.startsWith('/') || path.contains('\\\\') || path.any { it.code < 32 || it.code == 127 }) return false
+        if (!path.startsWith('/') || path.contains('\\') || path.any { it.code < 32 || it.code == 127 }) return false
         val segments = path.split('/').drop(1)
         return segments.all { it.isEmpty() || isSafeSegment(it) }
     }
