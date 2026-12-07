@@ -1724,9 +1724,10 @@ class MainActivity:Activity(){
         val search=EditText(this).apply{hint=if(ar)"ابحث في المفضلة" else "Search favorites";setSingleLine();UiKit.styleInput(this)}
         p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(8)})
         var sortMode=0
+        var refreshRows:(()->Unit)?=null
         val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        lateinit var sort:TextView
-        p.addView(results)
+        val sort=UiKit.button(this,""){sortMode=(sortMode+1)%3;refreshRows?.invoke()}
+        p.addView(sort);p.addView(results)
         fun renderRows(){
             sort.text=when(sortMode){0->if(ar)"الترتيب: الاسم أ-ي" else "Sort: name A-Z";1->if(ar)"الترتيب: الاسم ي-أ" else "Sort: name Z-A";else->if(ar)"الترتيب: النوع" else "Sort: type"}
             results.removeAllViews()
@@ -1744,8 +1745,7 @@ class MainActivity:Activity(){
             }
             if(sorted.isEmpty())results.addView(UiKit.text(this,if(ar)if(query.isBlank())"لا توجد مفضلات بعد." else "لا توجد نتائج." else if(query.isBlank())"No favorites yet." else "No results.",14f,Ds.muted()))
         }
-        sort=UiKit.button(this,""){sortMode=(sortMode+1)%3;renderRows()}
-        p.addView(sort)
+        refreshRows={renderRows()}
         search.addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){renderRows()};override fun afterTextChanged(s:Editable?){}})
         renderRows();scroll(p)
     }
