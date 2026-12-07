@@ -88,6 +88,16 @@ class OperationQueueTest {
         assertTrue("A successfully retried origin must no longer be retryable", !dbQueue.canRetry(firstId))
         assertNull("A successful origin must reject another retry", dbQueue.retry(firstId))
         assertEquals(2, database!!.operationCountForAccount("https://retry.example"))
+
+        dbQueue.close()
+        database!!.close()
+        val reopened = ScanDatabase(context)
+        database = reopened
+        val recoveredQueue = OperationQueue(reopened)
+        queue = recoveredQueue
+        assertEquals("Retried", reopened.tasks().first { it.id == firstId }.status)
+        assertTrue("Retry success must remain non-retryable after process recreation", !recoveredQueue.canRetry(firstId))
+        assertNull(recoveredQueue.retry(firstId))
     }
 
     @Test
