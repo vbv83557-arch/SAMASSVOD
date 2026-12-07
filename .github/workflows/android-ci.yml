@@ -127,8 +127,8 @@ jobs:
           # entries after AVD creation so the emulator applies the requested size.
           pre-emulator-launch-script: >-
             CONFIG="$ANDROID_AVD_HOME/test.avd/config.ini" &&
-            sed -i '/^disk\\.dataPartition\\.size=/d' "$CONFIG" &&
-            printf 'disk.dataPartition.size=4096M\\n' >> "$CONFIG" &&
+            sed -i '/^disk\.dataPartition\.size=/d' "$CONFIG" &&
+            printf 'disk.dataPartition.size=4096M\n' >> "$CONFIG" &&
             test "$(grep -c '^disk.dataPartition.size=' "$CONFIG")" -eq 1 &&
             grep '^disk.dataPartition.size=' "$CONFIG" &&
             df -h "$ANDROID_AVD_HOME"
