@@ -3,7 +3,7 @@
 **Owner:** Salem  
 **Prompts:** 3–4 — Duplicate Finder / Operations Center  
 **Branch:** `ai/salem/prompt-3-4-duplicate-operations`  
-**Status:** REVIEW FINDINGS ADDRESSED — latest-head CI pending; Ali re-review pending; not merged
+**Status:** REVIEW FINDINGS ADDRESSED — latest-head CI SUCCESS; Ali re-review pending; not merged
 
 ## Existing safety behavior reviewed
 
@@ -27,8 +27,10 @@
 ## Validation coverage
 
 - `OperationQueueTest`: existing completion/progress, safe retry, process-recreation recovery, account association, unknown account scope, and queued cancellation tests; plus three new tests.
-- CI run [47813800418](https://github.com/SACM871/SAMASSVOD/actions/runs/47813800418) succeeded on code head `d0ac1ca1cfbf93eb9fbbab347c8d7c1bccf3dac1`: Android Lint, Unit Tests, Debug APK, and artifact upload passed.
-- Unit test report: **183 tests / 0 failures / 0 skipped**.
+- Initial CI run [47813800418](https://github.com/SACM871/SAMASSVOD/actions/runs/47813800418) succeeded on the original code head: 183 tests / 0 failures / 0 skipped.
+- Corrective latest-head CI [47822405356](https://github.com/SACM871/SAMASSVOD/actions/runs/47822405356) succeeded on head `0e6fb20c45e4c45892bf4517289891461eda6525`: Android Lint, Unit Tests, Debug APK and artifact upload passed.
+- Corrective test report: **184 tests / 0 failures / 0 skipped**; `OperationQueueTest` contains 10 passing tests.
+- Corrective Debug APK artifact: `samavod-debug-8091dab8f643451b4c1d161772d2c7e77c7e48f5`, artifact ID `16060572318`, size 3,700,943 bytes.
 - Debug APK artifact: `samavod-debug-ea3b29d11f479eac3dad645f0121c34fc2969192`, artifact ID `16056869439`, size 3,699,516 bytes.
 - Signed Release APK job was skipped by the PR workflow.
 - `DuplicateCleanupPolicyTest`: last-copy protection and subset/multi-group coverage.
@@ -45,4 +47,4 @@
 
 ## CI
 
-CI is green on the latest code head. Salem's corrective implementation is committed. Latest-head CI and Ali's independent read-only re-review are pending. Do not merge or mark AI-015 accepted until both pass.
+CI is green on the latest code head. Salem's corrective implementation is committed. Latest-head CI is green. Ali's independent read-only re-review of the corrected head remains required. Do not merge or mark AI-015 accepted until that review completes.
