@@ -43,8 +43,7 @@ internal data class AppSettings(
     val sortDescending:Boolean,
     val showFileSize:Boolean,
     val showFileModified:Boolean,
-    val operationNotifications:Boolean,
-    val autoBackupAfterFull:Boolean
+    val operationNotifications:Boolean
 )
 
 internal class SettingsRepository(context:Context) {
@@ -64,8 +63,7 @@ internal class SettingsRepository(context:Context) {
         sortDescending=prefs.getBoolean(KEY_SORT_DESCENDING,false),
         showFileSize=prefs.getBoolean(KEY_SHOW_FILE_SIZE,true),
         showFileModified=prefs.getBoolean(KEY_SHOW_FILE_MODIFIED,true),
-        operationNotifications=prefs.getBoolean(KEY_OPERATION_NOTIFICATIONS,false),
-        autoBackupAfterFull=prefs.getBoolean(KEY_AUTO_BACKUP_AFTER_FULL,false)
+        operationNotifications=prefs.getBoolean(KEY_OPERATION_NOTIFICATIONS,false)
     )
 
     fun themeMode():ThemeMode =
@@ -99,7 +97,6 @@ internal class SettingsRepository(context:Context) {
     fun setAnimationsEnabled(value:Boolean) { prefs.edit().putBoolean(KEY_ANIMATIONS,value).apply() }
     fun setHighContrast(value:Boolean) { prefs.edit().putBoolean(KEY_HIGH_CONTRAST,value).apply() }
     fun setOperationNotifications(value:Boolean) { prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATIONS,value).apply() }
-    fun setAutoBackupAfterFull(value:Boolean) { prefs.edit().putBoolean(KEY_AUTO_BACKUP_AFTER_FULL,value).apply() }
     fun setGridView(value:Boolean) { prefs.edit().putBoolean(KEY_GRID_VIEW,value).apply() }
     fun setSortOrder(value:String) { prefs.edit().putString(KEY_SORT_ORDER,SettingsPolicy.sortOrder(value)).apply() }
     fun setSortDescending(value:Boolean) { prefs.edit().putBoolean(KEY_SORT_DESCENDING,value).apply() }
@@ -122,6 +119,5 @@ internal class SettingsRepository(context:Context) {
         const val KEY_SHOW_FILE_SIZE="show_file_size"
         const val KEY_SHOW_FILE_MODIFIED="show_file_modified"
         const val KEY_OPERATION_NOTIFICATIONS="operation_notifications"
-        const val KEY_AUTO_BACKUP_AFTER_FULL="auto_backup_after_full"
     }
 }
