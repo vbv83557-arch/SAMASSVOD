@@ -1603,16 +1603,53 @@ class MainActivity:Activity(){
         },"samavod-analytics-load").start()
     }
 
+    /**
+     * Filtering, grouping, sorting and aggregation can be expensive for large OpenList
+     * inventories. Keep all of that work off the main thread and only render the latest
+     * request for the currently visible Analytics screen.
+     */
     private fun renderAnalyticsContent(snapshot:AnalyticsSnapshot){
+        val generation=++analyticsLoadGeneration
+        val filterSnapshot=analyticsFilter.copy()
+        val periodDays=analyticsPeriodDays
+        Thread({
+            try{
+                val filtered=AnalyticsDashboardBuilder.filter(snapshot.records,filterSnapshot)
+                val summary=AnalyticsDashboardBuilder.summarize(filtered)
+                val activity=AnalyticsDashboardBuilder.recentOperationActivity(snapshot.tasks,snapshot.generatedAt)
+                runOnUiThread{
+                    if(!isFinishing&&section==Sections.ANALYTICS&&generation==analyticsLoadGeneration){
+                        renderAnalyticsContent(snapshot,filterSnapshot,periodDays,summary,activity)
+                    }
+                }
+            }catch(error:Exception){
+                AppLog.error("analytics aggregation",error)
+                runOnUiThread{
+                    if(!isFinishing&&section==Sections.ANALYTICS&&generation==analyticsLoadGeneration){
+                        val failed=page(if(LanguageManager.rtl(this))"تعذر تحليل البيانات" else "Analytics unavailable")
+                        failed.addView(UiKit.text(this,error.message?:if(LanguageManager.rtl(this))"تعذر تحليل الفهرس." else "The index could not be analyzed.",13f,Ds.muted()))
+                        failed.addView(UiKit.button(this,if(LanguageManager.rtl(this))"إعادة المحاولة" else "Retry"){renderAnalyticsContent(snapshot)})
+                        AnalyticsPageHost.replace(body){scroll(failed)}
+                    }
+                }
+            }
+        },"samavod-analytics-aggregate").start()
+    }
+
+    private fun renderAnalyticsContent(
+        snapshot:AnalyticsSnapshot,
+        filterSnapshot:AnalyticsFilter,
+        periodDays:Int,
+        summary:AnalyticsFilteredSummary,
+        activity:List<AnalyticsActivityDay>
+    ){
         val ar=LanguageManager.rtl(this)
-        val filtered=AnalyticsDashboardBuilder.filter(snapshot.records,analyticsFilter)
-        val summary=AnalyticsDashboardBuilder.summarize(filtered)
         val p=page(if(ar)"التحليلات" else "Analytics",if(ar)"ملخص مبني على الفهارس المحفوظة على هذا الجهاز." else "A view of indexes saved on this device.")
         val activeFilters=buildList{
-            analyticsFilter.account?.let{add(it)}
-            analyticsFilter.type?.let{add(if(ar)when(it){"video"->"فيديو";"audio"->"صوت";"image"->"صور";"document"->"مستندات";"archive"->"أرشيف";"folder"->"مجلدات";else->"أخرى"}else it)}
-            if(analyticsFilter.pathQuery.isNotBlank())add(analyticsFilter.pathQuery)
-            if(analyticsPeriodDays>0)add(if(ar)"آخر $analyticsPeriodDays يوم" else "Last $analyticsPeriodDays days")
+            filterSnapshot.account?.let{add(it)}
+            filterSnapshot.type?.let{add(if(ar)when(it){"video"->"فيديو";"audio"->"صوت";"image"->"صور";"document"->"مستندات";"archive"->"أرشيف";"folder"->"مجلدات";else->"أخرى"}else it)}
+            if(filterSnapshot.pathQuery.isNotBlank())add(analyticsFilter.pathQuery)
+            if(periodDays>0)add(if(ar)"آخر $periodDays يوم" else "Last $periodDays days")
         }.joinToString(" • ").ifBlank{if(ar)"بدون فلاتر" else "No filters"}
         val filterCard=UiKit.card(this)
         filterCard.addView(UiKit.text(this,if(ar)"تصفية التحليلات" else "Analytics filters",16f,Ds.ink(),true))
@@ -1666,7 +1703,6 @@ class MainActivity:Activity(){
         if(snapshot.tasks.isEmpty())opCard.addView(UiKit.text(this,if(ar)"لا توجد عمليات مسجلة." else "No recorded operations.",13f,Ds.muted()))
         addCard(p,opCard)
 
-        val activity=AnalyticsDashboardBuilder.recentOperationActivity(snapshot.tasks,snapshot.generatedAt)
         val activityCard=UiKit.card(this)
         activityCard.addView(UiKit.text(this,if(ar)"نشاط العمليات — آخر 7 أيام" else "Operation activity — last 7 days",18f,Ds.ink(),true))
         if(activity.isEmpty())activityCard.addView(UiKit.text(this,if(ar)"لا يوجد سجل عمليات حديث كافٍ لعرض اتجاه زمني." else "No recent operation history is available for a time trend.",13f,Ds.muted()))
