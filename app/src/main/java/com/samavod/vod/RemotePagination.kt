@@ -9,8 +9,12 @@ internal object RemotePagination {
     }
 
     /** Appends a page without duplicating paths, preserving the first-seen order. */
-    fun appendDistinct(existing: List<RemoteEntry>, incoming: List<RemoteEntry>): List<RemoteEntry> {
+    fun appendDistinct(existing: List<RemoteEntry>, incoming: List<RemoteEntry>): MutableList<RemoteEntry> {
+        val result = existing.toMutableList()
         val paths = existing.asSequence().map { it.path }.toHashSet()
-        return existing + incoming.filter { paths.add(it.path) }
+        incoming.forEach { item ->
+            if (paths.add(item.path)) result.add(item)
+        }
+        return result
     }
 }
