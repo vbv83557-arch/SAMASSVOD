@@ -2094,7 +2094,7 @@ class MainActivity:Activity(){
         val localIndexed=db.count();val cloudIndexed=accountsRepo.all().sumOf{db.remoteCount(it.baseUrl)}
         storagePrefs.addView(UiKit.text(this,(if(ar)"الفهرس المحلي: " else "Local index: ")+localIndexed,12f,Ds.muted()))
         storagePrefs.addView(UiKit.text(this,(if(ar)"فهارس الحسابات: " else "Account indexes: ")+cloudIndexed,12f,Ds.muted()))
-        storagePrefs.addView(UiKit.text(this,(if(ar)"حجم Cache: " else "Approx. cache size: ")+insights.readable(cache.cacheSizeBytes()),13f,Ds.teal(),true))
+        storagePrefs.addView(UiKit.text(this,(if(ar)"حجم Cache التقريبي: " else "Approx. cache size: ")+insights.readable(cache.cacheSizeBytes()),13f,Ds.teal(),true))
         storagePrefs.addView(UiKit.text(this,if(ar)"مسح Cache يزيل بيانات التخزين المؤقت فقط، ولا يحذف الملفات أو الفهارس أو الحسابات أو النسخ الاحتياطية." else "Clearing cache removes cached responses only; files, indexes, accounts and backups are kept.",12f,Ds.muted()))
         storagePrefs.addView(UiKit.button(this,if(ar)"مسح ذاكرة التخزين المؤقت" else "Clear cache"){themedDialog(AlertDialog.Builder(this).setMessage(if(ar)"مسح بيانات Cache المؤقتة فقط؟" else "Clear cached responses only?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"مسح" else "Clear"){_,_->cache.clear();Toast.makeText(this,if(ar)"تم مسح Cache فقط." else "Cache cleared only.",Toast.LENGTH_SHORT).show();renderSection()}).create()).show()})
         addCard(p,storagePrefs)
