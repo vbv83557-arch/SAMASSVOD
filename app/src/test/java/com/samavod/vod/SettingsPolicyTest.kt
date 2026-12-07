@@ -30,9 +30,9 @@ class SettingsPolicyTest {
     }
 
     @Test fun displayScalesAndPageSizeAreBounded() {
-        assertEquals(1f,SettingsPolicy.textScale(Float.NaN))
-        assertEquals(1.3f,SettingsPolicy.textScale(2f))
-        assertEquals(0.8f,SettingsPolicy.iconScale(0.1f))
+        assertEquals(1f,SettingsPolicy.textScale(Float.NaN),0f)
+        assertEquals(1.3f,SettingsPolicy.textScale(2f),0f)
+        assertEquals(0.8f,SettingsPolicy.iconScale(0.1f),0f)
         assertEquals(50,SettingsPolicy.pageSize(1))
         assertEquals(200,SettingsPolicy.pageSize(500))
     }
