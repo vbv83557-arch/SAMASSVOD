@@ -1673,6 +1673,7 @@ class MainActivity:Activity(){
                 val quality=VodLibraryPresentation.quality(item.name)
                 if(quality!=null)card.addView(UiKit.text(this@MainActivity,quality,11f,Ds.teal()))
                 card.addView(UiKit.text(this@MainActivity,"${insights.readable(item.size)} • ${VodLibraryPresentation.format(item.name)}",12f,Ds.muted()))
+                card.addView(UiKit.text(this@MainActivity,item.modified.ifBlank{if(ar)"تاريخ التعديل غير متاح" else "Modified date unavailable"},10f,Ds.muted()))
                 card.addView(UiKit.text(this@MainActivity,if(ar)"مسجل في الفهرس" else "Indexed record",10f,Ds.muted()))
                 card.setOnClickListener{showMovieDetails(item)}
                 val params=GridLayout.LayoutParams().apply{width=0;height=-2;columnSpec=GridLayout.spec(index%2,1f);rowSpec=GridLayout.spec(index/2);setMargins(dp(4),dp(4),dp(4),dp(4))}
