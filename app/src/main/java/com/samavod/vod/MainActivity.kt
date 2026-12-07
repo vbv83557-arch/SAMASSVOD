@@ -2106,7 +2106,6 @@ class MainActivity:Activity(){
                     Toast.makeText(this,if(ar)"تم مسح Cache فقط." else "Cache cleared only.",Toast.LENGTH_SHORT).show()
                     renderSection()
                 }
-                .create()
             themedDialog(dialog).show()
         }
         storagePrefs.addView(clearCacheButton)
