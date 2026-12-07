@@ -475,7 +475,8 @@ class MainActivity:Activity(){
                     val repository=repository?:return@setOnClickListener
                     dialog.dismiss()
                     val cancellation=RequestCancellation()
-                    val checking=AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"التحقق من الاسم" else "Checking name").setMessage(if(LanguageManager.rtl(this))"جارٍ التحقق من قواعد الخادم والتعارض…" else "Checking server naming rules and conflicts…").setNegativeButton(Tr.text(this,"cancel")){_,_->cancellation.cancel()}.create()
+                    val checking=AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"التحقق من الاسم" else "Checking name").setMessage(if(LanguageManager.rtl(this))"جارٍ التحقق من تعارض الأسماء…" else "Checking for existing names…").setNegativeButton(Tr.text(this,"cancel")){_,_->cancellation.cancel()}.create()
+                    checking.setOnCancelListener{cancellation.cancel()}
                     checking.show()
                     Thread{try{
                         val existing=listAllRemoteNames(repository,parent,cancellation)
