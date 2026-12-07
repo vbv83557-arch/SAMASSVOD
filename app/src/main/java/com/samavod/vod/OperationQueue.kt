@@ -37,7 +37,7 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
             activeContexts[id]=context
             try{
                 work.run(context)
-                if(stop.get())db.updateTask(id,"Cancelled")else{val retryOrigin=retryOriginByTask[id];if(retryOrigin!=null)db.completeRetriedTask(id,retryOrigin,total)else db.updateTask(id,"Completed",total);retryable.remove(id);safeRetryAfterProgress.remove(id);AppLog.info("queue:$type","Completed: $target")};onUpdate(id)
+                if(stop.get())db.updateTask(id,"Cancelled")else{val retryOrigin=retryOriginByTask[id];if(retryOrigin!=null){db.completeRetriedTask(id,retryOrigin,total);retryable.remove(retryOrigin);safeRetryAfterProgress.remove(retryOrigin)}else db.updateTask(id,"Completed",total);retryable.remove(id);safeRetryAfterProgress.remove(id);AppLog.info("queue:$type","Completed: $target")};onUpdate(id)
             }catch(e:Exception){
                 if(stop.get()||e is InterruptedException){db.updateTask(id,"Cancelled",error="Stopped between operation steps");AppLog.info("queue:$type","Cancelled between steps")}
                 else{db.updateTask(id,"Failed",error=e.message?:"Operation failed");AppLog.error("queue:$type",e)};onUpdate(id)
