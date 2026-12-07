@@ -86,6 +86,8 @@ object VodLibraryPresentation {
 
     fun title(fileName: String): String =
         fileName.substringBeforeLast('.', fileName)
+            .replace(yearPattern, " ")
+            .replace(qualityPattern, " ")
             .replace(Regex("[._]+"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
