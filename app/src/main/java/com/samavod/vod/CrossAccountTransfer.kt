@@ -153,8 +153,6 @@ class CrossAccountTransfer(private val source:OpenListRepository,private val sou
             check(!isCancelled()){ "Transfer cancelled" }
             val verify=target.details(targetPath,targetCancellation)
             if(verify !is ApiResult.Success||verify.value.item.size!=item.size)throw IllegalStateException("Transfer verification failed for ${item.name}: size mismatch")
-            val sourceHash=canonicalHash(item.hash)
-            val destinationHash=canonicalHash(verify.value.item.hash)
             when(hashesMatchWhenComparable(item.hash,verify.value.item.hash)){
                 false->throw IllegalStateException("Transfer verification failed for ${item.name}: common hash mismatch")
                 true,null->Unit
