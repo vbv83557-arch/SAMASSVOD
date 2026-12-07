@@ -26,7 +26,7 @@ jobs:
 
       - name: Enforce standalone SAMAVOD scope
         run: |
-          if grep -RniE 'dev\\.appmama|AppMama' app/src/main; then
+          if grep -RniE 'dev\.appmama|AppMama' app/src/main; then
             echo "Unexpected external AppMama integration found in the standalone app."
             exit 1
           fi
