@@ -65,7 +65,11 @@ internal class HelpCenterDialog(
             UiKit.styleInput(this)
             // Apply explicit directions after shared styling so the widget cannot
             // retain the host Activity's default LTR direction.
-            layoutDirection = desiredLayoutDirection
+            // EditText may retain an inherited LTR layoutDirection under
+            // Robolectric/AlertDialog even when its text direction is RTL.
+            // Set the input alignment explicitly so Arabic text and the cursor
+            // start at the right edge independently of parent direction resolution.
+            gravity = (if (arabic) Gravity.RIGHT else Gravity.LEFT) or Gravity.CENTER_VERTICAL
             textDirection = if (arabic) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
