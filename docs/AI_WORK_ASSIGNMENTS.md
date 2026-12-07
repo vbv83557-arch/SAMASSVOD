@@ -419,3 +419,16 @@
 | AI-008 Prompt 13 | — | التكليف أُرسل إلى علي؛ بانتظار تأكيد الحالة/الفرع |
 
 لا دمج دون موافقة المالك. لا Emulator/Instrumentation أو OpenList/SAF live أو جهاز حقيقي قبل المرحلة النهائية.
+
+
+### تصحيح متابعة AI-008 وAI-016 — 2026-12-07
+
+| المهمة | PR | الحالة |
+|---|---:|---|
+| AI-008 Prompt 13 | #90 | علي فتح PR؛ أول CI فشل compile بسبب visibility لـ TransferConflictDecision؛ سالم سجل مانع partial replacement وطلب إصلاح upload الجزئي؛ قيد الإصلاح والمراجعة |
+| AI-014 Prompt 2 | #86 | corrective CI وreport-head CI ناجحان؛ مراجعة علي الثانية pending |
+| AI-015 Prompts 3–4 | #87 | CI ناجح؛ مراجعة علي pending |
+| AI-016 audit Prompts 6–11 | #88 | CI ناجح |
+| AI-016 P7 freshness policy | #89 | 11 JVM policy tests + 3 Robolectric DB tests؛ CI run 47820193877 قيد التنفيذ على رأس سابق، أحدث commit d7ad91e يحتاج latest-head CI |
+
+لا merge دون موافقة المالك؛ لا Emulator/Instrumentation أو live OpenList/SAF قبل المرحلة النهائية.
