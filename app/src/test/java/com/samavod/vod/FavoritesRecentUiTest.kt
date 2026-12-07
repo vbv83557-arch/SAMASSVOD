@@ -61,7 +61,7 @@ class FavoritesRecentUiTest {
 
         sort!!.performClick()
         assertTrue(findTextView { it.text.toString() == "Sort: name Z-A" } != null)
-        assertEquals(listOf("Gamma", "Beta", "Alpha"), favoriteRows().map { it.text.toString().substringAfter("★  ").substringBefore("\\n") })
+        assertEquals(listOf("Gamma", "Beta", "Alpha"), favoriteRows().map { it.text.toString().substringAfter("★  ").substringBefore("\n") })
 
         search.setText("beta")
         assertEquals(1, favoriteRows().size)
@@ -88,7 +88,7 @@ class FavoritesRecentUiTest {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
 
         assertEquals(listOf("https://two.example"), db.favoriteEntries().map { it.account })
-        assertEquals("Shared B", favoriteRows().single().text.toString().substringAfter("★  ").substringBefore("\\n"))
+        assertEquals("Shared B", favoriteRows().single().text.toString().substringAfter("★  ").substringBefore("\n"))
     }
 
     @Test
@@ -140,12 +140,38 @@ class FavoritesRecentUiTest {
     }
 
     @Test
+    fun removingRecentFileFromOneAccountPreservesTheSamePathForAnotherAccount() {
+        launch("en", Sections.RECENT)
+        val db = requireNotNull(database)
+        val sharedPath = "/Movies/shared.mkv"
+        db.addRecentFile("https://one.example", sharedPath, "Shared A", "video/mp4")
+        db.addRecentFile("https://two.example", sharedPath, "Shared B", "video/mp4")
+        activity!!.privateMethod("renderSection")
+
+        val row = findTextView { it.text.toString().contains("https://one.example") && it.isClickable }
+        assertNotNull(row)
+        assertTrue(row!!.performLongClick())
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        assertNotNull(dialog)
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+
+        assertEquals(listOf("https://two.example"), db.recentFileEntries().map { it.account })
+        assertEquals(sharedPath, db.recentFileEntries().single().path)
+    }
+
+    @Test
     fun arabicFavoritesScreenUsesArabicLabelsAndRtlDirection() {
         launch("ar", Sections.FAVORITES)
         val search = findEditText("ابحث في المفضلة")
         assertEquals(View.LAYOUT_DIRECTION_RTL, search.layoutDirection)
         assertNotNull(findTextView { it.text.toString() == "الترتيب: الاسم أ-ي" })
         assertTrue(allText().any { it == "لا توجد مفضلات بعد." })
+
+        activity!!.privateField("section", Sections.RECENT)
+        activity!!.privateMethod("renderSection")
+        val recentSearch = findEditText("ابحث في السجل")
+        assertEquals(View.LAYOUT_DIRECTION_RTL, recentSearch.layoutDirection)
+        assertNotNull(findTextView { it.text.toString() == "مسح سجل آخر الملفات والمجلدات" })
     }
 
     private fun favoriteRows(): List<TextView> =
