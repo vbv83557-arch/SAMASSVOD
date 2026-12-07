@@ -46,7 +46,7 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
     }
     fun pause(id:Long):Boolean{val flag=paused[id]?:return false;if(db.tasks().find{it.id==id}?.status!="Running")return false;flag.set(true);db.updateTask(id,"Paused");onUpdate(id);return true}
     fun resume(id:Long):Boolean{val flag=paused[id]?:return false;if(db.tasks().find{it.id==id}?.status!="Paused")return false;flag.set(false);db.updateTask(id,"Running");onUpdate(id);return true}
-    fun cancel(id:Long):Boolean{val flag=cancelled[id]?:return false;flag.set(true);paused[id]?.set(false);activeContexts[id]?.signalCancellation();if(db.tasks().find{it.id==id}?.status=="Waiting"){db.updateTask(id,"Cancelled");running.remove(id)?.cancel(false);cancelled.remove(id);paused.remove(id);onUpdate(id)};return true}
+    fun cancel(id:Long):Boolean{val flag=cancelled[id]?:return false;flag.set(true);paused[id]?.set(false);activeContexts[id]?.signalCancellation();if(db.tasks().find{it.id==id}?.status=="Waiting"){db.updateTask(id,"Cancelled");running.remove(id)?.cancel(false);cancelled.remove(id);paused.remove(id);retryOriginByTask.remove(id)?.let{retryInFlight.remove(it)};onUpdate(id)};return true}
     private fun workFor(task:FileOperation):OperationWork?=retryable[task.id]?:recoveryResolver?.invoke(task)
     private fun persistedRetryIsSafe(task:FileOperation):Boolean=try{org.json.JSONObject(task.resumePayload).optBoolean("safeRetryAfterProgress")}catch(_:Exception){false}
     fun canRetry(id:Long):Boolean{val task=db.tasks().firstOrNull{it.id==id}?:return false;return (id in safeRetryAfterProgress||persistedRetryIsSafe(task))&&workFor(task)!=null}
