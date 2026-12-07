@@ -7,6 +7,7 @@ import android.graphics.drawable.ColorDrawable
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.ContextThemeWrapper
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewTreeObserver
@@ -134,7 +135,11 @@ internal class HelpCenterDialog(
             applyDirections()
         }
 
-        dialog = AlertDialog.Builder(activity).setView(root).create()
+        // Build the window/decor with the same localized configuration as its custom
+        // content. Preserve the Activity theme while avoiding an LTR host context
+        // resetting the attached Help Center hierarchy.
+        val dialogContext = ContextThemeWrapper(viewContext, activity.theme)
+        dialog = AlertDialog.Builder(dialogContext).setView(root).create()
         dialog.setCanceledOnTouchOutside(true)
         dialog.setOnDismissListener {
             directionLayoutListener?.let { listener ->
