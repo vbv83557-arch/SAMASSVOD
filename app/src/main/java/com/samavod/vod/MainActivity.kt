@@ -2083,7 +2083,7 @@ class MainActivity:Activity(){
         accountsPrefs.addView(UiKit.text(this,(if(ar)"الحسابات المحفوظة: " else "Saved accounts: ")+savedProfiles.size,13f,Ds.muted()))
         if(savedProfiles.isEmpty())accountsPrefs.addView(UiKit.text(this,if(ar)"لا توجد حسابات محفوظة." else "No saved accounts.",12f,Ds.muted()))
         savedProfiles.forEach{account->
-            accountsPrefs.addView(UiKit.text(this,"\${account.name}  •  \${if(account.active){if(ar)"افتراضي" else "Default"}else{if(ar)"محفوظ" else "Saved"}}",14f,Ds.ink(),true))
+            accountsPrefs.addView(UiKit.text(this,account.name+"  •  "+if(account.active){if(ar)"افتراضي" else "Default"}else{if(ar)"محفوظ" else "Saved"},14f,Ds.ink(),true))
             accountsPrefs.addView(UiKit.text(this,account.baseUrl,11f,Ds.muted()))
             if(!account.active)accountsPrefs.addView(UiKit.button(this,if(ar)"تعيين كحساب افتراضي" else "Set as default"){connect(account,true)})
         }
