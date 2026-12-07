@@ -119,10 +119,11 @@ class VodLibraryPresentationTest {
     fun episodePatternWithoutDefensibleSeriesTitleStaysUnclassified() {
         val report = VodScanner.analyze(listOf(
             file("Episode 01.mkv", "/Series/Season 1/Episode 01.mkv", 100, "2026-12-01T00:00:00Z"),
-            file("الحلقة 02.mkv", "/مسلسلات/الموسم 1/الحلقة 02.mkv", 100, "2026-12-02T00:00:00Z")
+            file("Episode S01E02.mp4", "/Series/Season 1/Episode S01E02.mp4", 100, "2026-12-02T00:00:00Z"),
+            file("الحلقة 03.mkv", "/مسلسلات/الموسم 1/الحلقة 03.mkv", 100, "2026-12-03T00:00:00Z")
         ))
 
         assertTrue(report.series.isEmpty())
-        assertEquals(2, report.unclassifiedVideos.size)
+        assertEquals(3, report.unclassifiedVideos.size)
     }
 }
