@@ -26,8 +26,8 @@ internal object SettingsPolicy {
     fun iconScale(value:Float):Float = value.takeIf{it.isFinite()}?.coerceIn(0.8f,1.3f) ?: 1f
     fun pageSize(value:Int):Int = value.coerceIn(50,200)
     fun sortOrder(value:String?):String = value?.takeIf{it in setOf("name","date","size","type")} ?: "name"
-    fun isSystemDark(configuration:Configuration):Boolean =
-        (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES
+    fun isSystemDark(uiMode:Int):Boolean =
+        (uiMode and Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES
 }
 
 internal data class AppSettings(
@@ -74,7 +74,7 @@ internal class SettingsRepository(context:Context) {
     fun isDarkTheme(context:Context):Boolean = when(themeMode()) {
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
-        ThemeMode.SYSTEM -> SettingsPolicy.isSystemDark(context.resources.configuration)
+        ThemeMode.SYSTEM -> SettingsPolicy.isSystemDark(context.resources.configuration.uiMode)
     }
 
     fun setThemeMode(mode:ThemeMode,systemDark:Boolean) {
