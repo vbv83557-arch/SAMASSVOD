@@ -14,7 +14,7 @@ object VodScanner{
     private val videoExt=setOf("mp4","mkv","avi","mov","wmv","flv","webm","m4v","ts","mpg","mpeg")
     private val subtitleExt=setOf("srt","ass","ssa","vtt","sub")
     private val movieYear=Regex("(?<!\\d)(?:19|20)\\d{2}(?!\\d)")
-    private val movieFolders=setOf("movie","movies","film","films","cinema")
+    private val movieFolders=setOf("movie","movies","film","films","cinema","أفلام","افلام","فيلم","سينما")
     private val genericSeriesFolders=setOf("series","tv","tv shows","shows","مسلسلات","المسلسلات","anime","انمي")
     fun analyze(items:List<FileItem>):VodLibraryReport{
         val videos=items.filter{!it.isDirectory&&extension(it.name) in videoExt};val subtitles=items.filter{!it.isDirectory&&extension(it.name) in subtitleExt};val parsed=videos.mapNotNull{parse(it)}
