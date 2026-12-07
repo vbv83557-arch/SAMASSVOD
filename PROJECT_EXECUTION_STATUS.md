@@ -334,3 +334,13 @@
 - **AI-014 / PR #86:** code CI [47816685050](https://github.com/SACM871/SAMASSVOD/actions/runs/47816685050) وlatest report-head CI [47818666851](https://github.com/SACM871/SAMASSVOD/actions/runs/47818666851) success؛ المراجعة المستقلة الثانية من علي لا تزال مطلوبة.
 - **AI-015 / PR #87:** CI success؛ مراجعة علي المستقلة لم تصل.
 - لا merge إلى main. الاختبارات الواقعية/Instrumentation/SAF/OpenList تبقى مؤجلة إلى Prompt 17.
+
+
+## تحديث قرار القبول ومراجعة AI-008 — 2026-12-07
+
+- **AI-014 / PR #86 — ACCEPTED BY SALEM (implementation + automated validation):** علي أنهى إعادة المراجعة المستقلة COMMENT #6221213194 دون مانع. CI الكود [47816685050](https://github.com/SACM871/SAMASSVOD/actions/runs/47816685050) وCI الرأس التوثيقي [47818666851](https://github.com/SACM871/SAMASSVOD/actions/runs/47818666851) success. PR مفتوح Draft وغير مدمج؛ OpenList live وEmulator/Instrumentation والهاتف الحقيقي مؤجلة، لذلك لا يعني قبول QA الجهاز.
+- **AI-016 / PR #89 — CODE + CI PASS:** سياسة حالات Offline Index وDB query per-account. CI [47820193877](https://github.com/SACM871/SAMASSVOD/actions/runs/47820193877) success؛ 194 اختباراً، 0 فشل، 0 skipped، وDebug APK/artifact. لا تزال UI integration مع MainActivity متبقية.
+- **AI-016 / PR #88 — AUDIT CI PASS:** CI [47821276933](https://github.com/SACM871/SAMASSVOD/actions/runs/47821276933) success. التدقيق أكد فجوات Movies/Series UI وحساب Analytics على UI thread، إضافة إلى stale-index.
+- **AI-015 / PR #87 — CORRECTIVE FIX CI PENDING:** عالج سالم ملاحظتي علي: status دائم `Retried` بعد نجاح retry مع تحديث ذري للعمليتين، وإزالة retry guard حتى إذا فشل recovery resolver. CI الرأس `feca9d8...` [47821927066](https://github.com/SACM871/SAMASSVOD/actions/runs/47821927066) قيد التنفيذ؛ إعادة مراجعة علي مطلوبة.
+- **AI-008 / PR #90 — REVIEW BLOCKED:** Ali fixed public/internal visibility. CI [47821229689](https://github.com/SACM871/SAMASSVOD/actions/runs/47821229689) failed in test compilation due Kotlin ConcurrentHashMap `contains()` warning at `CrossAccountTransferSafetyTest.kt:197`; also two safety findings remain unresolved: partial directory replacement deletes old backup, and first-time partial uploads need cleanup/explicit handling.
+- لا دمج إلى main. Prompt 17 لم يبدأ. QA الحي/الجهاز/Instrumentation مؤجل للمرحلة النهائية.
