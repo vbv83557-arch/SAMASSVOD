@@ -62,4 +62,19 @@ class VodLibraryPresentationTest {
         assertEquals(600L, cards.single().totalBytes)
         assertEquals(1_796_256_000_000L, cards.single().latestModifiedMillis)
     }
+    @Test
+    fun recognizesTurkishAndGenericEpisodeNamingPatterns() {
+        val videos = listOf(
+            file("Bölüm 01 Final.mp4", "/Dizi/Season 1/Bölüm 01 Final.mp4", 100, "2026-12-01T00:00:00Z"),
+            file("Episode 02.mkv", "/Dizi/Season 1/Episode 02.mkv", 200, "2026-12-02T00:00:00Z")
+        )
+
+        val report = VodScanner.analyze(videos)
+
+        assertEquals(1, report.series.size)
+        assertEquals("Dizi", report.series.single().title)
+        assertEquals(2, report.series.single().seasons.getValue(1).size)
+        assertEquals(emptyList<Int>(), report.series.single().missingBySeason[1])
+    }
+
 }
