@@ -39,7 +39,9 @@ internal class HelpCenterDialog(
         // The host Activity may be a plain Activity in tests or retain an older
         // configuration after an in-app language change.
         viewContext = LanguageManager.localized(activity)
-        val desiredLayoutDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        // Resolve the hierarchy from the localized Resources configuration. This
+        // remains correct when the host Activity itself still has the old locale.
+        val desiredLayoutDirection = View.LAYOUT_DIRECTION_LOCALE
         val root = LinearLayout(viewContext).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = desiredLayoutDirection
@@ -239,7 +241,7 @@ internal class HelpCenterDialog(
                 isFocusable = true
             }
             card.addView(UiKit.text(
-                activity,
+                viewContext,
                 "${HelpCenterCatalog.icon(guide)}  ${HelpCenterCatalog.title(guide, arabic)}",
                 17f,
                 Ds.ink(),
@@ -260,7 +262,7 @@ internal class HelpCenterDialog(
         }
         if (guides.isEmpty()) {
             content.addView(UiKit.text(
-                activity,
+                viewContext,
                 if (arabic) "لا توجد تعليمات مطابقة." else "No matching help topics.",
                 14f,
                 Ds.muted()
@@ -301,7 +303,7 @@ internal class HelpCenterDialog(
         if (related.isNotEmpty()) {
             val card = UiKit.card(viewContext)
             card.addView(UiKit.text(
-                activity,
+                viewContext,
                 if (arabic) "مواضيع ذات صلة" else "Related topics",
                 16f,
                 Ds.ink(),
