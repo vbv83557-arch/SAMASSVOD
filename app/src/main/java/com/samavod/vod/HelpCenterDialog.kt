@@ -138,6 +138,9 @@ internal class HelpCenterDialog(
         dialog.setOnShowListener {
             // Re-apply direction after AlertDialog attaches the custom view to its decor.
             applyDirections()
+            // AlertDialog may resolve inherited direction again during its first
+            // decor layout. Post one final application behind that layout pass.
+            root.post { applyDirections() }
             val metrics = activity.resources.displayMetrics
             val bounds = HelpCenterDialogLayout.bounds(
                 metrics.widthPixels,
@@ -152,6 +155,7 @@ internal class HelpCenterDialog(
         // Keep Robolectric and framework variants that dispatch OnShow at
         // different points consistent with the explicit language direction.
         applyDirections()
+        root.post { applyDirections() }
         return dialog
     }
 
