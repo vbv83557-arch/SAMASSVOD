@@ -368,3 +368,93 @@
 - فروع سالم الجديدة: `ai/salem/<prompt>-<task>`. فروع علي الجديدة: `ai/ali/<prompt>-<task>`.
 - تقارير علي الجديدة: `docs/ai-reports/ali/AI-<ID>-report.md`. المسار التاريخي `docs/ai-reports/secondary-chatgpt/AI-002-report.md` محفوظ كما هو لأن تقرير AI-002 الفعلي أُودع سابقاً بهذا المسار؛ لا يعاد تسمية مسار تاريخي دون حاجة.
 - جميع قواعد الجودة ومنع التعارض وصلاحية الاعتماد والدمج الواردة أعلاه تظل سارية دون تخفيف.
+
+
+---
+
+## 15. خطة إغلاق Prompts 0–16 وتأجيل الاختبارات الواقعية — 2026-12-07
+
+المرجع التنفيذي التفصيلي هو [خطة إغلاق فجوات Prompts 0–16 قبل Prompt 17](PRE_PROMPT_17_REMAINING_WORK_PLAN_AR.md).
+
+### قرار AI-006 / PR #82
+- بناءً على توجيه المالك، أُوقف مسار Android Instrumentation/Emulator وأُجّل مع اختبار الهاتف الحقيقي إلى آخر مرحلة مباشرة قبل Prompt 17.
+- PR #82 أُغلق دون دمج، والفرع `ai/ali/p0-instrumentation-smoke` محفوظ؛ HEAD الأخير `8121314e4a58b7071686fb60f57b045c8aacdcbe`.
+- CI run [47804479546](https://github.com/SACM871/SAMASSVOD/actions/runs/47804479546) انتهى `completed / cancelled` بعد إغلاق PR. لا توجد نتيجة Instrumentation نهائية ولا تقرير نجاح؛ الحالة `DEFERRED / NOT_RUN`.
+- يمنع إعادة تشغيل Emulator CI أو نقل اختبار AI-006 إلى main حتى المرحلة النهائية قبل Prompt 17. يُعاد تقييمه حينها مع اختبار الهاتف الحقيقي وOpenList/SAF live QA.
+
+### التكليفات الجديدة
+- **علي:** AI-007 Prompt 16 Settings (متابعة PR #80)، AI-008 فجوات Prompt 13، AI-009 فجوات Prompt 14، AI-010 فجوات Prompt 15، AI-011 اختبارات Dashboard/More باستخدام Unit/Robolectric فقط.
+- **سالم:** AI-012 استخراج معماري تدريجي لـ Prompt 0، AI-013 تدقيق Lint، AI-014 File Manager state/pagination/search، AI-015 Duplicate Finder/Operations Center، AI-016 Scan/Offline Index/Backup/Restore/Media/Analytics/Account Comparison.
+- لكل مهمة فرع مستقل وOwner واحد ونطاق ملفات مقيد؛ لا تداخل ولا كتابة متزامنة. تفاصيل النطاق ومعايير القبول في الخطة المرتبطة أعلاه.
+- لا يبدأ Prompt 17 قبل قبول جميع المهام المطلوبة وإغلاق جميع فجوات Prompts 0–16 بتدقيق مطابقة مستقل. انتهاء المهام العشر وحده لا يكفي إذا بقيت فجوات أخرى.
+
+
+### تحديث حالة التنفيذ والمراجعة المستقلة — 2026-12-07
+
+| المهمة | PR | حالة التنفيذ والتحقق | حالة المراجعة / المتبقي |
+|---|---:|---|---|
+| AI-007 Settings | #80 | ACCEPTED تنفيذياً؛ CI [47811284034](https://github.com/SACM871/SAMASSVOD/actions/runs/47811284034): 196/0/0؛ أحدث CI توثيقي [47812207974](https://github.com/SACM871/SAMASSVOD/actions/runs/47812207974) success | قبول سالم موثق؛ PR مفتوح غير مدمج |
+| AI-012 MainActivity extraction | #84 | CI [47809682102](https://github.com/SACM871/SAMASSVOD/actions/runs/47809682102) success | مراجعة علي المستقلة مكتملة بلا مانع؛ PR مفتوح Draft |
+| AI-013 Lint baseline | #85 | CI [47812420629](https://github.com/SACM871/SAMASSVOD/actions/runs/47812420629) success؛ SARIF 90→82 warning وRtlHardcoded 14→6 | مراجعة علي المستقلة مكتملة بلا مانع؛ PR مفتوح Draft |
+| AI-014 File Manager | #86 | CI سابق 186/0/0، ثم إصلاح ملاحظتي علي بشأن page gate وإلغاء HTTP search؛ CI الرأس المعدل [47814716243](https://github.com/SACM871/SAMASSVOD/actions/runs/47814716243) قيد التنفيذ | إعادة مراجعة علي مطلوبة؛ لا قبول حالياً |
+| AI-015 Duplicate/Operations | #87 | CI على رأس الكود [47813800418](https://github.com/SACM871/SAMASSVOD/actions/runs/47813800418) success؛ 183/0/0؛ CI التوثيق [47814879310](https://github.com/SACM871/SAMASSVOD/actions/runs/47814879310) قيد التنفيذ | مراجعة علي المستقلة مطلوبة؛ لا قبول حالياً |
+
+- جميع PRs #80 و#84 و#85 و#86 و#87 مفتوحة وغير مدمجة.
+- AI-012 وAI-013 تلقتا مراجعة علي مستقلة مكتملة. AI-014 تتطلب إعادة مراجعة بعد التصحيح. AI-015 بانتظار مراجعة.
+- لا Instrumentation/Emulator ولا جهاز حقيقي ولا OpenList/SAF live QA حالياً؛ كلها مؤجلة إلى المرحلة النهائية قبل Prompt 17.
+- لا يبدأ Prompt 17 قبل إغلاق كل فجوات Prompts 0–16، وليس بمجرد إنهاء المهام العشر.
+
+
+### آخر تحديث للحالة — 2026-12-07
+
+| المهمة | PR | الحالة الحالية |
+|---|---:|---|
+| AI-007 Settings | #80 | CI وقرار سالم بالتنفيذ مقبول؛ مفتوح وغير مدمج |
+| AI-012 MainActivity extraction | #84 | CI ناجح ومراجعة علي المستقلة بلا مانع؛ Draft وغير مدمج |
+| AI-013 Lint baseline | #85 | CI ناجح ومراجعة علي المستقلة بلا مانع؛ Draft وغير مدمج |
+| AI-014 File Manager | #86 | corrective CI [47816685050](https://github.com/SACM871/SAMASSVOD/actions/runs/47816685050) وreport-head CI [47818666851](https://github.com/SACM871/SAMASSVOD/actions/runs/47818666851) ناجحان؛ إعادة مراجعة علي مطلوبة؛ غير مقبول |
+| AI-015 Duplicate/Operations | #87 | CI ناجح (183/0/0)؛ مراجعة علي المستقلة مطلوبة؛ غير مقبول |
+| AI-016 Prompts 6–11 audit | #88 | تدقيق مصدر موثق؛ CI [47819201673](https://github.com/SACM871/SAMASSVOD/actions/runs/47819201673) ناجح؛ Draft |
+| AI-016 Prompt 7 freshness policy | #89 | سياسة حالات + 11 اختبار JVM؛ CI [47819673647](https://github.com/SACM871/SAMASSVOD/actions/runs/47819673647) قيد التنفيذ؛ لم تُربط بالواجهة بعد |
+| AI-008 Prompt 13 | — | التكليف أُرسل إلى علي؛ بانتظار تأكيد الحالة/الفرع |
+
+لا دمج دون موافقة المالك. لا Emulator/Instrumentation أو OpenList/SAF live أو جهاز حقيقي قبل المرحلة النهائية.
+
+
+### تصحيح متابعة AI-008 وAI-016 — 2026-12-07
+
+| المهمة | PR | الحالة |
+|---|---:|---|
+| AI-008 Prompt 13 | #90 | علي فتح PR؛ أول CI فشل compile بسبب visibility لـ TransferConflictDecision؛ سالم سجل مانع partial replacement وطلب إصلاح upload الجزئي؛ قيد الإصلاح والمراجعة |
+| AI-014 Prompt 2 | #86 | corrective CI وreport-head CI ناجحان؛ مراجعة علي الثانية pending |
+| AI-015 Prompts 3–4 | #87 | CI ناجح؛ مراجعة علي pending |
+| AI-016 audit Prompts 6–11 | #88 | CI ناجح |
+| AI-016 P7 freshness policy | #89 | 11 JVM policy tests + 3 Robolectric DB tests؛ CI run 47820193877 قيد التنفيذ على رأس سابق، أحدث commit d7ad91e يحتاج latest-head CI |
+
+لا merge دون موافقة المالك؛ لا Emulator/Instrumentation أو live OpenList/SAF قبل المرحلة النهائية.
+
+
+### تحديث قرارات المراجعة — 2026-12-07
+
+| المهمة | PR | القرار |
+|---|---:|---|
+| AI-014 Prompt 2 | #86 | ACCEPTED BY SALEM بعد Ali read-only re-review؛ CI ناجح؛ لا دمج، وQA الجهاز مؤجل |
+| AI-015 Prompts 3–4 | #87 | إصلاح ملاحظتي Ali committed؛ latest-head CI 47821927066 قيد التنفيذ؛ إعادة مراجعة مطلوبة |
+| AI-016 P7 freshness | #89 | CI ناجح؛ 194 tests / 0 failures / 0 skipped؛ MainActivity UI integration متبقية |
+| AI-016 audit P6–11 | #88 | CI ناجح؛ يحدد P9 UI وP10 main-thread aggregation كفجوات مصدرية |
+| AI-008 Prompt 13 | #90 | CI فشل compileDebugUnitTestKotlin (ConcurrentHashMap.contains)؛ ملاحظتا سلامة من سالم ما زالتا مفتوحتين |
+
+لا merge دون موافقة المالك؛ كل اختبارات الجهاز وlive QA مؤجلة.
+
+
+### أحدث متابعة — 2026-12-07
+
+| المهمة | PR | الحالة |
+|---|---:|---|
+| AI-014 | #86 | Accepted by Salem بعد مراجعة علي؛ مفتوح غير مدمج |
+| AI-015 | #87 | إصلاحات مراجعة علي committed؛ CI 47822405356 قيد التنفيذ؛ إعادة مراجعة علي pending |
+| AI-008 | #90 | إصلاحات partial replacement / partial upload committed؛ CI 47822533271 قيد التنفيذ؛ مراجعة hash algorithm intersection pending |
+| AI-016 P7 | #89 | CI success 194/0/0؛ UI integration pending |
+| AI-016 audit | #88 | CI success؛ P9 Movies/Series UI وP10 main-thread aggregation موثقان |
+
+لا merge دون موافقة المالك. QA الواقعي مؤجل للمرحلة النهائية.

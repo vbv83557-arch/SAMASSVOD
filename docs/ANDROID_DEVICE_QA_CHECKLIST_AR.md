@@ -160,3 +160,13 @@ CI PR [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/4764148269
 - [ ] تنفيذ السيناريوهات مع OpenList حي وحسابين مختلفين وصلاحيات مختلفة؛ لا تستخدم بيانات اعتماد حقيقية في Logs أو Screenshots.
 
 لا تحول أي بند إلى Pass إلا بعد تنفيذه على الجهاز وتسجيل إصدار APK والجهاز والخادم والنتيجة.
+
+
+## قرار التأجيل — Android Instrumentation واختبار الهاتف الحقيقي (2026-12-07)
+
+بناءً على توجيه مالك المشروع، لا تُنفذ اختبارات Android Instrumentation/Emulator أو الاختبار الميداني على الهاتف الآن. تُحفظ كمتطلبات غير منفذة إلى آخر مرحلة مباشرة قبل Prompt 17.
+
+- AI-006 / PR #82 أُغلق دون دمج، والفرع محفوظ. آخر HEAD: `8121314e4a58b7071686fb60f57b045c8aacdcbe`.
+- CI [47804479546](https://github.com/SACM871/SAMASSVOD/actions/runs/47804479546) انتهى `completed / cancelled` بعد إغلاق PR؛ لم ينتج عنه PASS أو FAIL لاختبار Instrumentation.
+- الحالة الصحيحة في السجل: `DEFERRED / NOT_RUN`. لا تعاد المحاولة ولا يُدمج الاختبار قبل المرحلة النهائية.
+- عند تنفيذ المرحلة النهائية، سجّل نتيجة Emulator Instrumentation منفصلة عن نتيجة الهاتف الحقيقي، وافصل كليهما عن OpenList/SAF live QA. لا تخلط نجاح Unit/Robolectric أو APK build مع اختبار الجهاز.

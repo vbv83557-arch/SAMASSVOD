@@ -292,3 +292,65 @@
 - **CI main بعد الدمج:** run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success، ويشمل Signed Release APK.
 - **الحدود:** لا يوجد UI instrumentation أو QA جهاز/OpenList حي لهذه الميزات حتى الآن؛ هذه تبقى ضمن Prompt 17. لا يتم الادعاء بأن الاختبارات الآلية تثبت سلوك SAF/OpenList على جهاز حقيقي.
 - **المرحلة التالية:** Prompt 12 منجز برمجياً وCI على PR ناجح؛ يبدأ Prompt 13 بعد نجاح CI على main.
+
+
+## قرار المالك: إيقاف وتأجيل Android Instrumentation وخطة إغلاق Prompts 0–16 — 2026-12-07
+
+- بناءً على طلب المالك، أُوقف العمل الحالي على Android Instrumentation/Emulator، وأُغلق PR #82 دون دمج. الفرع محفوظ للمراجعة المستقبلية.
+- آخر HEAD للاختبار: `8121314e4a58b7071686fb60f57b045c8aacdcbe`. آخر CI run [47804479546](https://github.com/SACM871/SAMASSVOD/actions/runs/47804479546) انتهى `completed / cancelled` بعد إغلاق PR. لا توجد نتيجة اختبار Instrumentation؛ الحالة `DEFERRED / NOT_RUN` وليست PASS أو FAIL.
+- لا يُعاد تشغيل Emulator CI ولا اختبار الهاتف الحقيقي الآن. كلاهما مع OpenList/SAF live QA يؤجل إلى آخر مرحلة مباشرة قبل Prompt 17.
+- PR #80 الخاص بـ Settings ما زال مفتوحاً وغير مدمج؛ آخر HEAD معروف `8c3d08aa76ac2f0a14310d9a1c9d014f7ebedac7` وCI [47790313469](https://github.com/SACM871/SAMASSVOD/actions/runs/47790313469) نجح في Lint وUnit Tests وDebug APK ورفع Artifacts.
+- تم اعتماد خطة عشر مهام موزعة بالتساوي بين سالم وعلي، موثقة في `docs/PRE_PROMPT_17_REMAINING_WORK_PLAN_AR.md` وملحق 15 في `docs/AI_WORK_ASSIGNMENTS.md`.
+- لا يبدأ Prompt 17 قبل إغلاق كل فجوات Prompts 0–16، ومراجعة diff والاختبارات وCI والتوثيق على آخر commit لكل مهمة، ثم إجراء تدقيق مطابقة مستقل.
+
+
+## تحديث حالة التكليفات AI-007 إلى AI-015 — 2026-12-07
+
+- **AI-007 / Prompt 16 Settings — ACCEPTED تنفيذياً:** PR #80 مفتوح وغير مدمج. إصلاح اختبار دورة الحياة موثق؛ CI [47811284034](https://github.com/SACM871/SAMASSVOD/actions/runs/47811284034) نجح على رأس الكود: 196 اختباراً، 0 فشل، 0 skipped، مع Lint وDebug APK. CI للرأس التوثيقي الأخير [47812207974](https://github.com/SACM871/SAMASSVOD/actions/runs/47812207974) نجح أيضاً. لا يشمل ذلك QA جهاز/OpenList حي.
+- **AI-012 / Prompt 0 MainActivity extraction — SELF-REVIEW + ALI REVIEW COMPLETE:** PR #84 مفتوح Draft وغير مدمج. CI [47809682102](https://github.com/SACM871/SAMASSVOD/actions/runs/47809682102) success؛ مراجعة علي المستقلة في Issue #77 comment 7480997213 لم تسجل ملاحظة مانعة.
+- **AI-013 / Prompt 0 Lint — CODE + CI + ALI REVIEW COMPLETE:** PR #85 مفتوح Draft وغير مدمج. SARIF: 90 warnings → 82 warnings، 0 errors؛ RtlHardcoded من 14 إلى 6. CI النهائي [47812420629](https://github.com/SACM871/SAMASSVOD/actions/runs/47812420629) success، 180 اختباراً، 0 فشل، 0 skipped؛ مراجعة علي المستقلة comment 7480997213 دون مانع.
+- **AI-014 / Prompt 2 File Manager — CORRECTIVE REVIEW IN PROGRESS:** PR #86 مفتوح Draft وغير مدمج. أول رأس كود/اختبارات [47812927353](https://github.com/SACM871/SAMASSVOD/actions/runs/47812927353) نجح (186/0/0)، لكن علي اكتشف مانعاً: تحميل الصفحة الثانية بعد البحث النصي كان محجوباً، كما لم يكن HTTP search يلغى فعلياً. تم إصلاح gate وإضافة cancellation عبر OpenListApi/Repository واختبار HTTP cancellation. CI على الرأس المعدل [47814716243](https://github.com/SACM871/SAMASSVOD/actions/runs/47814716243) جارٍ؛ مراجعة علي الثانية مطلوبة قبل القبول.
+- **AI-015 / Prompts 3–4 Duplicate/Operations — CODE + INITIAL CI PASS:** PR #87 مفتوح Draft وغير مدمج. أضيف منع تكرار retry المتزامن وحماية إلغاء FutureTask قبل البدء واختبارات partial progress/active cancel/idempotent retry. CI على رأس الكود [47813800418](https://github.com/SACM871/SAMASSVOD/actions/runs/47813800418) success، 183 اختباراً، 0 فشل، 0 skipped؛ CI للرأس التوثيقي [47814879310](https://github.com/SACM871/SAMASSVOD/actions/runs/47814879310) جارٍ. مراجعة علي المستقلة مطلوبة.
+- **الدمج:** لا PR من هذه المجموعة دُمج في هذا التحديث. لا تعديل مباشر على main.
+- **الاختبارات المؤجلة:** Android Instrumentation/Emulator وQA الهاتف الحقيقي وOpenList/SAF live تظل DEFERRED / NOT_RUN حتى المرحلة النهائية قبل Prompt 17.
+- **Prompt 17:** لم يبدأ. إنهاء التكليفات العشر وحده لا يكفي؛ يجب إغلاق كل فجوات المطابقة في Prompts 0–16 أولاً.
+
+
+## تحديث متابعة إضافي — 2026-12-07 (بعد AI-014 corrective CI وبدء AI-016)
+
+- **AI-014 / PR #86:** الكود المصحح اجتاز CI [47816685050](https://github.com/SACM871/SAMASSVOD/actions/runs/47816685050) على `ec8333ee401ac506bfd68e9787d623ff14ef264c`، ثم اجتاز CI الرأس التوثيقي الأخير [47818666851](https://github.com/SACM871/SAMASSVOD/actions/runs/47818666851) على `e6c16f5bb7be727174920481e3da34ec338a1b58`. مراجعة علي المستقلة الثانية ما زالت مطلوبة؛ لذلك الحالة CI PASS / REVIEW PENDING / NOT ACCEPTED.
+- **AI-015 / PR #87:** CI الكود 183/0/0، وCI الرأس التوثيقي [47814879310](https://github.com/SACM871/SAMASSVOD/actions/runs/47814879310) success. مراجعة علي المستقلة لم تصل بعد؛ غير مقبول حالياً.
+- **AI-016 / PR #88:** تدقيق Prompts 6–11 موثق في `docs/ai-reports/salem/AI-016-audit.md`. CI [47819201673](https://github.com/SACM871/SAMASSVOD/actions/runs/47819201673) success. PR توثيقي Draft ومفتوح.
+- **AI-016 / PR #89:** أول شريحة تنفيذية لـ Prompt 7 تضيف `OfflineIndexFreshnessPolicy` وست حالات freshness مع 11 اختبار JVM. لم تربط بعد بواجهة MainActivity لتجنب تداخل الملكية مع PR #86. أحدث CI على الرأس الحالي [47819673647](https://github.com/SACM871/SAMASSVOD/actions/runs/47819673647) قيد التنفيذ عند آخر تحديث؛ لا قبول حتى ينجح CI وتكتمل مراجعة النطاق.
+- **AI-008 / Prompt 13:** أُرسل التكليف إلى علي، ولم يصل بعد تأكيد فرع/PR أو حالة التنفيذ.
+- **الدمج والاختبارات المؤجلة:** لا دمج إلى main. Android Instrumentation/Emulator وQA الهاتف وOpenList/SAF live تبقى DEFERRED / NOT_RUN إلى المرحلة النهائية. Prompt 17 لم يبدأ.
+
+
+## تصحيح الحالة بعد فتح AI-008 ورفع اختبارات P7 — 2026-12-07
+
+- **AI-008 / Prompt 13:** علي فتح PR #90 على الفرع `ai/ali/prompt-13-transfer-edge-cases`. أول CI [47820232901](https://github.com/SACM871/SAMASSVOD/actions/runs/47820232901) فشل في Kotlin compile بسبب public methods تكشف internal type `TransferConflictDecision` في `CrossAccountTransfer.kt` سطرَي 15 و18. أرسلت لعلي الخطأ الدقيق، إضافة إلى ملاحظتي المراجعة: الاحتفاظ بنسخة الوجهة القديمة عند partial replacement، وتنظيف/توصيف upload الجزئي. لا قبول حتى إصلاحها وCI ومراجعة سالم.
+- **AI-016 / PR #89:** اتسع التنفيذ إلى 11 اختبار سياسة JVM + 3 اختبارات Robolectric لقراءة سجل الفهرسة الناجحة لكل حساب دون migration. أحدث رأس `d7ad91ed633d604fc022b0f269b4eaa29322225e`؛ CI [47820193877](https://github.com/SACM871/SAMASSVOD/actions/runs/47820193877) قيد التنفيذ. السياسة لم تُربط بالواجهة بعد لتجنب التداخل مع PR #86.
+- **AI-016 / PR #88:** تدقيق Prompts 6–11؛ CI [47819201673](https://github.com/SACM871/SAMASSVOD/actions/runs/47819201673) success.
+- **AI-014 / PR #86:** code CI [47816685050](https://github.com/SACM871/SAMASSVOD/actions/runs/47816685050) وlatest report-head CI [47818666851](https://github.com/SACM871/SAMASSVOD/actions/runs/47818666851) success؛ المراجعة المستقلة الثانية من علي لا تزال مطلوبة.
+- **AI-015 / PR #87:** CI success؛ مراجعة علي المستقلة لم تصل.
+- لا merge إلى main. الاختبارات الواقعية/Instrumentation/SAF/OpenList تبقى مؤجلة إلى Prompt 17.
+
+
+## تحديث قرار القبول ومراجعة AI-008 — 2026-12-07
+
+- **AI-014 / PR #86 — ACCEPTED BY SALEM (implementation + automated validation):** علي أنهى إعادة المراجعة المستقلة COMMENT #6221213194 دون مانع. CI الكود [47816685050](https://github.com/SACM871/SAMASSVOD/actions/runs/47816685050) وCI الرأس التوثيقي [47818666851](https://github.com/SACM871/SAMASSVOD/actions/runs/47818666851) success. PR مفتوح Draft وغير مدمج؛ OpenList live وEmulator/Instrumentation والهاتف الحقيقي مؤجلة، لذلك لا يعني قبول QA الجهاز.
+- **AI-016 / PR #89 — CODE + CI PASS:** سياسة حالات Offline Index وDB query per-account. CI [47820193877](https://github.com/SACM871/SAMASSVOD/actions/runs/47820193877) success؛ 194 اختباراً، 0 فشل، 0 skipped، وDebug APK/artifact. لا تزال UI integration مع MainActivity متبقية.
+- **AI-016 / PR #88 — AUDIT CI PASS:** CI [47821276933](https://github.com/SACM871/SAMASSVOD/actions/runs/47821276933) success. التدقيق أكد فجوات Movies/Series UI وحساب Analytics على UI thread، إضافة إلى stale-index.
+- **AI-015 / PR #87 — CORRECTIVE FIX CI PENDING:** عالج سالم ملاحظتي علي: status دائم `Retried` بعد نجاح retry مع تحديث ذري للعمليتين، وإزالة retry guard حتى إذا فشل recovery resolver. CI الرأس `feca9d8...` [47821927066](https://github.com/SACM871/SAMASSVOD/actions/runs/47821927066) قيد التنفيذ؛ إعادة مراجعة علي مطلوبة.
+- **AI-008 / PR #90 — REVIEW BLOCKED:** Ali fixed public/internal visibility. CI [47821229689](https://github.com/SACM871/SAMASSVOD/actions/runs/47821229689) failed in test compilation due Kotlin ConcurrentHashMap `contains()` warning at `CrossAccountTransferSafetyTest.kt:197`; also two safety findings remain unresolved: partial directory replacement deletes old backup, and first-time partial uploads need cleanup/explicit handling.
+- لا دمج إلى main. Prompt 17 لم يبدأ. QA الحي/الجهاز/Instrumentation مؤجل للمرحلة النهائية.
+
+
+## تحديث متابعة أخير — 2026-12-07
+
+- **AI-015 / PR #87:** أضيفت معالجة ملاحظتي علي: بعد نجاح retry يُسجل الأصل `Retried` ذرياً مع مهمة retry، ويُحفظ هذا بعد إعادة تشغيل التطبيق؛ `canRetry()` لا يسمح بإعادة المحاولة إلا لحالة Failed/Cancelled، ويعالج استثناء recovery resolver دون تسريب guard أو إسقاط واجهة Retry. CI latest-head [47822405356](https://github.com/SACM871/SAMASSVOD/actions/runs/47822405356) قيد التنفيذ؛ إعادة مراجعة علي مطلوبة.
+- **AI-008 / PR #90:** علي أصلح compile visibility وKotlin ConcurrentHashMap.contains warning، وأضاف rollback للوجهة القديمة عند partial directory replacement، وإظهار PARTIAL/CANCELLED عند upload غير مكتمل مع بقاء المصدر، واختبارات لذلك، ومقارنة hash عند توفره. CI latest-head [47822533271](https://github.com/SACM871/SAMASSVOD/actions/runs/47822533271) قيد التنفيذ. بقيت ملاحظة مراجعة عن مقارنة hash algorithms المشتركة إذا كانت مجموعة الخوارزميات مختلفة؛ لا قبول حتى حسمها ونجاح CI ومراجعة سالم.
+- **AI-014 / PR #86:** Accepted by Salem بعد Ali second review؛ PR مفتوح غير مدمج.
+- **AI-016 / PR #89:** CI success [47820193877](https://github.com/SACM871/SAMASSVOD/actions/runs/47820193877)، 194/0/0؛ الواجهة ما زالت غير مربوطة.
+- **AI-016 / PR #88:** CI success [47821276933](https://github.com/SACM871/SAMASSVOD/actions/runs/47821276933)، وثق فجوات P9 وP10.
+- لا merge إلى main؛ لا Emulator/Instrumentation أو OpenList/SAF live أو جهاز حقيقي قبل QA النهائي.
