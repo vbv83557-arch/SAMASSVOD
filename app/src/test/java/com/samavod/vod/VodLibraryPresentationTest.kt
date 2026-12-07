@@ -2,6 +2,7 @@ package com.samavod.vod
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VodLibraryPresentationTest {
@@ -113,5 +114,15 @@ class VodLibraryPresentationTest {
         assertEquals(2, report.series.single().seasons.getValue(1).size)
         assertEquals(2, report.series.single().expectedBySeason.getValue(1))
         assertEquals(emptyList<Int>(), report.series.single().missingBySeason[1])
+    }
+    @Test
+    fun episodePatternWithoutDefensibleSeriesTitleStaysUnclassified() {
+        val report = VodScanner.analyze(listOf(
+            file("Episode 01.mkv", "/Series/Season 1/Episode 01.mkv", 100, "2026-12-01T00:00:00Z"),
+            file("الحلقة 02.mkv", "/مسلسلات/الموسم 1/الحلقة 02.mkv", 100, "2026-12-02T00:00:00Z")
+        ))
+
+        assertTrue(report.series.isEmpty())
+        assertEquals(2, report.unclassifiedVideos.size)
     }
 }
