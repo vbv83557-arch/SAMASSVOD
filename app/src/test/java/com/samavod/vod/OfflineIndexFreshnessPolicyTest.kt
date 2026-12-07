@@ -49,6 +49,14 @@ class OfflineIndexFreshnessPolicyTest {
     }
 
     @Test
+    fun unknownConnectionDoesNotAssumeAnInactiveAccountIsOffline() {
+        assertEquals(
+            OfflineIndexState.UP_TO_DATE,
+            OfflineIndexFreshnessPolicy.resolve(12, "Completed", true, null)
+        )
+    }
+
+    @Test
     fun failedRefreshWithPreviousIndexKeepsIndexAndMarksItOutdated() {
         assertEquals(
             OfflineIndexState.OUTDATED,
