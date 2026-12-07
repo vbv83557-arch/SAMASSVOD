@@ -2003,47 +2003,7 @@ class MainActivity:Activity(){
     }
     private fun logs(){val entries=AppLog.entries();val p=page(Tr.text(this,"logs"),"${entries.size} entries");space(p);val filtered=entries.filter{(logFilter=="all"||it.contains(logFilter,true))&&it.contains(logQuery,true)};p.addView(UiKit.row(this,UiKit.button(this,"▣  ${Tr.text(this,"copy")}"){val text=filtered.joinToString("\n");(getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(ClipData.newPlainText("Samavod logs",text));Toast.makeText(this,"Copied",Toast.LENGTH_SHORT).show()},UiKit.button(this,if(LanguageManager.rtl(this))"تصدير / مشاركة" else "Export / share"){val text=filtered.joinToString("\n");startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),"SAMAVOD logs"))},UiKit.button(this,"⌫  ${Tr.text(this,"clear")}"){AlertDialog.Builder(this).setMessage(Tr.text(this,"clear")+"?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"done")){_,_->AppLog.clear();renderSection()}.show()}));val search=EditText(this).apply{hint=if(LanguageManager.rtl(this@MainActivity))"ابحث في السجل" else "Search logs";setSingleLine();setText(logQuery);UiKit.styleInput(this);addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){logQuery=s?.toString().orEmpty()};override fun afterTextChanged(s:Editable?){}});setOnEditorActionListener{_,_,_->renderSection();true}};p.addView(search,LinearLayout.LayoutParams(-1,dp(48)));val filters=android.widget.HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false};val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL};listOf("all","API","Error","Warning","Operation","Connection").forEach{key->row.addView(UiKit.button(this,if(key=="all")if(LanguageManager.rtl(this))"الكل" else "All" else key,logFilter==key){logFilter=key;renderSection()})};filters.addView(row);p.addView(filters);val card=UiKit.card(this);if(filtered.isEmpty())card.addView(UiKit.text(this,if(LanguageManager.rtl(this))"لا توجد سجلات مطابقة." else "No matching log entries.",14f,Ds.muted()));filtered.forEach{card.addView(UiKit.text(this,it,13f,Ds.ink()).apply{setTextIsSelectable(true)})};addCard(p,card);scroll(p)}
     private fun helpCenter(){
-        val ar=LanguageManager.rtl(this)
-        val p=page(
-            if(ar)"مركز التعليمات" else "Help Center",
-            if(ar)"إرشادات SAMAVOD • تحديث ${HelpCenterCatalog.VERSION}" else "SAMAVOD guides • Updated ${HelpCenterCatalog.VERSION}"
-        )
-        val search=EditText(this).apply{
-            hint=if(ar)"ابحث في التعليمات" else "Search help topics"
-            setSingleLine()
-            setText(helpQuery)
-            UiKit.styleInput(this)
-            addTextChangedListener(object:TextWatcher{
-                override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
-                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){helpQuery=s?.toString().orEmpty()}
-                override fun afterTextChanged(s:Editable?){}
-            })
-            setOnEditorActionListener{_,_,_->renderSection();true}
-        }
-        p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(12)})
-        val guides=HelpCenterCatalog.search(helpQuery)
-        guides.forEach{guide->
-            val title=HelpCenterCatalog.title(guide,ar)
-            val card=UiKit.card(this)
-            card.setPadding(dp(14),dp(12),dp(14),dp(12))
-            card.addView(UiKit.text(this,title,16f,Ds.ink(),true))
-            card.addView(UiKit.text(this,HelpCenterCatalog.purpose(guide,ar),12f,Ds.muted()))
-            card.addView(UiKit.button(this,if(ar)"عرض الخطوات" else "View steps"){
-                val steps=HelpCenterCatalog.steps(guide,ar).mapIndexed{index,step->"${index+1}. $step"}.joinToString("\n")
-                val warning=HelpCenterCatalog.warning(guide,ar)
-                val message=buildString{
-                    append("${if(ar)"ما الوظيفة؟" else "Purpose"}: ${HelpCenterCatalog.purpose(guide,ar)}")
-                    append("\n\n${if(ar)"متى أستخدمها؟" else "When to use"}: ${HelpCenterCatalog.whenToUse(guide,ar)}")
-                    append("\n\n${if(ar)"الخطوات" else "Steps"}:\n$steps")
-                    append("\n\n${if(ar)"مثال" else "Example"}: ${HelpCenterCatalog.example(guide,ar)}")
-                    if(warning.isNotBlank())append("\n\n${if(ar)"تنبيه" else "Warning"}: $warning")
-                }
-                themedDialog(AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(Tr.text(this,"done"),null)).show()
-            })
-            addCard(p,card)
-        }
-        if(guides.isEmpty())p.addView(UiKit.text(this,if(ar)"لا توجد تعليمات مطابقة." else "No matching help topics.",14f,Ds.muted()))
-        scroll(p)
+        HelpCenterDialog(this).show()
     }
 
     private fun settings(){
