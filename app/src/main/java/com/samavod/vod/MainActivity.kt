@@ -722,10 +722,49 @@ class MainActivity:Activity(){
         val pathProblem=RemoteTransferPathPolicy.validate(source.baseUrl,sourcePath,items,target.baseUrl,targetPath)
         if(pathProblem!=null){Toast.makeText(this,pathProblem,Toast.LENGTH_LONG).show();onCancelled?.invoke();return}
         if(clipboardPaste){val current=fileClipboard.current();if(current==null){onCancelled?.invoke();return};val problem=fileClipboard.validateTarget(current,target.baseUrl,targetPath);if(problem!=null){Toast.makeText(this,problem,Toast.LENGTH_LONG).show();onCancelled?.invoke();return}}
+        val sourceRepo=OpenListRepository(OpenListApi(ConnectionConfig(source.baseUrl,accountsRepo.token(source))),cache,source.baseUrl)
         val targetRepo=OpenListRepository(OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),cache,target.baseUrl)
+        val cancellation=RequestCancellation()
+        val checking=AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"التحقق من المصدر والوجهة" else "Checking source and destination")
+            .setMessage(if(LanguageManager.rtl(this))"جارٍ فحص الوصول والصلاحيات والتعارضات…" else "Checking access, permissions and name conflicts…")
+            .setNegativeButton(Tr.text(this,"cancel")){_,_->cancellation.cancel()}.create()
+        checking.setOnCancelListener{cancellation.cancel()}
+        checking.show()
         Thread{try{
-            val existing=mutableSetOf<String>();var page=1;var total:Int
-            do{val result=targetRepo.list(targetPath,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: ${result.message}");else->throw IllegalStateException("Destination listing did not finish")};existing+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("Destination is too large to preflight safely; narrow the destination folder.")}while((page-1)*200<total)
+            val sourceGroups=items.groupBy{it.path.substringBeforeLast('/').ifBlank{"/"}}
+            sourceGroups.forEach{(parent,group)->
+                val names=mutableSetOf<String>();var page=1;var total:Int;var writable=false
+                do{
+                    cancellation.throwIfCancelled()
+                    val listing=when(val result=sourceRepo.list(parent,page,200,true,cancellation)){
+                        is ApiResult.Success->result.value
+                        is ApiResult.Failure->throw IllegalStateException("Cannot access source folder $parent: ${result.message}")
+                        else->throw IllegalStateException("Source folder check did not finish")
+                    }
+                    if(page==1)writable=listing.writable
+                    names+=listing.items.map{it.name}
+                    total=listing.total;page++
+                    if(page>1000&&(page-1)*200<total)throw IllegalStateException("Source folder is too large to verify safely: $parent")
+                }while((page-1)*200<total)
+                if(move&&!writable)throw IllegalStateException("Source folder is not writable: $parent")
+                val missing=group.filter{it.name !in names}
+                if(missing.isNotEmpty())throw IllegalStateException("Source item is missing or no longer accessible: ${missing.first().path}")
+            }
+            val existing=mutableSetOf<String>();var page=1;var total:Int;var targetWritable=false
+            do{
+                cancellation.throwIfCancelled()
+                val listing=when(val result=targetRepo.list(targetPath,page,200,true,cancellation)){
+                    is ApiResult.Success->result.value
+                    is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: ${result.message}")
+                    else->throw IllegalStateException("Destination listing did not finish")
+                }
+                if(page==1)targetWritable=listing.writable
+                existing+=listing.items.map{it.name.lowercase(Locale.ROOT)}
+                total=listing.total;page++
+                if(page>1000&&(page-1)*200<total)throw IllegalStateException("Destination is too large to preflight safely; narrow the destination folder.")
+            }while((page-1)*200<total)
+            if(!targetWritable)throw IllegalStateException("Destination folder is not writable: $targetPath")
+            cancellation.throwIfCancelled()
             val preflight=BulkTransferPreflightPolicy.evaluate(items,existing)
             val conflicts=preflight.conflicts
             val allowed=preflight.allowed
@@ -736,11 +775,14 @@ class MainActivity:Activity(){
                 val reason=when(conflict.reason){BulkTransferConflictReason.DESTINATION_EXISTS->if(ar)"الاسم موجود مسبقاً في الوجهة" else "Already exists at destination";BulkTransferConflictReason.DUPLICATE_SELECTION->if(ar)"اسم مكرر ضمن العناصر المحددة" else "Duplicate selected name"}
                 conflict.item.path to reason
             })
-            runOnUiThread{if(allowed.isEmpty()){
-                AlertDialog.Builder(this).setMessage(if(ar)"كل الأسماء متعارضة أو مكررة. لم يتم استبدال أي ملف.\n\n$conflictDetails" else "All selected names conflict or are duplicated. Nothing was overwritten.\n\n$conflictDetails").setPositiveButton(Tr.text(this,"done"),null).show()
-                onCancelled?.invoke()
-                return@runOnUiThread
-            }
+            runOnUiThread{
+                if(!checking.isShowing){onCancelled?.invoke();return@runOnUiThread}
+                checking.dismiss()
+                if(allowed.isEmpty()){
+                    AlertDialog.Builder(this).setMessage(if(ar)"كل الأسماء متعارضة أو مكررة. لم يتم استبدال أي ملف.\n\n$conflictDetails" else "All selected names conflict or are duplicated. Nothing was overwritten.\n\n$conflictDetails").setPositiveButton(Tr.text(this,"done"),null).show()
+                    onCancelled?.invoke()
+                    return@runOnUiThread
+                }
                 val itemsLabel=if(ar)"عناصر" else "items"
                 val fromLabel=if(ar)"المصدر" else "From"
                 val toLabel=if(ar)"الوجهة" else "To"
@@ -761,7 +803,13 @@ class MainActivity:Activity(){
                 confirmation.setOnCancelListener{onCancelled?.invoke()}
                 confirmation.show()
             }
-        }catch(e:Exception){runOnUiThread{onCancelled?.invoke();showError(e)}}}.start()
+        }catch(error:Exception){
+            runOnUiThread{
+                if(checking.isShowing)checking.dismiss()
+                onCancelled?.invoke()
+                if(error !is InterruptedException)showError(error)
+            }
+        }}.start()
     }
 
     private fun transferPayload(sourceUrl:String,targetUrl:String,move:Boolean,entries:List<CrossAccountTransfer.PathEntry>,safeRetryAfterProgress:Boolean=false,kind:String="cloud_transfer"):String {
