@@ -3,7 +3,7 @@
 **Owner:** Salem  
 **Prompt:** 2 — File Manager  
 **Branch:** `ai/salem/prompt-2-file-manager-state`  
-**Status:** IMPLEMENTATION REVISED AFTER INDEPENDENT REVIEW — latest-head CI SUCCESS; Ali re-review pending; not accepted
+**Status:** ACCEPTED BY SALEM — latest-head CI SUCCESS and Ali's second independent read-only review completed; not merged
 
 ## Scope and findings
 
@@ -43,7 +43,7 @@ Both findings have been addressed:
 - Added an HTTP cancellation test for `/api/fs/search`.
 - No OpenList endpoint, body field, auth header, or response contract was changed.
 
-Ali is requested to re-review the corrected head `ec8333ee401ac506bfd68e9787d623ff14ef264c`. Do not accept until that read-only re-review passes.
+Ali completed the second read-only review on PR #86 (COMMENT review `6221213194`) and confirmed no remaining blocking issue in the corrected page gate and request-cancellation flow. The reviewed code head is `ec8333ee401ac506bfd68e9787d623ff14ef264c`; the later `e6c16f5...` commit changed only this report.
 
 ## CI evidence
 
@@ -61,4 +61,4 @@ Ali is requested to re-review the corrected head `ec8333ee401ac506bfd68e9787d623
 - The CI job log confirms `testDebugUnitTest` and `assembleDebug` completed in the successful Gradle job. The uploaded artifact contains the APK and lint reports; it does not expose the JUnit XML report, so no new exact test count is asserted here.
 - Signed Release APK job was skipped by the PR workflow.
 
-The corrected code now has green latest-head CI. Ali's second independent read-only review remains a required acceptance gate. Do not merge or mark the ten-task program complete until that review and remaining Prompt 0–16 gaps are closed.
+The corrected code now has green latest-head CI. Salem accepted AI-014 for implementation/automated validation after Ali's second independent read-only review found no blocking issue. PR #86 remains Draft/open/unmerged. Live OpenList, Emulator/Instrumentation and physical-device QA remain deferred; this is not final Prompt 2 device acceptance.
