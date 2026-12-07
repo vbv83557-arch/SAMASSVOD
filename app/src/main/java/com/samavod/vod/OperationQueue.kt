@@ -52,7 +52,7 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
     fun cancel(id:Long):Boolean{val flag=cancelled[id]?:return false;flag.set(true);paused[id]?.set(false);activeContexts[id]?.signalCancellation();if(db.tasks().find{it.id==id}?.status=="Waiting"){val future=running[id];if(future?.cancel(false)==true){db.updateTask(id,"Cancelled");running.remove(id);cancelled.remove(id);paused.remove(id);retryOriginByTask.remove(id)?.let{retryInFlight.remove(it)};onUpdate(id)}};return true}
     private fun workFor(task:FileOperation):OperationWork?=retryable[task.id]?:recoveryResolver?.invoke(task)
     private fun persistedRetryIsSafe(task:FileOperation):Boolean=try{org.json.JSONObject(task.resumePayload).optBoolean("safeRetryAfterProgress")}catch(_:Exception){false}
-    fun canRetry(id:Long):Boolean{val task=db.tasks().firstOrNull{it.id==id}?:return false;if(task.status!="Failed"&&task.status!="Cancelled")return false;return (id in safeRetryAfterProgress||persistedRetryIsSafe(task))&&workFor(task)!=null}
+    fun canRetry(id:Long):Boolean{val task=db.tasks().firstOrNull{it.id==id}?:return false;if(task.status!="Failed"&&task.status!="Cancelled")return false;if(id !in safeRetryAfterProgress&&!persistedRetryIsSafe(task))return false;return try{workFor(task)!=null}catch(_:Throwable){false}}
     fun retry(id:Long):Long?{
         val task=db.tasks().firstOrNull{it.id==id}?:return null
         if(task.status!="Failed"&&task.status!="Cancelled")return null
