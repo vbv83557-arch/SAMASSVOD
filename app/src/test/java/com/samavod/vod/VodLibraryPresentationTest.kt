@@ -91,4 +91,13 @@ class VodLibraryPresentationTest {
         assertEquals(1, report.series.size)
     }
 
+    @Test
+    fun doesNotTreatGenericSeriesContainerAsTheSeriesTitle() {
+        val report = VodScanner.analyze(listOf(
+            file("Show S01E01.mkv", "/Series/Season 1/Show S01E01.mkv", 100, "2026-12-01T00:00:00Z"),
+            file("Another Show S01E01.mkv", "/Series/Season 1/Another Show S01E01.mkv", 100, "2026-12-01T00:00:00Z")
+        ))
+
+        assertEquals(listOf("Another Show", "Show"), report.series.map { it.title })
+    }
 }
