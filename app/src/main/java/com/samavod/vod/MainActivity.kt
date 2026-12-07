@@ -1609,15 +1609,21 @@ class MainActivity:Activity(){
             content.addView(UiKit.text(this,if(ar)"الموسم $season • ${refs.size} حلقة${if(missing.isNotEmpty())" • ناقص: ${missing.joinToString()}" else ""}" else "Season $season • ${refs.size} episodes${if(missing.isNotEmpty())" • Missing: ${missing.joinToString()}" else ""}",14f,if(missing.isEmpty())Ds.teal() else Ds.RED,true))
             refs.sortedBy{it.episode}.forEach{ref->
                 val file=series.episodes.firstOrNull{it.path==ref.path}
-                if(file!=null)content.addView(UiKit.button(this,"${ref.name} • ${insights.readable(file.size)}"){openVodFile(file)})
-                else content.addView(UiKit.text(this,ref.name,12f,Ds.muted()))
+                if(file!=null){
+                    content.addView(UiKit.text(this,"${file.path} • ${VodLibraryPresentation.format(file.name)} • ${insights.readable(file.size)}",10f,Ds.muted()))
+                    VodLibraryPresentation.quality(file.name)?.let{content.addView(UiKit.text(this,it,10f,Ds.teal()))}
+                    content.addView(UiKit.button(this,ref.name){openVodFile(file)})
+                }else content.addView(UiKit.text(this,ref.name,12f,Ds.muted()))
             }
         }
         if(series.report.unseasoned.isNotEmpty()){
             content.addView(UiKit.text(this,if(ar)"حلقات دون موسم محدد" else "Episodes without a detected season",14f,Ds.muted(),true))
             series.report.unseasoned.forEach{ref->
                 val file=series.episodes.firstOrNull{it.path==ref.path}
-                if(file!=null)content.addView(UiKit.button(this,"${ref.name} • ${insights.readable(file.size)}"){openVodFile(file)})
+                if(file!=null){
+                    content.addView(UiKit.text(this,"${file.path} • ${VodLibraryPresentation.format(file.name)} • ${insights.readable(file.size)}",10f,Ds.muted()))
+                    content.addView(UiKit.button(this,ref.name){openVodFile(file)})
+                }
             }
         }
         val scroll=ScrollView(this).apply{addView(content)}
