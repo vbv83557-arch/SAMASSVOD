@@ -30,14 +30,16 @@ internal class HelpCenterDialog(
 
     fun show(): AlertDialog {
         val arabic = LanguageManager.rtl(activity)
+        val layoutDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            layoutDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            layoutDirection = layoutDirection
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
 
         val header = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
+            layoutDirection = layoutDirection
             gravity = Gravity.CENTER_VERTICAL
         }
         headerBack = UiKit.button(activity, if (arabic) "×" else "×") {
@@ -58,6 +60,8 @@ internal class HelpCenterDialog(
         root.addView(header)
 
         search = EditText(activity).apply {
+            layoutDirection = layoutDirection
+            textDirection = if (arabic) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
             hint = if (arabic) "ابحث في التعليمات" else "Search help topics"
             setSingleLine()
             UiKit.styleInput(this)
@@ -76,12 +80,13 @@ internal class HelpCenterDialog(
         })
 
         val scroll = ScrollView(activity).apply {
+            layoutDirection = layoutDirection
             isFillViewport = true
             clipToPadding = false
         }
         content = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            layoutDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            layoutDirection = layoutDirection
         }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -100,6 +105,15 @@ internal class HelpCenterDialog(
             }
         }
         dialog.setOnShowListener {
+            // Re-apply direction after AlertDialog attaches the custom view to its decor.
+            root.layoutDirection = layoutDirection
+            header.layoutDirection = layoutDirection
+            headerBack.layoutDirection = layoutDirection
+            headerTitle.layoutDirection = layoutDirection
+            search.layoutDirection = layoutDirection
+            search.textDirection = if (arabic) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+            scroll.layoutDirection = layoutDirection
+            content.layoutDirection = layoutDirection
             val metrics = activity.resources.displayMetrics
             val bounds = HelpCenterDialogLayout.bounds(
                 metrics.widthPixels,
