@@ -3,7 +3,7 @@
 **Owner:** Salem  
 **Prompt:** 0 — Lint baseline / cleanup  
 **Branch:** `ai/salem/prompt-0-lint-baseline`  
-**Status:** RTL source fixes committed; CI pending
+**Status:** CI SUCCESS — 82 warnings / 0 errors; independent review pending
 
 ## Baseline evidence
 
@@ -44,4 +44,14 @@ These changes preserve logical leading-edge alignment and allow Android's layout
 
 ## Verification
 
-Awaiting CI on this branch. Do not report these fixes as validated until lint, unit tests, and Debug APK complete on the final head.
+CI run [47810101875](https://github.com/SACM871/SAMASSVOD/actions/runs/47810101875) completed **success** on code head `63410237798b769d096f8e2c544a936182cfaa03`: Android Lint, Unit Tests, Debug APK build, and artifact upload passed. Signed Release APK was skipped by the PR workflow.
+
+The uploaded SARIF report was inspected directly:
+- Before: **90 warnings / 0 errors**.
+- After: **82 warnings / 0 errors**.
+- `RtlHardcoded`: **14 → 6** (8 fewer findings).
+- All other issue-category counts remained unchanged in this focused patch.
+
+This establishes an 8-warning reduction attributable to the two logical-gravity corrections. The remaining 6 `RtlHardcoded` findings and other categories remain open/deferred for targeted review. The report-only follow-up commit does not alter application code; latest-head CI must still be checked after that commit.
+
+No claim is made about visual device QA; that remains deferred to the final device stage.
