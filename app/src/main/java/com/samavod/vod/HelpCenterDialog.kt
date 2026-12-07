@@ -1,6 +1,7 @@
 package com.samavod.vod
 
 import android.app.Activity
+import android.content.Context
 import android.app.AlertDialog
 import android.graphics.drawable.ColorDrawable
 import android.text.Editable
@@ -21,6 +22,7 @@ import android.widget.TextView
 internal class HelpCenterDialog(
     private val activity: Activity
 ) {
+    private lateinit var viewContext: Context
     private val navigation = HelpCenterNavigation(HelpCenterCatalog.guides.map { it.id }.toSet())
     private var query = ""
     private lateinit var dialog: AlertDialog
@@ -32,26 +34,30 @@ internal class HelpCenterDialog(
 
     fun show(): AlertDialog {
         val arabic = LanguageManager.rtl(activity)
+        // Build the custom hierarchy with the selected locale configuration.
+        // The host Activity may be a plain Activity in tests or retain an older
+        // configuration after an in-app language change.
+        viewContext = LanguageManager.localized(activity)
         val desiredLayoutDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-        val root = LinearLayout(activity).apply {
+        val root = LinearLayout(viewContext).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = desiredLayoutDirection
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
 
-        val header = LinearLayout(activity).apply {
+        val header = LinearLayout(viewContext).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = desiredLayoutDirection
             gravity = Gravity.CENTER_VERTICAL
         }
-        headerBack = UiKit.button(activity, if (arabic) "×" else "×") {
+        headerBack = UiKit.button(viewContext, if (arabic) "×" else "×") {
             if (navigation.back()) render() else dialog.dismiss()
         }.apply {
             minWidth = dp(44)
             contentDescription = if (arabic) "رجوع أو إغلاق" else "Back or close"
         }
         headerTitle = UiKit.text(
-            activity,
+            viewContext,
             if (arabic) "مركز التعليمات" else "Help Center",
             19f,
             Ds.ink(),
@@ -61,7 +67,7 @@ internal class HelpCenterDialog(
         header.addView(headerTitle, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(header)
 
-        search = EditText(activity).apply {
+        search = EditText(viewContext).apply {
             hint = if (arabic) "ابحث في التعليمات" else "Search help topics"
             setSingleLine()
             UiKit.styleInput(this)
@@ -90,12 +96,12 @@ internal class HelpCenterDialog(
         // container located by the RTL test's parent traversal.
         val searchContainer = search.parent as LinearLayout
 
-        val scroll = ScrollView(activity).apply {
+        val scroll = ScrollView(viewContext).apply {
             layoutDirection = desiredLayoutDirection
             isFillViewport = true
             clipToPadding = false
         }
-        content = LinearLayout(activity).apply {
+        content = LinearLayout(viewContext).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = desiredLayoutDirection
         }
@@ -211,7 +217,7 @@ internal class HelpCenterDialog(
         content.removeAllViews()
         val arabic = LanguageManager.rtl(activity)
         content.addView(UiKit.text(
-            activity,
+            viewContext,
             if (arabic) "إرشادات SAMAVOD • تحديث ${HelpCenterCatalog.VERSION}"
             else "SAMAVOD guides • Updated ${HelpCenterCatalog.VERSION}",
             12f,
@@ -219,7 +225,7 @@ internal class HelpCenterDialog(
         ))
         val guides = HelpCenterCatalog.search(query)
         guides.forEach { guide ->
-            val card = UiKit.card(activity).apply {
+            val card = UiKit.card(viewContext).apply {
                 setOnClickListener {
                     navigation.open(guide.id)
                     render()
@@ -234,9 +240,9 @@ internal class HelpCenterDialog(
                 Ds.ink(),
                 true
             ))
-            card.addView(UiKit.text(activity, HelpCenterCatalog.purpose(guide, arabic), 13f, Ds.muted()))
+            card.addView(UiKit.text(viewContext, HelpCenterCatalog.purpose(guide, arabic), 13f, Ds.muted()))
             card.addView(UiKit.button(
-                activity,
+                viewContext,
                 if (arabic) "فتح الموضوع" else "Open topic",
                 primary = true
             ) {
@@ -260,15 +266,15 @@ internal class HelpCenterDialog(
     private fun renderTopic(guide: HelpGuide) {
         content.removeAllViews()
         val arabic = LanguageManager.rtl(activity)
-        val intro = UiKit.card(activity)
+        val intro = UiKit.card(viewContext)
         intro.addView(UiKit.text(
-            activity,
+            viewContext,
             "${HelpCenterCatalog.icon(guide)}  ${HelpCenterCatalog.title(guide, arabic)}",
             20f,
             Ds.ink(),
             true
         ))
-        intro.addView(UiKit.text(activity, HelpCenterCatalog.purpose(guide, arabic), 14f, Ds.ink()))
+        intro.addView(UiKit.text(viewContext, HelpCenterCatalog.purpose(guide, arabic), 14f, Ds.ink()))
         content.addView(intro, cardLayout())
 
         addSection(
@@ -288,7 +294,7 @@ internal class HelpCenterDialog(
 
         val related = HelpCenterCatalog.related(guide)
         if (related.isNotEmpty()) {
-            val card = UiKit.card(activity)
+            val card = UiKit.card(viewContext)
             card.addView(UiKit.text(
                 activity,
                 if (arabic) "مواضيع ذات صلة" else "Related topics",
@@ -298,7 +304,7 @@ internal class HelpCenterDialog(
             ))
             related.forEach { relatedGuide ->
                 card.addView(UiKit.button(
-                    activity,
+                    viewContext,
                     "${HelpCenterCatalog.icon(relatedGuide)}  ${HelpCenterCatalog.title(relatedGuide, arabic)}"
                 ) {
                     navigation.open(relatedGuide.id)
@@ -312,9 +318,9 @@ internal class HelpCenterDialog(
     }
 
     private fun addSection(title: String, body: String) {
-        val card = UiKit.card(activity)
-        card.addView(UiKit.text(activity, title, 15f, Ds.ink(), true))
-        card.addView(UiKit.text(activity, body, 14f, Ds.ink()))
+        val card = UiKit.card(viewContext)
+        card.addView(UiKit.text(viewContext, title, 15f, Ds.ink(), true))
+        card.addView(UiKit.text(viewContext, body, 14f, Ds.ink()))
         content.addView(card, cardLayout())
     }
 
