@@ -28,6 +28,16 @@ class RemoteRenamePolicyTest {
     }
 
     @Test
+    fun acceptsOnlyPlainSourceNameSegments() {
+        assertTrue(RemoteRenamePolicy.isSafeSegment("episode.mkv"))
+        assertFalse(RemoteRenamePolicy.isSafeSegment(""))
+        assertFalse(RemoteRenamePolicy.isSafeSegment("."))
+        assertFalse(RemoteRenamePolicy.isSafeSegment(".."))
+        assertFalse(RemoteRenamePolicy.isSafeSegment("../secret.txt"))
+        assertFalse(RemoteRenamePolicy.isSafeSegment("folder\\\\secret.txt"))
+    }
+
+    @Test
     fun rejectsUnchangedNamesAndDetectsCaseInsensitiveDuplicates() {
         assertEquals(RemoteRenameError.UNCHANGED, RemoteRenamePolicy.validate("old.txt", "old", false).error)
         assertTrue(RemoteRenamePolicy.isDuplicate("NEW.TXT", "old.txt", setOf("new.txt", "other.txt")))
