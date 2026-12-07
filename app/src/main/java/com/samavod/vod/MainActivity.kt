@@ -1692,20 +1692,13 @@ class MainActivity:Activity(){
         val availability=if(local)if(ar)"ملف محلي مفهرس" else "Indexed local file" else if(connectionState==ConnectionState.CONNECTED)if(ar)"سجل OpenList مفهرس؛ لم يتم فحص وجود الملف مباشرة" else "OpenList index record; file existence not live-checked" else if(ar)"سجل محفوظ فقط؛ يلزم الاتصال للتحقق من وجود الملف" else "Saved index only; connect to verify live availability"
         val message=buildString{
             append("${if(ar)"العنوان" else "Title"}: ${VodLibraryPresentation.title(item.name)}")
-            append("
-${if(ar)"السنة" else "Year"}: $year")
-            append("
-${if(ar)"المسار" else "Path"}: ${item.path}")
-            append("
-${if(ar)"الحجم" else "Size"}: ${insights.readable(item.size)}")
-            append("
-${if(ar)"الصيغة" else "Format"}: ${VodLibraryPresentation.format(item.name)}")
-            append("
-${if(ar)"الجودة المستخرجة من الاسم" else "Quality parsed from filename"}: $quality")
-            append("
-${if(ar)"آخر تعديل" else "Last modified"}: ${item.modified.ifBlank{if(ar)"غير متاح" else "Unavailable"}}")
-            append("
-${if(ar)"التوفر" else "Availability"}: $availability")
+            append("\n${if(ar)"السنة" else "Year"}: $year")
+            append("\n${if(ar)"المسار" else "Path"}: ${item.path}")
+            append("\n${if(ar)"الحجم" else "Size"}: ${insights.readable(item.size)}")
+            append("\n${if(ar)"الصيغة" else "Format"}: ${VodLibraryPresentation.format(item.name)}")
+            append("\n${if(ar)"الجودة المستخرجة من الاسم" else "Quality parsed from filename"}: $quality")
+            append("\n${if(ar)"آخر تعديل" else "Last modified"}: ${item.modified.ifBlank{if(ar)"غير متاح" else "Unavailable"}}")
+            append("\n${if(ar)"التوفر" else "Availability"}: $availability")
         }
         AlertDialog.Builder(this).setTitle(VodLibraryPresentation.title(item.name)).setMessage(message)
             .setNegativeButton(Tr.text(this,"cancel"),null)
