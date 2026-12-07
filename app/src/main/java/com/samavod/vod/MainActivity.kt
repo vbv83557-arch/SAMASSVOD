@@ -451,14 +451,70 @@ class MainActivity:Activity(){
             runOnUiThread{val view=UiKit.text(this,text,13f,Ds.ink()).apply{setTextIsSelectable(true)};AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"تفاصيل العنصر" else "Item details").setView(ScrollView(this).apply{addView(view);setPadding(dp(18),dp(8),dp(18),dp(8))}).setPositiveButton(Tr.text(this,"copy")){_,_->copyText(text)}.setNeutralButton(Tr.text(this,"done"),null).show()}
         }catch(e:Exception){showError(e)}}.start()
     }
-    private fun renameRemoteSelected(){if(remoteSelected.size!=1){Toast.makeText(this,if(LanguageManager.rtl(this))"اختر ملفاً واحداً لإعادة تسميته." else "Select one item to rename.",Toast.LENGTH_SHORT).show();return};val item=remote.firstOrNull{it.path in remoteSelected}?:return;val extension=item.name.substringAfterLast('.',"").takeIf{'.' in item.name};val base=if(extension==null)item.name else item.name.removeSuffix(".$extension");val input=EditText(this).apply{setText(base);setSelection(base.length);UiKit.styleInput(this)};AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"إعادة تسمية" else "Rename").setView(input).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"done")){_,_->var newName=input.text.toString().trim();if(extension!=null&&!newName.endsWith(".$extension",true))newName+=".$extension";if(newName.isBlank()||newName.contains('/')){input.error="Invalid name";return@setPositiveButton};val repo=repository?:return@setPositiveButton;if(newName.equals(item.name,true))return@setPositiveButton;val parent=item.path.substringBeforeLast('/').ifBlank{"/"};Thread{try{val existing=listAllRemoteNames(repo,parent);if(newName.lowercase(Locale.ROOT) in existing){runOnUiThread{AlertDialog.Builder(this).setMessage(if(LanguageManager.rtl(this))"يوجد عنصر بهذا الاسم في المجلد؛ لن نستبدله." else "An item with that name exists in this folder. It will not be overwritten.").setPositiveButton(Tr.text(this,"done"),null).show()};return@Thread};runOnUiThread{operationQueue.enqueue("Rename",item.path,newName,1,accountUrls=setOf(activeUrl)){ctx->ctx.checkpoint();when(val result=repo.rename(item.path,newName)){is ApiResult.Success->{ctx.progress(1);remoteSelected.clear();runOnUiThread{if(section!=Sections.OPERATIONS)loadRemote(activeUrl,activeToken,true)}};is ApiResult.Failure->throw IllegalStateException(result.message);else->throw IllegalStateException("Rename did not finish")}};section=Sections.OPERATIONS;renderSection()}}catch(e:Exception){showError(e)}}.start()}.show()}
+    private fun renameRemoteSelected(){
+        if(remoteSelected.size!=1){Toast.makeText(this,if(LanguageManager.rtl(this))"اختر ملفاً واحداً لإعادة تسميته." else "Select one item to rename.",Toast.LENGTH_SHORT).show();return}
+        val item=remote.firstOrNull{it.path in remoteSelected}?:return
+        val extension=item.name.substringAfterLast('.',"").takeIf{item.name.lastIndexOf('.')>0&&item.name.lastIndexOf('.')<item.name.lastIndex}
+        val initial=if(extension==null)item.name else item.name.removeSuffix(".$extension")
+        val input=EditText(this).apply{setText(initial);setSelection(initial.length);UiKit.styleInput(this)}
+        AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"إعادة تسمية" else "Rename").setView(input)
+            .setNegativeButton(Tr.text(this,"cancel"),null)
+            .setPositiveButton(Tr.text(this,"done"),null).create().also{dialog->
+                dialog.setOnShowListener{dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+                    if(!RemoteRenamePolicy.isSafeSegment(item.name)){input.error=if(LanguageManager.rtl(this))"اسم المصدر غير آمن لإعادة التسمية." else "Source name is not a safe filename segment";return@setOnClickListener}
+                    val validation=RemoteRenamePolicy.validate(item.name,input.text.toString(),item.isDir)
+                    val newName=validation.name
+                    if(newName==null){input.error=when(validation.error){
+                        RemoteRenameError.EMPTY->if(LanguageManager.rtl(this))"الاسم لا يمكن أن يكون فارغاً" else "Name cannot be empty"
+                        RemoteRenameError.INVALID_SEGMENT->"Invalid name"
+                        RemoteRenameError.INVALID_SEPARATOR->if(LanguageManager.rtl(this))"لا تستخدم / أو \\" else "Do not use / or \\"
+                        RemoteRenameError.INVALID_CONTROL_CHARACTER->if(LanguageManager.rtl(this))"الاسم يحتوي محارف غير مسموحة" else "Name contains control characters"
+                        RemoteRenameError.UNCHANGED->if(LanguageManager.rtl(this))"الاسم لم يتغير" else "Name is unchanged"
+                        null->"Invalid name"
+                    };return@setOnClickListener}
+                    val parent=item.path.substringBeforeLast('/').ifBlank{"/"}
+                    val repository=repository?:return@setOnClickListener
+                    dialog.dismiss()
+                    val cancellation=RequestCancellation()
+                    val checking=AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"التحقق من الاسم" else "Checking name").setMessage(if(LanguageManager.rtl(this))"جارٍ التحقق من تعارض الأسماء…" else "Checking for existing names…").setNegativeButton(Tr.text(this,"cancel")){_,_->cancellation.cancel()}.create()
+                    checking.setOnCancelListener{cancellation.cancel()}
+                    checking.show()
+                    Thread{try{
+                        val existing=listAllRemoteNames(repository,parent,cancellation)
+                        cancellation.throwIfCancelled()
+                        if(RemoteRenamePolicy.isDuplicate(newName,item.name,existing)){
+                            runOnUiThread{checking.dismiss();AlertDialog.Builder(this).setMessage(if(LanguageManager.rtl(this))"يوجد عنصر آخر بهذا الاسم في المجلد. لم يتم استبدال أي ملف." else "Another item already has this name. Nothing was overwritten.").setPositiveButton(Tr.text(this,"done"),null).show()}
+                            return@Thread
+                        }
+                        runOnUiThread{checking.dismiss();operationQueue.enqueue("Rename",item.path,newName,1,accountUrls=setOf(activeUrl)){ctx->
+                            val request=RequestCancellation();ctx.onCancel{request.cancel()};ctx.checkpoint()
+                            when(val result=repository.rename(item.path,newName,request)){
+                                is ApiResult.Success->ctx.progress(1)
+                                is ApiResult.Failure->throw IllegalStateException(result.message)
+                                else->throw IllegalStateException("Rename did not finish")
+                            }
+                            remoteSelected.clear();if(section!=Sections.OPERATIONS)loadRemote(activeUrl,activeToken,true)
+                        };section=Sections.OPERATIONS;renderSection()}
+                    }catch(error:Exception){runOnUiThread{checking.dismiss();if(error !is InterruptedException)showError(error)}}}.start()
+                }}
+            }.show()
+    }
     private fun bulkRenameRemote(){val ar=LanguageManager.rtl(this);val modes=arrayOf(if(ar)"بادئة" else "Prefix",if(ar)"لاحقة" else "Suffix",if(ar)"استبدال نص" else "Find and replace",if(ar)"ترقيم" else "Numbering",if(ar)"الأوامر المحفوظة" else "Saved commands");AlertDialog.Builder(this).setTitle(if(ar)"إعادة تسمية جماعية" else "Bulk rename").setItems(modes){_,which->if(which==4)chooseSavedBatchCommand()else bulkRenameForm(which)}.show()}
     private fun bulkRenameForm(mode:Int,defaults:SavedBatchCommand?=null){val fields=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(8),dp(20),dp(8))};val commandName=EditText(this).apply{setSingleLine();UiKit.styleInput(this);hint=if(LanguageManager.rtl(this@MainActivity))"اسم الأمر (اختياري للحفظ)" else "Command name (optional)";setText(defaults?.name.orEmpty())};val first=EditText(this).apply{setSingleLine();UiKit.styleInput(this);hint=when(mode){0->"Prefix";1->"Suffix";2->"Find";else->"Prefix e.g. S01E"};setText(defaults?.first.orEmpty())};val second=if(mode==2||mode==3)EditText(this).apply{setSingleLine();UiKit.styleInput(this);hint=if(mode==2)"Replace with" else "Starting number (1)";setText(defaults?.second.orEmpty())}else null;fields.addView(commandName);fields.addView(first);second?.let(fields::addView);val dialog=AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"إعدادات الأسماء" else "Rename pattern").setView(fields).setNegativeButton(Tr.text(this,"cancel"),null).setNeutralButton(if(LanguageManager.rtl(this))"حفظ الأمر" else "Save command"){_,_->val name=commandName.text.toString().trim();val value=first.text.toString();if(name.isBlank()||value.isBlank()){Toast.makeText(this,if(LanguageManager.rtl(this))"أدخل اسم الأمر والنمط أولاً." else "Enter a command name and pattern first.",Toast.LENGTH_LONG).show()}else{db.saveBatchCommand(name,mode,value,second?.text.toString().orEmpty());Toast.makeText(this,if(LanguageManager.rtl(this))"تم حفظ الأمر" else "Command saved",Toast.LENGTH_SHORT).show()}}.setPositiveButton(if(LanguageManager.rtl(this))"معاينة" else "Preview"){_,_->val changes=buildBulkRenameChanges(mode,first.text.toString(),second?.text.toString().orEmpty());showBulkRenamePreview(changes)}.create();dialog.show()}
     private fun chooseSavedBatchCommand(){val commands=db.batchCommands();if(commands.isEmpty()){Toast.makeText(this,if(LanguageManager.rtl(this))"لا توجد أوامر محفوظة." else "No saved commands.",Toast.LENGTH_SHORT).show();return};AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"اختر أمرًا" else "Choose a command").setItems(commands.map{it.name}.toTypedArray()){_,index->val command=commands[index];bulkRenameForm(command.mode,command)}.setNeutralButton(if(LanguageManager.rtl(this))"إدارة" else "Manage"){_,_->AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"حذف أمر محفوظ" else "Remove saved command").setItems(commands.map{it.name}.toTypedArray()){_,i->db.removeBatchCommand(commands[i].id);Toast.makeText(this,if(LanguageManager.rtl(this))"تم الحذف" else "Removed",Toast.LENGTH_SHORT).show()}.show()}.show()}
-    private fun buildBulkRenameChanges(mode:Int,first:String,second:String):List<Pair<String,String>>{val chosen=remote.filter{it.path in remoteSelected};return chosen.mapIndexed{index,item->val ext=item.name.substringAfterLast('.',"").takeIf{'.' in item.name};val base=if(ext==null)item.name else item.name.removeSuffix(".$ext");val changed=when(mode){0->first+base;1->base+first;2->base.replace(first,second,ignoreCase=true);else->first+((second.toIntOrNull()?:1)+index).toString().padStart(2,'0')};item.name to if(ext!=null)"$changed.$ext" else changed}}
-    private fun listAllRemoteNames(repo:OpenListRepository,path:String):Set<String>{
+    private fun buildBulkRenameChanges(mode:Int,first:String,second:String):List<Pair<String,String>>{
+        val chosen=remote.filter{it.path in remoteSelected}
+        return chosen.mapIndexedNotNull{index,item->
+            val extension=item.name.substringAfterLast('.',"").takeIf{item.name.lastIndexOf('.')>0&&item.name.lastIndexOf('.')<item.name.lastIndex}
+            val base=if(extension==null)item.name else item.name.removeSuffix(".$extension")
+            val changed=when(mode){0->first+base;1->base+first;2->base.replace(first,second,ignoreCase=true);else->first+((second.toIntOrNull()?:1)+index).toString().padStart(2,'0')}
+            val proposed=if(extension!=null&&!changed.endsWith(".$extension",true))"$changed.$extension" else changed
+            if(proposed==item.name)null else item.name to proposed
+        }
+    }
+    private fun listAllRemoteNames(repo:OpenListRepository,path:String,cancellation:RequestCancellation?=null):Set<String>{
         val names=mutableSetOf<String>();var page=1;var total:Int
-        do{val result=repo.list(path,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot verify destination names: ${result.message}");else->throw IllegalStateException("Destination name check did not finish")};names+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("This folder has too many entries to verify safely") }while((page-1)*200<total)
+        do{cancellation?.throwIfCancelled();val result=repo.list(path,page,200,true,cancellation);cancellation?.throwIfCancelled();val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot verify destination names: ${result.message}");else->throw IllegalStateException("Destination name check did not finish")};names+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("This folder has too many entries to verify safely") }while((page-1)*200<total)
         return names
     }
     private fun listAllRemoteEntriesRecursive(repo:OpenListRepository,root:String,cancellation:RulePreviewCancellation?=null):List<RemoteEntry>{
@@ -497,10 +553,67 @@ class MainActivity:Activity(){
     }
 
     private fun showBulkRenamePreview(changes:List<Pair<String,String>>){
-        if(changes.isEmpty())return;val repo=repository?:return;val selectedItems=remote.filter{it.path in remoteSelected};if(selectedItems.any{it.path.substringBeforeLast('/').ifBlank{"/"}!=remotePath}){Toast.makeText(this,if(LanguageManager.rtl(this))"إعادة التسمية الجماعية تتطلب عناصر من مجلد واحد." else "Bulk rename requires items from one folder.",Toast.LENGTH_LONG).show();return}
-        val sourceNames=selectedItems.map{it.name.lowercase(Locale.ROOT)}.toSet();val duplicateTargets=changes.map{it.second.lowercase(Locale.ROOT)}.let{it.size!=it.toSet().size}
-        val progress=ProgressBar(this);val checking=AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"التحقق من تعارض الأسماء" else "Checking name conflicts").setView(progress).setNegativeButton(Tr.text(this,"cancel"),null).create();checking.show()
-        Thread{try{val existing=listAllRemoteNames(repo,remotePath);val conflicts=duplicateTargets||changes.any{change->val target=change.second.lowercase(Locale.ROOT);target in existing&&target!=change.first.lowercase(Locale.ROOT)};val preview=changes.take(30).joinToString("\n"){ "${it.first}  →  ${it.second}" }+(if(changes.size>30)"\n…" else "");runOnUiThread{checking.dismiss();val dialog=AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"معاينة إعادة التسمية" else "Preview bulk rename").setMessage(preview+(if(conflicts)"\n\n${if(LanguageManager.rtl(this))"يوجد تعارض؛ لن يتغير أي ملف." else "A destination name already exists. Nothing will be changed."}" else "\n\n${changes.size} items • ${if(LanguageManager.rtl(this))"تم فحص المجلد كاملًا" else "Full folder checked"}" )).setNegativeButton(Tr.text(this,"cancel"),null);if(!conflicts)dialog.setPositiveButton(if(LanguageManager.rtl(this))"تنفيذ" else "Apply"){_,_->operationQueue.enqueue("Bulk rename",remotePath,"",changes.size,accountUrls=setOf(activeUrl)){ctx->ctx.checkpoint();when(val result=repo.batchRename(remotePath,changes)){is ApiResult.Success->ctx.progress(changes.size);is ApiResult.Failure->throw IllegalStateException(result.message);else->throw IllegalStateException("Rename was cancelled")}};remoteSelected.clear();section=Sections.OPERATIONS;renderSection()};dialog.show()}}catch(e:Exception){runOnUiThread{checking.dismiss();showError(e)}}}.start()
+        if(changes.isEmpty()){Toast.makeText(this,if(LanguageManager.rtl(this))"لا توجد أسماء تحتاج إلى تغيير." else "There are no names to change.",Toast.LENGTH_SHORT).show();return}
+        val repo=repository?:return
+        val selectedItems=remote.filter{it.path in remoteSelected}
+        if(selectedItems.any{it.path.substringBeforeLast('/').ifBlank{"/"}!=remotePath}){Toast.makeText(this,if(LanguageManager.rtl(this))"إعادة التسمية الجماعية تتطلب عناصر من مجلد واحد." else "Bulk rename requires items from one folder.",Toast.LENGTH_LONG).show();return}
+        val itemByName=selectedItems.associateBy{it.name}
+        if(changes.any{!RemoteRenamePolicy.isSafeSegment(it.first)}){
+            Toast.makeText(this,if(LanguageManager.rtl(this))"اسم مصدر غير آمن؛ أُوقفت إعادة التسمية الجماعية." else "Unsafe source filename; bulk rename was stopped.",Toast.LENGTH_LONG).show();return
+        }
+        if(changes.any{it.first !in itemByName}||changes.map{it.first}.distinct().size!=changes.size){Toast.makeText(this,if(LanguageManager.rtl(this))"تعذر مطابقة العناصر المحددة." else "Could not match selected items.",Toast.LENGTH_LONG).show();return}
+        val invalid=changes.firstOrNull{(oldName,newName)->
+            val item=itemByName[oldName]?:return@firstOrNull true
+            val validation=RemoteRenamePolicy.validate(oldName,newName,item.isDir)
+            validation.name!=newName
+        }
+        if(invalid!=null){Toast.makeText(this,if(LanguageManager.rtl(this))"أحد الأسماء الجديدة غير صالح أو لا يطابق قواعد التسمية." else "A new name is invalid or violates filename rules.",Toast.LENGTH_LONG).show();return}
+        val duplicateTargets=changes.map{it.second.lowercase(Locale.ROOT)}.let{it.size!=it.toSet().size}
+        val cancellation=RequestCancellation()
+        val progress=ProgressBar(this)
+        val checking=AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"التحقق من تعارض الأسماء" else "Checking name conflicts").setView(progress)
+            .setNegativeButton(Tr.text(this,"cancel")){_,_->cancellation.cancel()}.create()
+        checking.setOnCancelListener{cancellation.cancel()}
+        checking.show()
+        Thread{try{
+            val existing=listAllRemoteNames(repo,remotePath,cancellation)
+            cancellation.throwIfCancelled()
+            val conflicts=duplicateTargets||changes.any{change->
+                val target=change.second.lowercase(Locale.ROOT)
+                target in existing&&target!=change.first.lowercase(Locale.ROOT)
+            }
+            val preview=changes.take(30).joinToString("\n"){"${it.first}  →  ${it.second}"}+(if(changes.size>30)"\n…" else "")
+            runOnUiThread{
+                if(!checking.isShowing)return@runOnUiThread
+                checking.dismiss()
+                val ar=LanguageManager.rtl(this)
+                val message=preview+(if(conflicts)"\n\n${if(ar)"يوجد تعارض أو أسماء مكررة؛ لن يتغير أي ملف." else "A destination name conflicts or is duplicated. Nothing will be changed."}" else "\n\n${changes.size} items • ${if(ar)"تم فحص المجلد كاملًا" else "Full folder checked"}")
+                val dialog=AlertDialog.Builder(this).setTitle(if(ar)"معاينة إعادة التسمية" else "Preview bulk rename").setMessage(message).setNegativeButton(Tr.text(this,"cancel"),null)
+                if(!conflicts)dialog.setPositiveButton(if(ar)"تنفيذ" else "Apply"){_,_->
+                    val renameSummary="${changes.size} rename(s): "+changes.take(5).joinToString("; "){"${it.first} → ${it.second}"}+(if(changes.size>5)" …" else "")
+                    operationQueue.enqueue("Bulk rename",remotePath,renameSummary,changes.size,accountUrls=setOf(activeUrl)){ctx->
+                        val request=RequestCancellation();ctx.onCancel{request.cancel()};ctx.checkpoint()
+                        changes.forEachIndexed{index,change->
+                            ctx.checkpoint()
+                            val item=itemByName[change.first]?:throw IllegalStateException("Selected source item disappeared: ${change.first}")
+                            if(!RemoteRenamePolicy.isSafeSegment(item.name))throw IllegalStateException("Unsafe source filename: ${item.name}")
+                            val validation=RemoteRenamePolicy.validate(item.name,change.second,item.isDir)
+                            if(validation.name!=change.second)throw IllegalStateException("Invalid destination filename: ${change.second}")
+                            when(val result=repo.rename(item.path,change.second,request)){
+                                is ApiResult.Success->ctx.progress(index+1)
+                                is ApiResult.Failure->throw IllegalStateException(result.message)
+                                else->throw IllegalStateException("Rename was cancelled")
+                            }
+                        }
+                        remoteSelected.clear();if(section!=Sections.OPERATIONS)loadRemote(activeUrl,activeToken,true)
+                    }
+                    section=Sections.OPERATIONS;renderSection()
+                }
+                dialog.show()
+            }
+        }catch(error:Exception){
+            if(error !is InterruptedException)runOnUiThread{if(checking.isShowing)checking.dismiss();showError(error)}
+        }}.start()
     }
 
     /** Extra confirmation gate for completed archive accounts; all naming rules live in AccountSafety. */
@@ -564,6 +677,43 @@ class MainActivity:Activity(){
     private fun saveSelectionToClipboard(cut:Boolean){val items=remote.filter{it.path in remoteSelected};if(items.isEmpty())return;fileClipboard.put(activeUrl,remotePath,items,cut);syncClipboard();Toast.makeText(this,if(LanguageManager.rtl(this))"${items.size} عناصر جاهزة للصق" else "${items.size} items ready to paste",Toast.LENGTH_LONG).show();renderSection()}
     private fun syncClipboard(){val clip=fileClipboard.current();remoteClipboard=clip?.items.orEmpty();clipboardAccount=clip?.sourceAccount.orEmpty();clipboardPath=clip?.sourcePath?:"/";clipboardMove=clip?.operation=="MOVE"}
     private fun pasteClipboard(){val clip=fileClipboard.current()?:return;val source=accountsRepo.all().firstOrNull{it.baseUrl==clip.sourceAccount}?:run{Toast.makeText(this,if(LanguageManager.rtl(this))"أعد إضافة الحساب المصدر قبل اللصق." else "Reconnect the source account before pasting.",Toast.LENGTH_LONG).show();return};chooseTransferTarget(clip.items,source,clip.sourcePath,clip.operation=="MOVE",true)}
+    private fun browseRemoteFolder(account:AccountProfile,initialPath:String,onSelected:(String)->Unit){
+        val repo=OpenListRepository(OpenListApi(ConnectionConfig(account.baseUrl,accountsRepo.token(account))),cache,account.baseUrl)
+        val ar=LanguageManager.rtl(this)
+        fun show(pathValue:String,page:Int=1){
+            val path=pathValue.trim().trimEnd('/').ifBlank{"/"}
+            Thread{try{
+                val listing=when(val result=repo.list(path,page,100,true)){
+                    is ApiResult.Success->result.value
+                    is ApiResult.Failure->throw IllegalStateException(result.message)
+                    else->throw IllegalStateException("Folder listing did not finish")
+                }
+                val folders=listing.items.filter{it.isDirectory}
+                runOnUiThread{
+                    val labels=mutableListOf<String>()
+                    val actions=mutableListOf<Pair<String,String>>()
+                    labels.add(if(ar)"استخدم هذا المجلد: $path" else "Use this folder: $path")
+                    actions.add("use" to path)
+                    if(path!="/"){labels.add(if(ar)"رجوع للمجلد الأعلى" else "Parent folder");actions.add("parent" to path.substringBeforeLast('/').ifBlank{"/"})}
+                    folders.forEach{folder->labels.add("📁 ${folder.name}");actions.add("open" to folder.path)}
+                    if(page>1){labels.add(if(ar)"الصفحة السابقة" else "Previous page");actions.add("page" to (page-1).toString())}
+                    if(page*100<listing.total){labels.add(if(ar)"الصفحة التالية" else "Next page");actions.add("page" to (page+1).toString())}
+                    AlertDialog.Builder(this).setTitle(if(ar)"اختر مجلد الوجهة" else "Choose destination folder")
+                        .setItems(labels.toTypedArray()){_,index->
+                            val action=actions[index]
+                            when(action.first){
+                                "use"->onSelected(action.second)
+                                "parent","open"->show(action.second)
+                                "page"->show(path,action.second.toInt())
+                            }
+                        }.setNegativeButton(Tr.text(this,"cancel"),null).show()
+                }
+            }catch(error:Exception){runOnUiThread{showError(error)}}
+            }.start()
+        }
+        show(initialPath)
+    }
+
     private fun chooseTransferTarget(items:List<RemoteEntry>,source:AccountProfile,sourcePath:String,move:Boolean,clipboardPaste:Boolean=false){
         val ar=LanguageManager.rtl(this);val profiles=accountsRepo.all();if(profiles.isEmpty())return
         val picker=themedDialog(AlertDialog.Builder(this).setTitle(if(ar)"حساب الوجهة" else "Destination account").setItems(profiles.map{"${it.name}  •  ${it.tier}"}.toTypedArray()){_,index->
@@ -572,7 +722,10 @@ class MainActivity:Activity(){
             val sourceInfo=UiKit.text(this,"${if(ar)"المصدر" else "From"}  ${source.name}  •  ${source.tier}\n$sourcePath",13f,Ds.muted()).apply{maxLines=4}
             val targetInfo=UiKit.text(this,"${if(ar)"الوجهة" else "To"}  ${target.name}  •  ${target.tier}",13f,Ds.teal(),true)
             val summary=UiKit.text(this,"${items.size} ${if(ar)"عناصر" else "items"}  •  ${insights.readable(items.sumOf{it.size})}",15f,Ds.ink(),true)
-            details.addView(summary);details.addView(sourceInfo);details.addView(targetInfo);details.addView(input)
+            val pathRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+            val browse=UiKit.button(this,if(ar)"تصفح" else "Browse"){browseRemoteFolder(target,input.text.toString().ifBlank{"/"}){selected->input.setText(selected)}}
+            pathRow.addView(input,LinearLayout.LayoutParams(0,dp(48),1f));pathRow.addView(browse,LinearLayout.LayoutParams(dp(92),dp(44)))
+            details.addView(summary);details.addView(sourceInfo);details.addView(targetInfo);details.addView(pathRow)
             themedDialog(AlertDialog.Builder(this).setTitle(if(move)if(ar)"نقل إلى ${target.name}" else "Move to ${target.name}" else if(ar)"نسخ إلى ${target.name}" else "Copy to ${target.name}").setView(details).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(move)if(ar)"نقل" else "Move" else if(ar)"نسخ" else "Copy"){_,_->val path=input.text.toString().trim().ifBlank{"/"}.trimEnd('/').ifBlank{"/"};if(!path.startsWith('/')){input.error=if(ar)"يجب أن يبدأ المسار بـ /" else "Path must start with /";return@setPositiveButton};preflightAccountTransfer(items,source,sourcePath,target,path,move,clipboardPaste)}).show()
         });picker.show()
     }
@@ -581,10 +734,49 @@ class MainActivity:Activity(){
         val pathProblem=RemoteTransferPathPolicy.validate(source.baseUrl,sourcePath,items,target.baseUrl,targetPath)
         if(pathProblem!=null){Toast.makeText(this,pathProblem,Toast.LENGTH_LONG).show();onCancelled?.invoke();return}
         if(clipboardPaste){val current=fileClipboard.current();if(current==null){onCancelled?.invoke();return};val problem=fileClipboard.validateTarget(current,target.baseUrl,targetPath);if(problem!=null){Toast.makeText(this,problem,Toast.LENGTH_LONG).show();onCancelled?.invoke();return}}
+        val sourceRepo=OpenListRepository(OpenListApi(ConnectionConfig(source.baseUrl,accountsRepo.token(source))),cache,source.baseUrl)
         val targetRepo=OpenListRepository(OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),cache,target.baseUrl)
+        val cancellation=RequestCancellation()
+        val checking=AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"التحقق من المصدر والوجهة" else "Checking source and destination")
+            .setMessage(if(LanguageManager.rtl(this))"جارٍ فحص الوصول والصلاحيات والتعارضات…" else "Checking access, permissions and name conflicts…")
+            .setNegativeButton(Tr.text(this,"cancel")){_,_->cancellation.cancel()}.create()
+        checking.setOnCancelListener{cancellation.cancel()}
+        checking.show()
         Thread{try{
-            val existing=mutableSetOf<String>();var page=1;var total:Int
-            do{val result=targetRepo.list(targetPath,page,200,true);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: ${result.message}");else->throw IllegalStateException("Destination listing did not finish")};existing+=listing.items.map{it.name.lowercase(Locale.ROOT)};total=listing.total;page++;if(page>1000&&((page-1)*200<total))throw IllegalStateException("Destination is too large to preflight safely; narrow the destination folder.")}while((page-1)*200<total)
+            val sourceGroups=items.groupBy{it.path.substringBeforeLast('/').ifBlank{"/"}}
+            sourceGroups.forEach{(parent,group)->
+                val names=mutableSetOf<String>();var page=1;var total:Int;var writable=false
+                do{
+                    cancellation.throwIfCancelled()
+                    val listing=when(val result=sourceRepo.list(parent,page,200,true,cancellation)){
+                        is ApiResult.Success->result.value
+                        is ApiResult.Failure->throw IllegalStateException("Cannot access source folder $parent: ${result.message}")
+                        else->throw IllegalStateException("Source folder check did not finish")
+                    }
+                    if(page==1)writable=listing.writable
+                    names+=listing.items.map{it.name}
+                    total=listing.total;page++
+                    if(page>1000&&(page-1)*200<total)throw IllegalStateException("Source folder is too large to verify safely: $parent")
+                }while((page-1)*200<total)
+                if(move&&!writable)throw IllegalStateException("Source folder is not writable: $parent")
+                val missing=group.filter{it.name !in names}
+                if(missing.isNotEmpty())throw IllegalStateException("Source item is missing or no longer accessible: ${missing.first().path}")
+            }
+            val existing=mutableSetOf<String>();var page=1;var total:Int;var targetWritable=false
+            do{
+                cancellation.throwIfCancelled()
+                val listing=when(val result=targetRepo.list(targetPath,page,200,true,cancellation)){
+                    is ApiResult.Success->result.value
+                    is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: ${result.message}")
+                    else->throw IllegalStateException("Destination listing did not finish")
+                }
+                if(page==1)targetWritable=listing.writable
+                existing+=listing.items.map{it.name.lowercase(Locale.ROOT)}
+                total=listing.total;page++
+                if(page>1000&&(page-1)*200<total)throw IllegalStateException("Destination is too large to preflight safely; narrow the destination folder.")
+            }while((page-1)*200<total)
+            if(!targetWritable)throw IllegalStateException("Destination folder is not writable: $targetPath")
+            cancellation.throwIfCancelled()
             val preflight=BulkTransferPreflightPolicy.evaluate(items,existing)
             val conflicts=preflight.conflicts
             val allowed=preflight.allowed
@@ -595,11 +787,14 @@ class MainActivity:Activity(){
                 val reason=when(conflict.reason){BulkTransferConflictReason.DESTINATION_EXISTS->if(ar)"الاسم موجود مسبقاً في الوجهة" else "Already exists at destination";BulkTransferConflictReason.DUPLICATE_SELECTION->if(ar)"اسم مكرر ضمن العناصر المحددة" else "Duplicate selected name"}
                 conflict.item.path to reason
             })
-            runOnUiThread{if(allowed.isEmpty()){
-                AlertDialog.Builder(this).setMessage(if(ar)"كل الأسماء متعارضة أو مكررة. لم يتم استبدال أي ملف.\n\n$conflictDetails" else "All selected names conflict or are duplicated. Nothing was overwritten.\n\n$conflictDetails").setPositiveButton(Tr.text(this,"done"),null).show()
-                onCancelled?.invoke()
-                return@runOnUiThread
-            }
+            runOnUiThread{
+                if(!checking.isShowing){onCancelled?.invoke();return@runOnUiThread}
+                checking.dismiss()
+                if(allowed.isEmpty()){
+                    AlertDialog.Builder(this).setMessage(if(ar)"كل الأسماء متعارضة أو مكررة. لم يتم استبدال أي ملف.\n\n$conflictDetails" else "All selected names conflict or are duplicated. Nothing was overwritten.\n\n$conflictDetails").setPositiveButton(Tr.text(this,"done"),null).show()
+                    onCancelled?.invoke()
+                    return@runOnUiThread
+                }
                 val itemsLabel=if(ar)"عناصر" else "items"
                 val fromLabel=if(ar)"المصدر" else "From"
                 val toLabel=if(ar)"الوجهة" else "To"
@@ -620,7 +815,13 @@ class MainActivity:Activity(){
                 confirmation.setOnCancelListener{onCancelled?.invoke()}
                 confirmation.show()
             }
-        }catch(e:Exception){runOnUiThread{onCancelled?.invoke();showError(e)}}}.start()
+        }catch(error:Exception){
+            runOnUiThread{
+                if(checking.isShowing)checking.dismiss()
+                onCancelled?.invoke()
+                if(error !is InterruptedException)showError(error)
+            }
+        }}.start()
     }
 
     private fun transferPayload(sourceUrl:String,targetUrl:String,move:Boolean,entries:List<CrossAccountTransfer.PathEntry>,safeRetryAfterProgress:Boolean=false,kind:String="cloud_transfer"):String {
@@ -692,7 +893,8 @@ class MainActivity:Activity(){
         val sourceApi=OpenListApi(ConnectionConfig(source.baseUrl,accountsRepo.token(source)));val sourceRepo=OpenListRepository(sourceApi,cache,source.baseUrl)
         val entries=items.map{item->CrossAccountTransfer.PathEntry(FileItem(item.name,item.path,item.isDir,item.size,item.modified,item.type,item.hash,item.url.ifBlank{null}),item.path.substringBeforeLast("/").ifBlank{"/"},targetPath)}
         val sameServer=source.baseUrl==target.baseUrl
-        val taskId=operationQueue.enqueue(if(move)"Cross account move" else "Cross account copy","${source.name}:$sourcePath","${target.name}:$targetPath",items.size,retrySafeAfterProgress=true,resumePayload=if(sameServer)transferPayload(source.baseUrl,target.baseUrl,move,entries,true,kind="same_${if(move)"move" else "copy"}")else transferPayload(source.baseUrl,target.baseUrl,move,entries,source.baseUrl!=target.baseUrl),accountUrls=setOf(source.baseUrl,target.baseUrl)){ctx->
+        val operationType=if(sameServer){if(move)"Move" else "Copy"}else if(move)"Cross account move" else "Cross account copy"
+        val taskId=operationQueue.enqueue(operationType,"${source.name}:$sourcePath","${target.name}:$targetPath",items.size,retrySafeAfterProgress=true,resumePayload=if(sameServer)transferPayload(source.baseUrl,target.baseUrl,move,entries,true,kind="same_${if(move)"move" else "copy"}")else transferPayload(source.baseUrl,target.baseUrl,move,entries,source.baseUrl!=target.baseUrl),accountUrls=setOf(source.baseUrl,target.baseUrl)){ctx->
             if(source.baseUrl==target.baseUrl){val cancellation=RequestCancellation();ctx.onCancel{cancellation.cancel()};items.forEachIndexed{index,item->try{ctx.checkpoint();val itemSourcePath=item.path.substringBeforeLast("/").ifBlank{"/"};val response=if(move)sourceRepo.move(itemSourcePath,targetPath,listOf(item.name),cancellation)else sourceRepo.copy(itemSourcePath,targetPath,listOf(item.name),cancellation);if(response !is ApiResult.Success)throw IllegalStateException((response as? ApiResult.Failure)?.message?:"OpenList transfer failed");val verified=targetRepo.details(targetPath.trimEnd('/')+"/"+item.name,cancellation);if(verified !is ApiResult.Success||(!item.isDir&&verified.value.item.size!=item.size))throw IllegalStateException("Transfer verification failed: ${item.name}");ctx.progress(index+1);onItemResult?.invoke(ctx.id,item,true,null)}catch(error:Throwable){onItemResult?.invoke(ctx.id,item,false,error.message?:error.javaClass.simpleName);items.drop(index+1).forEach{onItemResult?.invoke(ctx.id,it,false,"Not attempted: an earlier item failed or the operation was cancelled")};throw error}}}else{val sourceCancellation=RequestCancellation();val targetCancellation=RequestCancellation();ctx.onCancel{sourceCancellation.cancel();targetCancellation.cancel()};CrossAccountTransfer(sourceRepo,sourceApi,targetRepo,targetApi).transferPaths(entries,move,{ctx.isCancelled},{ctx.progress(it)},onItemResult={file,success,error->val item=items.firstOrNull{it.path==file.path};if(item!=null)onItemResult?.invoke(ctx.id,item,success,error)},sourceCancellation=sourceCancellation,targetCancellation=targetCancellation)}
             if(clearCutClipboard){fileClipboard.removePaths(items.map{it.path}.toSet());runOnUiThread{syncClipboard();if(section==Sections.FILE_MANAGER)renderSection()}}
         }
@@ -1221,33 +1423,102 @@ class MainActivity:Activity(){
         }.show()
     }
     private fun previewWorkflow(workflow:SavedWorkflow){
-        val repo=repository?:return;val account=accountsRepo.all().firstOrNull{it.baseUrl==activeUrl}?:return;val ar=LanguageManager.rtl(this)
-        val dest=if(workflow.action=="NONE")remotePath else workflow.targetPath
-        if(workflow.action=="MOVE"&&dest.trimEnd('/')==remotePath.trimEnd('/')){Toast.makeText(this,if(ar)"اختر مجلدًا مختلفًا للنقل." else "Choose a different folder for the move.",Toast.LENGTH_LONG).show();return}
-        val progress=ProgressBar(this);val checking=AlertDialog.Builder(this).setTitle(if(ar)"تحميل العناصر وفحص التعارضات" else "Loading entries and checking conflicts").setView(progress).setNegativeButton(Tr.text(this,"cancel"),null).create();checking.show()
+        val repo=repository?:return
+        val account=accountsRepo.all().firstOrNull{it.baseUrl==activeUrl}?:return
+        val ar=LanguageManager.rtl(this)
+        val dest=if(workflow.action=="NONE")remotePath else workflow.targetPath.trim().trimEnd('/').ifBlank{"/"}
+        if(workflow.action!="NONE"&&!dest.startsWith('/')){
+            Toast.makeText(this,if(ar)"مسار الوجهة غير صالح." else "Destination path must be absolute.",Toast.LENGTH_LONG).show();return
+        }
+        val progress=ProgressBar(this)
+        val checking=AlertDialog.Builder(this).setTitle(if(ar)"تحميل العناصر وفحص التعارضات" else "Loading entries and checking conflicts").setView(progress)
+            .setNegativeButton(Tr.text(this,"cancel"),null).create()
+        checking.show()
         Thread{try{
             val allEntries=listAllRemoteEntries(repo,remotePath)
             val matched=allEntries.filter{(workflow.extension.isBlank()||it.name.substringAfterLast('.').equals(workflow.extension,true))&&(workflow.containsText.isBlank()||it.name.contains(workflow.containsText,true))}
             if(matched.isEmpty())throw IllegalStateException(if(ar)"لا توجد عناصر مطابقة في المجلد المفتوح." else "No matching entries in the open folder.")
-            if(workflow.action!="NONE"&&matched.any{it.isDir&&dest.trimEnd('/').startsWith(it.path.trimEnd('/')+"/")})throw IllegalStateException(if(ar)"لا يمكن وضع المجلد داخل نفسه أو داخل مجلد محدد." else "A selected folder cannot be copied or moved inside itself.")
-            val changes=matched.map{item->val ext=item.name.substringAfterLast('.',"").takeIf{'.' in item.name};val base=if(ext==null)item.name else item.name.removeSuffix(".$ext");val next=when(workflow.renameMode){0->workflow.first+base;1->base+workflow.first;2->base.replace(workflow.first,workflow.second,true);else->base};item.name to if(ext!=null)"$next.$ext" else next}
-            if(changes.any{it.second.isBlank()||it.second.contains('/')}||changes.map{it.second.lowercase(Locale.ROOT)}.distinct().size!=changes.size)throw IllegalStateException(if(ar)"أسماء الوجهة غير صالحة أو متكررة." else "Generated names are invalid or duplicated.")
-            val sourceNames=allEntries.map{it.name.lowercase(Locale.ROOT)}.toSet();val sourceChosen=matched.map{it.name.lowercase(Locale.ROOT)}.toSet()
-            val renameConflict=workflow.renameMode>=0&&changes.any{(old,new)->new.lowercase(Locale.ROOT) in sourceNames&&new.lowercase(Locale.ROOT) !in sourceChosen&&new.lowercase(Locale.ROOT)!=old.lowercase(Locale.ROOT)}
-            val destNames=if(dest==remotePath)sourceNames else listAllRemoteNames(repo,dest)
-            val transferConflict=workflow.action!="NONE"&&changes.any{(_,new)->new.lowercase(Locale.ROOT) in destNames&&!(dest==remotePath&&new.lowercase(Locale.ROOT) in sourceChosen&&workflow.action=="MOVE")}
+            val unsafe=matched.firstOrNull{item->
+                !RemoteRenamePolicy.isSafeSegment(item.name)||!item.path.startsWith('/')||
+                    item.path.split('/').drop(1).any{segment->segment.isNotEmpty()&&!RemoteRenamePolicy.isSafeSegment(segment)}
+            }
+            if(unsafe!=null)throw IllegalStateException("Unsafe source path: ${unsafe.path}")
+            if(workflow.renameMode==2&&workflow.first.isBlank())throw IllegalStateException(if(ar)"أدخل النص المطلوب استبداله." else "The text to find cannot be blank.")
+            val changes=matched.map{item->
+                val extension=item.name.substringAfterLast('.',"").takeIf{!item.isDir&&item.name.lastIndexOf('.')>0&&item.name.lastIndexOf('.')<item.name.lastIndex}
+                val base=if(extension==null)item.name else item.name.removeSuffix(".$extension")
+                val next=when(workflow.renameMode){0->workflow.first+base;1->base+workflow.first;2->base.replace(workflow.first,workflow.second,true);else->base}
+                val newName=if(extension!=null&&!next.endsWith(".$extension",true))"$next.$extension" else next
+                item to newName
+            }
+            val transformed=changes.filter{it.first.name!=it.second}
+            transformed.forEach{(item,newName)->
+                val validation=RemoteRenamePolicy.validate(item.name,newName,item.isDir)
+                if(validation.name!=newName)throw IllegalStateException(if(ar)"أحد أسماء إعادة التسمية غير صالح." else "A generated rename is invalid.")
+            }
+            val sourceGroups=matched.groupBy{it.path.substringBeforeLast('/').ifBlank{"/"}}
+            val sourceNamesByParent=mutableMapOf<String,Set<String>>()
+            sourceGroups.forEach{(parent,group)->
+                val listing=when(val result=repo.list(parent,1,200,true)){
+                    is ApiResult.Success->result.value
+                    is ApiResult.Failure->throw IllegalStateException("Cannot access source folder $parent: ${result.message}")
+                    else->throw IllegalStateException("Source folder check did not finish")
+                }
+                if((transformed.isNotEmpty()||workflow.action=="MOVE")&&!listing.writable)throw IllegalStateException("Source folder is not writable: $parent")
+                val names=listAllRemoteNames(repo,parent)
+                val missing=group.firstOrNull{it.name.lowercase(Locale.ROOT) !in names}
+                if(missing!=null)throw IllegalStateException("Source item is missing: ${missing.path}")
+                sourceNamesByParent[parent]=names
+            }
+            val duplicateRenameTargets=transformed.groupBy{it.first.path.substringBeforeLast('/').ifBlank{"/"}}.values.any{group->
+                group.map{it.second.lowercase(Locale.ROOT)}.distinct().size!=group.size
+            }
+            val renameConflict=duplicateRenameTargets||transformed.any{(item,newName)->
+                val parent=item.path.substringBeforeLast('/').ifBlank{"/"}
+                newName.lowercase(Locale.ROOT) in sourceNamesByParent[parent].orEmpty()&&newName.lowercase(Locale.ROOT)!=item.name.lowercase(Locale.ROOT)
+            }
+            var transferConflict=false
+            if(workflow.action!="NONE"){
+                val pathProblem=RemoteTransferPathPolicy.validate(activeUrl,remotePath,matched.map{RemoteEntry(it.name,it.path,it.isDir,it.size,it.modified,it.url,it.type,it.hash)},activeUrl,dest)
+                if(pathProblem!=null)throw IllegalStateException(pathProblem)
+                val targetListing=when(val result=repo.list(dest,1,200,true)){
+                    is ApiResult.Success->result.value
+                    is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: ${result.message}")
+                    else->throw IllegalStateException("Destination listing did not finish")
+                }
+                if(!targetListing.writable)throw IllegalStateException("Destination folder is not writable: $dest")
+                val destNames=listAllRemoteNames(repo,dest)
+                val planned=changes.map{(item,newName)->RemoteEntry(newName,item.path.substringBeforeLast('/').ifBlank{"/"}+"/"+newName,item.isDir,item.size,item.modified,item.url,item.type,item.hash)}
+                transferConflict=BulkTransferPreflightPolicy.evaluate(planned,destNames).conflicts.isNotEmpty()
+            }
             val conflict=renameConflict||transferConflict
-            val preview=changes.take(30).joinToString("\n"){(old,new)->if(old==new)old else "$old → $new"}+(if(changes.size>30)"\n…" else "")+"\n\n${matched.size} entries • ${insights.readable(matched.sumOf{it.size})}"+(if(workflow.action!="NONE")"\n${account.name}: $remotePath → ${account.name}: $dest" else "")+(if(conflict)"\n\n${if(ar)"يوجد تعارض في الأسماء؛ لن يتغير شيء." else "A name conflict exists. Nothing will change."}" else "")
-            runOnUiThread{checking.dismiss();val dialog=AlertDialog.Builder(this).setTitle(workflow.name).setMessage(preview).setNegativeButton(Tr.text(this,"cancel"),null)
+            val preview=changes.take(30).joinToString("\n"){(item,new)->if(item.name==new)item.name else "${item.name} → $new"}+(if(changes.size>30)"\n…" else "")+"\n\n${matched.size} entries • ${insights.readable(matched.sumOf{it.size})}"+(if(workflow.action!="NONE")"\n${account.name}: $remotePath → ${account.name}: $dest" else "")+(if(conflict)"\n\n${if(ar)"يوجد تعارض في الأسماء؛ لن يتغير شيء." else "A name conflict exists. Nothing will change."}" else "")
+            runOnUiThread{
+                checking.dismiss()
+                val dialog=AlertDialog.Builder(this).setTitle(workflow.name).setMessage(preview).setNegativeButton(Tr.text(this,"cancel"),null)
                 if(!conflict)dialog.setPositiveButton(if(ar)"تأكيد التنفيذ" else "Confirm and run"){_,_->
-                    val transformed=changes.filter{it.first!=it.second};val total=(if(transformed.isNotEmpty())1 else 0)+(if(workflow.action!="NONE")matched.size else 0);val taskTotal=total.coerceAtLeast(1)
+                    val taskTotal=(transformed.size+(if(workflow.action!="NONE")matched.size else 0)).coerceAtLeast(1)
                     operationQueue.enqueue("Workflow: ${workflow.name}",remotePath,dest,taskTotal,accountUrls=setOf(activeUrl)){ctx->
-                        ctx.checkpoint()
-                        if(transformed.isNotEmpty()){when(val result=repo.batchRename(remotePath,transformed)){is ApiResult.Success->ctx.progress(1);is ApiResult.Failure->throw IllegalStateException(result.message);else->throw IllegalStateException("Rename step did not finish")}}
+                        val request=RequestCancellation();ctx.onCancel{request.cancel()}
+                        transformed.forEachIndexed{index,(item,newName)->
+                            ctx.checkpoint()
+                            when(val result=repo.rename(item.path,newName,request)){
+                                is ApiResult.Success->ctx.progress(index+1)
+                                is ApiResult.Failure->throw IllegalStateException(result.message)
+                                else->throw IllegalStateException("Rename step did not finish")
+                            }
+                        }
                         if(workflow.action!="NONE"){
-                            ctx.checkpoint();val names=changes.map{it.second};val transfer=if(workflow.action=="MOVE")repo.move(remotePath,dest,names)else repo.copy(remotePath,dest,names)
-                            when(transfer){is ApiResult.Success->Unit;is ApiResult.Failure->throw IllegalStateException(transfer.message);else->throw IllegalStateException("Transfer step did not finish")}
-                            changes.forEachIndexed{index,(_,newName)->ctx.checkpoint();val verified=repo.details(dest.trimEnd('/')+"/"+newName);if(verified !is ApiResult.Success)throw IllegalStateException("Verification failed: $newName");val original=matched[index];if(!verified.value.item.isDirectory&&verified.value.item.size!=original.size)throw IllegalStateException("Size verification failed: $newName");ctx.progress((if(transformed.isNotEmpty())1 else 0)+index+1)}
+                            changes.forEachIndexed{index,(item,newName)->
+                                ctx.checkpoint()
+                                val parent=item.path.substringBeforeLast('/').ifBlank{"/"}
+                                val transfer=if(workflow.action=="MOVE")repo.move(parent,dest,listOf(newName),request)else repo.copy(parent,dest,listOf(newName),request)
+                                when(transfer){is ApiResult.Success->Unit;is ApiResult.Failure->throw IllegalStateException(transfer.message);else->throw IllegalStateException("Transfer step did not finish")}
+                                val verified=repo.details(dest.trimEnd('/')+"/"+newName,request)
+                                if(verified !is ApiResult.Success)throw IllegalStateException("Verification failed: $newName")
+                                if(!verified.value.item.isDirectory&&verified.value.item.size!=item.size)throw IllegalStateException("Size verification failed: $newName")
+                                ctx.progress(transformed.size+index+1)
+                            }
                         }else if(transformed.isEmpty())ctx.progress(1)
                         repo.invalidate(remotePath);if(dest!=remotePath)repo.invalidate(dest)
                     }
@@ -1255,7 +1526,7 @@ class MainActivity:Activity(){
                 }
                 dialog.show()
             }
-        }catch(e:Exception){runOnUiThread{checking.dismiss();showError(e)}}}.start()
+        }catch(error:Exception){runOnUiThread{if(checking.isShowing)checking.dismiss();showError(error)}}}.start()
     }
     private fun localVod():VodLibraryReport{val items=db.items().map{FileItem(it.name,it.uri,false,it.size,it.modified.toString(),hash=it.hash)};val cloud=if(activeUrl.isNotBlank())db.remoteInventory(activeUrl)else emptyList();return VodScanner.analyze((items+cloud+transientScanItems).distinctBy{it.path})}
     private fun beginRemoteVodScan(mode:String="FULL"){
