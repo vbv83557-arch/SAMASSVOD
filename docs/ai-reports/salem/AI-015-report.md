@@ -18,9 +18,10 @@
 - The guard is released when the retry attempt terminates.
 - A successful retry atomically marks the retry task `Completed` and its original failed/cancelled task `Retried` in one SQLite transaction. The original partial-progress count is preserved; `canRetry()` rejects all statuses except Failed/Cancelled, including after process recreation.
 - On successful resolution, the original task's in-memory retry work and retry-safety marker are also released.
+- `canRetry()` now checks terminal retryable status first and safely returns false if the recovery resolver throws, instead of allowing an availability check to crash the Operations UI.
 - The guard is also released when a queued retry is cancelled before it starts.
 - Replaced direct `executor.submit` registration with a `FutureTask` registered before execution, so cancellation can reliably distinguish queued work from already-running work and avoid the Waiting/Running race.
-- Added tests for partial progress retained on failure, active cancellation signalling and stopping at the next checkpoint, rejection of duplicate concurrent retries, successful retry resolution persisting across queue recreation, and recovery-resolver exceptions releasing the retry guard.
+- Added tests for partial progress retained on failure, active cancellation signalling and stopping at the next checkpoint, rejection of duplicate concurrent retries, successful retry resolution persisting across queue recreation, and recovery-resolver exceptions releasing the retry guard or crashing the Retry availability check.
 - Existing process-recreation recovery, account scoping, safe retry, queued cancellation, and duplicate last-copy policy tests remain in place.
 
 ## Validation coverage
