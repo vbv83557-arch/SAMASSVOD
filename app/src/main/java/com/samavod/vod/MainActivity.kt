@@ -411,7 +411,7 @@ class MainActivity:Activity(){
         localSearchResults?.let{all->
             if(localSearchOffset>=all.size)return
             val next=all.drop(localSearchOffset).take(UiKit.pageSize)
-            remote+=next.filterNot{item->remote.any{it.path==item.path}}
+            remote=RemotePagination.appendDistinct(remote,next)
             localSearchOffset+=next.size
             renderSection()
             return
@@ -428,7 +428,7 @@ class MainActivity:Activity(){
                         val parsed=parseSearchPage(result.value,spec,if(globalSearch)"/" else remotePath)
                         runOnUiThread{
                             if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
-                            remote+=parsed.first.filterNot{item->remote.any{it.path==item.path}}
+                            remote=RemotePagination.appendDistinct(remote,parsed.first)
                             remoteTotal=maxOf(remoteTotal,parsed.second)
                             remoteSearchPage=page
                             remotePageLoading=false
@@ -451,7 +451,7 @@ class MainActivity:Activity(){
             when(val result=repo.list(remotePath,page,UiKit.pageSize,true,cancellation)){
                 is ApiResult.Success->runOnUiThread{
                     if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
-                    remote+=result.value.items.map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,it.rawUrl.orEmpty(),it.type,it.hash)}.filterNot{item->remote.any{it.path==item.path}}
+                    remote=RemotePagination.appendDistinct(remote,result.value.items.map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,it.rawUrl.orEmpty(),it.type,it.hash)})
                     remoteListingPage=page
                     remotePageLoading=false
                     remoteTotal=maxOf(remoteTotal,result.value.total)
