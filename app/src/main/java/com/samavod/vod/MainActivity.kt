@@ -2060,7 +2060,7 @@ class MainActivity:Activity(){
         display.addView(UiKit.text(this,if(ar)"عناصر الصفحة" else "Items per page",13f,Ds.muted()));val pageRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL};listOf(50,100,200).forEach{size->pageRow.addView(UiKit.button(this,size.toString(),UiKit.pageSize==size){settingsRepo.setPageSize(size);UiKit.pageSize=SettingsPolicy.pageSize(size);recreate()},LinearLayout.LayoutParams(0,-2,1f))};display.addView(pageRow)
         val animation=CheckBox(this).apply{text=if(ar)"تقليل الحركات" else "Reduce animations";isChecked=!UiKit.animationsEnabled;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->UiKit.animationsEnabled=!checked;settingsRepo.setAnimationsEnabled(UiKit.animationsEnabled)}};display.addView(animation);addCard(p,display)
         val filePrefs=UiKit.card(this);filePrefs.addView(UiKit.text(this,if(ar)"تفضيلات الملفات" else "File preferences",16f,Ds.ink(),true))
-        filePrefs.addView(UiKit.row(this,UiKit.button(this,if(gridView)"▦  \${if(ar)"شبكة افتراضية" else "Default grid"}" else "☷  \${if(ar)"قائمة افتراضية" else "Default list"}",true){gridView=!gridView;settingsRepo.setGridView(gridView);renderSection()}))
+        filePrefs.addView(UiKit.row(this,UiKit.button(this,if(gridView){if(ar)"▦  شبكة افتراضية" else "▦  Default grid"}else{if(ar)"☷  قائمة افتراضية" else "☷  Default list"},true){gridView=!gridView;settingsRepo.setGridView(gridView);renderSection()}))
         filePrefs.addView(UiKit.text(this,if(ar)"الترتيب الافتراضي" else "Default sort order",13f,Ds.muted()))
         val sortRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
         listOf("name" to if(ar)"الاسم" else "Name","date" to if(ar)"التاريخ" else "Date","size" to if(ar)"الحجم" else "Size","type" to if(ar)"النوع" else "Type").forEach{(key,label)->sortRow.addView(UiKit.button(this,label,remoteSort==key){remoteSort=key;settingsRepo.setSortOrder(key);sortRemote();renderSection()},LinearLayout.LayoutParams(0,-2,1f))}
@@ -2075,12 +2075,12 @@ class MainActivity:Activity(){
         val autoBackup=CheckBox(this).apply{text=if(ar)"نسخة داخلية بعد الفحص الكامل الناجح" else "Create an app backup after a successful full scan";isChecked=settingsRepo.read().autoBackupAfterFull;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setAutoBackupAfterFull(checked)}}
         backgroundPrefs.addView(autoBackup)
         val interval=prefs.getLong(BackupScheduler.PREF_INTERVAL,0L)
-        backgroundPrefs.addView(UiKit.text(this,if(ar)"جدولة النسخ: " else "Backup schedule: "+when(interval){BackupScheduler.DAILY->if(ar)"يومي" else "Daily";BackupScheduler.WEEKLY->if(ar)"أسبوعي" else "Weekly";else->if(ar)"متوقفة" else "Off"},12f,Ds.muted()))
+        val intervalLabel=when(interval){BackupScheduler.DAILY->if(ar)"يومي" else "Daily";BackupScheduler.WEEKLY->if(ar)"أسبوعي" else "Weekly";else->if(ar)"متوقفة" else "Off"};backgroundPrefs.addView(UiKit.text(this,(if(ar)"جدولة النسخ: " else "Backup schedule: ")+intervalLabel,12f,Ds.muted()))
         backgroundPrefs.addView(UiKit.button(this,if(ar)"إعداد جدولة النسخ الاحتياطي" else "Configure backup schedule"){chooseBackupSchedule()})
         addCard(p,backgroundPrefs)
         val accountsPrefs=UiKit.card(this);accountsPrefs.addView(UiKit.text(this,if(ar)"الحسابات والخصوصية والأمان" else "Accounts, privacy & security",16f,Ds.ink(),true))
         val savedProfiles=accountsRepo.all()
-        accountsPrefs.addView(UiKit.text(this,if(ar)"الحسابات المحفوظة: \${savedProfiles.size}" else "Saved accounts: \${savedProfiles.size}",13f,Ds.muted()))
+        accountsPrefs.addView(UiKit.text(this,(if(ar)"الحسابات المحفوظة: " else "Saved accounts: ")+savedProfiles.size,13f,Ds.muted()))
         if(savedProfiles.isEmpty())accountsPrefs.addView(UiKit.text(this,if(ar)"لا توجد حسابات محفوظة." else "No saved accounts.",12f,Ds.muted()))
         savedProfiles.forEach{account->
             accountsPrefs.addView(UiKit.text(this,"\${account.name}  •  \${if(account.active){if(ar)"افتراضي" else "Default"}else{if(ar)"محفوظ" else "Saved"}}",14f,Ds.ink(),true))
@@ -2090,6 +2090,14 @@ class MainActivity:Activity(){
         accountsPrefs.addView(UiKit.text(this,if(ar)"رموز الدخول لا تظهر في الإعدادات؛ تُحفظ في المخزن المشفر باستخدام Android Keystore." else "Access tokens are never displayed here and are stored in the encrypted Android Keystore-backed vault.",12f,Ds.muted()))
         accountsPrefs.addView(UiKit.button(this,if(ar)"إدارة الحسابات وإضافة أو إزالة حساب" else "Manage accounts, add or remove an account"){section=Sections.SOURCES;renderSection()})
         addCard(p,accountsPrefs)
+        val storagePrefs=UiKit.card(this);storagePrefs.addView(UiKit.text(this,if(ar)"التخزين وذاكرة التخزين المؤقت" else "Storage & cache",16f,Ds.ink(),true))
+        val localIndexed=db.count();val cloudIndexed=accountsRepo.all().sumOf{db.remoteCount(it.baseUrl)}
+        storagePrefs.addView(UiKit.text(this,(if(ar)"الفهرس المحلي: " else "Local index: ")+localIndexed,12f,Ds.muted()))
+        storagePrefs.addView(UiKit.text(this,(if(ar)"فهارس الحسابات: " else "Account indexes: ")+cloudIndexed,12f,Ds.muted()))
+        storagePrefs.addView(UiKit.text(this,(if(ar)"حجم Cache: " else "Cache size: ")+insights.readable(cache.cacheSizeBytes()),13f,Ds.teal(),true))
+        storagePrefs.addView(UiKit.text(this,if(ar)"مسح Cache يزيل بيانات التخزين المؤقت فقط، ولا يحذف الملفات أو الفهارس أو الحسابات أو النسخ الاحتياطية." else "Clearing cache removes cached responses only; files, indexes, accounts and backups are kept.",12f,Ds.muted()))
+        storagePrefs.addView(UiKit.button(this,if(ar)"مسح ذاكرة التخزين المؤقت" else "Clear cache"){themedDialog(AlertDialog.Builder(this).setMessage(if(ar)"مسح بيانات Cache المؤقتة فقط؟" else "Clear cached responses only?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"مسح" else "Clear"){_,_->cache.clear();Toast.makeText(this,if(ar)"تم مسح Cache فقط." else "Cache cleared only.",Toast.LENGTH_SHORT).show();renderSection()}).create()).show()})
+        addCard(p,storagePrefs)
         val about=UiKit.card(this);about.addView(UiKit.text(this,Tr.text(this,"about"),14f,Ds.muted()));about.addView(UiKit.text(this,if(ar)"الفحص يعمل على المجلدات التي تختارها فقط." else "Scanning runs only on folders you select.",13f,Ds.muted()));addCard(p,about);scroll(p)
     }
     private fun refreshTheme(){applySystemBars();root.setBackgroundColor(Ds.bg());footer.setBackgroundColor(Ds.card());renderSection()}
