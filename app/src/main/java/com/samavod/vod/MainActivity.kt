@@ -2004,28 +2004,45 @@ class MainActivity:Activity(){
     private fun logs(){val entries=AppLog.entries();val p=page(Tr.text(this,"logs"),"${entries.size} entries");space(p);val filtered=entries.filter{(logFilter=="all"||it.contains(logFilter,true))&&it.contains(logQuery,true)};p.addView(UiKit.row(this,UiKit.button(this,"▣  ${Tr.text(this,"copy")}"){val text=filtered.joinToString("\n");(getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(ClipData.newPlainText("Samavod logs",text));Toast.makeText(this,"Copied",Toast.LENGTH_SHORT).show()},UiKit.button(this,if(LanguageManager.rtl(this))"تصدير / مشاركة" else "Export / share"){val text=filtered.joinToString("\n");startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),"SAMAVOD logs"))},UiKit.button(this,"⌫  ${Tr.text(this,"clear")}"){AlertDialog.Builder(this).setMessage(Tr.text(this,"clear")+"?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"done")){_,_->AppLog.clear();renderSection()}.show()}));val search=EditText(this).apply{hint=if(LanguageManager.rtl(this@MainActivity))"ابحث في السجل" else "Search logs";setSingleLine();setText(logQuery);UiKit.styleInput(this);addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){logQuery=s?.toString().orEmpty()};override fun afterTextChanged(s:Editable?){}});setOnEditorActionListener{_,_,_->renderSection();true}};p.addView(search,LinearLayout.LayoutParams(-1,dp(48)));val filters=android.widget.HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false};val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL};listOf("all","API","Error","Warning","Operation","Connection").forEach{key->row.addView(UiKit.button(this,if(key=="all")if(LanguageManager.rtl(this))"الكل" else "All" else key,logFilter==key){logFilter=key;renderSection()})};filters.addView(row);p.addView(filters);val card=UiKit.card(this);if(filtered.isEmpty())card.addView(UiKit.text(this,if(LanguageManager.rtl(this))"لا توجد سجلات مطابقة." else "No matching log entries.",14f,Ds.muted()));filtered.forEach{card.addView(UiKit.text(this,it,13f,Ds.ink()).apply{setTextIsSelectable(true)})};addCard(p,card);scroll(p)}
     private fun helpCenter(){
         val ar=LanguageManager.rtl(this)
-        val p=page(if(ar)"مركز التعليمات" else "Help center",if(ar)"إرشادات عملية للاتصال والملفات والفهرسة والنسخ الاحتياطي." else "Practical guides for connection, files, indexing and backups.")
-        val search=EditText(this).apply{hint=if(ar)"ابحث في التعليمات" else "Search help topics";setSingleLine();setText(helpQuery);UiKit.styleInput(this);addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){helpQuery=s?.toString().orEmpty()};override fun afterTextChanged(s:Editable?){}});setOnEditorActionListener{_,_,_->renderSection();true}}
-        p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(12)})
-        data class Guide(val title:String,val purpose:String,val whenUse:String,val steps:String,val example:String,val warning:String="")
-        val guides=listOf(
-            Guide("الاتصال بـ OpenList","ربط التطبيق بخادمك لعرض المكتبات السحابية.","عند إضافة خادم أو تحديث بيانات الدخول.","افتح الحسابات والمصادر، أدخل الاسم والرابط والرمز، ثم اضغط اتصال.","https://your-server.example ثم افتح مدير الملفات."),
-            Guide("مدير الملفات","استعراض المجلدات والملفات السحابية والبحث فيها.","للوصول إلى ملف أو مجلد أو معاينة بياناته.","افتح الملفات، تنقل عبر مسار المجلد، واستخدم البحث والفرز والفلاتر.","افتح مجلد Movies ثم ابحث عن اسم فيلم."),
-            Guide("النسخ واللصق والنقل","نسخ العناصر أو نقلها بين المجلدات والحسابات.","عند تنظيم المكتبة أو توزيع الملفات على الحسابات.","حدد العناصر، اختر نسخ أو قص، ثم حدد حساب الوجهة والمسار وراجع الملخص.","انسخ مجلداً إلى حساب آخر بعد فحص تعارض الأسماء.","النقل من حساب مكتمل يتطلب تأكيداً إضافياً."),
-            Guide("إعادة التسمية","تغيير اسم ملف أو عدة ملفات مع معاينة التغييرات.","لتوحيد أسماء الملفات أو ترتيب الحلقات.","حدد العناصر، اختر إعادة التسمية، راجع المعاينة وتعارض الأسماء ثم نفذ.","حلقة_1.mkv، حلقة_2.mkv."),
-            Guide("المكررات","تحليل فهارس الحسابات لاكتشاف النسخ المتشابهة.","لتحديد الملفات المرشحة للمراجعة وتقدير المساحة.","افتح المكررات، راجع درجة التطابق والحساب والمسار قبل اختيار أي إجراء.","قارن نسختين بالحجم والامتداد والمسار.","الفحص لا يعدل الملفات السحابية ولا يحذف تلقائياً."),
-            Guide("الحسابات المكتملة والمؤقتة","تمييز الأرشيف الدائم عن الحسابات المؤقتة.","قبل حذف نسخة أو نقلها من حساب.","راجع اسم الحساب ونوعه، واتبع نافذة التأكيد الخاصة به.","SAMA SA 09 حساب مكتمل؛ SAMASA34 حساب مؤقت.","حساب مكتمل: اكتب اسم الحساب لتأكيد الحذف أو النقل."),
-            Guide("الفهرس دون اتصال","حفظ أسماء الملفات ومساراتها وأحجامها محلياً.","للبحث والتصفح عند انقطاع الاتصال.","شغّل فحص المكتبة ثم افتح شاشة الفحص والفهرس لمراجعة آخر مزامنة.","يمكن رؤية اسم الملف وحجمه دون تنزيل محتواه.","الفهرس وصفي ولا ينزّل ملفات الفيديو أو غيرها."),
-            Guide("النسخ الاحتياطي والاستعادة","حفظ واستعادة بيانات الفهرس والإعدادات المدعومة.","قبل تغييرات كبيرة أو عند نقل بيانات التطبيق.","افتح الفحص والنسخ الاحتياطي، أنشئ نسخة كاملة، وافحص سلامتها قبل الاستعادة.","استخدم نسخة كاملة كأساس قبل النسخ التزايدي.","الاستعادة تستبدل مجموعات البيانات التي تختارها؛ احتفظ بنسخة أمان."),
-            Guide("التحليلات","تلخيص الملفات والأنواع والحسابات والعمليات من الفهرس المحلي.","لمعرفة توزيع المكتبة وما يحتاج فحصاً.","افتح التحليلات وقارن أحجام الحسابات والأنواع وحالات العمليات.","راجع الحساب الذي يحتوي على أكبر عدد من الملفات.")
+        val p=page(
+            if(ar)"مركز التعليمات" else "Help Center",
+            if(ar)"إرشادات SAMAVOD • تحديث ${HelpCenterCatalog.VERSION}" else "SAMAVOD guides • Updated ${HelpCenterCatalog.VERSION}"
         )
-        val filtered=guides.filter{helpQuery.isBlank()||it.title.contains(helpQuery,true)||it.purpose.contains(helpQuery,true)}
-        filtered.forEach{guide->
-            val card=UiKit.card(this);card.setPadding(dp(14),dp(12),dp(14),dp(12));card.addView(UiKit.text(this,guide.title,16f,Ds.ink(),true));card.addView(UiKit.text(this,guide.purpose,12f,Ds.muted()))
-            card.addView(UiKit.button(this,if(ar)"عرض الخطوات" else "View steps"){AlertDialog.Builder(this).setTitle(guide.title).setMessage("${if(ar)"ما الوظيفة؟" else "Purpose"}: ${guide.purpose}\n\n${if(ar)"متى أستخدمها؟" else "When to use"}: ${guide.whenUse}\n\n${if(ar)"الخطوات" else "Steps"}: ${guide.steps}\n\n${if(ar)"مثال" else "Example"}: ${guide.example}${if(guide.warning.isNotBlank())"\n\n${if(ar)"تنبيه" else "Warning"}: ${guide.warning}" else ""}").setPositiveButton(Tr.text(this,"done"),null).show()})
+        val search=EditText(this).apply{
+            hint=if(ar)"ابحث في التعليمات" else "Search help topics"
+            setSingleLine()
+            setText(helpQuery)
+            UiKit.styleInput(this)
+            addTextChangedListener(object:TextWatcher{
+                override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){helpQuery=s?.toString().orEmpty()}
+                override fun afterTextChanged(s:Editable?){}
+            })
+            setOnEditorActionListener{_,_,_->renderSection();true}
+        }
+        p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(12)})
+        val guides=HelpCenterCatalog.search(helpQuery)
+        guides.forEach{guide->
+            val title=HelpCenterCatalog.title(guide,ar)
+            val card=UiKit.card(this)
+            card.setPadding(dp(14),dp(12),dp(14),dp(12))
+            card.addView(UiKit.text(this,title,16f,Ds.ink(),true))
+            card.addView(UiKit.text(this,HelpCenterCatalog.purpose(guide,ar),12f,Ds.muted()))
+            card.addView(UiKit.button(this,if(ar)"عرض الخطوات" else "View steps"){
+                val steps=HelpCenterCatalog.steps(guide,ar).mapIndexed{index,step->"${index+1}. $step"}.joinToString("\n")
+                val warning=HelpCenterCatalog.warning(guide,ar)
+                val message=buildString{
+                    append("${if(ar)"ما الوظيفة؟" else "Purpose"}: ${HelpCenterCatalog.purpose(guide,ar)}")
+                    append("\n\n${if(ar)"متى أستخدمها؟" else "When to use"}: ${HelpCenterCatalog.whenToUse(guide,ar)}")
+                    append("\n\n${if(ar)"الخطوات" else "Steps"}:\n$steps")
+                    append("\n\n${if(ar)"مثال" else "Example"}: ${HelpCenterCatalog.example(guide,ar)}")
+                    if(warning.isNotBlank())append("\n\n${if(ar)"تنبيه" else "Warning"}: $warning")
+                }
+                themedDialog(AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(Tr.text(this,"done"),null)).show()
+            })
             addCard(p,card)
         }
-        if(filtered.isEmpty())p.addView(UiKit.text(this,if(ar)"لا توجد تعليمات مطابقة." else "No matching help topics.",14f,Ds.muted()))
+        if(guides.isEmpty())p.addView(UiKit.text(this,if(ar)"لا توجد تعليمات مطابقة." else "No matching help topics.",14f,Ds.muted()))
         scroll(p)
     }
 
