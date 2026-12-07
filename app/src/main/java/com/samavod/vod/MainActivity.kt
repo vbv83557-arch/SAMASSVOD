@@ -2065,7 +2065,8 @@ class MainActivity:Activity(){
         val sortRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
         listOf("name" to if(ar)"الاسم" else "Name","date" to if(ar)"التاريخ" else "Date","size" to if(ar)"الحجم" else "Size","type" to if(ar)"النوع" else "Type").forEach{(key,label)->sortRow.addView(UiKit.button(this,label,remoteSort==key){remoteSort=key;settingsRepo.setSortOrder(key);sortRemote();renderSection()},LinearLayout.LayoutParams(0,-2,1f))}
         filePrefs.addView(sortRow)
-        filePrefs.addView(UiKit.button(this,if(remoteSortDescending){if(ar)"ترتيب تنازلي ✓" else "Descending ✓"}else{if(ar)"ترتيب تصاعدي" else "Ascending"},remoteSortDescending){remoteSortDescending=!remoteSortDescending;settingsRepo.setSortDescending(remoteSortDescending);sortRemote();renderSection()}))
+        val directionLabel=if(remoteSortDescending){if(ar)"ترتيب تنازلي ✓" else "Descending ✓"}else{if(ar)"ترتيب تصاعدي" else "Ascending"}
+        filePrefs.addView(UiKit.button(this,directionLabel,remoteSortDescending){remoteSortDescending=!remoteSortDescending;settingsRepo.setSortDescending(remoteSortDescending);sortRemote();renderSection()})
         val showSize=CheckBox(this).apply{text=if(ar)"إظهار حجم الملف" else "Show file size";isChecked=showFileSize;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->showFileSize=checked;settingsRepo.setShowFileSize(checked);if(section==Sections.FILE_MANAGER)renderSection()}}
         filePrefs.addView(showSize)
         val showModified=CheckBox(this).apply{text=if(ar)"إظهار تاريخ التعديل" else "Show modified date";isChecked=showFileModified;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->showFileModified=checked;settingsRepo.setShowFileModified(checked);if(section==Sections.FILE_MANAGER)renderSection()}}
@@ -2096,7 +2097,19 @@ class MainActivity:Activity(){
         storagePrefs.addView(UiKit.text(this,(if(ar)"فهارس الحسابات: " else "Account indexes: ")+cloudIndexed,12f,Ds.muted()))
         storagePrefs.addView(UiKit.text(this,(if(ar)"حجم Cache التقريبي: " else "Approx. cache size: ")+insights.readable(cache.cacheSizeBytes()),13f,Ds.teal(),true))
         storagePrefs.addView(UiKit.text(this,if(ar)"مسح Cache يزيل بيانات التخزين المؤقت فقط، ولا يحذف الملفات أو الفهارس أو الحسابات أو النسخ الاحتياطية." else "Clearing cache removes cached responses only; files, indexes, accounts and backups are kept.",12f,Ds.muted()))
-        storagePrefs.addView(UiKit.button(this,if(ar)"مسح ذاكرة التخزين المؤقت" else "Clear cache"){themedDialog(AlertDialog.Builder(this).setMessage(if(ar)"مسح بيانات Cache المؤقتة فقط؟" else "Clear cached responses only?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"مسح" else "Clear"){_,_->cache.clear();Toast.makeText(this,if(ar)"تم مسح Cache فقط." else "Cache cleared only.",Toast.LENGTH_SHORT).show();renderSection()}).create()).show()})
+        val clearCacheButton=UiKit.button(this,if(ar)"مسح ذاكرة التخزين المؤقت" else "Clear cache"){
+            val dialog=AlertDialog.Builder(this)
+                .setMessage(if(ar)"مسح بيانات Cache المؤقتة فقط؟" else "Clear cached responses only?")
+                .setNegativeButton(Tr.text(this,"cancel"),null)
+                .setPositiveButton(if(ar)"مسح" else "Clear"){_,_->
+                    cache.clear()
+                    Toast.makeText(this,if(ar)"تم مسح Cache فقط." else "Cache cleared only.",Toast.LENGTH_SHORT).show()
+                    renderSection()
+                }
+                .create()
+            themedDialog(dialog).show()
+        }
+        storagePrefs.addView(clearCacheButton)
         addCard(p,storagePrefs)
         val about=UiKit.card(this);about.addView(UiKit.text(this,Tr.text(this,"about"),14f,Ds.muted()));about.addView(UiKit.text(this,if(ar)"الفحص يعمل على المجلدات التي تختارها فقط." else "Scanning runs only on folders you select.",13f,Ds.muted()));addCard(p,about);scroll(p)
     }
