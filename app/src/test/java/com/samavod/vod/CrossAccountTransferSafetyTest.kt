@@ -53,7 +53,7 @@ class CrossAccountTransferSafetyTest {
         source.files["/movie.mkv"] = payload
         target.directories += "/destination"
         val cancelled = AtomicBoolean(false)
-        target.afterUpload = { cancelled.set(true) }
+        target.afterGet = { cancelled.set(true) }
         val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
 
         var failure: Throwable? = null
@@ -385,6 +385,7 @@ class CrossAccountTransferSafetyTest {
         @Volatile var failDelete = false
         @Volatile var failUpload = false
         @Volatile var afterUpload: (() -> Unit)? = null
+        @Volatile var afterGet: (() -> Unit)? = null
         @Volatile var afterMkdir: (() -> Unit)? = null
         private val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val baseUrl = "http://127.0.0.1:${http.address.port}"
@@ -423,7 +424,7 @@ class CrossAccountTransferSafetyTest {
                             val filePath = request.optString("path")
                             val bytes = files[filePath]
                             if (bytes == null) respond(exchange, 200, JSONObject().put("code", 404).put("message", "File not found"))
-                            else respond(exchange, 200, JSONObject().put("code", 200).put("data", JSONObject().put("name", filePath.substringAfterLast('/')).put("size", bytes.size).put("is_dir", false).put("raw_url", "$baseUrl/download${filePath}")))
+                            else { respond(exchange, 200, JSONObject().put("code", 200).put("data", JSONObject().put("name", filePath.substringAfterLast('/')).put("size", bytes.size).put("is_dir", false).put("raw_url", "$baseUrl/download${filePath}"))); afterGet?.invoke() }
                         }
                         path.startsWith("/download/") -> {
                             downloadCount.incrementAndGet()
