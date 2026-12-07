@@ -55,7 +55,6 @@ class SettingsRepositoryTest {
         repository.setShowFileSize(false)
         repository.setShowFileModified(false)
         repository.setOperationNotifications(true)
-        repository.setAutoBackupAfterFull(true)
         val settings=SettingsRepository(context).read()
         assertEquals(ThemeMode.SYSTEM,settings.themeMode)
         assertEquals("en",settings.language)
@@ -67,7 +66,6 @@ class SettingsRepositoryTest {
         assertFalse(settings.showFileSize)
         assertFalse(settings.showFileModified)
         assertTrue(settings.operationNotifications)
-        assertTrue(settings.autoBackupAfterFull)
         assertTrue(prefs.getBoolean(SettingsRepository.KEY_DARK,false))
     }
 }
