@@ -15,6 +15,7 @@ object VodScanner{
     private val subtitleExt=setOf("srt","ass","ssa","vtt","sub")
     private val movieYear=Regex("(?<!\\d)(?:19|20)\\d{2}(?!\\d)")
     private val movieFolders=setOf("movie","movies","film","films","cinema")
+    private val genericSeriesFolders=setOf("series","tv","tv shows","shows","مسلسلات","المسلسلات","anime","انمي")
     fun analyze(items:List<FileItem>):VodLibraryReport{
         val videos=items.filter{!it.isDirectory&&extension(it.name) in videoExt};val subtitles=items.filter{!it.isDirectory&&extension(it.name) in subtitleExt};val parsed=videos.mapNotNull{parse(it)}
         val reports=parsed.groupBy{seriesTitle(it)}.map{(title,eps)->val seasons=eps.filter{it.season!=null}.groupBy{it.season!!}.mapValues{it.value.sortedBy{e->e.episode}};val missing=mutableMapOf<Int,List<Int>>();val dup=mutableMapOf<Int,List<EpisodeRef>>();seasons.forEach{(season,list)->val max=list.filter{it.isFinal}.maxOfOrNull{it.episode}?:list.maxOf{it.episode};val found=list.map{it.episode}.toSet();missing[season]=(1..max).filter{it !in found};dup[season]=list.groupBy{it.episode}.values.filter{it.size>1}.flatten()};SeriesReport(title,seasons,eps.filter{it.season==null},seasons.mapValues{(_,list)->list.filter{it.isFinal}.maxOfOrNull{it.episode}?:list.maxOf{e->e.episode}},missing,dup)}
@@ -28,6 +29,14 @@ object VodScanner{
     private fun pathSegments(file:FileItem)=file.path.split('/').filter{it.isNotBlank()}
     private fun episodeSegment(file:FileItem):String?=pathSegments(file).asReversed().firstOrNull{segment->seasonEpisode.containsMatchIn(segment)||turkish.containsMatchIn(segment)||genericEpisode.containsMatchIn(segment)}
     private fun parse(file:FileItem):EpisodeRef?{val segments=pathSegments(file);val segment=episodeSegment(file)?:return null;val se=seasonEpisode.find(segment);if(se!=null){val season=se.groupValues[1].ifBlank{se.groupValues[3]}.toIntOrNull();val ep=se.groupValues[2].ifBlank{se.groupValues[4]}.toIntOrNull()?:return null;return EpisodeRef(season,ep,segment,file.path,Regex("(?i)final|son").containsMatchIn(segment))};val tr=turkish.find(segment);if(tr!=null){val prefix=segments.takeWhile{it!=segment}.asReversed().firstOrNull{seasonOnly.containsMatchIn(it)};return EpisodeRef(prefix?.let{seasonOnly.find(it)?.groupValues?.get(1)?.toIntOrNull()},tr.groupValues[1].toIntOrNull()?:return null,segment,file.path,tr.groupValues[2].isNotBlank())};val g=genericEpisode.find(segment)?:return null;val prefix=segments.takeWhile{it!=segment}.asReversed().firstOrNull{seasonOnly.containsMatchIn(it)};return EpisodeRef(prefix?.let{seasonOnly.find(it)?.groupValues?.get(1)?.toIntOrNull()},g.groupValues[1].toIntOrNull()?:return null,segment,file.path,false)}
-    private fun seriesTitle(e:EpisodeRef):String{val segments=e.path.split('/').filter{it.isNotBlank()};val episodeIndex=segments.indexOfLast{it==e.name};val before=segments.take((episodeIndex.coerceAtLeast(0))).filterNot{seasonOnly.containsMatchIn(it)};return before.lastOrNull()?.replace(Regex("[._-]+")," ")?.trim()?.ifBlank{"Untitled Series"}?:e.name.replace(seasonEpisode,"").replace(turkish,"").replace(genericEpisode,"").replace(Regex("[._-]+")," ").trim().ifBlank{"Untitled Series"}}
+    private fun seriesTitle(e:EpisodeRef):String{
+        val segments=e.path.split('/').filter{it.isNotBlank()}
+        val episodeIndex=segments.indexOfLast{it==e.name}
+        val before=segments.take(episodeIndex.coerceAtLeast(0)).filterNot{seasonOnly.containsMatchIn(it)}
+        val folderTitle=before.lastOrNull{it.trim().lowercase(Locale.ROOT) !in genericSeriesFolders}
+        val fromName=e.name.substringBeforeLast('.',e.name).replace(seasonEpisode,"").replace(turkish,"").replace(genericEpisode,"").replace(Regex("[._-]+")," ").trim()
+        return folderTitle?.replace(Regex("[._-]+")," ")?.trim()?.takeUnless{it.isBlank()||it.lowercase(Locale.ROOT) in genericSeriesFolders}
+            ?:fromName.ifBlank{"Untitled Series"}
+    }
     private fun extension(name:String)=name.substringAfterLast('.',"").lowercase(Locale.ROOT)
 }
