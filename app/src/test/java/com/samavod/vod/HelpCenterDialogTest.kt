@@ -5,6 +5,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -104,9 +105,17 @@ class HelpCenterDialogTest {
 
             val contentRoot = findParentLinearLayout(root, search!!)
             assertNotNull("Dialog must have a vertical content root", contentRoot)
-            assertTrue(
-                "Dialog direction must match $language",
-                contentRoot!!.layoutDirection == if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            val expectedDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            val actualDirection = contentRoot!!.layoutDirection
+            assertEquals(
+                "Language preference must be applied for $language (stored=\${LanguageManager.current(activity)}, rtl=\${LanguageManager.rtl(activity)})",
+                arabic,
+                LanguageManager.rtl(activity)
+            )
+            assertEquals(
+                "Dialog direction must match $language; actual=$actualDirection expected=$expectedDirection root=\${contentRoot.javaClass.simpleName}",
+                expectedDirection,
+                actualDirection
             )
 
             dialog.dismiss()
