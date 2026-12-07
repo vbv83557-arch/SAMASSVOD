@@ -91,13 +91,18 @@
 - المجاميع تتضمن ملفات/مجلدات/أحجام/أنواع/أكبر الملفات/الحسابات، ومخطط النشاط لا يظهر عند غياب تاريخ عمليات حقيقي.
 - يوجد اختبار يدوي سابق من المالك أكد إصلاح تكرار الشاشة عند Apply/Clear filters (موثق في issue register).
 
+**فجوة أداء مؤكدة من MainActivity.kt**
+- تحميل الحسابات والـ inventory يحدث داخل Thread في `analyticsScreen()`، لكن `renderAnalyticsContent(snapshot)` يستدعي `AnalyticsDashboardBuilder.filter()` و`summarize()` مباشرة بعد العودة إلى UI thread.
+- عند تطبيق الفلاتر، يعاد استدعاء `renderAnalyticsContent(snapshot)` من مسار الواجهة؛ لذلك قد تتكرر عمليات filter/sort/aggregation على Main Thread مع نمو الفهرس.
+
 **المتبقي**
+- نقل filter/summarize إلى worker أو تصميم snapshot محسوب مسبقاً، مع إلغاء/تجاهل النتائج القديمة عند تغيير الفلاتر.
 - مصالحة مستقلة للأرقام مع SQL inventory وسجلات العمليات لحالات empty/partial/stale/multi-account، بما فيها القيم الكبيرة والبيانات غير المعروفة.
 - إثبات أن الفلاتر تغير جميع المؤشرات والرسوم معاً، وأن حسابات منفصلة لا تتداخل.
-- فحص أداء عدم إجراء aggregation على Main Thread والتحقق البصري RTL/themes على جهاز.
+- فحص أداء وواجهة RTL/themes على جهاز.
 - لا تُنشأ trends تاريخية من فحص واحد ولا تعرض أرقام غير متوفرة كأنها صفر.
 
-**الحالة:** aggregation/filtering الأساسي موجود؛ التحقق الشامل من الدقة والواجهة والأداء ما زال مفتوحاً.
+**الحالة:** aggregation/filtering الأساسي موجود، لكن هناك حسابات فعلية داخل UI thread؛ التحقق الشامل من الدقة والأداء ما زال مفتوحاً.
 
 ### Prompt 11 — Account Comparison
 
