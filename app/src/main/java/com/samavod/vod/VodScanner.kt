@@ -34,7 +34,7 @@ object VodScanner{
         val episodeIndex=segments.indexOfLast{it==e.name}
         val before=segments.take(episodeIndex.coerceAtLeast(0)).filterNot{seasonOnly.containsMatchIn(it)}
         val folderTitle=before.lastOrNull{it.trim().lowercase(Locale.ROOT) !in genericSeriesFolders}
-        val fromName=e.name.substringBeforeLast('.',e.name).replace(seasonEpisode,"").replace(turkish,"").replace(arabicEpisode,"").replace(genericEpisode,"").replace(Regex("[._-]+")," ").trim()
+        val fromName=e.name.substringBeforeLast('.',e.name).replace(seasonEpisode,"").replace(turkish,"").replace(arabicEpisode,"").replace(genericEpisode,"").replace(Regex("[._-]+")," ").trim().takeUnless{it.equals("episode",true)||it.equals("ep",true)}.orEmpty()
         return folderTitle?.replace(Regex("[._-]+")," ")?.trim()?.takeUnless{it.isBlank()||it.lowercase(Locale.ROOT) in genericSeriesFolders}
             ?:fromName.ifBlank{"Untitled Series"}
     }
