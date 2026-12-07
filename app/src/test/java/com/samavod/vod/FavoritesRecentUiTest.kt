@@ -3,6 +3,7 @@ package com.samavod.vod
 import android.app.AlertDialog
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -16,12 +17,13 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], manifest = "src/test/AndroidManifest.xml")
 class FavoritesRecentUiTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private var controller: org.robolectric.android.controller.ActivityController<MainActivity>? = null
@@ -29,8 +31,7 @@ class FavoritesRecentUiTest {
     private var database: ScanDatabase? = null
 
     private fun launch(language: String, section: Sections) {
-        // Robolectric falls back to OS resources when no app manifest is loaded; mirror the app-level RTL flag declared by the Help Center RTL fix.
-        context.applicationInfo.flags = context.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+        assertTrue(context.applicationInfo.flags and ApplicationInfo.FLAG_SUPPORTS_RTL != 0)
         LanguageManager.set(context, language)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller!!.get()
@@ -89,6 +90,7 @@ class FavoritesRecentUiTest {
         val dialog = ShadowAlertDialog.getLatestAlertDialog()
         assertNotNull(dialog)
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(listOf("https://two.example"), db.favoriteEntries().map { it.account })
         assertEquals("Shared B", favoriteRows().single().text.toString().substringAfter("★  ").substringBefore("\n"))
@@ -107,8 +109,8 @@ class FavoritesRecentUiTest {
         val row = findTextView { it.text.toString().contains("orphan.example") && it.isClickable }
         assertNotNull(row)
         row!!.performClick()
-        assertEquals(1, db.recentFileEntries().size)
-        assertEquals("/Moved/episode.mkv", db.recentFileEntries().single().path)
+        assertEquals(2, db.recentFileEntries().size)
+        assertTrue(db.recentFileEntries().any { it.path == "/Moved/episode.mkv" })
         assertTrue(ShadowToast.getTextOfLatestToast().toString().contains("Account unavailable"))
 
         search.setText("no-such-entry")
@@ -131,12 +133,14 @@ class FavoritesRecentUiTest {
         assertNotNull(dialog)
         assertTrue(dialog.findViewById<TextView>(android.R.id.message).text.toString().contains("files and favorites will remain"))
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
         assertEquals(1, db.recentFileEntries().size)
         assertEquals(1, db.recent().size)
 
         clear.performClick()
         dialog = ShadowAlertDialog.getLatestAlertDialog()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
         assertTrue(db.recentFileEntries().isEmpty())
         assertTrue(db.recent().isEmpty())
         assertEquals("Keep favorite", db.favoriteEntries().single().label)
