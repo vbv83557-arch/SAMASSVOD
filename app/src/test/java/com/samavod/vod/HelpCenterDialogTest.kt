@@ -1,6 +1,7 @@
 package com.samavod.vod
 
 import android.app.Activity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -51,6 +52,29 @@ class HelpCenterDialogTest {
         assertTrue("Search must be visible on the topic index", findText(root) {
             it == if (arabic) "ابحث في التعليمات" else "Search help topics"
         } != null)
+
+        dialog.dismiss()
+        activity.finish()
+    }
+
+
+    @Test
+    fun systemBackReturnsToTopicIndexBeforeClosingDialog() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val dialog = HelpCenterDialog(activity).show()
+        val root = dialog.window!!.decorView
+        val arabic = LanguageManager.rtl(activity)
+        val openLabel = if (arabic) "فتح الموضوع" else "Open topic"
+
+        findText(root) { it == openLabel }!!.performClick()
+        assertTrue(dialog.isShowing)
+
+        dialog.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
+        dialog.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK))
+
+        assertTrue("System back from a topic must keep the Help Center open", dialog.isShowing)
+        val indexTitle = if (arabic) "مركز التعليمات" else "Help Center"
+        assertNotNull("System back must return to the topic index", findText(root) { it == indexTitle })
 
         dialog.dismiss()
         activity.finish()
