@@ -664,6 +664,43 @@ class MainActivity:Activity(){
     private fun saveSelectionToClipboard(cut:Boolean){val items=remote.filter{it.path in remoteSelected};if(items.isEmpty())return;fileClipboard.put(activeUrl,remotePath,items,cut);syncClipboard();Toast.makeText(this,if(LanguageManager.rtl(this))"${items.size} عناصر جاهزة للصق" else "${items.size} items ready to paste",Toast.LENGTH_LONG).show();renderSection()}
     private fun syncClipboard(){val clip=fileClipboard.current();remoteClipboard=clip?.items.orEmpty();clipboardAccount=clip?.sourceAccount.orEmpty();clipboardPath=clip?.sourcePath?:"/";clipboardMove=clip?.operation=="MOVE"}
     private fun pasteClipboard(){val clip=fileClipboard.current()?:return;val source=accountsRepo.all().firstOrNull{it.baseUrl==clip.sourceAccount}?:run{Toast.makeText(this,if(LanguageManager.rtl(this))"أعد إضافة الحساب المصدر قبل اللصق." else "Reconnect the source account before pasting.",Toast.LENGTH_LONG).show();return};chooseTransferTarget(clip.items,source,clip.sourcePath,clip.operation=="MOVE",true)}
+    private fun browseRemoteFolder(account:AccountProfile,initialPath:String,onSelected:(String)->Unit){
+        val repo=OpenListRepository(OpenListApi(ConnectionConfig(account.baseUrl,accountsRepo.token(account))),cache,account.baseUrl)
+        val ar=LanguageManager.rtl(this)
+        fun show(pathValue:String,page:Int=1){
+            val path=pathValue.trim().trimEnd('/').ifBlank{"/"}
+            Thread{try{
+                val listing=when(val result=repo.list(path,page,100,true)){
+                    is ApiResult.Success->result.value
+                    is ApiResult.Failure->throw IllegalStateException(result.message)
+                    else->throw IllegalStateException("Folder listing did not finish")
+                }
+                val folders=listing.items.filter{it.isDir}
+                runOnUiThread{
+                    val labels=mutableListOf<String>()
+                    val actions=mutableListOf<Pair<String,String>>()
+                    labels.add(if(ar)"استخدم هذا المجلد: $path" else "Use this folder: $path")
+                    actions.add("use" to path)
+                    if(path!="/"){labels.add(if(ar)"رجوع للمجلد الأعلى" else "Parent folder");actions.add("parent" to path.substringBeforeLast('/').ifBlank{"/"})}
+                    folders.forEach{folder->labels.add("📁 ${folder.name}");actions.add("open" to folder.path)}
+                    if(page>1){labels.add(if(ar)"الصفحة السابقة" else "Previous page");actions.add("page" to (page-1).toString())}
+                    if(page*100<listing.total){labels.add(if(ar)"الصفحة التالية" else "Next page");actions.add("page" to (page+1).toString())}
+                    AlertDialog.Builder(this).setTitle(if(ar)"اختر مجلد الوجهة" else "Choose destination folder")
+                        .setItems(labels.toTypedArray()){_,index->
+                            val action=actions[index]
+                            when(action.first){
+                                "use"->onSelected(action.second)
+                                "parent","open"->show(action.second)
+                                "page"->show(path,action.second.toInt())
+                            }
+                        }.setNegativeButton(Tr.text(this,"cancel"),null).show()
+                }
+            }catch(error:Exception){runOnUiThread{showError(error)}}
+            }.start()
+        }
+        show(initialPath)
+    }
+
     private fun chooseTransferTarget(items:List<RemoteEntry>,source:AccountProfile,sourcePath:String,move:Boolean,clipboardPaste:Boolean=false){
         val ar=LanguageManager.rtl(this);val profiles=accountsRepo.all();if(profiles.isEmpty())return
         val picker=themedDialog(AlertDialog.Builder(this).setTitle(if(ar)"حساب الوجهة" else "Destination account").setItems(profiles.map{"${it.name}  •  ${it.tier}"}.toTypedArray()){_,index->
@@ -672,7 +709,10 @@ class MainActivity:Activity(){
             val sourceInfo=UiKit.text(this,"${if(ar)"المصدر" else "From"}  ${source.name}  •  ${source.tier}\n$sourcePath",13f,Ds.muted()).apply{maxLines=4}
             val targetInfo=UiKit.text(this,"${if(ar)"الوجهة" else "To"}  ${target.name}  •  ${target.tier}",13f,Ds.teal(),true)
             val summary=UiKit.text(this,"${items.size} ${if(ar)"عناصر" else "items"}  •  ${insights.readable(items.sumOf{it.size})}",15f,Ds.ink(),true)
-            details.addView(summary);details.addView(sourceInfo);details.addView(targetInfo);details.addView(input)
+            val pathRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+            val browse=UiKit.button(this,if(ar)"تصفح" else "Browse"){browseRemoteFolder(target,input.text.toString().ifBlank{"/"}){selected->input.setText(selected)}}
+            pathRow.addView(input,LinearLayout.LayoutParams(0,dp(48),1f));pathRow.addView(browse,LinearLayout.LayoutParams(dp(92),dp(44)))
+            details.addView(summary);details.addView(sourceInfo);details.addView(targetInfo);details.addView(pathRow)
             themedDialog(AlertDialog.Builder(this).setTitle(if(move)if(ar)"نقل إلى ${target.name}" else "Move to ${target.name}" else if(ar)"نسخ إلى ${target.name}" else "Copy to ${target.name}").setView(details).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(move)if(ar)"نقل" else "Move" else if(ar)"نسخ" else "Copy"){_,_->val path=input.text.toString().trim().ifBlank{"/"}.trimEnd('/').ifBlank{"/"};if(!path.startsWith('/')){input.error=if(ar)"يجب أن يبدأ المسار بـ /" else "Path must start with /";return@setPositiveButton};preflightAccountTransfer(items,source,sourcePath,target,path,move,clipboardPaste)}).show()
         });picker.show()
     }
