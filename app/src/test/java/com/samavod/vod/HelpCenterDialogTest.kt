@@ -1,6 +1,7 @@
 package com.samavod.vod
 
 import android.app.Activity
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -12,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -107,7 +109,7 @@ class HelpCenterDialogTest {
             assertNotNull("Dialog must have a vertical content root", contentRoot)
             val expectedDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             val actualDirection = contentRoot!!.layoutDirection
-            val expectedTextDirection = if (arabic) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+            val expectedParagraphDirection = if (arabic) -1 else 1
             val expectedHorizontalGravity = if (arabic) android.view.Gravity.RIGHT else android.view.Gravity.LEFT
             assertEquals(
                 "Search input alignment must match $language",
@@ -115,9 +117,18 @@ class HelpCenterDialogTest {
                 search.gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK
             )
             assertEquals(
-                "Search text direction must match $language",
-                expectedTextDirection,
+                "Search input must use first-strong text direction for $language",
+                View.TEXT_DIRECTION_FIRST_STRONG,
                 search.textDirection
+            )
+            search.setText(if (arabic) "مرحبا" else "Help")
+            shadowOf(Looper.getMainLooper()).idle()
+            val searchLayout = search.layout
+            assertNotNull("Search input must lay out text for $language", searchLayout)
+            assertEquals(
+                "Search text must render in the expected paragraph direction for $language",
+                expectedParagraphDirection,
+                searchLayout!!.getParagraphDirection(0)
             )
             assertEquals(
                 "Language preference must be applied for $language (stored=${LanguageManager.current(activity)}, rtl=${LanguageManager.rtl(activity)})",
