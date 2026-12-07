@@ -100,3 +100,54 @@
 - **Gradle محلياً:** لم يتم تشغيله في هذه الجلسة.
 - **الجهاز الحقيقي وOpenList الحي:** لم يتم اختبارهما، ولا يدخلان في نطاق هذا الإصلاح.
 - **الحالة:** `SUBMITTED` — بانتظار اكتمال CI على أحدث رأس ومراجعة سالم. لا دمج ولا بدء Prompt 17.
+
+
+## 8. متابعة AI-007 — إغلاق فجوات Prompt 16 والتحقق النهائي — 2026-12-07
+
+**التكليف:** AI-007 — مراجعة فجوات بنود 134–139 في Prompt 16، واستكمال تغطية Settings واختبار حفظ الإعدادات واستعادتها وتأثيرها بعد إعادة إنشاء Activity. المالك: علي؛ المراجع: سالم. لا تعديل على MainActivity أو إعادة هيكلتها ضمن هذه المتابعة.
+
+### 8.1 التغييرات الإضافية
+
+اقتصر التغيير بعد تسليم AI-005 على اختبارات Settings:
+
+- `app/src/test/java/com/samavod/vod/SettingsRepositoryTest.kt`
+  - توسعة اختبار القيم الافتراضية لجميع مفاتيح AppSettings.
+  - التحقق من قراءة القيم بعد إنشاء SettingsRepository جديد.
+  - اختبار تطبيع قيم مخزنة غير مدعومة أو غير منتهية: Theme وLanguage وText/Icon Scale وPage Size وSort Order.
+  - التحقق من بقاء مفتاح `dark` القديم متزامناً مع Theme Mode.
+- `app/src/test/java/com/samavod/vod/SettingsActivityLifecycleTest.kt` — ملف اختبار جديد:
+  - يكتب إعدادات المظهر وحجم النص والأيقونات وحجم الصفحة وتقليل الحركة والتباين العالي.
+  - ينشئ MainActivity ثم يدمرها ويعيد إنشائها، ويتحقق من تطبيق القيم المحفوظة بعد إعادة الإنشاء.
+  - يحدد Robolectric SDK 35 عبر `@Config(sdk = [35])` لتشغيل Activity على مستوى API يدعم `Context.getSystemService(Class)` الذي يستدعيه MainActivity.
+  - لم يُعطّل الاختبار ولم يُتجاهل، ولم تُحدّث نسخة Robolectric أو compileSdk أو اعتماديات المشروع.
+
+### 8.2 التشخيص والإصلاح
+
+- CI السابق [47809337737](https://github.com/SACM871/SAMASSVOD/actions/runs/47809337737) أظهر 196 اختباراً مع فشل واحد في `SettingsActivityLifecycleTest`.
+- تمت مراجعة HTML test report داخل Artifact السابق، وأظهر stack trace:
+  `NoSuchMethodError: MainActivity.getSystemService(java.lang.Class)` في `MainActivity.registerNetworkCallback(MainActivity.kt:67)` أثناء `onCreate`.
+- السبب كان تشغيل Robolectric Activity على SDK افتراضي أقدم لا يوفر API المستخدم؛ لم يكن خللاً في SettingsRepository أو تفضيلات التطبيق.
+- الإصلاح اقتصر على ضبط SDK للاختبار إلى API 35، دون تغيير كود الإنتاج أو الاعتماديات.
+
+### 8.3 Commits وCI النهائي
+
+- `c5f204ae51dd1aa1dfea233d6bf62320c8ef1690` — توسعة اختبارات SettingsRepository.
+- `3efb4d3c871e3247ab4d2b7a298ee820dea5b53b` — إضافة اختبار Settings Activity lifecycle.
+- `6f5d09f68244ddd8191769347ca1158af47712f9` — ضبط Robolectric SDK للاختبار إلى API 35.
+- **آخر HEAD:** `6f5d09f68244ddd8191769347ca1158af47712f9`.
+- **CI النهائي:** [47811284034](https://github.com/SACM871/SAMASSVOD/actions/runs/47811284034) — `success`.
+- **Android Lint:** PASS.
+- **Unit Tests:** 196 tests completed, 0 failures, 0 skipped.
+- **SettingsActivityLifecycleTest:** PASS في التقرير النهائي.
+- **Debug APK:** PASS، وتم رفع Artifact.
+- **Artifact:** `samavod-debug-a6f238633eda90052e4e6b8f9244e27bddb49984`.
+- **Artifact ID:** `16055434805` — الحجم 3,709,687 bytes.
+- **Signed Release APK:** skipped في PR workflow؛ لم يُنفذ بناء Release.
+
+### 8.4 المراجعة الذاتية والحالة
+
+- تمت مراجعة ملفي الاختبار بعد التعديل والتأكد من وجود `@Config(sdk = [35])` على اختبار دورة الحياة.
+- قائمة ملفات PR #80 المتغيرة تتضمن ملفي الاختبار الجديد/الموسع وهذا التقرير، إلى جانب ملفات Prompt 16 الأصلية؛ لم يتغير أي ملف إنتاج في متابعة AI-007.
+- لا يوجد اختبار جهاز Android حقيقي أو OpenList حي أو اختبار ترقية ميداني؛ تبقى هذه أعمال QA النهائية ولا يدعي هذا التقرير إنجازها.
+- PR #80 لا يزال OPEN وغير مدمج، ولم يتم تعديل main أو دمج أي فرع.
+- **حالة التقرير: `SUBMITTED` فقط** — بانتظار مراجعة سالم وقراره. لا يبدأ Prompt 17 ولا تُعتمد المهمة ذاتياً من علي.
