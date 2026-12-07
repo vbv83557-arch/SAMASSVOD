@@ -108,12 +108,12 @@ class HelpCenterDialogTest {
             val expectedDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             val actualDirection = contentRoot!!.layoutDirection
             assertEquals(
-                "Language preference must be applied for $language (stored=\${LanguageManager.current(activity)}, rtl=\${LanguageManager.rtl(activity)})",
+                "Language preference must be applied for $language (stored=${LanguageManager.current(activity)}, rtl=${LanguageManager.rtl(activity)})",
                 arabic,
                 LanguageManager.rtl(activity)
             )
             assertEquals(
-                "Dialog direction must match $language; actual=$actualDirection expected=$expectedDirection root=\${contentRoot.javaClass.simpleName}",
+                "Dialog direction must match $language; actual=$actualDirection expected=$expectedDirection root=${contentRoot.javaClass.simpleName}",
                 expectedDirection,
                 actualDirection
             )
