@@ -194,7 +194,7 @@ class CrossAccountTransferSafetyTest {
             onItemStatus = { _, status, _ -> statuses += status }
         )
 
-        assertTrue("A partially copied directory must remain at source", "/Series/episode.mkv" in source.files)
+        assertTrue("A partially copied directory must remain at source", source.files.containsKey("/Series/episode.mkv"))
         assertTrue("The source directory must remain", "/Series" in source.directories)
         assertEquals(listOf(CrossAccountTransfer.ItemStatus.PARTIAL), statuses)
     }
@@ -344,8 +344,8 @@ class CrossAccountTransferSafetyTest {
             onItemStatus = { _, status, _ -> statuses += status }
         )
 
-        assertTrue("Previous destination child must be restored", "/destination/Series/old.mkv" in target.files)
-        assertFalse("Partial replacement child must not replace the old folder", "/destination/Series/episode.mkv" in target.files)
+        assertTrue("Previous destination child must be restored", target.files.containsKey("/destination/Series/old.mkv"))
+        assertFalse("Partial replacement child must not replace the old folder", target.files.containsKey("/destination/Series/episode.mkv"))
         assertFalse("No backup directory should remain", target.directories.any { it.contains(".samavod-backup-") })
         assertTrue("Source folder must remain after partial replacement", "/Series/episode.mkv" in source.files)
         assertEquals(listOf(CrossAccountTransfer.ItemStatus.PARTIAL), statuses)
