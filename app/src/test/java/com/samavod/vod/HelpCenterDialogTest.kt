@@ -93,6 +93,7 @@ class HelpCenterDialogTest {
             val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
             LanguageManager.set(activity, language)
             val dialog = HelpCenterDialog(activity).show()
+            shadowOf(Looper.getMainLooper()).idle()
             val root = dialog.window!!.decorView
             val search = findEditText(root)
             val arabic = language == "ar"
