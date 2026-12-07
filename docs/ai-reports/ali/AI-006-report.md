@@ -5,7 +5,7 @@
 - **المنفذ:** علي
 - **المراجع:** سالم
 - **الحالة:** `SUBMITTED`
-- **حالة التحقق:** `IMPLEMENTED_UNVERIFIED` — انتظار CI على رأس PR النهائي
+- **حالة التحقق:** `IMPLEMENTED_UNVERIFIED` — اختبار Instrumentation لم ينجح بعد؛ فشل تشغيل المحاكي بسبب إعداد بيئة runner، وتم رفع تصحيح إعداد TCG وينتظر تشغيل CI على الرأس الجديد
 - **الفرع:** `ai/ali/p0-instrumentation-smoke`
 - **Base main:** `66889b2deef652128bfe326e567bee42e2ffbc18`
 - **PR:** [#82 — test: establish Android instrumentation smoke test](https://github.com/SACM871/SAMASSVOD/pull/82)
@@ -56,8 +56,12 @@
 - **PR:** [#82](https://github.com/SACM871/SAMASSVOD/pull/82) — OPEN / Draft / غير مدمج.
 - **Base:** `main` عند `66889b2deef652128bfe326e567bee42e2ffbc18`.
 - **Commits التنفيذ:** `f084d5d6f2116ff1e1217c9f22ada845afa48693` (Runner/dependencies), `7c5adc114978d335fc92249f6c5bbba3030a30f4` (CI Emulator job), `1c58f6ff50afcc4786f41db4968c86de9a57393e` (Instrumentation test), `0230a369e4e318079bc41d6afe46a621ded615b6` (تصحيح regex نطاق المشروع)، `54af202a3adcf26b6d0ef67e3717c099f0f0f05f` (إعلان AndroidX Test Core صراحةً).
-- **رأس PR وقت تحديث هذا التقرير:** `ff9b6c7e296a1ba8359b436db4e238d5ca4ed8d3`؛ سيصبح هناك رأس أحدث بعد هذا التحديث التوثيقي.
-- **CI:** بدأ تشغيل [47791864086](https://github.com/SACM871/SAMASSVOD/actions/runs/47791864086) على الرأس السابق؛ لا أعتمده كتحقق نهائي إذا ألغاه تحديث التقرير. يجب اعتماد تشغيل CI المرتبط بآخر رأس PR فقط.
+- **PR:** [#82](https://github.com/SACM871/SAMASSVOD/pull/82) — OPEN / Draft / غير مدمج.
+- **Commits التنفيذ الأساسية:** `f084d5d6f2116ff1e1217c9f22ada845afa48693` (Runner/dependencies), `7c5adc114978d335fc92249f6c5bbba3030a30f4` (CI Emulator job), `1c58f6ff50afcc4786f41db4968c86de9a57393e` (Instrumentation test), `0230a369e4e318079bc41d6afe46a621ded615b6` (تصحيح regex نطاق المشروع)، `54af202a3adcf26b6d0ef67e3717c099f0f0f05f` (AndroidX Test Core)، `ed675adf50330e58b4c2f975b57d8d4e7484a71d` (تمكين TCG software emulation).
+- **CI السابق:** [47791957316](https://github.com/SACM871/SAMASSVOD/actions/runs/47791957316) انتهى `FAILURE`. Android Lint وUnit Tests وDebug APK نجحت. فشل Emulator قبل تنفيذ `connectedDebugAndroidTest`: سجل المحاكي يقول `Software CPU emulation (-accel off) is not supported ... set ANDROID_I_WANT_MY_TCG=yes`، ثم `Timeout waiting for emulator to boot`. لم ينفذ اختبار Dashboard ولم تُنتج تقارير Instrumentation.
+- **الإصلاح المرفوع:** commit `ed675adf50330e58b4c2f975b57d8d4e7484a71d` يضبط `ANDROID_I_WANT_MY_TCG: "yes"` على Job Instrumentation فقط، استجابة لرسالة المحاكي نفسها. لم يتم تغيير الاختبار أو كود التطبيق.
+- **CI على الرأس الجديد:** لم يظهر Workflow run بعد على `ed675adf50330e58b4c2f975b57d8d4e7484a71d` عند آخر فحص؛ يلزم تشغيل/إعادة تشغيل CI على هذا الرأس قبل الحكم على الإصلاح.
+- **الحالة:** `SUBMITTED`، والقرار النهائي لسالم بعد فحص diff والاختبارات وCI.
 - **الحالة:** `SUBMITTED`، والقرار النهائي لسالم بعد فحص diff والاختبارات وCI.
 
 ## 7. الخطوة التالية
