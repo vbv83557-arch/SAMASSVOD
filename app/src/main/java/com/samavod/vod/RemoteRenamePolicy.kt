@@ -36,6 +36,12 @@ internal object RemoteRenamePolicy {
         return RemoteRenameValidation(name = normalized)
     }
 
+    fun isSafeSegment(name: String): Boolean =
+        name.isNotBlank() &&
+            name != "." &&
+            name != ".." &&
+            name.none { it == '/' || it == '\\\\' || it.code < 32 || it.code == 127 }
+
     fun isDuplicate(newName: String, currentName: String, existingNames: Set<String>): Boolean =
         existingNames.any { existing ->
             existing.equals(newName, ignoreCase = true) &&
