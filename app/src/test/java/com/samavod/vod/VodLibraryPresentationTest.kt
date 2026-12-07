@@ -126,4 +126,13 @@ class VodLibraryPresentationTest {
         assertTrue(report.series.isEmpty())
         assertEquals(3, report.unclassifiedVideos.size)
     }
+    @Test
+    fun yearInFilenameDoesNotTurnUnclassifiedSeriesFolderVideoIntoMovie() {
+        val report = VodScanner.analyze(listOf(
+            file("Unknown 2024 Clip.mp4", "/Series/Season 1/Unknown 2024 Clip.mp4", 100, "2026-12-01T00:00:00Z")
+        ))
+
+        assertTrue(report.movies.isEmpty())
+        assertEquals(1, report.unclassifiedVideos.size)
+    }
 }
