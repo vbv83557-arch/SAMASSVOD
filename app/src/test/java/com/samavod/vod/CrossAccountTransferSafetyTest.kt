@@ -26,19 +26,24 @@ import java.util.concurrent.atomic.AtomicInteger
 class CrossAccountTransferSafetyTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     private val servers = mutableListOf<TransferServer>()
+    private var database: ScanDatabase? = null
 
     @After fun cleanup() {
         servers.forEach { it.close() }
+        database?.close()
         context.deleteDatabase("samavod.db")
     }
 
-    private fun fixture(source: TransferServer, target: TransferServer) =
-        CrossAccountTransfer(
-            OpenListRepository(OpenListApi(ConnectionConfig(source.baseUrl)), CacheManager(context, ScanDatabase(context)), source.baseUrl),
+    private fun fixture(source: TransferServer, target: TransferServer): CrossAccountTransfer {
+        val db = database ?: ScanDatabase(context).also { database = it }
+        val cache = CacheManager(context, db)
+        return CrossAccountTransfer(
+            OpenListRepository(OpenListApi(ConnectionConfig(source.baseUrl)), cache, source.baseUrl),
             OpenListApi(ConnectionConfig(source.baseUrl)),
-            OpenListRepository(OpenListApi(ConnectionConfig(target.baseUrl)), CacheManager(context, ScanDatabase(context)), target.baseUrl),
+            OpenListRepository(OpenListApi(ConnectionConfig(target.baseUrl)), cache, target.baseUrl),
             OpenListApi(ConnectionConfig(target.baseUrl))
         )
+    }
 
     @Test
     fun cancellationAfterCopyBeforeMoveDeleteRetainsSource() {
@@ -197,6 +202,33 @@ class CrossAccountTransferSafetyTest {
         assertEquals(listOf(CrossAccountTransfer.ItemStatus.FAILED), statuses)
     }
 
+
+    @Test
+    fun nestedSourceParentAndMissingDestinationParentsAreHandledWithoutLosingSource() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(4, 5, 6)
+        source.directories += "/Movies"
+        source.directories += "/Movies/Season 1"
+        source.files["/Movies/Season 1/episode.mkv"] = payload
+
+        fixture(source, target).transferPaths(
+            listOf(CrossAccountTransfer.PathEntry(
+                FileItem("episode.mkv", "/Movies/Season 1/episode.mkv", false, payload.size.toLong(), ""),
+                "/Movies/Season 1",
+                "/Archive/Series"
+            )),
+            move = true,
+            isCancelled = { false },
+            progress = {}
+        )
+
+        assertTrue("/Archive should be created as a missing parent", "/Archive" in target.directories)
+        assertTrue("/Archive/Series should be created", "/Archive/Series" in target.directories)
+        assertArrayEquals(payload, target.files["/Archive/Series/episode.mkv"])
+        assertFalse("Source should be removed only after the verified copy", source.files.containsKey("/Movies/Season 1/episode.mkv"))
+    }
+
     private fun server(): TransferServer = TransferServer().also { servers += it }
 
     private class TransferServer {
@@ -214,7 +246,9 @@ class CrossAccountTransferSafetyTest {
             http.createContext("/") { exchange ->
                 try {
                     val path = exchange.requestURI.path
-                    val request = runCatching { JSONObject(exchange.requestBody.bufferedReader().use { it.readText() }) }.getOrDefault(JSONObject())
+                    val request = if (path in setOf("/api/fs/list", "/api/fs/get", "/api/fs/mkdir", "/api/fs/rename", "/api/fs/remove")) {
+                        runCatching { JSONObject(exchange.requestBody.bufferedReader().use { it.readText() }) }.getOrDefault(JSONObject())
+                    } else JSONObject()
                     when {
                         path == "/api/fs/list" -> {
                             val parent = request.optString("path", "/").trimEnd('/').ifBlank { "/" }
