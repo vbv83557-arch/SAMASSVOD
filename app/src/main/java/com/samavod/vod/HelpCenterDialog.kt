@@ -1,0 +1,248 @@
+package com.samavod.vod
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.graphics.drawable.ColorDrawable
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+/**
+ * A searchable Help Center index with separate topic pages and an in-dialog
+ * navigation stack. The host Activity only needs to show this dialog.
+ */
+internal class HelpCenterDialog(
+    private val activity: Activity
+) {
+    private val navigation = HelpCenterNavigation(HelpCenterCatalog.guides.map { it.id }.toSet())
+    private var query = ""
+    private lateinit var dialog: AlertDialog
+    private lateinit var headerTitle: TextView
+    private lateinit var headerBack: TextView
+    private lateinit var search: EditText
+    private lateinit var content: LinearLayout
+
+    fun show() {
+        val arabic = LanguageManager.rtl(activity)
+        val root = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+
+        val header = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        headerBack = UiKit.button(activity, if (arabic) "×" else "×") {
+            if (navigation.back()) render() else dialog.dismiss()
+        }.apply {
+            minWidth = dp(44)
+            contentDescription = if (arabic) "رجوع أو إغلاق" else "Back or close"
+        }
+        headerTitle = UiKit.text(
+            activity,
+            if (arabic) "مركز التعليمات" else "Help Center",
+            19f,
+            Ds.ink(),
+            true
+        )
+        header.addView(headerBack, LinearLayout.LayoutParams(dp(48), dp(48)))
+        header.addView(headerTitle, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(header)
+
+        search = EditText(activity).apply {
+            hint = if (arabic) "ابحث في التعليمات" else "Search help topics"
+            setSingleLine()
+            UiKit.styleInput(this)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    query = s?.toString().orEmpty()
+                    if (!navigation.isShowingTopic) renderIndex()
+                }
+                override fun afterTextChanged(s: Editable?) = Unit
+            })
+        }
+        root.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(8)
+        })
+
+        val scroll = ScrollView(activity).apply {
+            isFillViewport = true
+            clipToPadding = false
+        }
+        content = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        }
+        scroll.addView(content, ScrollView.LayoutParams(-1, -2))
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        dialog = AlertDialog.Builder(activity).setView(root).create()
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_BACK &&
+                event.action == KeyEvent.ACTION_UP &&
+                navigation.back()
+            ) {
+                render()
+                true
+            } else {
+                false
+            }
+        }
+        dialog.setOnShowListener {
+            val metrics = activity.resources.displayMetrics
+            val bounds = HelpCenterDialogLayout.bounds(
+                metrics.widthPixels,
+                metrics.heightPixels,
+                metrics.density
+            )
+            dialog.window?.setLayout(bounds.widthPx, bounds.heightPx)
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Ds.card()))
+        }
+        render()
+        dialog.show()
+    }
+
+    private fun render() {
+        val arabic = LanguageManager.rtl(activity)
+        val guide = navigation.currentTopicId?.let { id ->
+            HelpCenterCatalog.guides.firstOrNull { it.id == id }
+        }
+        if (navigation.isShowingTopic && guide == null) navigation.reset()
+
+        headerBack.text = when {
+            navigation.isShowingTopic -> if (arabic) "→" else "←"
+            else -> "×"
+        }
+        headerBack.contentDescription = when {
+            navigation.isShowingTopic -> if (arabic) "رجوع إلى الموضوع السابق" else "Back to previous topic"
+            else -> if (arabic) "إغلاق مركز التعليمات" else "Close Help Center"
+        }
+        headerTitle.text = guide?.let { HelpCenterCatalog.title(it, arabic) }
+            ?: if (arabic) "مركز التعليمات" else "Help Center"
+        search.visibility = if (guide == null) View.VISIBLE else View.GONE
+        content.removeAllViews()
+        if (guide == null) renderIndex() else renderTopic(guide)
+    }
+
+    private fun renderIndex() {
+        content.removeAllViews()
+        val arabic = LanguageManager.rtl(activity)
+        val guides = HelpCenterCatalog.search(query)
+        guides.forEach { guide ->
+            val card = UiKit.card(activity).apply {
+                setOnClickListener {
+                    navigation.open(guide.id)
+                    render()
+                }
+                isClickable = true
+                isFocusable = true
+            }
+            card.addView(UiKit.text(
+                activity,
+                "${HelpCenterCatalog.icon(guide)}  ${HelpCenterCatalog.title(guide, arabic)}",
+                17f,
+                Ds.ink(),
+                true
+            ))
+            card.addView(UiKit.text(activity, HelpCenterCatalog.purpose(guide, arabic), 13f, Ds.muted()))
+            card.addView(UiKit.button(
+                activity,
+                if (arabic) "فتح الموضوع" else "Open topic",
+                primary = true
+            ) {
+                navigation.open(guide.id)
+                render()
+            })
+            content.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(10)
+            })
+        }
+        if (guides.isEmpty()) {
+            content.addView(UiKit.text(
+                activity,
+                if (arabic) "لا توجد تعليمات مطابقة." else "No matching help topics.",
+                14f,
+                Ds.muted()
+            ))
+        }
+    }
+
+    private fun renderTopic(guide: HelpGuide) {
+        content.removeAllViews()
+        val arabic = LanguageManager.rtl(activity)
+        val intro = UiKit.card(activity)
+        intro.addView(UiKit.text(
+            activity,
+            "${HelpCenterCatalog.icon(guide)}  ${HelpCenterCatalog.title(guide, arabic)}",
+            20f,
+            Ds.ink(),
+            true
+        ))
+        intro.addView(UiKit.text(activity, HelpCenterCatalog.purpose(guide, arabic), 14f, Ds.ink()))
+        content.addView(intro, cardLayout())
+
+        addSection(
+            if (arabic) "متى تستخدم هذه التعليمات؟" else "When to use this guide",
+            HelpCenterCatalog.whenToUse(guide, arabic)
+        )
+
+        val steps = HelpCenterCatalog.steps(guide, arabic)
+            .mapIndexed { index, step -> "${index + 1}. $step" }
+            .joinToString("\n")
+        addSection(if (arabic) "الخطوات" else "Steps", steps)
+        addSection(if (arabic) "مثال" else "Example", HelpCenterCatalog.example(guide, arabic))
+
+        HelpCenterCatalog.warning(guide, arabic).takeIf { it.isNotBlank() }?.let {
+            addSection(if (arabic) "تنبيه" else "Warning", it)
+        }
+
+        val related = HelpCenterCatalog.related(guide)
+        if (related.isNotEmpty()) {
+            val card = UiKit.card(activity)
+            card.addView(UiKit.text(
+                activity,
+                if (arabic) "مواضيع ذات صلة" else "Related topics",
+                16f,
+                Ds.ink(),
+                true
+            ))
+            related.forEach { relatedGuide ->
+                card.addView(UiKit.button(
+                    activity,
+                    "${HelpCenterCatalog.icon(relatedGuide)}  ${HelpCenterCatalog.title(relatedGuide, arabic)}"
+                ) {
+                    navigation.open(relatedGuide.id)
+                    render()
+                }, LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = dp(6)
+                })
+            }
+            content.addView(card, cardLayout())
+        }
+    }
+
+    private fun addSection(title: String, body: String) {
+        val card = UiKit.card(activity)
+        card.addView(UiKit.text(activity, title, 15f, Ds.ink(), true))
+        card.addView(UiKit.text(activity, body, 14f, Ds.ink()))
+        content.addView(card, cardLayout())
+    }
+
+    private fun cardLayout() = LinearLayout.LayoutParams(-1, -2).apply {
+        bottomMargin = dp(10)
+    }
+
+    private fun dp(value: Int): Int =
+        (value * activity.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+}
