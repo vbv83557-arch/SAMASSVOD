@@ -83,6 +83,37 @@ class HelpCenterDialogTest {
         activity.finish()
     }
 
+
+    @Test
+    fun dialogRendersArabicRtlAndEnglishLtr() {
+        listOf("ar", "en").forEach { language ->
+            val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+            LanguageManager.set(activity, language)
+            val dialog = HelpCenterDialog(activity).show()
+            val root = dialog.window!!.decorView
+            val search = findEditText(root)
+            val arabic = language == "ar"
+
+            assertNotNull(search)
+            assertTrue(
+                "Search hint must match $language",
+                search!!.hint.toString() == if (arabic) "ابحث في التعليمات" else "Search help topics"
+            )
+            val expectedTitle = if (arabic) "مركز التعليمات" else "Help Center"
+            assertNotNull("Dialog title must match $language", findText(root) { it == expectedTitle })
+
+            val contentRoot = findVerticalLayout(root)
+            assertNotNull("Dialog must have a vertical content root", contentRoot)
+            assertTrue(
+                "Dialog direction must match $language",
+                contentRoot!!.layoutDirection == if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            )
+
+            dialog.dismiss()
+            activity.finish()
+        }
+    }
+
     @Test
     fun dialogWindowFitsTheCompactScreen() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
@@ -120,6 +151,19 @@ class HelpCenterDialogTest {
 
         dialog.dismiss()
         activity.finish()
+    }
+
+
+    private fun findVerticalLayout(root: View): android.widget.LinearLayout? {
+        if (root is android.widget.LinearLayout && root.orientation == android.widget.LinearLayout.VERTICAL) {
+            return root
+        }
+        if (root is ViewGroup) {
+            for (index in 0 until root.childCount) {
+                findVerticalLayout(root.getChildAt(index))?.let { return it }
+            }
+        }
+        return null
     }
 
     private fun findEditText(root: View): android.widget.EditText? {
