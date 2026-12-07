@@ -262,6 +262,63 @@ class CrossAccountTransferSafetyTest {
         assertEquals(listOf(CrossAccountTransfer.ItemStatus.CANCELLED), statuses)
     }
 
+
+    @Test
+    fun mismatchedSourceParentIsRejectedBeforeAnyDestinationMutation() {
+        val source = server()
+        val target = server()
+        source.files["/movie.mkv"] = byteArrayOf(1, 2, 3)
+        var failure: Throwable? = null
+
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, 3, ""), "/wrong-parent", "/new/destination")),
+                move = true,
+                isCancelled = { false },
+                progress = {}
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull(failure)
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertEquals(setOf("/"), target.directories)
+        assertTrue(target.files.isEmpty())
+        assertEquals(0, source.deleteCount.get())
+    }
+
+    @Test
+    fun failedItemAndRemainingBatchItemsReceiveDistinctStatuses() {
+        val source = server()
+        val target = server()
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(
+                    CrossAccountTransfer.PathEntry(FileItem("missing.mkv", "/missing.mkv", false, 1, ""), "/", "/destination"),
+                    CrossAccountTransfer.PathEntry(FileItem("later.mkv", "/later.mkv", false, 1, ""), "/", "/destination")
+                ),
+                move = false,
+                isCancelled = { false },
+                progress = {},
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull(failure)
+        assertEquals(
+            listOf(CrossAccountTransfer.ItemStatus.FAILED, CrossAccountTransfer.ItemStatus.NOT_ATTEMPTED),
+            statuses
+        )
+        assertEquals(0, target.files.size)
+        assertEquals(0, source.deleteCount.get())
+    }
+
     @Test
     fun sourceDeleteFailureIsReportedAndSourceRemainsAvailable() {
         val source = server()
