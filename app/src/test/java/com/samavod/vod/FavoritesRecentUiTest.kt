@@ -161,6 +161,7 @@ class FavoritesRecentUiTest {
         val dialog = ShadowAlertDialog.getLatestAlertDialog()
         assertNotNull(dialog)
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(listOf("https://two.example"), db.recentFileEntries().map { it.account })
         assertEquals(sharedPath, db.recentFileEntries().single().path)
