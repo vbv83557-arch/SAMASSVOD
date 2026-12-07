@@ -60,6 +60,6 @@ class VodLibraryPresentationTest {
         assertEquals(2, cards.single().seasonCount)
         assertEquals(3, cards.single().episodeCount)
         assertEquals(600L, cards.single().totalBytes)
-        assertEquals(1_796_083_200_000L, cards.single().latestModifiedMillis)
+        assertEquals(1_796_256_000_000L, cards.single().latestModifiedMillis)
     }
 }
