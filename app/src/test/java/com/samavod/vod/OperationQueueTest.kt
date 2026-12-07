@@ -114,6 +114,7 @@ class OperationQueueTest {
         database!!.updateTask(originalId, "Failed", 0, "interrupted")
 
         dbQueue.setRecoveryResolver { throw IllegalStateException("resolver unavailable") }
+        assertTrue("A failing recovery resolver must not crash the Retry availability check", !dbQueue.canRetry(originalId))
         var resolverFailed = false
         try {
             dbQueue.retry(originalId)
