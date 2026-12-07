@@ -1581,9 +1581,8 @@ class MainActivity:Activity(){
             if(visible.isEmpty()){
                 val empty=UiKit.text(this,if(ar)"لا توجد مسلسلات مطابقة. افحص المكتبة أو غيّر البحث." else "No matching series. Scan the library or change your search.",14f,Ds.muted())
                 grid.addView(empty,GridLayout.LayoutParams().apply{width=-1;height=-2;columnSpec=GridLayout.spec(0,2)})
-                return
-            }
-            visible.forEachIndexed{index,item->
+            } else {
+                visible.forEachIndexed{index,item->
                 val card=UiKit.card(this).apply{setPadding(dp(12),dp(12),dp(12),dp(12))}
                 card.addView(UiKit.text(this@MainActivity,"📺",30f,Ds.teal(),true).apply{gravity=Gravity.CENTER})
                 card.addView(UiKit.text(this@MainActivity,item.report.title,15f,Ds.ink(),true).apply{maxLines=2})
@@ -1593,6 +1592,7 @@ class MainActivity:Activity(){
                 card.addView(UiKit.button(this@MainActivity,if(ar)"التفاصيل والحلقات" else "Details & episodes"){showSeriesDetails(item)})
                 val params=GridLayout.LayoutParams().apply{width=0;height=-2;columnSpec=GridLayout.spec(index%2,1f);rowSpec=GridLayout.spec(index/2);setMargins(dp(4),dp(4),dp(4),dp(4))}
                 grid.addView(card,params)
+                }
             }
         }
         search.setTag("vod_series_search")
@@ -1678,6 +1678,7 @@ class MainActivity:Activity(){
                 card.setOnClickListener{showMovieDetails(item)}
                 val params=GridLayout.LayoutParams().apply{width=0;height=-2;columnSpec=GridLayout.spec(index%2,1f);rowSpec=GridLayout.spec(index/2);setMargins(dp(4),dp(4),dp(4),dp(4))}
                 grid.addView(card,params)
+                }
             }
         }
         renderCards?.invoke()
