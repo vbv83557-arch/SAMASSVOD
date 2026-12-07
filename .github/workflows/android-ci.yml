@@ -123,6 +123,15 @@ jobs:
           disable-linux-hw-accel: auto
           emulator-boot-timeout: 900
           disk-size: 4096M
+          # android-emulator-runner appends disk-size to config.ini. Replace duplicate
+          # entries after AVD creation so the emulator applies the requested size.
+          pre-emulator-launch-script: >-
+            CONFIG="$ANDROID_AVD_HOME/test.avd/config.ini" &&
+            sed -i '/^disk\\.dataPartition\\.size=/d' "$CONFIG" &&
+            printf 'disk.dataPartition.size=4096M\\n' >> "$CONFIG" &&
+            test "$(grep -c '^disk.dataPartition.size=' "$CONFIG")" -eq 1 &&
+            grep '^disk.dataPartition.size=' "$CONFIG" &&
+            df -h "$ANDROID_AVD_HOME"
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: gradle connectedDebugAndroidTest --stacktrace
