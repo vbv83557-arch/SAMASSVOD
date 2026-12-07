@@ -86,7 +86,7 @@ class VodLibraryPresentationTest {
             file("Show S01E01.mkv", "/Series/Season 1/Show S01E01.mkv", 400, "2026-12-04T00:00:00Z")
         ))
 
-        assertEquals(listOf("Known Film.mkv", "Film With Year 2024.mp4"), report.movies.map { it.name }.sorted())
+        assertEquals(listOf("Film With Year 2024.mp4", "Known Film.mkv"), report.movies.map { it.name }.sorted())
         assertEquals(listOf("Random Clip.mp4"), report.unclassifiedVideos.map { it.name })
         assertEquals(1, report.series.size)
     }
