@@ -675,7 +675,7 @@ class MainActivity:Activity(){
                     is ApiResult.Failure->throw IllegalStateException(result.message)
                     else->throw IllegalStateException("Folder listing did not finish")
                 }
-                val folders=listing.items.filter{it.isDir}
+                val folders=listing.items.filter{it.isDirectory}
                 runOnUiThread{
                     val labels=mutableListOf<String>()
                     val actions=mutableListOf<Pair<String,String>>()
