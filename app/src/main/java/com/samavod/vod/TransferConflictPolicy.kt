@@ -1,19 +1,19 @@
 package com.samavod.vod
 
-internal enum class TransferConflictAction {
+enum class TransferConflictAction {
     REPLACE,
     SKIP,
     RENAME,
     CANCEL
 }
 
-internal data class TransferConflictDecision(
+data class TransferConflictDecision(
     val action: TransferConflictAction,
     val newName: String? = null,
     val confirmed: Boolean = false
 )
 
-internal sealed interface TransferConflictResolution {
+sealed interface TransferConflictResolution {
     data class Proceed(val targetName: String, val replaceExisting: Boolean) : TransferConflictResolution
     object Skip : TransferConflictResolution
     object Cancel : TransferConflictResolution
