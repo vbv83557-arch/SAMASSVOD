@@ -38,7 +38,7 @@ class SideDrawer(
                 if(count>0)row.addView(UiKit.text(context,count.toString(),12f,Ds.teal(),true).apply{gravity=Gravity.CENTER})
                 row.setOnClickListener{navigate(section)};entries.addView(row,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(3)})
             }}
-            val toggle=UiKit.button(context,"${if(LanguageManager.rtl(context))"⌄" else "⌄"}  $title",false){expanded[0]=!expanded[0];fill()}.apply{gravity=if(LanguageManager.rtl(context))Gravity.RIGHT or Gravity.CENTER_VERTICAL else Gravity.LEFT or Gravity.CENTER_VERTICAL;setTextColor(Ds.teal())}
+            val toggle=UiKit.button(context,"${if(LanguageManager.rtl(context))"⌄" else "⌄"}  $title",false){expanded[0]=!expanded[0];fill()}.apply{gravity=Gravity.START or Gravity.CENTER_VERTICAL;setTextColor(Ds.teal())}
             group.addView(toggle);group.addView(entries);fill();content.addView(group)
         }
         scroll.addView(content);return scroll
