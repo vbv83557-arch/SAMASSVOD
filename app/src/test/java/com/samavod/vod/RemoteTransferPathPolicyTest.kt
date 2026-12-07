@@ -8,6 +8,29 @@ class RemoteTransferPathPolicyTest {
         RemoteEntry(path.substringAfterLast('/'), path, directory, 0, "")
 
     @Test
+    fun rejectsTraversalAndUnsafeSourceSegments() {
+        val safe = entry("/Movies/episode.mkv", false)
+        val traversal = entry("/Movies/../secret.txt", false)
+        val unsafeName = RemoteEntry("../secret.txt", "/Movies/../secret.txt", false, 0, "")
+        assertEquals(
+            "Source or destination path contains an invalid path segment",
+            RemoteTransferPathPolicy.validate("https://one", "/Movies/../", listOf(safe), "https://one", "/Archive")
+        )
+        assertEquals(
+            "Source or destination path contains an invalid path segment",
+            RemoteTransferPathPolicy.validate("https://one", "/Movies", listOf(safe), "https://one", "/Archive/../")
+        )
+        assertEquals(
+            "A selected item has an invalid source path: ${traversal.path}",
+            RemoteTransferPathPolicy.validate("https://one", "/Movies", listOf(traversal), "https://one", "/Archive")
+        )
+        assertEquals(
+            "A selected item has an invalid source path: ${unsafeName.path}",
+            RemoteTransferPathPolicy.validate("https://one", "/Movies", listOf(unsafeName), "https://two", "/Archive")
+        )
+    }
+
+    @Test
     fun blocksSameFolderTransfers() {
         assertEquals(
             "Source and destination are the same folder",
