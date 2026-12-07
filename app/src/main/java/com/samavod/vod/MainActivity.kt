@@ -1648,7 +1648,7 @@ class MainActivity:Activity(){
         val activeFilters=buildList{
             filterSnapshot.account?.let{add(it)}
             filterSnapshot.type?.let{add(if(ar)when(it){"video"->"فيديو";"audio"->"صوت";"image"->"صور";"document"->"مستندات";"archive"->"أرشيف";"folder"->"مجلدات";else->"أخرى"}else it)}
-            if(filterSnapshot.pathQuery.isNotBlank())add(analyticsFilter.pathQuery)
+            if(filterSnapshot.pathQuery.isNotBlank())add(filterSnapshot.pathQuery)
             if(periodDays>0)add(if(ar)"آخر $periodDays يوم" else "Last $periodDays days")
         }.joinToString(" • ").ifBlank{if(ar)"بدون فلاتر" else "No filters"}
         val filterCard=UiKit.card(this)
