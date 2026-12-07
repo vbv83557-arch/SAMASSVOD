@@ -1426,7 +1426,7 @@ class MainActivity:Activity(){
         val repo=repository?:return
         val account=accountsRepo.all().firstOrNull{it.baseUrl==activeUrl}?:return
         val ar=LanguageManager.rtl(this)
-        val dest=if(workflow.action=="NONE")remotePath else workflow.targetPath
+        val dest=if(workflow.action=="NONE")remotePath else workflow.targetPath.trim().trimEnd('/').ifBlank{"/"}
         if(workflow.action!="NONE"&&!dest.startsWith('/')){
             Toast.makeText(this,if(ar)"مسار الوجهة غير صالح." else "Destination path must be absolute.",Toast.LENGTH_LONG).show();return
         }
