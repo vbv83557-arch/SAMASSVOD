@@ -39,7 +39,18 @@ class CrossAccountTransfer(private val source:OpenListRepository,private val sou
     }
 
     private fun copyEntry(item:FileItem,sourceParent:String,targetParent:String,requestedTargetName:String,isCancelled:()->Boolean,sourceCancellation:RequestCancellation?,targetCancellation:RequestCancellation?,conflictResolver:((FileItem,FileItem)->TransferConflictDecision)?):CopyOutcome{
-        check(!isCancelled()){ "Transfer cancelled" };ensureTargetDirectory(targetParent,isCancelled,targetCancellation)
+        check(!isCancelled()){ "Transfer cancelled" }
+        val expectedParent=item.path.substringBeforeLast('/').trimEnd('/').ifBlank{"/"}
+        val normalizedSourceParent=sourceParent.trimEnd('/').ifBlank{"/"}
+        require(expectedParent==normalizedSourceParent) { "Source parent does not match selected item path: ${item.path}" }
+        require(RemoteRenamePolicy.isSafeSegment(requestedTargetName)) { "Destination name is not a safe path segment" }
+        val unsafePath=RemoteTransferPathPolicy.validate(
+            "source-account",sourceParent,
+            listOf(RemoteEntry(item.name,item.path,item.isDirectory,item.size,item.modified)),
+            "target-account",targetParent
+        )
+        require(unsafePath==null) { unsafePath.orEmpty() }
+        ensureTargetDirectory(targetParent,isCancelled,targetCancellation)
         var targetName=requestedTargetName
         val existing=findTargetItem(targetParent,targetName,isCancelled,targetCancellation)
         var backupName:String?=null
