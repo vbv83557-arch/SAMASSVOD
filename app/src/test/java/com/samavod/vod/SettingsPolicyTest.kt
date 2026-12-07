@@ -1,6 +1,5 @@
 package com.samavod.vod
 
-import android.content.res.Configuration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -44,9 +43,7 @@ class SettingsPolicyTest {
     }
 
     @Test fun systemThemeReadsAndroidUiMode() {
-        val configuration=Configuration().apply{uiMode=Configuration.UI_MODE_NIGHT_YES}
-        assertTrue(SettingsPolicy.isSystemDark(configuration))
-        configuration.uiMode=Configuration.UI_MODE_NIGHT_NO
-        assertFalse(SettingsPolicy.isSystemDark(configuration))
+        assertTrue(SettingsPolicy.isSystemDark(0x20))
+        assertFalse(SettingsPolicy.isSystemDark(0x10))
     }
 }
