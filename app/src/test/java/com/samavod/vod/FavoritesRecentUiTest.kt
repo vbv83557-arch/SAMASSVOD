@@ -166,7 +166,7 @@ class FavoritesRecentUiTest {
     }
 
     @Test
-    fun arabicFavoritesScreenUsesArabicLabelsAndRtlDirection() {
+    fun arabicFavoritesScreenUsesLocalizedLabelsAndSearchHints() {
         launch("ar", Sections.FAVORITES)
         val search = findEditText("ابحث في المفضلة")
         assertNotNull(findTextView { it.text.toString() == "الترتيب: الاسم أ-ي" })
