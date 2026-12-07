@@ -398,6 +398,11 @@ class ScanDatabaseMigrationTest {
             assertEquals(2, helper.recentFileEntries().size)
             assertEquals("Film updated", helper.recentFileEntries().first { it.account == "https://a.example" }.label)
 
+            helper.removeRecentFile("https://a.example", "/Movies/film.mkv")
+            assertEquals(1, helper.recentFileEntries().size)
+            assertEquals("https://b.example", helper.recentFileEntries().single().account)
+            helper.addRecentFile("https://a.example", "/Movies/film.mkv", "Film restored", "video/*")
+
             helper.addRecent("https://a.example", "/Movies")
             helper.clearRecentHistory()
             assertTrue(helper.recentFileEntries().isEmpty())
