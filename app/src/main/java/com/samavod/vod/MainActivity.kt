@@ -1575,6 +1575,9 @@ class MainActivity:Activity(){
         p.addView(UiKit.text(this,if(ar)"تاريخ الإضافة غير متاح من بيانات OpenList الحالية؛ الفرز الزمني يستخدم تاريخ آخر تعديل." else "OpenList does not expose an added date here; time sorting uses the server's last-modified value.",11f,Ds.muted()))
         val grid=GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
         p.addView(grid,LinearLayout.LayoutParams(-1,-2))
+        p.addView(UiKit.text(this,if(ar)"فيديوهات غير مصنفة" else "Unclassified video files",16f,Ds.ink(),true).apply{setPadding(0,dp(14),0,dp(6))})
+        val unclassifiedResults=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        p.addView(unclassifiedResults)
         renderCards = {
             grid.removeAllViews()
             val visible=VodLibraryPresentation.series(report.series,report.videos,seriesSearchQuery,seriesSort)
@@ -1637,9 +1640,9 @@ class MainActivity:Activity(){
     private fun moviesScreen(){
         val report=localVod()
         val ar=LanguageManager.rtl(this)
-        val p=page(Tr.text(this,"movies"),"${report.movies.size} ${if(ar)"فيلم" else "movie files"}")
+        val p=page(Tr.text(this,"movies"),"${report.movies.size} ${if(ar)"أفلام مصنفة" else "classified movies"} • ${report.unclassifiedVideos.size} ${if(ar)"فيديو غير مصنف" else "unclassified videos"}")
         p.addView(UiKit.button(this,if(remoteScanActive)"■  $remoteScanCount" else if(ar)"فحص مكتبة OpenList" else "Scan OpenList library",true){showRemoteScanModes()})
-        p.addView(UiKit.text(this,if(ar)"تعرض الأفلام ملفات الفيديو غير المصنفة كحلقات؛ لا تُضاف ملصقات أو بيانات سينمائية غير موجودة." else "Movies are video files not classified as episodes. No synthetic posters or movie metadata are added.",13f,Ds.muted()))
+        p.addView(UiKit.text(this,if(ar)"يُصنف الفيلم عند وجود مجلد أفلام واضح أو سنة في الاسم. الملفات التي لا تكفي بياناتها للتصنيف تظهر منفصلة أدناه." else "Movies require a clear Movies/Films folder or a year in the filename. Files without enough evidence are shown separately below.",13f,Ds.muted()))
         var renderCards: (() -> Unit)? = null
         val search=EditText(this).apply{
             hint=if(ar)"ابحث باسم الفيلم أو المسار" else "Search movie name or path"
@@ -1665,6 +1668,7 @@ class MainActivity:Activity(){
         p.addView(grid,LinearLayout.LayoutParams(-1,-2))
         renderCards = {
             grid.removeAllViews()
+            unclassifiedResults.removeAllViews()
             val visible=VodLibraryPresentation.movies(report.movies,movieSearchQuery,movieSort)
             if(visible.isEmpty()){
                 val empty=UiKit.text(this,if(ar)"لا توجد أفلام مطابقة. افحص المكتبة أو غيّر البحث." else "No matching movies. Scan the library or change your search.",14f,Ds.muted())
@@ -1685,6 +1689,12 @@ class MainActivity:Activity(){
                 val params=GridLayout.LayoutParams().apply{width=0;height=-2;columnSpec=GridLayout.spec(index%2,1f);rowSpec=GridLayout.spec(index/2);setMargins(dp(4),dp(4),dp(4),dp(4))}
                 grid.addView(card,params)
                 }
+            }
+            val unclassified=VodLibraryPresentation.movies(report.unclassifiedVideos,movieSearchQuery,movieSort)
+            if(unclassified.isEmpty()){
+                unclassifiedResults.addView(UiKit.text(this,if(ar)"لا توجد ملفات فيديو غير مصنفة مطابقة." else "No matching unclassified video files.",12f,Ds.muted()))
+            }else unclassified.forEach{item->
+                unclassifiedResults.addView(UiKit.button(this,"⚠  ${item.name} • ${insights.readable(item.size)}\n${item.path}"){openVodFile(item)})
             }
         }
         renderCards?.invoke()
