@@ -344,3 +344,13 @@
 - **AI-015 / PR #87 — CORRECTIVE FIX CI PENDING:** عالج سالم ملاحظتي علي: status دائم `Retried` بعد نجاح retry مع تحديث ذري للعمليتين، وإزالة retry guard حتى إذا فشل recovery resolver. CI الرأس `feca9d8...` [47821927066](https://github.com/SACM871/SAMASSVOD/actions/runs/47821927066) قيد التنفيذ؛ إعادة مراجعة علي مطلوبة.
 - **AI-008 / PR #90 — REVIEW BLOCKED:** Ali fixed public/internal visibility. CI [47821229689](https://github.com/SACM871/SAMASSVOD/actions/runs/47821229689) failed in test compilation due Kotlin ConcurrentHashMap `contains()` warning at `CrossAccountTransferSafetyTest.kt:197`; also two safety findings remain unresolved: partial directory replacement deletes old backup, and first-time partial uploads need cleanup/explicit handling.
 - لا دمج إلى main. Prompt 17 لم يبدأ. QA الحي/الجهاز/Instrumentation مؤجل للمرحلة النهائية.
+
+
+## تحديث متابعة أخير — 2026-12-07
+
+- **AI-015 / PR #87:** أضيفت معالجة ملاحظتي علي: بعد نجاح retry يُسجل الأصل `Retried` ذرياً مع مهمة retry، ويُحفظ هذا بعد إعادة تشغيل التطبيق؛ `canRetry()` لا يسمح بإعادة المحاولة إلا لحالة Failed/Cancelled، ويعالج استثناء recovery resolver دون تسريب guard أو إسقاط واجهة Retry. CI latest-head [47822405356](https://github.com/SACM871/SAMASSVOD/actions/runs/47822405356) قيد التنفيذ؛ إعادة مراجعة علي مطلوبة.
+- **AI-008 / PR #90:** علي أصلح compile visibility وKotlin ConcurrentHashMap.contains warning، وأضاف rollback للوجهة القديمة عند partial directory replacement، وإظهار PARTIAL/CANCELLED عند upload غير مكتمل مع بقاء المصدر، واختبارات لذلك، ومقارنة hash عند توفره. CI latest-head [47822533271](https://github.com/SACM871/SAMASSVOD/actions/runs/47822533271) قيد التنفيذ. بقيت ملاحظة مراجعة عن مقارنة hash algorithms المشتركة إذا كانت مجموعة الخوارزميات مختلفة؛ لا قبول حتى حسمها ونجاح CI ومراجعة سالم.
+- **AI-014 / PR #86:** Accepted by Salem بعد Ali second review؛ PR مفتوح غير مدمج.
+- **AI-016 / PR #89:** CI success [47820193877](https://github.com/SACM871/SAMASSVOD/actions/runs/47820193877)، 194/0/0؛ الواجهة ما زالت غير مربوطة.
+- **AI-016 / PR #88:** CI success [47821276933](https://github.com/SACM871/SAMASSVOD/actions/runs/47821276933)، وثق فجوات P9 وP10.
+- لا merge إلى main؛ لا Emulator/Instrumentation أو OpenList/SAF live أو جهاز حقيقي قبل QA النهائي.
