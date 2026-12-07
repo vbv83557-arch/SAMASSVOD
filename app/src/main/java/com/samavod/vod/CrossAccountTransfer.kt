@@ -5,12 +5,15 @@ import java.io.PipedInputStream
 import java.io.PipedOutputStream
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
+import org.json.JSONObject
 
 /** Cross-server bytes are streamed through a bounded pipe; same-server copies use OpenList endpoints. */
 class CrossAccountTransfer(private val source:OpenListRepository,private val sourceApi:OpenListApi,private val target:OpenListRepository,private val targetApi:OpenListApi){
     data class PathEntry(val item:FileItem,val sourceParent:String,val targetParent:String,val targetName:String=item.name)
     enum class ItemStatus { COMPLETED, SKIPPED, PARTIAL, FAILED, CANCELLED, NOT_ATTEMPTED }
     private enum class CopyOutcome { COPIED, SKIPPED, PARTIAL }
+    private class PartialTransferException(message:String,cause:Throwable):IllegalStateException(message,cause)
+    private class IncompleteDestinationException(message:String,cause:Throwable,val cancelled:Boolean):IllegalStateException(message,cause)
 
     fun transfer(items:List<FileItem>,sourceParent:String,targetParent:String,move:Boolean,isCancelled:()->Boolean,progress:(Int)->Unit,onItemResult:((FileItem,Boolean,String?)->Unit)?=null,sourceCancellation:RequestCancellation?=null,targetCancellation:RequestCancellation?=null,conflictResolver:((FileItem,FileItem)->TransferConflictDecision)?=null,onItemStatus:((FileItem,ItemStatus,String?)->Unit)?=null)=
         transferPaths(items.map{PathEntry(it,sourceParent,targetParent)},move,isCancelled,progress,onItemResult,sourceCancellation,targetCancellation,conflictResolver,onItemStatus)
@@ -28,8 +31,9 @@ class CrossAccountTransfer(private val source:OpenListRepository,private val sou
                 val detail=when(status){ItemStatus.SKIPPED->"Skipped by conflict policy; source item was retained";ItemStatus.PARTIAL->"Some descendants were skipped; source folder was retained";else->null}
                 progress(index+1);onItemStatus?.invoke(entry.item,status,detail);onItemResult?.invoke(entry.item,status==ItemStatus.COMPLETED,detail)
             }catch(error:Throwable){
-                val cancelled=error is InterruptedException||isCancelled()||sourceCancellation?.isCancelled==true||targetCancellation?.isCancelled==true
-                val status=if(cancelled)ItemStatus.CANCELLED else ItemStatus.FAILED
+                val incomplete=error as? IncompleteDestinationException
+                val cancelled=incomplete?.cancelled==true||error is InterruptedException||isCancelled()||sourceCancellation?.isCancelled==true||targetCancellation?.isCancelled==true
+                val status=when{cancelled->ItemStatus.CANCELLED;error is PartialTransferException||incomplete!=null->ItemStatus.PARTIAL;else->ItemStatus.FAILED}
                 val message=error.message?:error.javaClass.simpleName
                 onItemStatus?.invoke(entry.item,status,message);onItemResult?.invoke(entry.item,false,message)
                 entries.drop(index+1).forEach{remaining->val note="Not attempted: an earlier item failed or the operation was cancelled";onItemStatus?.invoke(remaining.item,ItemStatus.NOT_ATTEMPTED,note);onItemResult?.invoke(remaining.item,false,note)}
@@ -79,17 +83,40 @@ class CrossAccountTransfer(private val source:OpenListRepository,private val sou
         val targetPath=targetParent.trimEnd('/')+"/"+targetName
         try{
             val outcome=copyEntryContents(item,targetPath,isCancelled,sourceCancellation,targetCancellation,conflictResolver)
+            if(outcome==CopyOutcome.PARTIAL&&backupName!=null){
+                restoreBackup(targetParent,targetName,backupName!!)
+                backupName=null
+                return CopyOutcome.PARTIAL
+            }
             backupName?.let{backup->when(val removed=target.deleteIfPresent(targetParent,backup)){is ApiResult.Success->Unit;is ApiResult.Failure->throw IllegalStateException("New item copied, but previous destination remains preserved as $backup: ${removed.message}");else->throw IllegalStateException("New item copied, but previous destination remains preserved as $backup")}}
             return outcome
         }catch(error:Throwable){
-            backupName?.let{backup->
-                try{
-                    val partial=findTargetItem(targetParent,targetName,{false},null)
-                    if(partial!=null)when(val removed=target.delete(targetParent,listOf(targetName))){is ApiResult.Success->Unit;is ApiResult.Failure->throw IllegalStateException("Could not remove incomplete replacement: ${removed.message}");else->throw IllegalStateException("Could not remove incomplete replacement")}
-                    when(val restored=target.rename(targetParent.trimEnd('/')+"/"+backup,targetName)){is ApiResult.Success->Unit;is ApiResult.Failure->throw IllegalStateException("Could not restore previous destination; preserved copy remains at $backup: ${restored.message}");else->throw IllegalStateException("Could not restore previous destination; preserved copy remains at $backup")}
-                }catch(rollback:Throwable){error.addSuppressed(rollback)}
+            val backup=backupName
+            if(backup!=null){
+                try{restoreBackup(targetParent,targetName,backup)}
+                catch(rollback:Throwable){throw IllegalStateException("${error.message}; rollback failed and the previous destination may remain at $backup: ${rollback.message}",error).also{it.addSuppressed(rollback)}}
+            }else{
+                val partial=runCatching{findTargetItem(targetParent,targetName,{false},null)}.getOrNull()
+                if(partial!=null){
+                    val cancelled=error is InterruptedException||isCancelled()||sourceCancellation?.isCancelled==true||targetCancellation?.isCancelled==true
+                    throw IncompleteDestinationException("An incomplete or unverified destination may remain at $targetPath; the source item was retained",error,cancelled)
+                }
             }
             throw error
+        }
+    }
+
+    private fun restoreBackup(parent:String,targetName:String,backupName:String){
+        val partial=findTargetItem(parent,targetName,{false},null)
+        if(partial!=null)when(val removed=target.delete(parent,listOf(targetName))){
+            is ApiResult.Success->Unit
+            is ApiResult.Failure->throw IllegalStateException("Could not remove incomplete replacement: ${removed.message}")
+            else->throw IllegalStateException("Could not remove incomplete replacement")
+        }
+        when(val restored=target.rename(parent.trimEnd('/')+"/"+backupName,targetName)){
+            is ApiResult.Success->Unit
+            is ApiResult.Failure->throw IllegalStateException("Could not restore previous destination: ${restored.message}")
+            else->throw IllegalStateException("Could not restore previous destination")
         }
     }
 
@@ -101,7 +128,16 @@ class CrossAccountTransfer(private val source:OpenListRepository,private val sou
                 check(!isCancelled()){ "Transfer cancelled" }
                 val listing=source.list(item.path,page,100,true,sourceCancellation)
                 val children=when(listing){is ApiResult.Success->{total=listing.value.total;listing.value.items};is ApiResult.Failure->throw IllegalStateException(listing.message);else->throw IllegalStateException("Could not list ${item.path}")}
-                children.forEach{child->val outcome=copyEntry(child,item.path,targetPath,child.name,isCancelled,sourceCancellation,targetCancellation,conflictResolver);if(outcome!=CopyOutcome.COPIED)partial=true}
+                children.forEach{child->
+                    try{
+                        val outcome=copyEntry(child,item.path,targetPath,child.name,isCancelled,sourceCancellation,targetCancellation,conflictResolver)
+                        if(outcome!=CopyOutcome.COPIED)partial=true
+                    }catch(error:Throwable){
+                        if(error is InterruptedException)throw error
+                        if(partial)throw PartialTransferException("Some descendants were already processed; the source folder was retained",error)
+                        throw error
+                    }
+                }
                 page++
                 if(page>1000&&(page-1)*100<total)throw IllegalStateException("Source directory is too large to copy safely: ${item.path}")
             }while((page-1)*100<total)
@@ -116,9 +152,20 @@ class CrossAccountTransfer(private val source:OpenListRepository,private val sou
             failure.get()?.let{throw IllegalStateException("Download failed for ${item.name}",it)}
             check(!isCancelled()){ "Transfer cancelled" }
             val verify=target.details(targetPath,targetCancellation)
-            if(verify !is ApiResult.Success||verify.value.item.size!=item.size)throw IllegalStateException("Transfer verification failed for ${item.name}")
+            if(verify !is ApiResult.Success||verify.value.item.size!=item.size)throw IllegalStateException("Transfer verification failed for ${item.name}: size mismatch")
+            val sourceHash=canonicalHash(item.hash)
+            val destinationHash=canonicalHash(verify.value.item.hash)
+            if(sourceHash!=null&&destinationHash!=null&&sourceHash!=destinationHash)throw IllegalStateException("Transfer verification failed for ${item.name}: hash mismatch")
         }finally{try{pipeIn.close()}catch(_:Exception){};producer.interrupt()}
         return CopyOutcome.COPIED
+    }
+
+    private fun canonicalHash(value:String?):String?{
+        val raw=value?.takeIf{it.isNotBlank()}?:return null
+        return runCatching{
+            val json=JSONObject(raw)
+            json.keys().asSequence().sorted().joinToString("|"){key->"$key=${json.opt(key)?.toString().orEmpty()}"}
+        }.getOrElse{raw.trim()}
     }
 
     private fun deleteSourceAfterVerifiedCopy(entry:PathEntry,cancellation:RequestCancellation?){
