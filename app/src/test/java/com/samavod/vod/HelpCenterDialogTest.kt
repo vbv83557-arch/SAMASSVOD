@@ -49,9 +49,12 @@ class HelpCenterDialogTest {
         findContentDescription(root, backDescription)!!.performClick()
         val indexTitle = if (arabic) "مركز التعليمات" else "Help Center"
         assertNotNull("Back from the first topic must return to the index", findText(root) { it == indexTitle })
-        assertTrue("Search must be visible on the topic index", findText(root) {
-            it == if (arabic) "ابحث في التعليمات" else "Search help topics"
-        } != null)
+        val indexSearch = findEditText(root)
+        assertNotNull("Search must be visible on the topic index", indexSearch)
+        assertTrue(
+            "Search hint must match the active language",
+            indexSearch!!.hint.toString() == if (arabic) "ابحث في التعليمات" else "Search help topics"
+        )
 
         dialog.dismiss()
         activity.finish()
