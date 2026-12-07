@@ -292,3 +292,13 @@
 - **CI main بعد الدمج:** run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success، ويشمل Signed Release APK.
 - **الحدود:** لا يوجد UI instrumentation أو QA جهاز/OpenList حي لهذه الميزات حتى الآن؛ هذه تبقى ضمن Prompt 17. لا يتم الادعاء بأن الاختبارات الآلية تثبت سلوك SAF/OpenList على جهاز حقيقي.
 - **المرحلة التالية:** Prompt 12 منجز برمجياً وCI على PR ناجح؛ يبدأ Prompt 13 بعد نجاح CI على main.
+
+
+## قرار المالك: إيقاف وتأجيل Android Instrumentation وخطة إغلاق Prompts 0–16 — 2026-12-07
+
+- بناءً على طلب المالك، أُوقف العمل الحالي على Android Instrumentation/Emulator، وأُغلق PR #82 دون دمج. الفرع محفوظ للمراجعة المستقبلية.
+- آخر HEAD للاختبار: `8121314e4a58b7071686fb60f57b045c8aacdcbe`. آخر CI run [47804479546](https://github.com/SACM871/SAMASSVOD/actions/runs/47804479546) انتهى `completed / cancelled` بعد إغلاق PR. لا توجد نتيجة اختبار Instrumentation؛ الحالة `DEFERRED / NOT_RUN` وليست PASS أو FAIL.
+- لا يُعاد تشغيل Emulator CI ولا اختبار الهاتف الحقيقي الآن. كلاهما مع OpenList/SAF live QA يؤجل إلى آخر مرحلة مباشرة قبل Prompt 17.
+- PR #80 الخاص بـ Settings ما زال مفتوحاً وغير مدمج؛ آخر HEAD معروف `8c3d08aa76ac2f0a14310d9a1c9d014f7ebedac7` وCI [47790313469](https://github.com/SACM871/SAMASSVOD/actions/runs/47790313469) نجح في Lint وUnit Tests وDebug APK ورفع Artifacts.
+- تم اعتماد خطة عشر مهام موزعة بالتساوي بين سالم وعلي، موثقة في `docs/PRE_PROMPT_17_REMAINING_WORK_PLAN_AR.md` وملحق 15 في `docs/AI_WORK_ASSIGNMENTS.md`.
+- لا يبدأ Prompt 17 قبل إغلاق كل فجوات Prompts 0–16، ومراجعة diff والاختبارات وCI والتوثيق على آخر commit لكل مهمة، ثم إجراء تدقيق مطابقة مستقل.
