@@ -24,14 +24,14 @@ class VodLibraryPresentationTest {
     @Test
     fun moviesSortByNameModifiedDateAndSize() {
         val movies = listOf(
-            file("Zulu.mkv", "/Movies/Zulu.mkv", 100, "2026-12-01T00:00:00Z"),
-            file("Alpha.mp4", "/Movies/Alpha.mp4", 500, "2026-12-03T00:00:00Z"),
-            file("Beta.mkv", "/Movies/Beta.mkv", 300, "2026-12-02T00:00:00Z")
+            file("Zulu.mkv", "/Movies/Zulu.mkv", 500, "2026-12-02T00:00:00Z"),
+            file("Alpha.mp4", "/Movies/Alpha.mp4", 100, "2026-12-01T00:00:00Z"),
+            file("Beta.mkv", "/Movies/Beta.mkv", 300, "2026-12-03T00:00:00Z")
         )
 
         assertEquals(listOf("Alpha.mp4", "Beta.mkv", "Zulu.mkv"), VodLibraryPresentation.movies(movies, "", VodLibrarySort.NAME).map { it.name })
-        assertEquals(listOf("Alpha.mp4", "Beta.mkv", "Zulu.mkv"), VodLibraryPresentation.movies(movies, "", VodLibrarySort.LAST_MODIFIED).map { it.name })
-        assertEquals(listOf("Alpha.mp4", "Beta.mkv", "Zulu.mkv"), VodLibraryPresentation.movies(movies, "", VodLibrarySort.SIZE).map { it.name })
+        assertEquals(listOf("Beta.mkv", "Zulu.mkv", "Alpha.mp4"), VodLibraryPresentation.movies(movies, "", VodLibrarySort.LAST_MODIFIED).map { it.name })
+        assertEquals(listOf("Zulu.mkv", "Beta.mkv", "Alpha.mp4"), VodLibraryPresentation.movies(movies, "", VodLibrarySort.SIZE).map { it.name })
     }
 
     @Test
