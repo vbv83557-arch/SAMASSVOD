@@ -314,3 +314,13 @@
 - **الدمج:** لا PR من هذه المجموعة دُمج في هذا التحديث. لا تعديل مباشر على main.
 - **الاختبارات المؤجلة:** Android Instrumentation/Emulator وQA الهاتف الحقيقي وOpenList/SAF live تظل DEFERRED / NOT_RUN حتى المرحلة النهائية قبل Prompt 17.
 - **Prompt 17:** لم يبدأ. إنهاء التكليفات العشر وحده لا يكفي؛ يجب إغلاق كل فجوات المطابقة في Prompts 0–16 أولاً.
+
+
+## تحديث متابعة إضافي — 2026-12-07 (بعد AI-014 corrective CI وبدء AI-016)
+
+- **AI-014 / PR #86:** الكود المصحح اجتاز CI [47816685050](https://github.com/SACM871/SAMASSVOD/actions/runs/47816685050) على `ec8333ee401ac506bfd68e9787d623ff14ef264c`، ثم اجتاز CI الرأس التوثيقي الأخير [47818666851](https://github.com/SACM871/SAMASSVOD/actions/runs/47818666851) على `e6c16f5bb7be727174920481e3da34ec338a1b58`. مراجعة علي المستقلة الثانية ما زالت مطلوبة؛ لذلك الحالة CI PASS / REVIEW PENDING / NOT ACCEPTED.
+- **AI-015 / PR #87:** CI الكود 183/0/0، وCI الرأس التوثيقي [47814879310](https://github.com/SACM871/SAMASSVOD/actions/runs/47814879310) success. مراجعة علي المستقلة لم تصل بعد؛ غير مقبول حالياً.
+- **AI-016 / PR #88:** تدقيق Prompts 6–11 موثق في `docs/ai-reports/salem/AI-016-audit.md`. CI [47819201673](https://github.com/SACM871/SAMASSVOD/actions/runs/47819201673) success. PR توثيقي Draft ومفتوح.
+- **AI-016 / PR #89:** أول شريحة تنفيذية لـ Prompt 7 تضيف `OfflineIndexFreshnessPolicy` وست حالات freshness مع 11 اختبار JVM. لم تربط بعد بواجهة MainActivity لتجنب تداخل الملكية مع PR #86. أحدث CI على الرأس الحالي [47819673647](https://github.com/SACM871/SAMASSVOD/actions/runs/47819673647) قيد التنفيذ عند آخر تحديث؛ لا قبول حتى ينجح CI وتكتمل مراجعة النطاق.
+- **AI-008 / Prompt 13:** أُرسل التكليف إلى علي، ولم يصل بعد تأكيد فرع/PR أو حالة التنفيذ.
+- **الدمج والاختبارات المؤجلة:** لا دمج إلى main. Android Instrumentation/Emulator وQA الهاتف وOpenList/SAF live تبقى DEFERRED / NOT_RUN إلى المرحلة النهائية. Prompt 17 لم يبدأ.
