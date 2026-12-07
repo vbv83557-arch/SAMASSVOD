@@ -3,7 +3,7 @@
 **Owner:** Salem  
 **Prompt:** 2 — File Manager  
 **Branch:** `ai/salem/prompt-2-file-manager-state`  
-**Status:** IMPLEMENTED — CI pending; not accepted or merged
+**Status:** IMPLEMENTED — CI SUCCESS; Salem review complete; Ali independent review pending
 
 ## Scope and findings
 
@@ -24,7 +24,8 @@ The existing browser kept its asynchronous request generation and pagination sta
 
 - Added three `RemoteRequestEpochTest` cases for newer-request invalidation and explicit invalidation.
 - Extended `RemotePaginationTest` for page sizes 50/100/200 and duplicate-free ordered accumulation.
-- Existing `RemoteSearchSpecTest` and `RemoteListingPresentationTest` remain unchanged.
+- Extended `RemoteListingPresentationTest` for 429, 500 and 503 server failures; existing 401/403 authentication and offline cases remain covered.
+- Extended `RemoteSearchSpecTest` for Arabic and long filenames.
 - No live OpenList, Emulator, Instrumentation, or physical-device test was run; those remain deferred to final QA.
 
 ## Review points
@@ -36,4 +37,13 @@ The existing browser kept its asynchronous request generation and pagination sta
 
 ## CI evidence
 
-Pending on the PR head. Do not mark AI-014 accepted until Android Lint, Unit Tests, Debug APK, and independent review complete on the latest head.
+- Initial CI run [47812232135](https://github.com/SACM871/SAMASSVOD/actions/runs/47812232135) failed at Kotlin compilation because the first `appendDistinct` implementation returned `List<RemoteEntry>` while Activity state requires `MutableList<RemoteEntry>`. The exact compiler output was inspected; no tests were run on that failed head.
+- Corrected the helper return type to `MutableList<RemoteEntry>` and extended the error/search tests.
+- Latest code/test head: `67c1451afe3a8c68e9c496dca7871de7a8b222dd`.
+- Latest-head CI [47812927353](https://github.com/SACM871/SAMASSVOD/actions/runs/47812927353): **SUCCESS** — Android Lint, Unit Tests, Debug APK build, and artifact upload all passed.
+- Unit test report: **186 tests / 0 failures / 0 skipped**.
+- Debug APK artifact: `samavod-debug-1aacbfb7336d2bbe521100fab5860d18a303a39a`, artifact ID `16057481343`, size 3,703,379 bytes.
+- Signed Release APK job was skipped by the PR workflow.
+- No Emulator, Instrumentation, live OpenList, or physical-device validation was performed.
+
+CI is green on the latest code/test head. Salem's diff review is complete; Ali's independent read-only review remains requested. Do not merge or mark the ten-task program complete from this CI result alone.
