@@ -2078,6 +2078,18 @@ class MainActivity:Activity(){
         backgroundPrefs.addView(UiKit.text(this,if(ar)"جدولة النسخ: " else "Backup schedule: "+when(interval){BackupScheduler.DAILY->if(ar)"يومي" else "Daily";BackupScheduler.WEEKLY->if(ar)"أسبوعي" else "Weekly";else->if(ar)"متوقفة" else "Off"},12f,Ds.muted()))
         backgroundPrefs.addView(UiKit.button(this,if(ar)"إعداد جدولة النسخ الاحتياطي" else "Configure backup schedule"){chooseBackupSchedule()})
         addCard(p,backgroundPrefs)
+        val accountsPrefs=UiKit.card(this);accountsPrefs.addView(UiKit.text(this,if(ar)"الحسابات والخصوصية والأمان" else "Accounts, privacy & security",16f,Ds.ink(),true))
+        val savedProfiles=accountsRepo.all()
+        accountsPrefs.addView(UiKit.text(this,if(ar)"الحسابات المحفوظة: \${savedProfiles.size}" else "Saved accounts: \${savedProfiles.size}",13f,Ds.muted()))
+        if(savedProfiles.isEmpty())accountsPrefs.addView(UiKit.text(this,if(ar)"لا توجد حسابات محفوظة." else "No saved accounts.",12f,Ds.muted()))
+        savedProfiles.forEach{account->
+            accountsPrefs.addView(UiKit.text(this,"\${account.name}  •  \${if(account.active){if(ar)"افتراضي" else "Default"}else{if(ar)"محفوظ" else "Saved"}}",14f,Ds.ink(),true))
+            accountsPrefs.addView(UiKit.text(this,account.baseUrl,11f,Ds.muted()))
+            if(!account.active)accountsPrefs.addView(UiKit.button(this,if(ar)"تعيين كحساب افتراضي" else "Set as default"){connect(account,true)})
+        }
+        accountsPrefs.addView(UiKit.text(this,if(ar)"رموز الدخول لا تظهر في الإعدادات؛ تُحفظ في المخزن المشفر باستخدام Android Keystore." else "Access tokens are never displayed here and are stored in the encrypted Android Keystore-backed vault.",12f,Ds.muted()))
+        accountsPrefs.addView(UiKit.button(this,if(ar)"إدارة الحسابات وإضافة أو إزالة حساب" else "Manage accounts, add or remove an account"){section=Sections.SOURCES;renderSection()})
+        addCard(p,accountsPrefs)
         val about=UiKit.card(this);about.addView(UiKit.text(this,Tr.text(this,"about"),14f,Ds.muted()));about.addView(UiKit.text(this,if(ar)"الفحص يعمل على المجلدات التي تختارها فقط." else "Scanning runs only on folders you select.",13f,Ds.muted()));addCard(p,about);scroll(p)
     }
     private fun refreshTheme(){applySystemBars();root.setBackgroundColor(Ds.bg());footer.setBackgroundColor(Ds.card());renderSection()}
