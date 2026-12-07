@@ -113,8 +113,12 @@ class HelpCenterDialogTest {
                 contentRoot === search.parent
             )
             val expectedDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-            val actualDirection = contentRoot!!.layoutDirection
-            val searchLayoutDirection = search.layoutDirection
+            val expectedDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            assertEquals(
+                "Dialog view context must use the selected layout locale for $language",
+                expectedDirection,
+                root.resources.configuration.layoutDirection
+            )
             val expectedParagraphDirection = if (arabic) -1 else 1
             val expectedHorizontalGravity = if (arabic) android.view.Gravity.RIGHT else android.view.Gravity.LEFT
             assertEquals(
@@ -130,6 +134,8 @@ class HelpCenterDialogTest {
             search.setText(if (arabic) "مرحبا" else "Help")
             shadowOf(Looper.getMainLooper()).idle()
             val searchLayout = search.layout
+            val actualDirection = contentRoot.layoutDirection
+            val searchLayoutDirection = search.layoutDirection
             assertNotNull("Search input must lay out text for $language", searchLayout)
             assertEquals(
                 "Search text must render in the expected paragraph direction for $language",
