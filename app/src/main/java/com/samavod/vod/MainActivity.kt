@@ -1804,7 +1804,7 @@ class MainActivity:Activity(){
         val total=profiles.sumOf{db.remoteCount(it.baseUrl)}
         val folders=db.remoteFolderCount()
         val files=total-folders
-        val last=profiles.mapNotNull{profile->db.lastScan(profile.baseUrl)?.split('|')?.getOrNull(2)?.toLongOrNull()?.let{profile to it}}.maxByOrNull{it.second}
+        val last=profiles.mapNotNull{profile->db.lastSuccessfulIndexedScan(profile.baseUrl)?.let{profile to it.first}}.maxByOrNull{it.second}
         val summary=UiKit.card(this)
         summary.addView(UiKit.text(this,if(ar)"ملخص الفهرس المحلي" else "Local index summary",18f,Ds.ink(),true))
         summary.addView(UiKit.text(this,"${if(ar)"الملفات" else "Files"}: $files  •  ${if(ar)"المجلدات" else "Folders"}: $folders  •  ${if(ar)"الحسابات" else "Accounts"}: ${profiles.size}",14f,Ds.teal(),true))
@@ -1812,6 +1812,36 @@ class MainActivity:Activity(){
         summary.addView(UiKit.text(this,if(ar)"الفهرس يحفظ الاسم والمسار والحجم والامتداد والتاريخ والحساب فقط؛ لا ينزّل الفيديوهات أو الملفات." else "The index stores name, path, size, extension, date and account only. It does not download videos or files.",12f,Ds.muted()))
         summary.addView(UiKit.button(this,if(ar)"تحديث الفهرس" else "Refresh index",true){if(connectionState==ConnectionState.CONNECTED)showRemoteScanModes()else{section=Sections.SOURCES;renderSection()}})
         addCard(p,summary)
+        profiles.forEach{profile->
+            val latestAttempt=db.lastIndexedScan(profile.baseUrl)?.split('|')
+            val latestStatus=latestAttempt?.getOrNull(3)
+            val successful=db.hasSuccessfulIndexedScan(profile.baseUrl)
+            val lastSuccessful=db.lastSuccessfulIndexedScan(profile.baseUrl)
+            val isConnected=if(profile.baseUrl!=activeUrl)null else when(connectionState){ConnectionState.CONNECTED->true;ConnectionState.OFFLINE,ConnectionState.ERROR->false;else->null}
+            val state=OfflineIndexFreshnessPolicy.resolve(db.remoteCount(profile.baseUrl),latestStatus,successful,isConnected)
+            val stateLabel=when(state){
+                OfflineIndexState.EMPTY->if(ar)"فارغ • لم تتم مزامنة الفهرس" else "Empty • no successful index"
+                OfflineIndexState.INDEXING->if(ar)"جارٍ فهرسة البيانات" else "Indexing"
+                OfflineIndexState.UP_TO_DATE->if(ar)"آخر فحص مكتمل" else "Up to date • latest scan completed"
+                OfflineIndexState.OUTDATED->if(ar)"قديم • تم الاحتفاظ بآخر فهرس ناجح" else "Outdated • previous index retained"
+                OfflineIndexState.SYNC_FAILED->if(ar)"فشلت المزامنة • لا يوجد فهرس ناجح" else "Sync failed • no successful index"
+                OfflineIndexState.OFFLINE->if(ar)"غير متصل • يعرض الفهرس المحفوظ" else "Offline • showing saved index"
+            }
+            val color=when(state){OfflineIndexState.UP_TO_DATE->Ds.success();OfflineIndexState.SYNC_FAILED->Ds.RED;OfflineIndexState.OUTDATED,OfflineIndexState.OFFLINE->Ds.BRAND;else->Ds.teal()}
+            val stateCard=UiKit.card(this)
+            stateCard.addView(UiKit.text(this,profile.name,15f,Ds.ink(),true))
+            stateCard.addView(UiKit.text(this,stateLabel,13f,color,true))
+            stateCard.addView(UiKit.text(this,"${if(ar)"العناصر المفهرسة" else "Indexed entries"}: ${db.remoteCount(profile.baseUrl)}",11f,Ds.muted()))
+            if(lastSuccessful!=null)stateCard.addView(UiKit.text(this,"${if(ar)"آخر مزامنة ناجحة" else "Last successful sync"}: ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(lastSuccessful.first))} • ${lastSuccessful.second}",11f,Ds.muted()))
+            else stateCard.addView(UiKit.text(this,if(ar)"لا توجد مزامنة ناجحة محفوظة لهذا الحساب." else "No successful indexed sync is recorded for this account.",11f,Ds.muted()))
+            if(latestAttempt!=null){
+                val attemptTime=latestAttempt.getOrNull(1)?.toLongOrNull()
+                if(attemptTime!=null&&attemptTime>0L)stateCard.addView(UiKit.text(this,"${if(ar)"آخر محاولة" else "Latest attempt"}: ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(attemptTime))} • ${latestStatus.orEmpty()}",10f,Ds.muted()))
+            }
+            if(state in setOf(OfflineIndexState.OUTDATED,OfflineIndexState.SYNC_FAILED,OfflineIndexState.OFFLINE))stateCard.addView(UiKit.text(this,if(ar)"تنبيه: نتائج البحث تعكس آخر فهرس محفوظ وقد لا تطابق الحالة الحالية للخادم." else "Warning: search results reflect the saved index and may not match the current server state.",11f,Ds.BRAND))
+            addCard(p,stateCard)
+        }
+        p.addView(UiKit.text(this,if(ar)"نتائج البحث محصورة بالبيانات التي تمت مزامنتها؛ قد لا تعكس أحدث حالة للخادم." else "Search is limited to synchronized metadata and may not reflect the latest server state.",11f,Ds.muted()))
         val search=EditText(this).apply{hint=if(ar)"ابحث في الفهرس المحفوظ" else "Search indexed metadata";setSingleLine();setText(offlineIndexQuery);UiKit.styleInput(this);addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){offlineIndexQuery=s?.toString().orEmpty()};override fun afterTextChanged(s:Editable?){}});setOnEditorActionListener{_,_,_->renderSection();true}}
         p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(10)})
         val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
