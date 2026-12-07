@@ -110,7 +110,7 @@ class HelpCenterDialogTest {
             assertNotNull("Dialog must have a vertical content root", contentRoot)
             val expectedDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             val actualDirection = contentRoot!!.layoutDirection
-            val decorDirection = dialog.window!!.decorView.layoutDirection
+            val searchLayoutDirection = search.layoutDirection
             val expectedParagraphDirection = if (arabic) -1 else 1
             val expectedHorizontalGravity = if (arabic) android.view.Gravity.RIGHT else android.view.Gravity.LEFT
             assertEquals(
@@ -138,14 +138,14 @@ class HelpCenterDialogTest {
                 LanguageManager.rtl(activity)
             )
             assertEquals(
-                "Dialog decor direction must match $language; actual=$decorDirection expected=$expectedDirection",
-                expectedDirection,
-                decorDirection
-            )
-            assertEquals(
                 "Dialog content direction must match $language; actual=$actualDirection expected=$expectedDirection root=${contentRoot.javaClass.simpleName}",
                 expectedDirection,
                 actualDirection
+            )
+            assertEquals(
+                "Search view layout direction must match $language; actual=$searchLayoutDirection expected=$expectedDirection",
+                expectedDirection,
+                searchLayoutDirection
             )
 
             dialog.dismiss()
