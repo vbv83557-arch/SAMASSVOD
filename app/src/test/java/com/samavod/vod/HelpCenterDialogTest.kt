@@ -108,9 +108,12 @@ class HelpCenterDialogTest {
 
             val contentRoot = findParentLinearLayout(root, search!!)
             assertNotNull("Dialog must have a vertical content root", contentRoot)
+            val verifiedContentRoot = requireNotNull(contentRoot) {
+                "Dialog must have a vertical content root for $language"
+            }
             assertTrue(
                 "Production direction target must be the exact LinearLayout parent found for Search",
-                contentRoot === search.parent
+                verifiedContentRoot === search.parent
             )
             val expectedDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             assertEquals(
@@ -133,7 +136,7 @@ class HelpCenterDialogTest {
             search.setText(if (arabic) "مرحبا" else "Help")
             shadowOf(Looper.getMainLooper()).idle()
             val searchLayout = search.layout
-            val actualDirection = contentRoot.layoutDirection
+            val actualDirection = verifiedContentRoot.layoutDirection
             val searchLayoutDirection = search.layoutDirection
             assertNotNull("Search input must lay out text for $language", searchLayout)
             assertEquals(
@@ -147,7 +150,7 @@ class HelpCenterDialogTest {
                 LanguageManager.rtl(activity)
             )
             assertEquals(
-                "Dialog content direction must match $language; actual=$actualDirection expected=$expectedDirection root=${contentRoot.javaClass.simpleName}",
+                "Dialog content direction must match $language; actual=$actualDirection expected=$expectedDirection root=${verifiedContentRoot.javaClass.simpleName}",
                 expectedDirection,
                 actualDirection
             )
