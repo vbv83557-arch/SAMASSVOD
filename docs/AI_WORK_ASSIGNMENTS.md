@@ -387,3 +387,19 @@
 - **سالم:** AI-012 استخراج معماري تدريجي لـ Prompt 0، AI-013 تدقيق Lint، AI-014 File Manager state/pagination/search، AI-015 Duplicate Finder/Operations Center، AI-016 Scan/Offline Index/Backup/Restore/Media/Analytics/Account Comparison.
 - لكل مهمة فرع مستقل وOwner واحد ونطاق ملفات مقيد؛ لا تداخل ولا كتابة متزامنة. تفاصيل النطاق ومعايير القبول في الخطة المرتبطة أعلاه.
 - لا يبدأ Prompt 17 قبل قبول جميع المهام المطلوبة وإغلاق جميع فجوات Prompts 0–16 بتدقيق مطابقة مستقل. انتهاء المهام العشر وحده لا يكفي إذا بقيت فجوات أخرى.
+
+
+### تحديث حالة التنفيذ والمراجعة المستقلة — 2026-12-07
+
+| المهمة | PR | حالة التنفيذ والتحقق | حالة المراجعة / المتبقي |
+|---|---:|---|---|
+| AI-007 Settings | #80 | ACCEPTED تنفيذياً؛ CI [47811284034](https://github.com/SACM871/SAMASSVOD/actions/runs/47811284034): 196/0/0؛ أحدث CI توثيقي [47812207974](https://github.com/SACM871/SAMASSVOD/actions/runs/47812207974) success | قبول سالم موثق؛ PR مفتوح غير مدمج |
+| AI-012 MainActivity extraction | #84 | CI [47809682102](https://github.com/SACM871/SAMASSVOD/actions/runs/47809682102) success | مراجعة علي المستقلة مكتملة بلا مانع؛ PR مفتوح Draft |
+| AI-013 Lint baseline | #85 | CI [47812420629](https://github.com/SACM871/SAMASSVOD/actions/runs/47812420629) success؛ SARIF 90→82 warning وRtlHardcoded 14→6 | مراجعة علي المستقلة مكتملة بلا مانع؛ PR مفتوح Draft |
+| AI-014 File Manager | #86 | CI سابق 186/0/0، ثم إصلاح ملاحظتي علي بشأن page gate وإلغاء HTTP search؛ CI الرأس المعدل [47814716243](https://github.com/SACM871/SAMASSVOD/actions/runs/47814716243) قيد التنفيذ | إعادة مراجعة علي مطلوبة؛ لا قبول حالياً |
+| AI-015 Duplicate/Operations | #87 | CI على رأس الكود [47813800418](https://github.com/SACM871/SAMASSVOD/actions/runs/47813800418) success؛ 183/0/0؛ CI التوثيق [47814879310](https://github.com/SACM871/SAMASSVOD/actions/runs/47814879310) قيد التنفيذ | مراجعة علي المستقلة مطلوبة؛ لا قبول حالياً |
+
+- جميع PRs #80 و#84 و#85 و#86 و#87 مفتوحة وغير مدمجة.
+- AI-012 وAI-013 تلقتا مراجعة علي مستقلة مكتملة. AI-014 تتطلب إعادة مراجعة بعد التصحيح. AI-015 بانتظار مراجعة.
+- لا Instrumentation/Emulator ولا جهاز حقيقي ولا OpenList/SAF live QA حالياً؛ كلها مؤجلة إلى المرحلة النهائية قبل Prompt 17.
+- لا يبدأ Prompt 17 قبل إغلاق كل فجوات Prompts 0–16، وليس بمجرد إنهاء المهام العشر.
