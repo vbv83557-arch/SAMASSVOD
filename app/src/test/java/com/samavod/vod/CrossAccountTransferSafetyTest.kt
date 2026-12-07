@@ -196,7 +196,7 @@ class CrossAccountTransferSafetyTest {
 
         assertTrue("A partially copied directory must remain at source", "/Series/episode.mkv" in source.files)
         assertTrue("The source directory must remain", "/Series" in source.directories)
-        assertEquals(listOf(CrossAccountTransfer.ItemStatus.COMPLETED), statuses)
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.PARTIAL), statuses)
     }
 
     @Test
@@ -228,6 +228,38 @@ class CrossAccountTransferSafetyTest {
         )
         assertEquals(0, source.downloadCount.get())
         assertEquals(0, source.deleteCount.get())
+    }
+
+
+    @Test
+    fun cancelConflictLeavesDestinationAndSourceUntouched() {
+        val source = server()
+        val target = server()
+        source.files["/movie.mkv"] = byteArrayOf(1, 2, 3)
+        target.directories += "/destination"
+        target.files["/destination/movie.mkv"] = byteArrayOf(9, 9)
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, 3, ""), "/", "/destination")),
+                move = true,
+                isCancelled = { false },
+                progress = {},
+                conflictResolver = { _, _ -> TransferConflictDecision(TransferConflictAction.CANCEL) },
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull(failure)
+        assertEquals(0, source.downloadCount.get())
+        assertEquals(0, source.deleteCount.get())
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertArrayEquals(byteArrayOf(9, 9), target.files["/destination/movie.mkv"])
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.CANCELLED), statuses)
     }
 
     @Test
