@@ -100,4 +100,17 @@ class VodLibraryPresentationTest {
 
         assertEquals(listOf("Another Show", "Show"), report.series.map { it.title })
     }
+    @Test
+    fun recognizesArabicEpisodeAndSeasonNamesAndFinalEpisodeMarker() {
+        val report = VodScanner.analyze(listOf(
+            file("الحلقة 01.mkv", "/مسلسلات/مسلسل النور/الموسم 1/الحلقة 01.mkv", 100, "2026-12-01T00:00:00Z"),
+            file("الحلقة 02 الأخيرة.mkv", "/مسلسلات/مسلسل النور/الموسم 1/الحلقة 02 الأخيرة.mkv", 200, "2026-12-02T00:00:00Z")
+        ))
+
+        assertEquals(1, report.series.size)
+        assertEquals("مسلسل النور", report.series.single().title)
+        assertEquals(2, report.series.single().seasons.getValue(1).size)
+        assertEquals(2, report.series.single().expectedBySeason.getValue(1))
+        assertEquals(emptyList<Int>(), report.series.single().missingBySeason[1])
+    }
 }
