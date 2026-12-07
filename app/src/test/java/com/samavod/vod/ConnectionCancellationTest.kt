@@ -7,6 +7,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -63,7 +64,9 @@ class ConnectionCancellationTest {
     @Test fun cancellingActiveOpenListSearchDisconnectsTheRequest() {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val started = CountDownLatch(1)
-        server.createContext("/api/fs/search") { exchange ->
+        val requestPath = AtomicReference<String>()
+        server.createContext("/") { exchange ->
+            requestPath.set(exchange.requestURI.path)
             started.countDown()
             try {
                 exchange.requestBody.use { input -> while (input.read() != -1) { } }
@@ -96,6 +99,7 @@ class ConnectionCancellationTest {
         worker.start()
         try {
             assertTrue("The OpenList search request should reach the local server; worker failure: ${failure.get()}", started.await(5, TimeUnit.SECONDS))
+            assertEquals("/api/fs/search", requestPath.get())
             cancellation.cancel()
             worker.join(3000)
             assertTrue("The cancelled search should stop its worker", !worker.isAlive)
