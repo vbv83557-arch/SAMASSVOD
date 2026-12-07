@@ -461,6 +461,7 @@ class MainActivity:Activity(){
             .setNegativeButton(Tr.text(this,"cancel"),null)
             .setPositiveButton(Tr.text(this,"done"),null).create().also{dialog->
                 dialog.setOnShowListener{dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+                    if(!RemoteRenamePolicy.isSafeSegment(item.name)){input.error=if(LanguageManager.rtl(this))"اسم المصدر غير آمن لإعادة التسمية." else "Source name is not a safe filename segment";return@setOnClickListener}
                     val validation=RemoteRenamePolicy.validate(item.name,input.text.toString(),item.isDir)
                     val newName=validation.name
                     if(newName==null){input.error=when(validation.error){
@@ -557,6 +558,9 @@ class MainActivity:Activity(){
         val selectedItems=remote.filter{it.path in remoteSelected}
         if(selectedItems.any{it.path.substringBeforeLast('/').ifBlank{"/"}!=remotePath}){Toast.makeText(this,if(LanguageManager.rtl(this))"إعادة التسمية الجماعية تتطلب عناصر من مجلد واحد." else "Bulk rename requires items from one folder.",Toast.LENGTH_LONG).show();return}
         val itemByName=selectedItems.associateBy{it.name}
+        if(changes.any{!RemoteRenamePolicy.isSafeSegment(it.first)}){
+            Toast.makeText(this,if(LanguageManager.rtl(this))"اسم مصدر غير آمن؛ أُوقفت إعادة التسمية الجماعية." else "Unsafe source filename; bulk rename was stopped.",Toast.LENGTH_LONG).show();return
+        }
         if(changes.any{it.first !in itemByName}||changes.map{it.first}.distinct().size!=changes.size){Toast.makeText(this,if(LanguageManager.rtl(this))"تعذر مطابقة العناصر المحددة." else "Could not match selected items.",Toast.LENGTH_LONG).show();return}
         val invalid=changes.firstOrNull{(oldName,newName)->
             val item=itemByName[oldName]?:return@firstOrNull true
@@ -588,10 +592,17 @@ class MainActivity:Activity(){
                 if(!conflicts)dialog.setPositiveButton(if(ar)"تنفيذ" else "Apply"){_,_->
                     operationQueue.enqueue("Bulk rename",remotePath,"",changes.size,accountUrls=setOf(activeUrl)){ctx->
                         val request=RequestCancellation();ctx.onCancel{request.cancel()};ctx.checkpoint()
-                        when(val result=repo.batchRename(remotePath,changes,request)){
-                            is ApiResult.Success->ctx.progress(changes.size)
-                            is ApiResult.Failure->throw IllegalStateException(result.message)
-                            else->throw IllegalStateException("Rename was cancelled")
+                        changes.forEachIndexed{index,change->
+                            ctx.checkpoint()
+                            val item=itemByName[change.first]?:throw IllegalStateException("Selected source item disappeared: ${change.first}")
+                            if(!RemoteRenamePolicy.isSafeSegment(item.name))throw IllegalStateException("Unsafe source filename: ${item.name}")
+                            val validation=RemoteRenamePolicy.validate(item.name,change.second,item.isDir)
+                            if(validation.name!=change.second)throw IllegalStateException("Invalid destination filename: ${change.second}")
+                            when(val result=repo.rename(item.path,change.second,request)){
+                                is ApiResult.Success->ctx.progress(index+1)
+                                is ApiResult.Failure->throw IllegalStateException(result.message)
+                                else->throw IllegalStateException("Rename was cancelled")
+                            }
                         }
                         remoteSelected.clear();if(section!=Sections.OPERATIONS)loadRemote(activeUrl,activeToken,true)
                     }
