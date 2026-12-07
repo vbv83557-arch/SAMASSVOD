@@ -113,7 +113,6 @@ class HelpCenterDialogTest {
                 contentRoot === search.parent
             )
             val expectedDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-            val expectedDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             assertEquals(
                 "Dialog view context must use the selected layout locale for $language",
                 expectedDirection,
