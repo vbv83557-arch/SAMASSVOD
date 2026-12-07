@@ -50,7 +50,16 @@ class VodScannerTest {
         assertEquals(1, report.series.size)
     }
     @Test fun parsesArabicEpisodeLabelsWithArabicSeasonAndFinalMarker() {
-        val report = VodScanner.analyze(listOf(
+        // Supply a complete season so this test isolates Arabic digit/season parsing
+        // and final-marker detection instead of asserting that episodes 1..10 are absent.
+        val firstTen = listOf("١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "١٠")
+            .map { number ->
+                item(
+                    "الحلقة $number.mkv",
+                    "/مسلسلات/Show/الموسم ٢/الحلقة $number.mkv"
+                )
+            }
+        val report = VodScanner.analyze(firstTen + listOf(
             item("الحلقة ١١.mkv", "/مسلسلات/Show/الموسم ٢/الحلقة ١١.mkv"),
             item("الحلقة ١٢ الأخيرة.mkv", "/مسلسلات/Show/الموسم ٢/الحلقة ١٢ الأخيرة.mkv")
         ))
@@ -58,7 +67,7 @@ class VodScannerTest {
         val series = report.series.single()
         assertEquals("Show", series.title)
         val season = series.seasons.getValue(2)
-        assertEquals(listOf(11, 12), season.map { it.episode })
+        assertEquals((1..12).toList(), season.map { it.episode })
         assertEquals(false, season.first { it.episode == 11 }.isFinal)
         assertEquals(true, season.first { it.episode == 12 }.isFinal)
         assertEquals(12, series.expectedBySeason[2])
