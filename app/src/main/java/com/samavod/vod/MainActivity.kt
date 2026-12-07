@@ -1735,11 +1735,11 @@ class MainActivity:Activity(){
             val sorted=when(sortMode){0->rows.sortedBy{it.label.lowercase(Locale.ROOT)};1->rows.sortedByDescending{it.label.lowercase(Locale.ROOT)};else->rows.sortedWith(compareBy<FavoriteEntry>{it.kind}.thenBy{it.label.lowercase(Locale.ROOT)})}
             sorted.forEach{favorite->
                 val profile=accountsRepo.all().firstOrNull{it.baseUrl==favorite.account}
-                val entry=UiKit.button(this,"★  \${favorite.label}\n\${profile?.name?:favorite.account}  •  \${favorite.path}"){
+                val entry=UiKit.button(this,"★  ${favorite.label}\n${profile?.name?:favorite.account}  •  ${favorite.path}"){
                     if(profile!=null){if(favorite.kind=="file")openRecentFile(profile,favorite.path)else connect(profile,false,favorite.path)}
                     else Toast.makeText(this,if(ar)"الحساب غير متاح؛ يمكنك إزالة هذه المفضلة." else "Account unavailable; you can remove this favorite.",Toast.LENGTH_LONG).show()
                 }
-                entry.setOnLongClickListener{AlertDialog.Builder(this).setMessage(if(ar)"إزالة \${favorite.label} من المفضلة؟" else "Remove \${favorite.label} from favorites?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"إزالة" else "Remove"){_,_->db.removeFavorite(favorite.account,favorite.path);renderRows()}.show();true}
+                entry.setOnLongClickListener{AlertDialog.Builder(this).setMessage(if(ar)"إزالة ${favorite.label} من المفضلة؟" else "Remove ${favorite.label} from favorites?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"إزالة" else "Remove"){_,_->db.removeFavorite(favorite.account,favorite.path);renderRows()}.show();true}
                 results.addView(entry)
             }
             if(sorted.isEmpty())results.addView(UiKit.text(this,if(ar)if(query.isBlank())"لا توجد مفضلات بعد." else "لا توجد نتائج." else if(query.isBlank())"No favorites yet." else "No results.",14f,Ds.muted()))
@@ -1769,17 +1769,17 @@ class MainActivity:Activity(){
             results.addView(UiKit.text(this,if(ar)"المجلدات الأخيرة" else "Recent folders",17f,Ds.ink(),true))
             folders.forEach{(account,path,time)->
                 val profile=accountsRepo.all().firstOrNull{it.baseUrl==account}
-                results.addView(UiKit.button(this,"📁  $path\n\${profile?.name?:account}  •  \${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(time))}"){profile?.let{connect(it,false,path)}?:Toast.makeText(this,if(ar)"الحساب غير متاح؛ ربما حُذف." else "Account unavailable; it may have been removed.",Toast.LENGTH_LONG).show()})
+                results.addView(UiKit.button(this,"📁  $path\n${profile?.name?:account}  •  ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(time))}"){profile?.let{connect(it,false,path)}?:Toast.makeText(this,if(ar)"الحساب غير متاح؛ ربما حُذف." else "Account unavailable; it may have been removed.",Toast.LENGTH_LONG).show()})
             }
             results.addView(UiKit.text(this,if(ar)"الملفات الأخيرة" else "Recent files",17f,Ds.ink(),true).apply{setPadding(0,dp(12),0,dp(4))})
             val files=db.recentFileEntries().filter{it.label.contains(query,true)||it.path.contains(query,true)||it.account.contains(query,true)}
             files.forEach{entry->
                 val profile=accountsRepo.all().firstOrNull{it.baseUrl==entry.account}
                 val kind=if(ar)if(entry.kind=="folder")"مجلد" else "ملف" else entry.kind
-                val row=UiKit.button(this,"▶  \${entry.label} • $kind\n\${profile?.name?:entry.account}  •  \${entry.path}\n\${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.opened))}"){
+                val row=UiKit.button(this,"▶  ${entry.label} • $kind\n${profile?.name?:entry.account}  •  ${entry.path}\n${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.opened))}"){
                     if(profile!=null)openRecentFile(profile,entry.path) else Toast.makeText(this,if(ar)"الحساب غير متاح؛ ربما نُقل الملف أو حُذف." else "Account unavailable; the file may have moved or been deleted.",Toast.LENGTH_LONG).show()
                 }
-                row.setOnLongClickListener{AlertDialog.Builder(this).setMessage(if(ar)"إزالة \${entry.label} من السجل؟" else "Remove \${entry.label} from history?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"إزالة" else "Remove"){_,_->db.removeRecentFile(entry.account,entry.path);renderRows()}.show();true}
+                row.setOnLongClickListener{AlertDialog.Builder(this).setMessage(if(ar)"إزالة ${entry.label} من السجل؟" else "Remove ${entry.label} from history?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"إزالة" else "Remove"){_,_->db.removeRecentFile(entry.account,entry.path);renderRows()}.show();true}
                 results.addView(row)
             }
             if(folders.isEmpty()&&files.isEmpty())results.addView(UiKit.text(this,if(ar)if(query.isBlank())"لا توجد عناصر حديثة." else "لا توجد نتائج." else if(query.isBlank())"No recent items." else "No results.",14f,Ds.muted()))
