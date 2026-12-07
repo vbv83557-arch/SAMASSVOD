@@ -15,8 +15,8 @@ internal data class TransferConflictDecision(
 
 internal sealed interface TransferConflictResolution {
     data class Proceed(val targetName: String, val replaceExisting: Boolean) : TransferConflictResolution
-    data object Skip : TransferConflictResolution
-    data object Cancel : TransferConflictResolution
+    object Skip : TransferConflictResolution
+    object Cancel : TransferConflictResolution
     data class Reject(val reason: String) : TransferConflictResolution
 }
 
