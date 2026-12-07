@@ -21,7 +21,8 @@ object VodScanner{
         val episodic=parsed.map{it.path}.toSet()
         val nonEpisodic=videos.filter{it.path !in episodic}
         val movies=nonEpisodic.filter{file->pathSegments(file).dropLast(1).any{it.trim().lowercase(Locale.ROOT) in movieFolders}||movieYear.containsMatchIn(file.name)}
-        val unclassified=nonEpisodic.filterNot{it.path in movies.map(FileItem::path).toSet()}
+        val moviePaths=movies.map{it.path}.toSet()
+        val unclassified=nonEpisodic.filterNot{it.path in moviePaths}
         return VodLibraryReport(videos,movies,unclassified,subtitles,reports.sortedBy{it.title.lowercase(Locale.ROOT)})
     }
     private fun pathSegments(file:FileItem)=file.path.split('/').filter{it.isNotBlank()}
