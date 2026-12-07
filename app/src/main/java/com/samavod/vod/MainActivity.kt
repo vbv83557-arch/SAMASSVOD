@@ -1215,14 +1215,14 @@ class MainActivity:Activity(){
             card.addView(UiKit.text(this,title,16f,Ds.ink(),true))
             card.addView(UiKit.text(this,HelpCenterCatalog.purpose(guide,ar),12f,Ds.muted()))
             card.addView(UiKit.button(this,if(ar)"عرض الخطوات" else "View steps"){
-                val steps=HelpCenterCatalog.steps(guide,ar).mapIndexed{index,step->"${index+1}. $step"}.joinToString("\\n")
+                val steps=HelpCenterCatalog.steps(guide,ar).mapIndexed{index,step->"${index+1}. $step"}.joinToString("\n")
                 val warning=HelpCenterCatalog.warning(guide,ar)
                 val message=buildString{
                     append("${if(ar)"ما الوظيفة؟" else "Purpose"}: ${HelpCenterCatalog.purpose(guide,ar)}")
-                    append("\\n\\n${if(ar)"متى أستخدمها؟" else "When to use"}: ${HelpCenterCatalog.whenToUse(guide,ar)}")
-                    append("\\n\\n${if(ar)"الخطوات" else "Steps"}:\\n$steps")
-                    append("\\n\\n${if(ar)"مثال" else "Example"}: ${HelpCenterCatalog.example(guide,ar)}")
-                    if(warning.isNotBlank())append("\\n\\n${if(ar)"تنبيه" else "Warning"}: $warning")
+                    append("\n\n${if(ar)"متى أستخدمها؟" else "When to use"}: ${HelpCenterCatalog.whenToUse(guide,ar)}")
+                    append("\n\n${if(ar)"الخطوات" else "Steps"}:\\n$steps")
+                    append("\n\n${if(ar)"مثال" else "Example"}: ${HelpCenterCatalog.example(guide,ar)}")
+                    if(warning.isNotBlank())append("\n\n${if(ar)"تنبيه" else "Warning"}: $warning")
                 }
                 themedDialog(AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(Tr.text(this,"done"),null)).show()
             })
