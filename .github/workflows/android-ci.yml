@@ -71,10 +71,9 @@ jobs:
 
   instrumentation:
     name: Android instrumentation smoke test
-    runs-on: ubuntu-latest
+    # Pin the runner image while emulator/KVM compatibility is stabilized.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
 
     steps:
       - name: Checkout
@@ -91,6 +90,21 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
+      - name: Enable KVM for Android Emulator (TCG fallback if unavailable)
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
+
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "KVM is available to the runner; emulator will use hardware acceleration."
+          else
+            echo "KVM is unavailable; enabling the Android emulator's explicit TCG fallback."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -106,6 +120,9 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          disable-linux-hw-accel: auto
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: gradle connectedDebugAndroidTest --stacktrace
 
