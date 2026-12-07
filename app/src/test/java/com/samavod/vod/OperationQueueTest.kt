@@ -84,7 +84,40 @@ class OperationQueueTest {
         assertTrue("Retry should complete", completed.await(5, TimeUnit.SECONDS))
         assertEquals(2, attempts.get())
         assertEquals("Completed", database!!.tasks().first { it.id == retryId }.status)
+        assertEquals("Retried", database!!.tasks().first { it.id == firstId }.status)
+        assertTrue("A successfully retried origin must no longer be retryable", !dbQueue.canRetry(firstId))
+        assertNull("A successful origin must reject another retry", dbQueue.retry(firstId))
         assertEquals(2, database!!.operationCountForAccount("https://retry.example"))
+    }
+
+    @Test
+    fun throwingRecoveryResolverReleasesRetryGuardForLaterAttempt() {
+        val completed = CountDownLatch(1)
+        val dbQueue = newQueue { if (it.status == "Completed") completed.countDown() }
+        val originalId = database!!.newTask(
+            "Download",
+            "/remote/recovery",
+            "content://recovery",
+            1,
+            """{"safeRetryAfterProgress":true}"""
+        )
+        database!!.updateTask(originalId, "Failed", 0, "interrupted")
+
+        dbQueue.setRecoveryResolver { throw IllegalStateException("resolver unavailable") }
+        var resolverFailed = false
+        try {
+            dbQueue.retry(originalId)
+        } catch (expected: IllegalStateException) {
+            resolverFailed = true
+        }
+        assertTrue("Resolver failure should be propagated", resolverFailed)
+
+        dbQueue.setRecoveryResolver { task -> OperationWork { work -> work.progress(task.total) } }
+        val retryId = dbQueue.retry(originalId)
+        assertTrue("A later valid resolver should be able to enqueue the retry", retryId != null)
+        assertTrue("The retry should complete", completed.await(5, TimeUnit.SECONDS))
+        assertEquals("Retried", database!!.tasks().first { it.id == originalId }.status)
+        assertTrue(!dbQueue.canRetry(originalId))
     }
 
     @Test
