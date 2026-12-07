@@ -302,3 +302,15 @@
 - PR #80 الخاص بـ Settings ما زال مفتوحاً وغير مدمج؛ آخر HEAD معروف `8c3d08aa76ac2f0a14310d9a1c9d014f7ebedac7` وCI [47790313469](https://github.com/SACM871/SAMASSVOD/actions/runs/47790313469) نجح في Lint وUnit Tests وDebug APK ورفع Artifacts.
 - تم اعتماد خطة عشر مهام موزعة بالتساوي بين سالم وعلي، موثقة في `docs/PRE_PROMPT_17_REMAINING_WORK_PLAN_AR.md` وملحق 15 في `docs/AI_WORK_ASSIGNMENTS.md`.
 - لا يبدأ Prompt 17 قبل إغلاق كل فجوات Prompts 0–16، ومراجعة diff والاختبارات وCI والتوثيق على آخر commit لكل مهمة، ثم إجراء تدقيق مطابقة مستقل.
+
+
+## تحديث حالة التكليفات AI-007 إلى AI-015 — 2026-12-07
+
+- **AI-007 / Prompt 16 Settings — ACCEPTED تنفيذياً:** PR #80 مفتوح وغير مدمج. إصلاح اختبار دورة الحياة موثق؛ CI [47811284034](https://github.com/SACM871/SAMASSVOD/actions/runs/47811284034) نجح على رأس الكود: 196 اختباراً، 0 فشل، 0 skipped، مع Lint وDebug APK. CI للرأس التوثيقي الأخير [47812207974](https://github.com/SACM871/SAMASSVOD/actions/runs/47812207974) نجح أيضاً. لا يشمل ذلك QA جهاز/OpenList حي.
+- **AI-012 / Prompt 0 MainActivity extraction — SELF-REVIEW + ALI REVIEW COMPLETE:** PR #84 مفتوح Draft وغير مدمج. CI [47809682102](https://github.com/SACM871/SAMASSVOD/actions/runs/47809682102) success؛ مراجعة علي المستقلة في Issue #77 comment 7480997213 لم تسجل ملاحظة مانعة.
+- **AI-013 / Prompt 0 Lint — CODE + CI + ALI REVIEW COMPLETE:** PR #85 مفتوح Draft وغير مدمج. SARIF: 90 warnings → 82 warnings، 0 errors؛ RtlHardcoded من 14 إلى 6. CI النهائي [47812420629](https://github.com/SACM871/SAMASSVOD/actions/runs/47812420629) success، 180 اختباراً، 0 فشل، 0 skipped؛ مراجعة علي المستقلة comment 7480997213 دون مانع.
+- **AI-014 / Prompt 2 File Manager — CORRECTIVE REVIEW IN PROGRESS:** PR #86 مفتوح Draft وغير مدمج. أول رأس كود/اختبارات [47812927353](https://github.com/SACM871/SAMASSVOD/actions/runs/47812927353) نجح (186/0/0)، لكن علي اكتشف مانعاً: تحميل الصفحة الثانية بعد البحث النصي كان محجوباً، كما لم يكن HTTP search يلغى فعلياً. تم إصلاح gate وإضافة cancellation عبر OpenListApi/Repository واختبار HTTP cancellation. CI على الرأس المعدل [47814716243](https://github.com/SACM871/SAMASSVOD/actions/runs/47814716243) جارٍ؛ مراجعة علي الثانية مطلوبة قبل القبول.
+- **AI-015 / Prompts 3–4 Duplicate/Operations — CODE + INITIAL CI PASS:** PR #87 مفتوح Draft وغير مدمج. أضيف منع تكرار retry المتزامن وحماية إلغاء FutureTask قبل البدء واختبارات partial progress/active cancel/idempotent retry. CI على رأس الكود [47813800418](https://github.com/SACM871/SAMASSVOD/actions/runs/47813800418) success، 183 اختباراً، 0 فشل، 0 skipped؛ CI للرأس التوثيقي [47814879310](https://github.com/SACM871/SAMASSVOD/actions/runs/47814879310) جارٍ. مراجعة علي المستقلة مطلوبة.
+- **الدمج:** لا PR من هذه المجموعة دُمج في هذا التحديث. لا تعديل مباشر على main.
+- **الاختبارات المؤجلة:** Android Instrumentation/Emulator وQA الهاتف الحقيقي وOpenList/SAF live تظل DEFERRED / NOT_RUN حتى المرحلة النهائية قبل Prompt 17.
+- **Prompt 17:** لم يبدأ. إنهاء التكليفات العشر وحده لا يكفي؛ يجب إغلاق كل فجوات المطابقة في Prompts 0–16 أولاً.
