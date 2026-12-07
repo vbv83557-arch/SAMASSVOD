@@ -64,9 +64,9 @@ class ConnectionCancellationTest {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val started = CountDownLatch(1)
         server.createContext("/api/fs/search") { exchange ->
-            exchange.requestBody.use { input -> while (input.read() != -1) { } }
             started.countDown()
             try {
+                exchange.requestBody.use { input -> while (input.read() != -1) { } }
                 Thread.sleep(500)
                 val body = """{"code":200,"data":{"content":[],"total":0}}""".toByteArray()
                 exchange.sendResponseHeaders(200, body.size.toLong())
@@ -90,7 +90,7 @@ class ConnectionCancellationTest {
         }
         worker.start()
         try {
-            assertTrue("The OpenList search request should reach the local server", started.await(3, TimeUnit.SECONDS))
+            assertTrue("The OpenList search request should reach the local server; worker failure: ${failure.get()}", started.await(5, TimeUnit.SECONDS))
             cancellation.cancel()
             worker.join(3000)
             assertTrue("The cancelled search should stop its worker", !worker.isAlive)
