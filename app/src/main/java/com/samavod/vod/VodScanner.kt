@@ -9,8 +9,11 @@ data class VodLibraryReport(val videos:List<FileItem>,val movies:List<FileItem>,
 object VodScanner{
     private val seasonEpisode=Regex("(?i)(?:S(\\d{1,2})[ ._-]*E(\\d{1,3})|season[ ._-]*(\\d{1,2})[ ._-]*(?:episode|ep|e)[ ._-]*(\\d{1,3}))")
     private val turkish=Regex("(?i)b[öo]l[üu]m[ ._-]*(\\d{1,3})(?:.*?(final|son))?")
+    // Keep episode number and optional final marker in groups 1 and 2 respectively.
+    // Accept Western, Arabic-Indic, and Eastern Arabic-Indic digits.
+    private val arabicEpisode=Regex("(?iu)(?:الحلقة|الحلقه|حلقة|حلقه)[ ._-]*([0-9٠-٩۰-۹]{1,3})(?:.*?(الأخيرة|الاخيرة|نهائي|نهائية|final))?")
     private val genericEpisode=Regex("(?i)(?:episode|ep)[ ._-]*(\\d{1,3})")
-    private val seasonOnly=Regex("(?i)(?:season|s)[ ._-]*(\\d{1,2})")
+    private val seasonOnly=Regex("(?iu)(?:season|s|الموسم|موسم)[ ._-]*([0-9٠-٩۰-۹]{1,2})")
     private val videoExt=setOf("mp4","mkv","avi","mov","wmv","flv","webm","m4v","ts","mpg","mpeg")
     private val subtitleExt=setOf("srt","ass","ssa","vtt","sub")
     private val movieYear=Regex("(?<!\\d)(?:19|20)\\d{2}(?!\\d)")
@@ -28,7 +31,17 @@ object VodScanner{
     }
     private fun pathSegments(file:FileItem)=file.path.split('/').filter{it.isNotBlank()}
     private fun episodeSegment(file:FileItem):String?=pathSegments(file).asReversed().firstOrNull{segment->seasonEpisode.containsMatchIn(segment)||turkish.containsMatchIn(segment)||arabicEpisode.containsMatchIn(segment)||genericEpisode.containsMatchIn(segment)}
-    private fun parse(file:FileItem):EpisodeRef?{val segments=pathSegments(file);val segment=episodeSegment(file)?:return null;val se=seasonEpisode.find(segment);if(se!=null){val season=se.groupValues[1].ifBlank{se.groupValues[3]}.toIntOrNull();val ep=se.groupValues[2].ifBlank{se.groupValues[4]}.toIntOrNull()?:return null;return EpisodeRef(season,ep,segment,file.path,Regex("(?i)final|son").containsMatchIn(segment))};val tr=turkish.find(segment);if(tr!=null){val prefix=segments.takeWhile{it!=segment}.asReversed().firstOrNull{seasonOnly.containsMatchIn(it)};return EpisodeRef(prefix?.let{seasonOnly.find(it)?.groupValues?.get(1)?.toIntOrNull()},tr.groupValues[1].toIntOrNull()?:return null,segment,file.path,tr.groupValues[2].isNotBlank())};val ar=arabicEpisode.find(segment);if(ar!=null){val prefix=segments.takeWhile{it!=segment}.asReversed().firstOrNull{seasonOnly.containsMatchIn(it)};return EpisodeRef(prefix?.let{seasonOnly.find(it)?.groupValues?.get(1)?.toIntOrNull()},ar.groupValues[1].toIntOrNull()?:return null,segment,file.path,ar.groupValues[2].isNotBlank())};val g=genericEpisode.find(segment)?:return null;val prefix=segments.takeWhile{it!=segment}.asReversed().firstOrNull{seasonOnly.containsMatchIn(it)};return EpisodeRef(prefix?.let{seasonOnly.find(it)?.groupValues?.get(1)?.toIntOrNull()},g.groupValues[1].toIntOrNull()?:return null,segment,file.path,false)}
+    private fun parseDigits(value:String):Int? {
+        val normalized=value.map { ch ->
+            when(ch) {
+                in '٠'..'٩' -> ('0'.code + (ch.code - '٠'.code)).toChar()
+                in '۰'..'۹' -> ('0'.code + (ch.code - '۰'.code)).toChar()
+                else -> ch
+            }
+        }.joinToString("")
+        return normalized.toIntOrNull()
+    }
+    private fun parse(file:FileItem):EpisodeRef?{val segments=pathSegments(file);val segment=episodeSegment(file)?:return null;val se=seasonEpisode.find(segment);if(se!=null){val season=se.groupValues[1].ifBlank{se.groupValues[3]}.toIntOrNull();val ep=se.groupValues[2].ifBlank{se.groupValues[4]}.toIntOrNull()?:return null;return EpisodeRef(season,ep,segment,file.path,Regex("(?i)final|son").containsMatchIn(segment))};val tr=turkish.find(segment);if(tr!=null){val prefix=segments.takeWhile{it!=segment}.asReversed().firstOrNull{seasonOnly.containsMatchIn(it)};return EpisodeRef(prefix?.let{parseDigits(seasonOnly.find(it)?.groupValues?.get(1).orEmpty())},tr.groupValues[1].toIntOrNull()?:return null,segment,file.path,tr.groupValues[2].isNotBlank())};val ar=arabicEpisode.find(segment);if(ar!=null){val prefix=segments.takeWhile{it!=segment}.asReversed().firstOrNull{seasonOnly.containsMatchIn(it)};return EpisodeRef(prefix?.let{parseDigits(seasonOnly.find(it)?.groupValues?.get(1).orEmpty())},parseDigits(ar.groupValues[1])?:return null,segment,file.path,ar.groupValues[2].isNotBlank())};val g=genericEpisode.find(segment)?:return null;val prefix=segments.takeWhile{it!=segment}.asReversed().firstOrNull{seasonOnly.containsMatchIn(it)};return EpisodeRef(prefix?.let{parseDigits(seasonOnly.find(it)?.groupValues?.get(1).orEmpty())},g.groupValues[1].toIntOrNull()?:return null,segment,file.path,false)}
     private fun seriesTitle(e:EpisodeRef):String{
         val segments=e.path.split('/').filter{it.isNotBlank()}
         val episodeIndex=segments.indexOfLast{it==e.name}
