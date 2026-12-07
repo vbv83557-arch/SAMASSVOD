@@ -555,7 +555,7 @@ class MainActivity:Activity(){
         val repo=repository?:return
         val selectedItems=remote.filter{it.path in remoteSelected}
         if(selectedItems.any{it.path.substringBeforeLast('/').ifBlank{"/"}!=remotePath}){Toast.makeText(this,if(LanguageManager.rtl(this))"إعادة التسمية الجماعية تتطلب عناصر من مجلد واحد." else "Bulk rename requires items from one folder.",Toast.LENGTH_LONG).show();return}
-        if(changes.size!=selectedItems.count{item->changes.any{it.first==item.name}}){Toast.makeText(this,if(LanguageManager.rtl(this))"تعذر مطابقة العناصر المحددة." else "Could not match selected items.",Toast.LENGTH_LONG).show();return}
+        if(changes.any{it.first !in itemByName}||changes.map{it.first}.distinct().size!=changes.size){Toast.makeText(this,if(LanguageManager.rtl(this))"تعذر مطابقة العناصر المحددة." else "Could not match selected items.",Toast.LENGTH_LONG).show();return}
         val itemByName=selectedItems.associateBy{it.name}
         val invalid=changes.firstOrNull{(oldName,newName)->
             val item=itemByName[oldName]?:return@firstOrNull true
