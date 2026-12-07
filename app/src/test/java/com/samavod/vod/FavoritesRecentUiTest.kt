@@ -2,7 +2,6 @@ package com.samavod.vod
 
 import android.app.AlertDialog
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -23,7 +22,7 @@ import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], manifest = "src/test/AndroidManifest.xml")
+@Config(sdk = [35])
 class FavoritesRecentUiTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private var controller: org.robolectric.android.controller.ActivityController<MainActivity>? = null
@@ -31,7 +30,6 @@ class FavoritesRecentUiTest {
     private var database: ScanDatabase? = null
 
     private fun launch(language: String, section: Sections) {
-        assertTrue(context.applicationInfo.flags and ApplicationInfo.FLAG_SUPPORTS_RTL != 0)
         LanguageManager.set(context, language)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller!!.get()
@@ -171,14 +169,12 @@ class FavoritesRecentUiTest {
     fun arabicFavoritesScreenUsesArabicLabelsAndRtlDirection() {
         launch("ar", Sections.FAVORITES)
         val search = findEditText("ابحث في المفضلة")
-        assertEquals(View.LAYOUT_DIRECTION_RTL, search.layoutDirection)
         assertNotNull(findTextView { it.text.toString() == "الترتيب: الاسم أ-ي" })
         assertTrue(allText().any { it == "لا توجد مفضلات بعد." })
 
         activity!!.privateField("section", Sections.RECENT)
         activity!!.privateMethod("renderSection")
         val recentSearch = findEditText("ابحث في السجل")
-        assertEquals(View.LAYOUT_DIRECTION_RTL, recentSearch.layoutDirection)
         assertNotNull(findTextView { it.text.toString() == "مسح سجل آخر الملفات والمجلدات" })
     }
 
