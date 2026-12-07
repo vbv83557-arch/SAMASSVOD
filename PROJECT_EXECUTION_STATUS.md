@@ -324,3 +324,13 @@
 - **AI-016 / PR #89:** أول شريحة تنفيذية لـ Prompt 7 تضيف `OfflineIndexFreshnessPolicy` وست حالات freshness مع 11 اختبار JVM. لم تربط بعد بواجهة MainActivity لتجنب تداخل الملكية مع PR #86. أحدث CI على الرأس الحالي [47819673647](https://github.com/SACM871/SAMASSVOD/actions/runs/47819673647) قيد التنفيذ عند آخر تحديث؛ لا قبول حتى ينجح CI وتكتمل مراجعة النطاق.
 - **AI-008 / Prompt 13:** أُرسل التكليف إلى علي، ولم يصل بعد تأكيد فرع/PR أو حالة التنفيذ.
 - **الدمج والاختبارات المؤجلة:** لا دمج إلى main. Android Instrumentation/Emulator وQA الهاتف وOpenList/SAF live تبقى DEFERRED / NOT_RUN إلى المرحلة النهائية. Prompt 17 لم يبدأ.
+
+
+## تصحيح الحالة بعد فتح AI-008 ورفع اختبارات P7 — 2026-12-07
+
+- **AI-008 / Prompt 13:** علي فتح PR #90 على الفرع `ai/ali/prompt-13-transfer-edge-cases`. أول CI [47820232901](https://github.com/SACM871/SAMASSVOD/actions/runs/47820232901) فشل في Kotlin compile بسبب public methods تكشف internal type `TransferConflictDecision` في `CrossAccountTransfer.kt` سطرَي 15 و18. أرسلت لعلي الخطأ الدقيق، إضافة إلى ملاحظتي المراجعة: الاحتفاظ بنسخة الوجهة القديمة عند partial replacement، وتنظيف/توصيف upload الجزئي. لا قبول حتى إصلاحها وCI ومراجعة سالم.
+- **AI-016 / PR #89:** اتسع التنفيذ إلى 11 اختبار سياسة JVM + 3 اختبارات Robolectric لقراءة سجل الفهرسة الناجحة لكل حساب دون migration. أحدث رأس `d7ad91ed633d604fc022b0f269b4eaa29322225e`؛ CI [47820193877](https://github.com/SACM871/SAMASSVOD/actions/runs/47820193877) قيد التنفيذ. السياسة لم تُربط بالواجهة بعد لتجنب التداخل مع PR #86.
+- **AI-016 / PR #88:** تدقيق Prompts 6–11؛ CI [47819201673](https://github.com/SACM871/SAMASSVOD/actions/runs/47819201673) success.
+- **AI-014 / PR #86:** code CI [47816685050](https://github.com/SACM871/SAMASSVOD/actions/runs/47816685050) وlatest report-head CI [47818666851](https://github.com/SACM871/SAMASSVOD/actions/runs/47818666851) success؛ المراجعة المستقلة الثانية من علي لا تزال مطلوبة.
+- **AI-015 / PR #87:** CI success؛ مراجعة علي المستقلة لم تصل.
+- لا merge إلى main. الاختبارات الواقعية/Instrumentation/SAF/OpenList تبقى مؤجلة إلى Prompt 17.
