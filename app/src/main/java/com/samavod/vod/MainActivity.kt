@@ -590,7 +590,8 @@ class MainActivity:Activity(){
                 val message=preview+(if(conflicts)"\n\n${if(ar)"يوجد تعارض أو أسماء مكررة؛ لن يتغير أي ملف." else "A destination name conflicts or is duplicated. Nothing will be changed."}" else "\n\n${changes.size} items • ${if(ar)"تم فحص المجلد كاملًا" else "Full folder checked"}")
                 val dialog=AlertDialog.Builder(this).setTitle(if(ar)"معاينة إعادة التسمية" else "Preview bulk rename").setMessage(message).setNegativeButton(Tr.text(this,"cancel"),null)
                 if(!conflicts)dialog.setPositiveButton(if(ar)"تنفيذ" else "Apply"){_,_->
-                    operationQueue.enqueue("Bulk rename",remotePath,"",changes.size,accountUrls=setOf(activeUrl)){ctx->
+                    val renameSummary="${changes.size} rename(s): "+changes.take(5).joinToString("; "){"${it.first} → ${it.second}"}+(if(changes.size>5)" …" else "")
+                    operationQueue.enqueue("Bulk rename",remotePath,renameSummary,changes.size,accountUrls=setOf(activeUrl)){ctx->
                         val request=RequestCancellation();ctx.onCancel{request.cancel()};ctx.checkpoint()
                         changes.forEachIndexed{index,change->
                             ctx.checkpoint()
