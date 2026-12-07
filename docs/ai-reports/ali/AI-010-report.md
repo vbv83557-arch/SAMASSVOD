@@ -5,7 +5,7 @@
 **حالة التنفيذ:** IMPLEMENTED_UNVERIFIED — بانتظار نتيجة CI على آخر commit  
 **الفرع:** `ai/ali/prompt-15-help-center`  
 **Pull Request:** [#92 — Feature: add navigable Help Center topic pages](https://github.com/SACM871/SAMASSVOD/pull/92)  
-**آخر Commit وقت إعداد التقرير:** `1aa34d8a1ecaa8a1a8e2e79e3327ac712027cdc3`
+**آخر Commit برمجي وقت إعداد التقرير:** `f8f0ea0328d077a8c097c75c5e38b7be3c982c52`
 
 ## ما تمت مراجعته
 
@@ -39,7 +39,7 @@
 
 - CI السابق على HEAD `53648f0b54db16a5b0889b4311a3b9a7414e5000`، run [47841048248](https://github.com/SACM871/SAMASSVOD/actions/runs/47841048248)، فشل في `dialogRendersArabicRtlAndEnglishLtr` مع الرسالة `Dialog direction must match ar`. لم أعتبر التعديل السابق على helper حلاً.
 - أُرسل التعديل التشخيصي/الإصلاحي إلى PR #92، ثم شُغّل CI على HEAD `1aa34d8a1ecaa8a1a8e2e79e3327ac712027cdc3`: run [47852354920](https://github.com/SACM871/SAMASSVOD/actions/runs/47852354920).
-- عند إعداد هذا التقرير، run `47852354920` ما زال `in_progress` في خطوة Android Lint؛ لم تظهر بعد نتيجة Unit Tests أو Debug APK. Signed Release APK skipped وفق إعداد CI لطلبات السحب.
+- عند آخر مراجعة، run `47852807536` ما زال قيد التنفيذ في إعداد Gradle؛ لم تظهر بعد نتيجة Android Lint أو Unit Tests أو Debug APK. Signed Release APK skipped وفق إعداد CI لطلبات السحب.
 - لم أشغّل Gradle محلياً في بيئة تنفيذ متاحة لهذا الفرع؛ الاعتماد الحالي على CI.
 - لم يُنفذ Emulator/Instrumentation أو اختبار هاتف فعلي أو اتصال حي بـ OpenList، وهذه ليست ادعاءات ضمن هذا التسليم.
 
