@@ -43,9 +43,8 @@ internal class HelpCenterDialog(
         // locale-derived direction can resolve to LTR in a Dialog window whose
         // decor was created from the host Activity's older configuration.
         val desiredLayoutDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-        val root = LinearLayout(viewContext).apply {
+        val root = DirectionLockedLinearLayout(viewContext, desiredLayoutDirection).apply {
             orientation = LinearLayout.VERTICAL
-            layoutDirection = desiredLayoutDirection
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
 
@@ -341,4 +340,33 @@ internal class HelpCenterDialog(
 
     private fun dp(value: Int): Int =
         (value * activity.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+
+}
+
+/**
+ * The dialog decor can dispatch a late RTL-property resolution while attaching
+ * content. Keep the top-level content container pinned to the language selected
+ * for this dialog even if a parent reports a conflicting resolved direction.
+ */
+private class DirectionLockedLinearLayout(
+    context: Context,
+    private val requiredDirection: Int
+) : LinearLayout(context) {
+    init {
+        layoutDirection = requiredDirection
+    }
+
+    override fun onRtlPropertiesChanged(layoutDirection: Int) {
+        super.onRtlPropertiesChanged(layoutDirection)
+        if (layoutDirection != requiredDirection && this.layoutDirection != requiredDirection) {
+            this.layoutDirection = requiredDirection
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (layoutDirection != requiredDirection) {
+            layoutDirection = requiredDirection
+        }
+    }
 }
