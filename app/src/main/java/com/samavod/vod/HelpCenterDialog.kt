@@ -8,6 +8,7 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -27,6 +28,7 @@ internal class HelpCenterDialog(
     private lateinit var headerBack: TextView
     private lateinit var search: EditText
     private lateinit var content: LinearLayout
+    private var directionLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
 
     fun show(): AlertDialog {
         val arabic = LanguageManager.rtl(activity)
@@ -124,6 +126,13 @@ internal class HelpCenterDialog(
 
         dialog = AlertDialog.Builder(activity).setView(root).create()
         dialog.setCanceledOnTouchOutside(true)
+        dialog.setOnDismissListener {
+            directionLayoutListener?.let { listener ->
+                dialog.window?.decorView?.viewTreeObserver?.takeIf { it.isAlive }
+                    ?.removeOnGlobalLayoutListener(listener)
+            }
+            directionLayoutListener = null
+        }
         dialog.setOnKeyListener { _, keyCode, event ->
             if (keyCode == KeyEvent.KEYCODE_BACK &&
                 event.action == KeyEvent.ACTION_UP &&
@@ -141,6 +150,15 @@ internal class HelpCenterDialog(
             val decor = dialog.window?.decorView
             decor?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
                 applyDirections()
+            }
+            // AlertDialog/its parent can resolve child direction during a later
+            // traversal. Re-apply after the complete view tree has been laid out,
+            // not only from individual view layout callbacks.
+            directionLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
+                applyDirections()
+            }
+            directionLayoutListener?.let { listener ->
+                decor?.viewTreeObserver?.addOnGlobalLayoutListener(listener)
             }
             applyDirections()
             decor?.post { applyDirections() }
