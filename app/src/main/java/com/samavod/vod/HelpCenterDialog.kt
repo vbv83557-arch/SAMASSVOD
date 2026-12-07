@@ -139,6 +139,13 @@ internal class HelpCenterDialog(
     private fun renderIndex() {
         content.removeAllViews()
         val arabic = LanguageManager.rtl(activity)
+        content.addView(UiKit.text(
+            activity,
+            if (arabic) "إرشادات SAMAVOD • تحديث ${HelpCenterCatalog.VERSION}"
+            else "SAMAVOD guides • Updated ${HelpCenterCatalog.VERSION}",
+            12f,
+            Ds.muted()
+        ))
         val guides = HelpCenterCatalog.search(query)
         guides.forEach { guide ->
             val card = UiKit.card(activity).apply {
