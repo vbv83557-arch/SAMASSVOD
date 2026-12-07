@@ -2,6 +2,7 @@ package com.samavod.vod
 
 import android.app.AlertDialog
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -28,6 +29,8 @@ class FavoritesRecentUiTest {
     private var database: ScanDatabase? = null
 
     private fun launch(language: String, section: Sections) {
+        // Robolectric falls back to OS resources when no app manifest is loaded; mirror the app-level RTL flag declared by the Help Center RTL fix.
+        context.applicationInfo.flags = context.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
         LanguageManager.set(context, language)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller!!.get()
