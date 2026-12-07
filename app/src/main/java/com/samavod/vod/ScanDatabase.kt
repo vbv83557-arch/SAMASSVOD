@@ -195,6 +195,18 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
         return database.rawQuery("SELECT COUNT(DISTINCT operation_id) FROM operation_accounts WHERE account_url=?",arrayOf(accountUrl)).use{if(it.moveToFirst())it.getInt(0)else 0}
     }
     fun updateTask(id:Long,status:String,completed:Int?=null,error:String?=null){val v=ContentValues().apply{put("status",status);put("updated",System.currentTimeMillis());completed?.let{put("completed",it)};error?.let{put("error",it)}};writableDatabase.update("operation_queue",v,"id=?",arrayOf(id.toString()))}
+    /** Atomically records a successful retry and makes its failed origin non-retryable. */
+    fun completeRetriedTask(retryId:Long,originId:Long,total:Int){
+        val database=writableDatabase
+        database.beginTransaction()
+        try{
+            val retryUpdated=database.update("operation_queue",ContentValues().apply{put("status","Completed");put("completed",total);put("updated",System.currentTimeMillis());put("error","")},"id=?",arrayOf(retryId.toString()))
+            check(retryUpdated==1){"Retry task $retryId no longer exists"}
+            val originUpdated=database.update("operation_queue",ContentValues().apply{put("status","Retried");put("updated",System.currentTimeMillis());put("error","Superseded by successful retry #$retryId")},"id=?",arrayOf(originId.toString()))
+            check(originUpdated==1){"Original task $originId no longer exists"}
+            database.setTransactionSuccessful()
+        }finally{database.endTransaction()}
+    }
     fun tasks():List<FileOperation>{val out=mutableListOf<FileOperation>();readableDatabase.rawQuery("SELECT id,type,source,target,total,completed,status,error,created,updated,resume_payload FROM operation_queue ORDER BY id DESC LIMIT 200",null).use{while(it.moveToNext())out+=FileOperation(it.getLong(0),it.getString(1)?:"",it.getString(2)?:"",it.getString(3)?:"",it.getInt(4),it.getInt(5),it.getString(6)?:"",it.getString(7)?:"",it.getLong(8),it.getLong(9),it.getString(10)?:"")};return out}
     fun markInterruptedTasks(){writableDatabase.execSQL("UPDATE operation_queue SET status='Failed',error='App closed before the operation finished; check the remote files before retrying',updated=? WHERE status IN ('Waiting','Running','Paused')",arrayOf(System.currentTimeMillis()))}
     fun saveClipboard(account:String,path:String,operation:String,items:List<RemoteEntry>){val db=writableDatabase;db.beginTransaction();try{db.delete("app_clipboard",null,null);val now=System.currentTimeMillis();items.forEachIndexed{index,item->db.insert("app_clipboard",null,ContentValues().apply{put("item_order",index);put("source_account",account);put("source_path",path);put("operation",operation);put("created",now);put("name",item.name);put("path",item.path);put("is_dir",if(item.isDir)1 else 0);put("size",item.size);put("modified",item.modified);put("url",item.url);put("type",item.type);put("hash",item.hash)})};db.setTransactionSuccessful()}finally{db.endTransaction()}}
