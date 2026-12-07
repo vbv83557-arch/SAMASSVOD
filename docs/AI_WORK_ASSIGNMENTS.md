@@ -403,3 +403,19 @@
 - AI-012 وAI-013 تلقتا مراجعة علي مستقلة مكتملة. AI-014 تتطلب إعادة مراجعة بعد التصحيح. AI-015 بانتظار مراجعة.
 - لا Instrumentation/Emulator ولا جهاز حقيقي ولا OpenList/SAF live QA حالياً؛ كلها مؤجلة إلى المرحلة النهائية قبل Prompt 17.
 - لا يبدأ Prompt 17 قبل إغلاق كل فجوات Prompts 0–16، وليس بمجرد إنهاء المهام العشر.
+
+
+### آخر تحديث للحالة — 2026-12-07
+
+| المهمة | PR | الحالة الحالية |
+|---|---:|---|
+| AI-007 Settings | #80 | CI وقرار سالم بالتنفيذ مقبول؛ مفتوح وغير مدمج |
+| AI-012 MainActivity extraction | #84 | CI ناجح ومراجعة علي المستقلة بلا مانع؛ Draft وغير مدمج |
+| AI-013 Lint baseline | #85 | CI ناجح ومراجعة علي المستقلة بلا مانع؛ Draft وغير مدمج |
+| AI-014 File Manager | #86 | corrective CI [47816685050](https://github.com/SACM871/SAMASSVOD/actions/runs/47816685050) وreport-head CI [47818666851](https://github.com/SACM871/SAMASSVOD/actions/runs/47818666851) ناجحان؛ إعادة مراجعة علي مطلوبة؛ غير مقبول |
+| AI-015 Duplicate/Operations | #87 | CI ناجح (183/0/0)؛ مراجعة علي المستقلة مطلوبة؛ غير مقبول |
+| AI-016 Prompts 6–11 audit | #88 | تدقيق مصدر موثق؛ CI [47819201673](https://github.com/SACM871/SAMASSVOD/actions/runs/47819201673) ناجح؛ Draft |
+| AI-016 Prompt 7 freshness policy | #89 | سياسة حالات + 11 اختبار JVM؛ CI [47819673647](https://github.com/SACM871/SAMASSVOD/actions/runs/47819673647) قيد التنفيذ؛ لم تُربط بالواجهة بعد |
+| AI-008 Prompt 13 | — | التكليف أُرسل إلى علي؛ بانتظار تأكيد الحالة/الفرع |
+
+لا دمج دون موافقة المالك. لا Emulator/Instrumentation أو OpenList/SAF live أو جهاز حقيقي قبل المرحلة النهائية.
