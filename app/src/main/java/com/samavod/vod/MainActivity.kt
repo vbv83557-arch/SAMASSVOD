@@ -2108,9 +2108,10 @@ class MainActivity:Activity(){
         val localIndexed=db.count();val cloudIndexed=accountsRepo.all().sumOf{db.remoteCount(it.baseUrl)}
         val databaseFile=getDatabasePath("samavod.db")
         val localDataBytes=databaseFile.length()+java.io.File(databaseFile.path+"-wal").length()+java.io.File(databaseFile.path+"-shm").length()
-        val indexBytes=db.estimatedIndexBytes()
         storagePrefs.addView(UiKit.text(this,(if(ar)"حجم قاعدة البيانات المحلية: " else "Local database size: ")+insights.readable(localDataBytes),12f,Ds.muted()))
-        storagePrefs.addView(UiKit.text(this,(if(ar)"حجم بيانات الفهرس التقريبي: " else "Estimated index metadata size: ")+insights.readable(indexBytes),12f,Ds.muted()))
+        val indexSizeLabel=UiKit.text(this,if(ar)"حجم بيانات الفهرس التقريبي: جارٍ الحساب…" else "Estimated index metadata size: calculating…",12f,Ds.muted())
+        storagePrefs.addView(indexSizeLabel)
+        Thread{val indexBytes=try{db.estimatedIndexBytes()}catch(_:Exception){-1L};runOnUiThread{if(!isFinishing)indexSizeLabel.text=if(indexBytes>=0)(if(ar)"حجم بيانات الفهرس التقريبي: " else "Estimated index metadata size: ")+insights.readable(indexBytes) else if(ar)"تعذر حساب حجم الفهرس" else "Index size unavailable"}}.start()
         storagePrefs.addView(UiKit.text(this,(if(ar)"الفهرس المحلي: " else "Local index: ")+localIndexed,12f,Ds.muted()))
         storagePrefs.addView(UiKit.text(this,(if(ar)"فهارس الحسابات: " else "Account indexes: ")+cloudIndexed,12f,Ds.muted()))
         storagePrefs.addView(UiKit.text(this,(if(ar)"حجم Cache التقريبي: " else "Approx. cache size: ")+insights.readable(cache.cacheSizeBytes()),13f,Ds.teal(),true))
