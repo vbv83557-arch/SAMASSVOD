@@ -88,6 +88,82 @@ class OperationQueueTest {
     }
 
     @Test
+    fun partialProgressRemainsRecordedWhenAnOperationFails() {
+        val failed = CountDownLatch(1)
+        val dbQueue = newQueue { if (it.status == "Failed") failed.countDown() }
+
+        val id = dbQueue.enqueue("Bulk download", "/", "destination", 3) {
+            it.progress(1)
+            throw IllegalStateException("second item failed")
+        }
+
+        assertTrue("Operation should report its partial failure", failed.await(5, TimeUnit.SECONDS))
+        val task = database!!.tasks().first { it.id == id }
+        assertEquals("Failed", task.status)
+        assertEquals(1, task.completed)
+        assertTrue(task.error.contains("second item failed"))
+    }
+
+    @Test
+    fun activeCancellationSignalsWorkAndStopsAtTheNextCheckpoint() {
+        val started = CountDownLatch(1)
+        val cancelSignalled = CountDownLatch(1)
+        val cancelled = CountDownLatch(1)
+        val dbQueue = newQueue { if (it.status == "Cancelled") cancelled.countDown() }
+
+        val id = dbQueue.enqueue("Download", "/remote/active", "content://active", 1) { work ->
+            work.onCancel { cancelSignalled.countDown() }
+            started.countDown()
+            while (true) {
+                work.checkpoint()
+                Thread.sleep(10)
+            }
+        }
+
+        assertTrue("Operation should start", started.await(5, TimeUnit.SECONDS))
+        assertTrue(dbQueue.cancel(id))
+        assertTrue("Cancellation callback should be signalled", cancelSignalled.await(5, TimeUnit.SECONDS))
+        assertTrue("Operation should stop at checkpoint", cancelled.await(5, TimeUnit.SECONDS))
+        assertEquals(0, database!!.tasks().first { it.id == id }.completed)
+    }
+
+    @Test
+    fun repeatedRetryRequestsDoNotQueueConcurrentAttemptsForOneFailedTask() {
+        val attempts = AtomicInteger()
+        val firstFailed = CountDownLatch(1)
+        val retryStarted = CountDownLatch(1)
+        val releaseRetry = CountDownLatch(1)
+        val retryCompleted = CountDownLatch(1)
+        val dbQueue = newQueue {
+            if (it.status == "Failed" && attempts.get() == 1) firstFailed.countDown()
+            if (it.status == "Completed") retryCompleted.countDown()
+        }
+
+        val originalId = dbQueue.enqueue(
+            type = "Download",
+            source = "/remote/idempotent",
+            target = "content://idempotent",
+            total = 1,
+            retrySafeAfterProgress = true
+        ) {
+            if (attempts.incrementAndGet() == 1) throw IllegalStateException("temporary failure")
+            retryStarted.countDown()
+            releaseRetry.await(5, TimeUnit.SECONDS)
+            it.progress(1)
+        }
+
+        assertTrue("Original attempt should fail", firstFailed.await(5, TimeUnit.SECONDS))
+        val retryId = dbQueue.retry(originalId)
+        assertTrue("One retry should be created", retryId != null)
+        assertTrue("Retry should start", retryStarted.await(5, TimeUnit.SECONDS))
+        assertNull("A duplicate concurrent retry must be rejected", dbQueue.retry(originalId))
+        releaseRetry.countDown()
+        assertTrue("Retry should complete", retryCompleted.await(5, TimeUnit.SECONDS))
+        assertEquals(2, attempts.get())
+        assertEquals(2, database!!.tasks().size)
+    }
+
+    @Test
     fun interruptedWorkIsMarkedFailedAndSafeRetryCanBeRecoveredAfterRestart() {
         val firstDatabase = ScanDatabase(context)
         val interruptedId = firstDatabase.newTask(
