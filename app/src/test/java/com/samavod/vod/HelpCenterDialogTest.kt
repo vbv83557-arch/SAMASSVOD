@@ -108,10 +108,11 @@ class HelpCenterDialogTest {
             val expectedDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             val actualDirection = contentRoot!!.layoutDirection
             val expectedTextDirection = if (arabic) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+            val expectedHorizontalGravity = if (arabic) android.view.Gravity.RIGHT else android.view.Gravity.LEFT
             assertEquals(
-                "Search view layout direction must match $language",
-                expectedDirection,
-                search.layoutDirection
+                "Search input alignment must match $language",
+                expectedHorizontalGravity,
+                search.gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK
             )
             assertEquals(
                 "Search text direction must match $language",
