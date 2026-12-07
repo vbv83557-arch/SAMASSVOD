@@ -379,11 +379,15 @@ class CrossAccountTransferSafetyTest {
 
     private class TransferServer {
         val files = ConcurrentHashMap<String, ByteArray>()
+        val hashes = ConcurrentHashMap<String, String>()
         val directories = ConcurrentHashMap.newKeySet<String>().apply { add("/") }
         val deleteCount = AtomicInteger()
         val downloadCount = AtomicInteger()
         @Volatile var failDelete = false
         @Volatile var failUpload = false
+        @Volatile var partialOnFailedUpload = true
+        @Volatile var hashOnUpload: String? = null
+        @Volatile var afterDownloadChunk: (() -> Unit)? = null
         @Volatile var afterUpload: (() -> Unit)? = null
         @Volatile var afterGet: (() -> Unit)? = null
         @Volatile var afterMkdir: (() -> Unit)? = null
@@ -424,21 +428,38 @@ class CrossAccountTransferSafetyTest {
                             val filePath = request.optString("path")
                             val bytes = files[filePath]
                             if (bytes == null) respond(exchange, 200, JSONObject().put("code", 404).put("message", "File not found"))
-                            else { respond(exchange, 200, JSONObject().put("code", 200).put("data", JSONObject().put("name", filePath.substringAfterLast('/')).put("size", bytes.size).put("is_dir", false).put("raw_url", "$baseUrl/download${filePath}"))); afterGet?.invoke() }
+                            else {
+                                val data = JSONObject().put("name", filePath.substringAfterLast('/')).put("size", bytes.size).put("is_dir", false).put("raw_url", "$baseUrl/download${filePath}")
+                                hashes[filePath]?.let { data.put("hash_info", JSONObject(it)) }
+                                respond(exchange, 200, JSONObject().put("code", 200).put("data", data))
+                                afterGet?.invoke()
+                            }
                         }
                         path.startsWith("/download/") -> {
                             downloadCount.incrementAndGet()
                             val filePath = path.removePrefix("/download")
                             val bytes = files[filePath] ?: byteArrayOf()
                             exchange.sendResponseHeaders(200, bytes.size.toLong())
-                            exchange.responseBody.use { it.write(bytes) }
+                            exchange.responseBody.use {
+                                val callback = afterDownloadChunk
+                                if (callback != null && bytes.size > 1) {
+                                    val split = bytes.size / 2
+                                    it.write(bytes, 0, split)
+                                    it.flush()
+                                    callback.invoke()
+                                    it.write(bytes, split, bytes.size - split)
+                                } else it.write(bytes)
+                            }
                         }
                         path == "/api/fs/put" -> {
                             val filePath = URLDecoder.decode(exchange.requestHeaders.getFirst("File-Path"), Charsets.UTF_8.name())
                             val bytes = exchange.requestBody.use { it.readBytes() }
-                            if (failUpload) respond(exchange, 500, JSONObject().put("code", 500).put("message", "upload failed"))
-                            else {
+                            if (failUpload) {
+                                if (partialOnFailedUpload && bytes.isNotEmpty()) files[filePath] = bytes.copyOf((bytes.size / 2).coerceAtLeast(1))
+                                respond(exchange, 500, JSONObject().put("code", 500).put("message", "upload failed"))
+                            } else {
                                 files[filePath] = bytes
+                                hashOnUpload?.let { hashes[filePath] = it }
                                 afterUpload?.invoke()
                                 respond(exchange, 200, JSONObject().put("code", 200).put("message", "ok"))
                             }
@@ -452,10 +473,22 @@ class CrossAccountTransferSafetyTest {
                             val oldPath = request.optString("path")
                             val newPath = oldPath.substringBeforeLast('/').ifBlank { "/" }.trimEnd('/') + "/" + request.optString("name")
                             val bytes = files.remove(oldPath)
-                            if (bytes != null) files[newPath] = bytes
-                            else if (oldPath in directories) {
+                            if (bytes != null) {
+                                files[newPath] = bytes
+                                hashes.remove(oldPath)?.let { hashes[newPath] = it }
+                            } else if (oldPath in directories) {
+                                val prefix = oldPath.trimEnd('/') + "/"
+                                val nestedDirs = directories.filter { it.startsWith(prefix) }
+                                val nestedFiles = files.filterKeys { it.startsWith(prefix) }
                                 directories.remove(oldPath)
                                 directories += newPath
+                                nestedDirs.forEach { nested -> directories.remove(nested); directories += newPath + nested.removePrefix(oldPath) }
+                                nestedFiles.forEach { (nested, content) ->
+                                    files.remove(nested)
+                                    val moved = newPath + nested.removePrefix(oldPath)
+                                    files[moved] = content
+                                    hashes.remove(nested)?.let { hashes[moved] = it }
+                                }
                             }
                             respond(exchange, 200, JSONObject().put("code", 200).put("message", "ok"))
                         }
@@ -468,6 +501,10 @@ class CrossAccountTransferSafetyTest {
                                 for (i in 0 until names.length()) {
                                     val target = "$parent/${names.getString(i)}"
                                     files.remove(target)
+                                    hashes.remove(target)
+                                    val prefix = target.trimEnd('/') + "/"
+                                    files.keys.filter { it.startsWith(prefix) }.forEach { nested -> files.remove(nested); hashes.remove(nested) }
+                                    directories.filter { it.startsWith(prefix) }.forEach { nested -> directories.remove(nested) }
                                     directories.remove(target)
                                 }
                                 respond(exchange, 200, JSONObject().put("code", 200).put("message", "ok"))
