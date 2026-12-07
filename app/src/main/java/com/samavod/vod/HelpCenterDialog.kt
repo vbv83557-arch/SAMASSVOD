@@ -83,7 +83,7 @@ internal class HelpCenterDialog(
             orientation = LinearLayout.VERTICAL
             layoutDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
-        scroll.addView(content, ScrollView.LayoutParams(-1, -2))
+        scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         dialog = AlertDialog.Builder(activity).setView(root).create()
