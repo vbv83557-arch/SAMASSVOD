@@ -1423,33 +1423,105 @@ class MainActivity:Activity(){
         }.show()
     }
     private fun previewWorkflow(workflow:SavedWorkflow){
-        val repo=repository?:return;val account=accountsRepo.all().firstOrNull{it.baseUrl==activeUrl}?:return;val ar=LanguageManager.rtl(this)
+        val repo=repository?:return
+        val account=accountsRepo.all().firstOrNull{it.baseUrl==activeUrl}?:return
+        val ar=LanguageManager.rtl(this)
         val dest=if(workflow.action=="NONE")remotePath else workflow.targetPath
-        if(workflow.action=="MOVE"&&dest.trimEnd('/')==remotePath.trimEnd('/')){Toast.makeText(this,if(ar)"اختر مجلدًا مختلفًا للنقل." else "Choose a different folder for the move.",Toast.LENGTH_LONG).show();return}
-        val progress=ProgressBar(this);val checking=AlertDialog.Builder(this).setTitle(if(ar)"تحميل العناصر وفحص التعارضات" else "Loading entries and checking conflicts").setView(progress).setNegativeButton(Tr.text(this,"cancel"),null).create();checking.show()
+        if(workflow.action!="NONE"&&!dest.startsWith('/')){
+            Toast.makeText(this,if(ar)"مسار الوجهة غير صالح." else "Destination path must be absolute.",Toast.LENGTH_LONG).show();return
+        }
+        val progress=ProgressBar(this)
+        val checking=AlertDialog.Builder(this).setTitle(if(ar)"تحميل العناصر وفحص التعارضات" else "Loading entries and checking conflicts").setView(progress)
+            .setNegativeButton(Tr.text(this,"cancel"),null).create()
+        checking.show()
         Thread{try{
             val allEntries=listAllRemoteEntries(repo,remotePath)
             val matched=allEntries.filter{(workflow.extension.isBlank()||it.name.substringAfterLast('.').equals(workflow.extension,true))&&(workflow.containsText.isBlank()||it.name.contains(workflow.containsText,true))}
             if(matched.isEmpty())throw IllegalStateException(if(ar)"لا توجد عناصر مطابقة في المجلد المفتوح." else "No matching entries in the open folder.")
-            if(workflow.action!="NONE"&&matched.any{it.isDir&&dest.trimEnd('/').startsWith(it.path.trimEnd('/')+"/")})throw IllegalStateException(if(ar)"لا يمكن وضع المجلد داخل نفسه أو داخل مجلد محدد." else "A selected folder cannot be copied or moved inside itself.")
-            val changes=matched.map{item->val ext=item.name.substringAfterLast('.',"").takeIf{'.' in item.name};val base=if(ext==null)item.name else item.name.removeSuffix(".$ext");val next=when(workflow.renameMode){0->workflow.first+base;1->base+workflow.first;2->base.replace(workflow.first,workflow.second,true);else->base};item.name to if(ext!=null)"$next.$ext" else next}
-            if(changes.any{it.second.isBlank()||it.second.contains('/')}||changes.map{it.second.lowercase(Locale.ROOT)}.distinct().size!=changes.size)throw IllegalStateException(if(ar)"أسماء الوجهة غير صالحة أو متكررة." else "Generated names are invalid or duplicated.")
-            val sourceNames=allEntries.map{it.name.lowercase(Locale.ROOT)}.toSet();val sourceChosen=matched.map{it.name.lowercase(Locale.ROOT)}.toSet()
-            val renameConflict=workflow.renameMode>=0&&changes.any{(old,new)->new.lowercase(Locale.ROOT) in sourceNames&&new.lowercase(Locale.ROOT) !in sourceChosen&&new.lowercase(Locale.ROOT)!=old.lowercase(Locale.ROOT)}
-            val destNames=if(dest==remotePath)sourceNames else listAllRemoteNames(repo,dest)
-            val transferConflict=workflow.action!="NONE"&&changes.any{(_,new)->new.lowercase(Locale.ROOT) in destNames&&!(dest==remotePath&&new.lowercase(Locale.ROOT) in sourceChosen&&workflow.action=="MOVE")}
+            val unsafe=matched.firstOrNull{item->
+                !RemoteRenamePolicy.isSafeSegment(item.name)||!item.path.startsWith('/')||
+                    item.path.split('/').drop(1).any{segment->segment.isNotEmpty()&&!RemoteRenamePolicy.isSafeSegment(segment)}
+            }
+            if(unsafe!=null)throw IllegalStateException("Unsafe source path: ${unsafe.path}")
+            if(workflow.renameMode==2&&workflow.first.isBlank())throw IllegalStateException(if(ar)"أدخل النص المطلوب استبداله." else "The text to find cannot be blank.")
+            val changes=matched.map{item->
+                val extension=item.name.substringAfterLast('.',"").takeIf{!item.isDir&&item.name.lastIndexOf('.')>0&&item.name.lastIndexOf('.')<item.name.lastIndex}
+                val base=if(extension==null)item.name else item.name.removeSuffix(".$extension")
+                val next=when(workflow.renameMode){0->workflow.first+base;1->base+workflow.first;2->base.replace(workflow.first,workflow.second,true);else->base}
+                val newName=if(extension!=null&&!next.endsWith(".$extension",true))"$next.$extension" else next
+                item.name to newName
+            }
+            val transformed=changes.filter{it.first!=it.second}
+            transformed.forEach{(oldName,newName)->
+                val item=matched.first{it.name==oldName}
+                val validation=RemoteRenamePolicy.validate(oldName,newName,item.isDir)
+                if(!RemoteRenamePolicy.isSafeSegment(oldName)||validation.name!=newName)throw IllegalStateException(if(ar)"أحد أسماء إعادة التسمية غير صالح." else "A generated rename is invalid.")
+            }
+            if(changes.map{it.second.lowercase(Locale.ROOT)}.distinct().size!=changes.size)throw IllegalStateException(if(ar)"الأسماء الناتجة مكررة." else "Generated names are duplicated.")
+            val sourceGroups=matched.groupBy{it.path.substringBeforeLast('/').ifBlank{"/"}}
+            val sourceNamesByParent=mutableMapOf<String,Set<String>>()
+            sourceGroups.forEach{(parent,group)->
+                val listing=when(val result=repo.list(parent,1,200,true)){
+                    is ApiResult.Success->result.value
+                    is ApiResult.Failure->throw IllegalStateException("Cannot access source folder $parent: ${result.message}")
+                    else->throw IllegalStateException("Source folder check did not finish")
+                }
+                if((transformed.isNotEmpty()||workflow.action=="MOVE")&&!listing.writable)throw IllegalStateException("Source folder is not writable: $parent")
+                val names=listAllRemoteNames(repo,parent)
+                val missing=group.firstOrNull{it.name !in names}
+                if(missing!=null)throw IllegalStateException("Source item is missing: ${missing.path}")
+                sourceNamesByParent[parent]=names
+            }
+            val renameConflict=transformed.any{(oldName,newName)->
+                val item=matched.first{it.name==oldName}
+                val parent=item.path.substringBeforeLast('/').ifBlank{"/"}
+                newName.lowercase(Locale.ROOT) in sourceNamesByParent[parent].orEmpty()&&newName.lowercase(Locale.ROOT)!=oldName.lowercase(Locale.ROOT)
+            }
+            var transferConflict=false
+            if(workflow.action!="NONE"){
+                val pathProblem=RemoteTransferPathPolicy.validate(activeUrl,remotePath,matched.map{RemoteEntry(it.name,it.path,it.isDir,it.size,it.modified,it.url,it.type,it.hash)},activeUrl,dest)
+                if(pathProblem!=null)throw IllegalStateException(pathProblem)
+                val targetListing=when(val result=repo.list(dest,1,200,true)){
+                    is ApiResult.Success->result.value
+                    is ApiResult.Failure->throw IllegalStateException("Cannot inspect destination: ${result.message}")
+                    else->throw IllegalStateException("Destination listing did not finish")
+                }
+                if(!targetListing.writable)throw IllegalStateException("Destination folder is not writable: $dest")
+                val destNames=listAllRemoteNames(repo,dest)
+                val planned=matched.mapIndexed{index,item->RemoteEntry(changes[index].second,item.path.substringBeforeLast('/').ifBlank{"/"}+"/"+changes[index].second,item.isDir,item.size,item.modified,item.url,item.type,item.hash)}
+                val transferPreflight=BulkTransferPreflightPolicy.evaluate(planned,destNames)
+                transferConflict=transferPreflight.conflicts.isNotEmpty()
+            }
             val conflict=renameConflict||transferConflict
             val preview=changes.take(30).joinToString("\n"){(old,new)->if(old==new)old else "$old → $new"}+(if(changes.size>30)"\n…" else "")+"\n\n${matched.size} entries • ${insights.readable(matched.sumOf{it.size})}"+(if(workflow.action!="NONE")"\n${account.name}: $remotePath → ${account.name}: $dest" else "")+(if(conflict)"\n\n${if(ar)"يوجد تعارض في الأسماء؛ لن يتغير شيء." else "A name conflict exists. Nothing will change."}" else "")
-            runOnUiThread{checking.dismiss();val dialog=AlertDialog.Builder(this).setTitle(workflow.name).setMessage(preview).setNegativeButton(Tr.text(this,"cancel"),null)
+            runOnUiThread{
+                checking.dismiss()
+                val dialog=AlertDialog.Builder(this).setTitle(workflow.name).setMessage(preview).setNegativeButton(Tr.text(this,"cancel"),null)
                 if(!conflict)dialog.setPositiveButton(if(ar)"تأكيد التنفيذ" else "Confirm and run"){_,_->
-                    val transformed=changes.filter{it.first!=it.second};val total=(if(transformed.isNotEmpty())1 else 0)+(if(workflow.action!="NONE")matched.size else 0);val taskTotal=total.coerceAtLeast(1)
+                    val taskTotal=(transformed.size+(if(workflow.action!="NONE")matched.size else 0)).coerceAtLeast(1)
                     operationQueue.enqueue("Workflow: ${workflow.name}",remotePath,dest,taskTotal,accountUrls=setOf(activeUrl)){ctx->
-                        ctx.checkpoint()
-                        if(transformed.isNotEmpty()){when(val result=repo.batchRename(remotePath,transformed)){is ApiResult.Success->ctx.progress(1);is ApiResult.Failure->throw IllegalStateException(result.message);else->throw IllegalStateException("Rename step did not finish")}}
+                        val request=RequestCancellation();ctx.onCancel{request.cancel()}
+                        transformed.forEachIndexed{index,(oldName,newName)->
+                            ctx.checkpoint()
+                            val item=matched.first{it.name==oldName}
+                            when(val result=repo.rename(item.path,newName,request)){
+                                is ApiResult.Success->ctx.progress(index+1)
+                                is ApiResult.Failure->throw IllegalStateException(result.message)
+                                else->throw IllegalStateException("Rename step did not finish")
+                            }
+                        }
                         if(workflow.action!="NONE"){
-                            ctx.checkpoint();val names=changes.map{it.second};val transfer=if(workflow.action=="MOVE")repo.move(remotePath,dest,names)else repo.copy(remotePath,dest,names)
-                            when(transfer){is ApiResult.Success->Unit;is ApiResult.Failure->throw IllegalStateException(transfer.message);else->throw IllegalStateException("Transfer step did not finish")}
-                            changes.forEachIndexed{index,(_,newName)->ctx.checkpoint();val verified=repo.details(dest.trimEnd('/')+"/"+newName);if(verified !is ApiResult.Success)throw IllegalStateException("Verification failed: $newName");val original=matched[index];if(!verified.value.item.isDirectory&&verified.value.item.size!=original.size)throw IllegalStateException("Size verification failed: $newName");ctx.progress((if(transformed.isNotEmpty())1 else 0)+index+1)}
+                            matched.forEachIndexed{index,item->
+                                ctx.checkpoint()
+                                val newName=changes[index].second
+                                val parent=item.path.substringBeforeLast('/').ifBlank{"/"}
+                                val transfer=if(workflow.action=="MOVE")repo.move(parent,dest,listOf(newName),request)else repo.copy(parent,dest,listOf(newName),request)
+                                when(transfer){is ApiResult.Success->Unit;is ApiResult.Failure->throw IllegalStateException(transfer.message);else->throw IllegalStateException("Transfer step did not finish")}
+                                val verified=repo.details(dest.trimEnd('/')+"/"+newName,request)
+                                if(verified !is ApiResult.Success)throw IllegalStateException("Verification failed: $newName")
+                                if(!verified.value.item.isDirectory&&verified.value.item.size!=item.size)throw IllegalStateException("Size verification failed: $newName")
+                                ctx.progress(transformed.size+index+1)
+                            }
                         }else if(transformed.isEmpty())ctx.progress(1)
                         repo.invalidate(remotePath);if(dest!=remotePath)repo.invalidate(dest)
                     }
@@ -1457,7 +1529,7 @@ class MainActivity:Activity(){
                 }
                 dialog.show()
             }
-        }catch(e:Exception){runOnUiThread{checking.dismiss();showError(e)}}}.start()
+        }catch(error:Exception){runOnUiThread{if(checking.isShowing)checking.dismiss();showError(error)}}}.start()
     }
     private fun localVod():VodLibraryReport{val items=db.items().map{FileItem(it.name,it.uri,false,it.size,it.modified.toString(),hash=it.hash)};val cloud=if(activeUrl.isNotBlank())db.remoteInventory(activeUrl)else emptyList();return VodScanner.analyze((items+cloud+transientScanItems).distinctBy{it.path})}
     private fun beginRemoteVodScan(mode:String="FULL"){
