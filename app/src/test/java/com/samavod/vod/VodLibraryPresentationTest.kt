@@ -77,4 +77,18 @@ class VodLibraryPresentationTest {
         assertEquals(emptyList<Int>(), report.series.single().missingBySeason[1])
     }
 
+    @Test
+    fun keepsVideosWithoutMovieOrEpisodeEvidenceInUnclassifiedBucket() {
+        val report = VodScanner.analyze(listOf(
+            file("Known Film.mkv", "/Movies/Known Film.mkv", 100, "2026-12-01T00:00:00Z"),
+            file("Film With Year 2024.mp4", "/Downloads/Film With Year 2024.mp4", 200, "2026-12-02T00:00:00Z"),
+            file("Random Clip.mp4", "/Downloads/Random Clip.mp4", 300, "2026-12-03T00:00:00Z"),
+            file("Show S01E01.mkv", "/Series/Season 1/Show S01E01.mkv", 400, "2026-12-04T00:00:00Z")
+        ))
+
+        assertEquals(listOf("Known Film.mkv", "Film With Year 2024.mp4"), report.movies.map { it.name }.sorted())
+        assertEquals(listOf("Random Clip.mp4"), report.unclassifiedVideos.map { it.name })
+        assertEquals(1, report.series.size)
+    }
+
 }
