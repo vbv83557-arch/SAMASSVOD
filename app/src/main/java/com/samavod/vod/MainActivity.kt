@@ -1449,15 +1449,13 @@ class MainActivity:Activity(){
                 val base=if(extension==null)item.name else item.name.removeSuffix(".$extension")
                 val next=when(workflow.renameMode){0->workflow.first+base;1->base+workflow.first;2->base.replace(workflow.first,workflow.second,true);else->base}
                 val newName=if(extension!=null&&!next.endsWith(".$extension",true))"$next.$extension" else next
-                item.name to newName
+                item to newName
             }
-            val transformed=changes.filter{it.first!=it.second}
-            transformed.forEach{(oldName,newName)->
-                val item=matched.first{it.name==oldName}
-                val validation=RemoteRenamePolicy.validate(oldName,newName,item.isDir)
-                if(!RemoteRenamePolicy.isSafeSegment(oldName)||validation.name!=newName)throw IllegalStateException(if(ar)"أحد أسماء إعادة التسمية غير صالح." else "A generated rename is invalid.")
+            val transformed=changes.filter{it.first.name!=it.second}
+            transformed.forEach{(item,newName)->
+                val validation=RemoteRenamePolicy.validate(item.name,newName,item.isDir)
+                if(validation.name!=newName)throw IllegalStateException(if(ar)"أحد أسماء إعادة التسمية غير صالح." else "A generated rename is invalid.")
             }
-            if(changes.map{it.second.lowercase(Locale.ROOT)}.distinct().size!=changes.size)throw IllegalStateException(if(ar)"الأسماء الناتجة مكررة." else "Generated names are duplicated.")
             val sourceGroups=matched.groupBy{it.path.substringBeforeLast('/').ifBlank{"/"}}
             val sourceNamesByParent=mutableMapOf<String,Set<String>>()
             sourceGroups.forEach{(parent,group)->
@@ -1472,10 +1470,12 @@ class MainActivity:Activity(){
                 if(missing!=null)throw IllegalStateException("Source item is missing: ${missing.path}")
                 sourceNamesByParent[parent]=names
             }
-            val renameConflict=transformed.any{(oldName,newName)->
-                val item=matched.first{it.name==oldName}
+            val duplicateRenameTargets=transformed.groupBy{it.first.path.substringBeforeLast('/').ifBlank{"/"}}.values.any{group->
+                group.map{it.second.lowercase(Locale.ROOT)}.distinct().size!=group.size
+            }
+            val renameConflict=duplicateRenameTargets||transformed.any{(item,newName)->
                 val parent=item.path.substringBeforeLast('/').ifBlank{"/"}
-                newName.lowercase(Locale.ROOT) in sourceNamesByParent[parent].orEmpty()&&newName.lowercase(Locale.ROOT)!=oldName.lowercase(Locale.ROOT)
+                newName.lowercase(Locale.ROOT) in sourceNamesByParent[parent].orEmpty()&&newName.lowercase(Locale.ROOT)!=item.name.lowercase(Locale.ROOT)
             }
             var transferConflict=false
             if(workflow.action!="NONE"){
@@ -1488,12 +1488,11 @@ class MainActivity:Activity(){
                 }
                 if(!targetListing.writable)throw IllegalStateException("Destination folder is not writable: $dest")
                 val destNames=listAllRemoteNames(repo,dest)
-                val planned=matched.mapIndexed{index,item->RemoteEntry(changes[index].second,item.path.substringBeforeLast('/').ifBlank{"/"}+"/"+changes[index].second,item.isDir,item.size,item.modified,item.url,item.type,item.hash)}
-                val transferPreflight=BulkTransferPreflightPolicy.evaluate(planned,destNames)
-                transferConflict=transferPreflight.conflicts.isNotEmpty()
+                val planned=changes.map{(item,newName)->RemoteEntry(newName,item.path.substringBeforeLast('/').ifBlank{"/"}+"/"+newName,item.isDir,item.size,item.modified,item.url,item.type,item.hash)}
+                transferConflict=BulkTransferPreflightPolicy.evaluate(planned,destNames).conflicts.isNotEmpty()
             }
             val conflict=renameConflict||transferConflict
-            val preview=changes.take(30).joinToString("\n"){(old,new)->if(old==new)old else "$old → $new"}+(if(changes.size>30)"\n…" else "")+"\n\n${matched.size} entries • ${insights.readable(matched.sumOf{it.size})}"+(if(workflow.action!="NONE")"\n${account.name}: $remotePath → ${account.name}: $dest" else "")+(if(conflict)"\n\n${if(ar)"يوجد تعارض في الأسماء؛ لن يتغير شيء." else "A name conflict exists. Nothing will change."}" else "")
+            val preview=changes.take(30).joinToString("\n"){(item,new)->if(item.name==new)item.name else "${item.name} → $new"}+(if(changes.size>30)"\n…" else "")+"\n\n${matched.size} entries • ${insights.readable(matched.sumOf{it.size})}"+(if(workflow.action!="NONE")"\n${account.name}: $remotePath → ${account.name}: $dest" else "")+(if(conflict)"\n\n${if(ar)"يوجد تعارض في الأسماء؛ لن يتغير شيء." else "A name conflict exists. Nothing will change."}" else "")
             runOnUiThread{
                 checking.dismiss()
                 val dialog=AlertDialog.Builder(this).setTitle(workflow.name).setMessage(preview).setNegativeButton(Tr.text(this,"cancel"),null)
@@ -1501,9 +1500,8 @@ class MainActivity:Activity(){
                     val taskTotal=(transformed.size+(if(workflow.action!="NONE")matched.size else 0)).coerceAtLeast(1)
                     operationQueue.enqueue("Workflow: ${workflow.name}",remotePath,dest,taskTotal,accountUrls=setOf(activeUrl)){ctx->
                         val request=RequestCancellation();ctx.onCancel{request.cancel()}
-                        transformed.forEachIndexed{index,(oldName,newName)->
+                        transformed.forEachIndexed{index,(item,newName)->
                             ctx.checkpoint()
-                            val item=matched.first{it.name==oldName}
                             when(val result=repo.rename(item.path,newName,request)){
                                 is ApiResult.Success->ctx.progress(index+1)
                                 is ApiResult.Failure->throw IllegalStateException(result.message)
@@ -1511,9 +1509,8 @@ class MainActivity:Activity(){
                             }
                         }
                         if(workflow.action!="NONE"){
-                            matched.forEachIndexed{index,item->
+                            changes.forEachIndexed{index,(item,newName)->
                                 ctx.checkpoint()
-                                val newName=changes[index].second
                                 val parent=item.path.substringBeforeLast('/').ifBlank{"/"}
                                 val transfer=if(workflow.action=="MOVE")repo.move(parent,dest,listOf(newName),request)else repo.copy(parent,dest,listOf(newName),request)
                                 when(transfer){is ApiResult.Success->Unit;is ApiResult.Failure->throw IllegalStateException(transfer.message);else->throw IllegalStateException("Transfer step did not finish")}
