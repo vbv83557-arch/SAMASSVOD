@@ -1592,7 +1592,7 @@ class MainActivity:Activity(){
             }catch(error:Exception){
                 AppLog.error("analytics load",error)
                 runOnUiThread{
-                    if(!isFinishing&&section==Sections.ANALYTICS&&generation==analyticsLoadGeneration){
+                    if(!isFinishing&&section==Sections.ANALYTICS&&analyticsRequestGate.isCurrent(generation)){
                         val failed=page(if(ar)"تعذر تحميل التحليلات" else "Analytics unavailable")
                         failed.addView(UiKit.text(this,error.message?:if(ar)"حدث خطأ أثناء قراءة الفهرس." else "The index could not be read.",13f,Ds.muted()))
                         failed.addView(UiKit.button(this,if(ar)"إعادة المحاولة" else "Retry"){renderSection()})
@@ -1609,7 +1609,7 @@ class MainActivity:Activity(){
      * request for the currently visible Analytics screen.
      */
     private fun renderAnalyticsContent(snapshot:AnalyticsSnapshot){
-        val generation=++analyticsLoadGeneration
+        val generation=analyticsRequestGate.begin()
         val filterSnapshot=analyticsFilter.copy()
         val periodDays=analyticsPeriodDays
         Thread({
@@ -1618,14 +1618,14 @@ class MainActivity:Activity(){
                 val summary=AnalyticsDashboardBuilder.summarize(filtered)
                 val activity=AnalyticsDashboardBuilder.recentOperationActivity(snapshot.tasks,snapshot.generatedAt)
                 runOnUiThread{
-                    if(!isFinishing&&section==Sections.ANALYTICS&&generation==analyticsLoadGeneration){
+                    if(!isFinishing&&section==Sections.ANALYTICS&&analyticsRequestGate.isCurrent(generation)){
                         renderAnalyticsContent(snapshot,filterSnapshot,periodDays,summary,activity)
                     }
                 }
             }catch(error:Exception){
                 AppLog.error("analytics aggregation",error)
                 runOnUiThread{
-                    if(!isFinishing&&section==Sections.ANALYTICS&&generation==analyticsLoadGeneration){
+                    if(!isFinishing&&section==Sections.ANALYTICS&&analyticsRequestGate.isCurrent(generation)){
                         val failed=page(if(LanguageManager.rtl(this))"تعذر تحليل البيانات" else "Analytics unavailable")
                         failed.addView(UiKit.text(this,error.message?:if(LanguageManager.rtl(this))"تعذر تحليل الفهرس." else "The index could not be analyzed.",13f,Ds.muted()))
                         failed.addView(UiKit.button(this,if(LanguageManager.rtl(this))"إعادة المحاولة" else "Retry"){renderAnalyticsContent(snapshot)})
