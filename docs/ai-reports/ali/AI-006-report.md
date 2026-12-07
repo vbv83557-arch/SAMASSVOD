@@ -8,7 +8,7 @@
 - **حالة التحقق:** `IMPLEMENTED_UNVERIFIED` — انتظار CI على رأس PR النهائي
 - **الفرع:** `ai/ali/p0-instrumentation-smoke`
 - **Base main:** `66889b2deef652128bfe326e567bee42e2ffbc18`
-- **PR:** سيُضاف رابطه بعد فتح طلب السحب
+- **PR:** [#82 — test: establish Android instrumentation smoke test](https://github.com/SACM871/SAMASSVOD/pull/82)
 
 ## 1. ما فُحص قبل التنفيذ؟
 
@@ -53,9 +53,11 @@
 
 ## 6. CI وPR
 
-- **Commit:** سيُثبت بعد اكتمال commits التنفيذ والتقرير.
-- **PR:** سيُثبت بعد فتح طلب السحب.
-- **CI:** قيد الانتظار عند إعداد هذا التقرير؛ لا أسجل نتيجة نجاح قبل ظهورها على آخر head.
+- **PR:** [#82](https://github.com/SACM871/SAMASSVOD/pull/82) — OPEN / Draft / غير مدمج.
+- **Base:** `main` عند `66889b2deef652128bfe326e567bee42e2ffbc18`.
+- **Commits التنفيذ:** `f084d5d6f2116ff1e1217c9f22ada845afa48693` (Runner/dependencies), `7c5adc114978d335fc92249f6c5bbba3030a30f4` (CI Emulator job), `1c58f6ff50afcc4786f41db4968c86de9a57393e` (Instrumentation test), `0230a369e4e318079bc41d6afe46a621ded615b6` (تصحيح regex نطاق المشروع)، `54af202a3adcf26b6d0ef67e3717c099f0f0f05f` (إعلان AndroidX Test Core صراحةً).
+- **رأس PR وقت تحديث هذا التقرير:** `ff9b6c7e296a1ba8359b436db4e238d5ca4ed8d3`؛ سيصبح هناك رأس أحدث بعد هذا التحديث التوثيقي.
+- **CI:** بدأ تشغيل [47791864086](https://github.com/SACM871/SAMASSVOD/actions/runs/47791864086) على الرأس السابق؛ لا أعتمده كتحقق نهائي إذا ألغاه تحديث التقرير. يجب اعتماد تشغيل CI المرتبط بآخر رأس PR فقط.
 - **الحالة:** `SUBMITTED`، والقرار النهائي لسالم بعد فحص diff والاختبارات وCI.
 
 ## 7. الخطوة التالية
