@@ -28,7 +28,7 @@ internal class HelpCenterDialog(
     private lateinit var search: EditText
     private lateinit var content: LinearLayout
 
-    fun show() {
+    fun show(): AlertDialog {
         val arabic = LanguageManager.rtl(activity)
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -111,6 +111,7 @@ internal class HelpCenterDialog(
         }
         render()
         dialog.show()
+        return dialog
     }
 
     private fun render() {
