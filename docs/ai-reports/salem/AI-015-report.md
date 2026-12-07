@@ -3,7 +3,7 @@
 **Owner:** Salem  
 **Prompts:** 3–4 — Duplicate Finder / Operations Center  
 **Branch:** `ai/salem/prompt-3-4-duplicate-operations`  
-**Status:** IMPLEMENTED — CI pending; independent review pending; not merged
+**Status:** IMPLEMENTED — CI SUCCESS; independent review pending; not merged
 
 ## Existing safety behavior reviewed
 
@@ -17,12 +17,17 @@
 - Added a per-original-operation retry-in-flight guard. Repeated retry requests for the same failed/cancelled task can no longer enqueue concurrent duplicate attempts.
 - The guard is released when the retry attempt terminates.
 - The guard is also released when a queued retry is cancelled before it starts.
+- Replaced direct `executor.submit` registration with a `FutureTask` registered before execution, so cancellation can reliably distinguish queued work from already-running work and avoid the Waiting/Running race.
 - Added tests for partial progress retained on failure, active cancellation signalling and stopping at the next checkpoint, and rejection of duplicate concurrent retries.
 - Existing process-recreation recovery, account scoping, safe retry, queued cancellation, and duplicate last-copy policy tests remain in place.
 
 ## Validation coverage
 
 - `OperationQueueTest`: existing completion/progress, safe retry, process-recreation recovery, account association, unknown account scope, and queued cancellation tests; plus three new tests.
+- CI run [47813800418](https://github.com/SACM871/SAMASSVOD/actions/runs/47813800418) succeeded on code head `d0ac1ca1cfbf93eb9fbbab347c8d7c1bccf3dac1`: Android Lint, Unit Tests, Debug APK, and artifact upload passed.
+- Unit test report: **183 tests / 0 failures / 0 skipped**.
+- Debug APK artifact: `samavod-debug-ea3b29d11f479eac3dad645f0121c34fc2969192`, artifact ID `16056869439`, size 3,699,516 bytes.
+- Signed Release APK job was skipped by the PR workflow.
 - `DuplicateCleanupPolicyTest`: last-copy protection and subset/multi-group coverage.
 - `DuplicateManagerTest`: hash confidence, weak name+size candidates, differing-size exclusion, review-only folder matches, and row deduplication.
 - CI has not yet completed on the current branch head.
@@ -37,4 +42,4 @@
 
 ## CI
 
-Pending. Do not mark AI-015 accepted until Android Lint, Unit Tests, Debug APK, and independent review pass on the latest head.
+CI is green on the latest code head. Salem's implementation review is complete; Ali's independent read-only review remains requested. The report-only follow-up commit will trigger a new latest-head CI run. Do not merge or mark AI-015 accepted until independent review completes.
