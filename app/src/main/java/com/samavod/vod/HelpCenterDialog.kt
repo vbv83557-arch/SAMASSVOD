@@ -101,6 +101,10 @@ internal class HelpCenterDialog(
         // different locale direction. Keep the intended direction explicit
         // both during the show callback and immediately after show() returns.
         val applyDirections = {
+            // AlertDialog's decor is a separate parent in the view hierarchy.
+            // Set its direction as well as every custom-content container so a
+            // later parent layout pass cannot resolve the content back to LTR.
+            dialog.window?.decorView?.layoutDirection = desiredLayoutDirection
             root.layoutDirection = desiredLayoutDirection
             header.layoutDirection = desiredLayoutDirection
             headerBack.layoutDirection = desiredLayoutDirection
@@ -111,15 +115,11 @@ internal class HelpCenterDialog(
             content.layoutDirection = desiredLayoutDirection
         }
 
-        // A parent decor can resolve inherited RTL properties during its first
-        // layout pass. Re-apply explicit directions once the custom view has
-        // completed that pass, not only from the dialog show callback.
-        var directionsAppliedAfterLayout = false
+        // AlertDialog's decor may resolve its child direction again after the
+        // custom view's first layout. Re-apply after every parent/content layout;
+        // setters are idempotent when the requested direction is already active.
         root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            if (!directionsAppliedAfterLayout) {
-                directionsAppliedAfterLayout = true
-                applyDirections()
-            }
+            applyDirections()
         }
 
         dialog = AlertDialog.Builder(activity).setView(root).create()
@@ -136,10 +136,14 @@ internal class HelpCenterDialog(
             }
         }
         dialog.setOnShowListener {
-            // Re-apply direction after AlertDialog attaches the custom view to its decor.
+            // Re-apply direction to the dialog decor and custom content after
+            // attachment, then once more after the decor's pending layout.
+            val decor = dialog.window?.decorView
+            decor?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                applyDirections()
+            }
             applyDirections()
-            // AlertDialog may resolve inherited direction again during its first
-            // decor layout. Post one final application behind that layout pass.
+            decor?.post { applyDirections() }
             root.post { applyDirections() }
             val metrics = activity.resources.displayMetrics
             val bounds = HelpCenterDialogLayout.bounds(
