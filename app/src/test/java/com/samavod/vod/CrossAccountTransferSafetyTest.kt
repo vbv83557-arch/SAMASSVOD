@@ -182,6 +182,7 @@ class CrossAccountTransferSafetyTest {
         source.directories += "/Series"
         source.files["/Series/episode.mkv"] = payload
         target.directories += "/destination"
+        target.afterMkdir = { target.files["/destination/Series/episode.mkv"] = byteArrayOf(9, 9) }
         val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
 
         fixture(source, target).transferPaths(
@@ -295,6 +296,7 @@ class CrossAccountTransferSafetyTest {
         @Volatile var failDelete = false
         @Volatile var failUpload = false
         @Volatile var afterUpload: (() -> Unit)? = null
+        @Volatile var afterMkdir: (() -> Unit)? = null
         private val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val baseUrl = "http://127.0.0.1:${http.address.port}"
 
@@ -353,6 +355,7 @@ class CrossAccountTransferSafetyTest {
                         }
                         path == "/api/fs/mkdir" -> {
                             directories += request.optString("path")
+                            afterMkdir?.invoke()
                             respond(exchange, 200, JSONObject().put("code", 200).put("message", "ok"))
                         }
                         path == "/api/fs/rename" -> {
