@@ -65,3 +65,9 @@
 ## متطلبات الميزات التطويرية المستقبلية
 
 - [مواصفات الميزات التطويرية المستقبلية](FUTURE_PRODUCT_FEATURES_SPEC_AR.md): مكتبة المصادر، TMDB، التخزين والنسخ المحلي Offline، مركز OpenList، Developer Mode وTest Center. هذه متطلبات موثقة ومؤجلة التنفيذ إلى ما بعد إغلاق نطاق العمل الحالي.
+
+## تحديثات تشغيلية — 2026-12-07
+
+- [حالة التنفيذ الحالية Prompts 0–17](../PROJECT_EXECUTION_STATUS.md)
+- [طابور مهام علي المتتابع AI-017 إلى AI-026](ALI_AUTONOMOUS_TASK_QUEUE_AR.md)
+- [سياسة توزيع العمل والاستمرار التلقائي](AI_WORK_ASSIGNMENTS.md)

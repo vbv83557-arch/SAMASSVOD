@@ -1,0 +1,83 @@
+# طابور مهام علي المتتابع — SAMASSVOD
+
+**تاريخ الإعداد:** 2026-12-07  
+**المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
+**الفرع الأساسي:** `main`  
+**المنفذ:** علي  
+**المرجع الحاكم:** [AI_WORK_ASSIGNMENTS.md](AI_WORK_ASSIGNMENTS.md)
+
+## قواعد التشغيل
+
+- يبدأ هذا الطابور بعد إغلاق علي تكليفاته الحالية AI-009 وAI-010 وAI-011 وتقديم PRs وتقاريرها.
+- ينفذ علي المهام بالترتيب AI-017 ثم AI-018 ... AI-026. بعد اكتمال كل مهمة وفق تعريف الاكتمال أدناه، يبدأ التالية فوراً دون انتظار موافقة سالم أو المستخدم.
+- تعريف الاكتمال: نطاق منفذ، مراجعة ذاتية، اختبارات مناسبة، CI أخضر على أحدث commit، PR إلى main، وتقرير يذكر النتائج والأدلة والمتبقي.
+- إذا طلب سالم تعديلات على مهمة، علي هو المسؤول عن إصلاحها؛ لا ينتظر سالم ليصلحها نيابة عنه. لا يدمج PR فيه blocker، لكن يجوز مواصلة مهمة لاحقة مستقلة لا تتداخل ملفاتها.
+- مهمة واحدة نشطة لعلي في كل مرة، مع السماح بإبقاء PR سابق مفتوحاً للمراجعة إذا كانت المهمة التالية مستقلة تماماً. لا تعدّل ملفات PR سابق دون تنسيق.
+- لا تغيّر `applicationId = com.samavod.vod` أو OpenList auth/session أو signing أو بيانات المستخدم أو migrations دون حماية واختبارات.
+- لا تشغيل لـ emulator/instrumentation المؤجل AI-006. كل QA حي (هاتف/SAF/OpenList) يظل Prompt 17.
+
+## المهام العشر
+
+### AI-017 — Prompt 2: File Manager pagination and request lifecycle
+**الهدف:** إغلاق فجوات مدير الملفات بعد دمج PR #86 أو تسوية تغييره.  
+**النطاق:** pagination boundary tests، منع فقد/تكرار العناصر، stale request/search/page response، cancellation، empty/error/unauthorized/large-directory states، RTL labels.  
+**الحدود:** لا تعِد تنفيذ إصلاحات PR #86؛ افحص main أولاً. لا تغيّر OpenList API contract دون دليل.  
+**القبول:** اختبارات JVM/Robolectric مناسبة + lint + unit tests + assembleDebug + CI أخضر. سجل live server QA كـ DEFERRED لـ17.
+
+### AI-018 — Prompt 6: Scan & Backup reliability coverage
+**الهدف:** سد فجوات الاختبارات الآلية لمسارات Scan & Backup الحالية.  
+**النطاق:** scan cancellation/checkpoint/resume حيث مدعوم، partial read failures، storage permission denial، backup interrupted write، insufficient storage، truthful progress/result state.  
+**الحدود:** لا تنفذ SAF أو OpenList الحقيقي على emulator؛ لا تضع credentials في backup أو logs.  
+**القبول:** اختبارات deterministic مع fakes، تحقق عدم فساد النسخة السابقة، CI أخضر؛ SAF الفعلي مؤجل لـ17.
+
+### AI-019 — Prompt 8: Backup & Restore integrity and migration
+**الهدف:** تدقيق سلامة تنسيق النسخ والاستعادة والتوافق بين الإصدارات.  
+**النطاق:** format version validation، checksum، malformed/truncated archives، unsupported future version، rollback عند فشل الاستعادة، preservation للمفضلة والقواعد والفهرس والصور/metadata إذا كانت ضمن النسخة الحالية.  
+**الحدود:** لا تضمّن passwords/access tokens/API keys/signing secrets؛ لا تغيّر schema دون migration واختبار ترحيل.  
+**القبول:** اختبارات استعادة/rollback/compatibility آلية وCI أخضر؛ اختبار الترقية على تثبيت حقيقي مؤجل لـ17.
+
+### AI-020 — Prompt 9: Movies & Series scanner and library correctness
+**الهدف:** مراجعة واستكمال أساس المكتبة بعد تسوية PR #94.  
+**النطاق:** إصلاح أي compile/test defect، تصنيف movie/series/season/episode/unclassified من أسماء ومسارات فعلية، تجميع المواسم والحلقات، عدم اختراع عناوين/سنوات/ملصقات، وحفظ OpenList كمرجع المسار والملف.  
+**الحدود:** TMDB وsource discovery والمكتبة الموحدة الموسعة موثقة كميزات مستقبلية ولا تدخل هنا؛ لا fake production metadata.  
+**القبول:** اختبارات عربية/تركية/إنجليزية، ambiguous/unclassified، multiple seasons، playback target resolution، CI أخضر.
+
+### AI-021 — Prompt 10: Analytics accuracy and lifecycle
+**الهدف:** إغلاق فجوات الدقة والأداء في التحليلات بعد تسوية PR #93.  
+**النطاق:** حسابات من بيانات فعلية فقط، empty/partial/stale states، filters والperiod snapshot، stale response rejection، عدم تنفيذ aggregation على Main Thread، دورة حياة الشاشة.  
+**الحدود:** لا تنشئ أرقاماً تاريخية أو capacity غير موجودة في مصدر موثوق.  
+**القبول:** اختبارات request generation/filtering وsnapshot accuracy وthreading policy، CI أخضر.
+
+### AI-022 — Prompt 11: Account comparison isolation and unknown states
+**الهدف:** تدقيق المقارنة والعزل بين الحسابات.  
+**النطاق:** حسابان/أكثر، فهرس ناقص أو قديم، unknown connectivity/authentication، exclusion filters، عمليات قديمة ذات owner مجهول، منع تسرب بيانات أو خلط paths/results.  
+**الحدود:** لا تحول unknown إلى offline أو authenticated دون دليل؛ لا تنفذ اتصالاً حياً تلقائياً.  
+**القبول:** اختبارات عزل متعددة الحسابات وحالات N/A وpartial index وoperation ownership، CI أخضر.
+
+### AI-023 — Prompt 14: Favorites & Recent UI behavior
+**الهدف:** إكمال النواقص التي رصدتها مراجعة PR #91.  
+**النطاق:** UI-level tests للبحث والفرز، empty states، remove/clear، الملف المنقول أو المحذوف، فتح عنصر ذي path غير متاح، رسائل واضحة دون تخمين مسار جديد.  
+**الحدود:** لا تمسح ملفات OpenList عند مسح سجل Recent؛ إزالة السجل ليست حذفاً للمصدر.  
+**القبول:** اختبارات UI مناسبة دون instrumentation مؤجل، account-scoping، CI أخضر.
+
+### AI-024 — Prompt 15: Help Center content and RTL completion
+**الهدف:** إكمال مركز التعليمات بعد حل ملاحظات PR #92.  
+**النطاق:** تصحيح RTL الحقيقي لحقل البحث/العناصر، العربية والإنجليزية، topic navigation، search results/empty result، back navigation، الروابط الداخلية، دقة التعليمات مقابل الوظائف الموجودة.  
+**الحدود:** لا تضع خطوات لميزة غير منفذة أو API غير مثبت؛ لا تضعف/تحذف اختبار RTL لإجباره على النجاح.  
+**القبول:** اختبارات الاتجاه والبحث والتنقل والمحتوى، CI أخضر على أحدث head.
+
+### AI-025 — Prompt 16: Settings requirements completion
+**الهدف:** استكمال إعدادات التطبيق وفق المواصفات بعد تسوية PR #80.  
+**النطاق:** جرد الإعدادات الموجودة مقابل المواصفات؛ تحديد النواقص الفعلية مثل System Default theme، cache/download/background/privacy preferences إن كانت لازمة وغير موجودة؛ persistence، reset/defaults، validation، language/theme recreation.  
+**الحدود:** لا تضف toggle شكلياً؛ لا تضف إعداداً غير مدعوم بسلوك حقيقي؛ لا تمسح cache أو بيانات المستخدم دون تأكيد.  
+**القبول:** اختبارات persistence/default/migration/RTL/English، CI أخضر.
+
+### AI-026 — Prompt 0: Architecture and quality debt closure
+**الهدف:** إغلاق الدين الهندسي المتبقي من Prompt 0 دون إعادة كتابة شاملة.  
+**النطاق:** تحديد فرص استخراج مستقلة من MainActivity، قياس lint الحالي، إصلاح التحذيرات ذات الأثر العالي فقط، توثيق الحدود المعمارية، إضافة اختبارات للطبقات المستخرجة.  
+**الحدود:** لا refactor واسع، لا تغيير UI stack، لا تغيير applicationId/namespace/signing/OpenList contract، ولا لمس ملفات عليها PR نشط دون تنسيق.  
+**القبول:** diff صغير ومبرر، tests/lint/assembleDebug/CI أخضر، تقرير قبل/بعد وأثر المخاطر.
+
+## بعد AI-026
+
+يرفع علي تقرير إغلاق جامعاً يوضح حالة كل Prompt من 0–16 مع روابط PRs وCI، ويحدد البنود التي لا يمكن إلا اختبارها على الجهاز أو OpenList/SAF الحي. بعدها تبدأ مرحلة Prompt 17: QA شامل على جهاز حقيقي وخادم اختبار، فحص التوقيع والتحديث والبيانات، Debug/Release APK، artifacts، وتقرير إصدار نهائي. لا تسجل أي اختبار مؤجل PASS قبل تنفيذه.

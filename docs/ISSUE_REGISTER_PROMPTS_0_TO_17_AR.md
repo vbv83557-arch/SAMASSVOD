@@ -447,3 +447,15 @@
 - **P12-PARTIAL-RESULTS-01:** أضيف اختبار نقل جزئي يثبت تسجيل العنصر الناجح والفاشل والعناصر التي لم تُحاول بعد فشل الشبكة.
 - **الحالة:** PR #72 مدمج بالـ commit `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`، CI PR [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success. CI main [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success، بما فيه Signed Release APK.
 - **المتبقي خارج إغلاق الكود:** QA جهاز/SAF/OpenList حي، اختبار RTL وتدفق dialogs فعلياً، والتحقق من الملفات الجزئية بعد الإلغاء ضمن Prompt 17.
+
+## لقطة تحديث — 2026-12-07 (PR #89)
+
+- `main` = `060c693d93664804377dd6a2edd4e89d243efb95`; CI main [47871918046](https://github.com/SACM871/SAMASSVOD/actions/runs/47871918046) success.
+- إصلاح RTL lint في PR #85 مدمج؛ لا تُبقِ التحذير القديم كما لو أنه لا يزال مفتوحاً. أعد استخراج lint فقط إذا كان هناك دليل أحدث على بقاء تحذيرات.
+- PR #87 حسّن Duplicate Finder/Operations Center، و#89 Offline Index freshness، و#90 transfer edge cases؛ أغلق البنود المطابقة فقط إذا كان وصف الاختبار/الدليل يغطيها، ولا تحذف اختبارات QA الحي المؤجلة.
+- PR #93 Analytics و#80 Settings و#86 File Manager مفتوحة وتحتاج فحص head/CI/base حديث قبل الدمج.
+- PR #91 يتطلب اختبارات UI للمفضلة/الحديث والبحث/الفرز وحالات نقل/حذف الملف.
+- PR #92 لا يُغلق قبل نجاح CI على أحدث head وإثبات إصلاح RTL الفعلي دون إضعاف الاختبار.
+- PR #94 لا يُغلق قبل حل Kotlin compilation error السابق ونجاح CI على commit الإصلاح.
+- AI-006 = DEFERRED / NOT_RUN. اختبارات الجهاز الحقيقي وOpenList live وSAF مؤجلة عمداً إلى Prompt 17.
+- راجع [AI_AUTONOMOUS_TASK_QUEUE_AR.md](ALI_AUTONOMOUS_TASK_QUEUE_AR.md) للتكليفات العشرة المتتابعة بعد AI-009/010/011.
