@@ -93,6 +93,13 @@ internal class SettingsRepository(context:Context) {
         prefs.edit().putString(KEY_LANGUAGE,SettingsPolicy.language(value)).apply()
     }
 
+    fun setTextScale(value:Float) { prefs.edit().putFloat(KEY_TEXT_SCALE,SettingsPolicy.textScale(value)).apply() }
+    fun setIconScale(value:Float) { prefs.edit().putFloat(KEY_ICON_SCALE,SettingsPolicy.iconScale(value)).apply() }
+    fun setPageSize(value:Int) { prefs.edit().putInt(KEY_PAGE_SIZE,SettingsPolicy.pageSize(value)).apply() }
+    fun setAnimationsEnabled(value:Boolean) { prefs.edit().putBoolean(KEY_ANIMATIONS,value).apply() }
+    fun setHighContrast(value:Boolean) { prefs.edit().putBoolean(KEY_HIGH_CONTRAST,value).apply() }
+    fun setOperationNotifications(value:Boolean) { prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATIONS,value).apply() }
+    fun setAutoBackupAfterFull(value:Boolean) { prefs.edit().putBoolean(KEY_AUTO_BACKUP_AFTER_FULL,value).apply() }
     fun setGridView(value:Boolean) { prefs.edit().putBoolean(KEY_GRID_VIEW,value).apply() }
     fun setSortOrder(value:String) { prefs.edit().putString(KEY_SORT_ORDER,SettingsPolicy.sortOrder(value)).apply() }
     fun setSortDescending(value:Boolean) { prefs.edit().putBoolean(KEY_SORT_DESCENDING,value).apply() }
