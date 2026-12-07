@@ -86,6 +86,9 @@ internal class HelpCenterDialog(
             topMargin = dp(8)
             bottomMargin = dp(8)
         })
+        // Capture the exact parent that owns the EditText. This is also the
+        // container located by the RTL test's parent traversal.
+        val searchContainer = search.parent as LinearLayout
 
         val scroll = ScrollView(activity).apply {
             layoutDirection = desiredLayoutDirection
@@ -108,6 +111,7 @@ internal class HelpCenterDialog(
             // later parent layout pass cannot resolve the content back to LTR.
             dialog.window?.decorView?.layoutDirection = desiredLayoutDirection
             root.layoutDirection = desiredLayoutDirection
+            searchContainer.layoutDirection = desiredLayoutDirection
             header.layoutDirection = desiredLayoutDirection
             headerBack.layoutDirection = desiredLayoutDirection
             headerTitle.layoutDirection = desiredLayoutDirection
