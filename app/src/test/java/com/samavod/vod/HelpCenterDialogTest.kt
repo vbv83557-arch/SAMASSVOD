@@ -1,6 +1,7 @@
 package com.samavod.vod
 
 import android.app.Activity
+import android.content.pm.ApplicationInfo
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
@@ -13,11 +14,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w320dp-h568dp")
+@Config(sdk = [35], qualifiers = "w320dp-h568dp", manifest = "src/main/AndroidManifest.xml")
 class HelpCenterDialogTest {
     @Test
     fun topicIndexOpensDetailsRelatedTopicsAndNavigatesBack() {
@@ -89,6 +91,11 @@ class HelpCenterDialogTest {
 
     @Test
     fun dialogRendersArabicRtlAndEnglishLtr() {
+        val appInfo = RuntimeEnvironment.getApplication().applicationInfo
+        assertTrue(
+            "Merged app manifest must declare RTL support",
+            appInfo.flags and ApplicationInfo.FLAG_SUPPORTS_RTL != 0
+        )
         listOf("ar", "en").forEach { language ->
             val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
             LanguageManager.set(activity, language)
