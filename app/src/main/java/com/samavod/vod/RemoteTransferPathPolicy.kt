@@ -18,10 +18,10 @@ internal object RemoteTransferPathPolicy {
             }
         }
         if (invalidFolder != null) return "A folder cannot be copied or moved inside itself"
-        val sameParentFile = items.firstOrNull { item ->
-            if (item.isDir) false else normalize(item.path.substringBeforeLast('/').ifBlank { "/" }) == target
+        val sameParentItem = items.firstOrNull { item ->
+            normalize(item.path.substringBeforeLast('/').ifBlank { "/" }) == target
         }
-        return if (sameParentFile != null) "Source and destination are the same folder" else null
+        return if (sameParentItem != null) "Source and destination are the same folder" else null
     }
 
     private fun normalize(path: String): String = path.trim().trimEnd('/').ifBlank { "/" }
