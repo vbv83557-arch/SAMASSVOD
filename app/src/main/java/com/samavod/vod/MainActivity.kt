@@ -1598,6 +1598,26 @@ class MainActivity:Activity(){
                 grid.addView(card,params)
                 }
             }
+            unclassifiedResults.removeAllViews()
+            val unclassified = VodLibraryPresentation.movies(report.unclassifiedVideos, seriesSearchQuery, seriesSort)
+            if (unclassified.isEmpty()) {
+                unclassifiedResults.addView(
+                    UiKit.text(
+                        this,
+                        if (ar) "لا توجد ملفات فيديو غير مصنفة مطابقة." else "No matching unclassified video files.",
+                        12f,
+                        Ds.muted()
+                    )
+                )
+            } else {
+                unclassified.forEach { item ->
+                    unclassifiedResults.addView(
+                        UiKit.button(this, "⚠  ${item.name} • ${insights.readable(item.size)}\n${item.path}") {
+                            openVodFile(item)
+                        }
+                    )
+                }
+            }
         }
         search.setTag("vod_series_search")
         renderCards?.invoke()
