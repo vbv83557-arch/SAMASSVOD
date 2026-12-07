@@ -451,7 +451,52 @@ class MainActivity:Activity(){
             runOnUiThread{val view=UiKit.text(this,text,13f,Ds.ink()).apply{setTextIsSelectable(true)};AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"تفاصيل العنصر" else "Item details").setView(ScrollView(this).apply{addView(view);setPadding(dp(18),dp(8),dp(18),dp(8))}).setPositiveButton(Tr.text(this,"copy")){_,_->copyText(text)}.setNeutralButton(Tr.text(this,"done"),null).show()}
         }catch(e:Exception){showError(e)}}.start()
     }
-    private fun renameRemoteSelected(){if(remoteSelected.size!=1){Toast.makeText(this,if(LanguageManager.rtl(this))"اختر ملفاً واحداً لإعادة تسميته." else "Select one item to rename.",Toast.LENGTH_SHORT).show();return};val item=remote.firstOrNull{it.path in remoteSelected}?:return;val extension=item.name.substringAfterLast('.',"").takeIf{'.' in item.name};val base=if(extension==null)item.name else item.name.removeSuffix(".$extension");val input=EditText(this).apply{setText(base);setSelection(base.length);UiKit.styleInput(this)};AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"إعادة تسمية" else "Rename").setView(input).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"done")){_,_->var newName=input.text.toString().trim();if(extension!=null&&!newName.endsWith(".$extension",true))newName+=".$extension";if(newName.isBlank()||newName.contains('/')){input.error="Invalid name";return@setPositiveButton};val repo=repository?:return@setPositiveButton;if(newName.equals(item.name,true))return@setPositiveButton;val parent=item.path.substringBeforeLast('/').ifBlank{"/"};Thread{try{val existing=listAllRemoteNames(repo,parent);if(newName.lowercase(Locale.ROOT) in existing){runOnUiThread{AlertDialog.Builder(this).setMessage(if(LanguageManager.rtl(this))"يوجد عنصر بهذا الاسم في المجلد؛ لن نستبدله." else "An item with that name exists in this folder. It will not be overwritten.").setPositiveButton(Tr.text(this,"done"),null).show()};return@Thread};runOnUiThread{operationQueue.enqueue("Rename",item.path,newName,1,accountUrls=setOf(activeUrl)){ctx->ctx.checkpoint();when(val result=repo.rename(item.path,newName)){is ApiResult.Success->{ctx.progress(1);remoteSelected.clear();runOnUiThread{if(section!=Sections.OPERATIONS)loadRemote(activeUrl,activeToken,true)}};is ApiResult.Failure->throw IllegalStateException(result.message);else->throw IllegalStateException("Rename did not finish")}};section=Sections.OPERATIONS;renderSection()}}catch(e:Exception){showError(e)}}.start()}.show()}
+    private fun renameRemoteSelected(){
+        if(remoteSelected.size!=1){Toast.makeText(this,if(LanguageManager.rtl(this))"اختر ملفاً واحداً لإعادة تسميته." else "Select one item to rename.",Toast.LENGTH_SHORT).show();return}
+        val item=remote.firstOrNull{it.path in remoteSelected}?:return
+        val extension=item.name.substringAfterLast('.',"").takeIf{item.name.lastIndexOf('.')>0&&item.name.lastIndexOf('.')<item.name.lastIndex}
+        val initial=if(extension==null)item.name else item.name.removeSuffix(".$extension")
+        val input=EditText(this).apply{setText(initial);setSelection(initial.length);UiKit.styleInput(this)}
+        AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"إعادة تسمية" else "Rename").setView(input)
+            .setNegativeButton(Tr.text(this,"cancel"),null)
+            .setPositiveButton(Tr.text(this,"done"),null).create().also{dialog->
+                dialog.setOnShowListener{dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+                    val validation=RemoteRenamePolicy.validate(item.name,input.text.toString(),item.isDir)
+                    val newName=validation.name
+                    if(newName==null){input.error=when(validation.error){
+                        RemoteRenameError.EMPTY->if(LanguageManager.rtl(this))"الاسم لا يمكن أن يكون فارغاً" else "Name cannot be empty"
+                        RemoteRenameError.INVALID_SEGMENT->"Invalid name"
+                        RemoteRenameError.INVALID_SEPARATOR->if(LanguageManager.rtl(this))"لا تستخدم / أو \\" else "Do not use / or \\"
+                        RemoteRenameError.INVALID_CONTROL_CHARACTER->if(LanguageManager.rtl(this))"الاسم يحتوي محارف غير مسموحة" else "Name contains control characters"
+                        RemoteRenameError.UNCHANGED->if(LanguageManager.rtl(this))"الاسم لم يتغير" else "Name is unchanged"
+                        null->"Invalid name"
+                    };return@setOnClickListener}
+                    val parent=item.path.substringBeforeLast('/').ifBlank{"/"}
+                    val repository=repository?:return@setOnClickListener
+                    dialog.dismiss()
+                    val cancellation=RequestCancellation()
+                    val checking=AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"التحقق من الاسم" else "Checking name").setMessage(if(LanguageManager.rtl(this))"جارٍ التحقق من قواعد الخادم والتعارض…" else "Checking server naming rules and conflicts…").setNegativeButton(Tr.text(this,"cancel")){_,_->cancellation.cancel()}.create()
+                    checking.show()
+                    Thread{try{
+                        val existing=listAllRemoteNames(repository,parent,cancellation)
+                        cancellation.throwIfCancelled()
+                        if(RemoteRenamePolicy.isDuplicate(newName,item.name,existing)){
+                            runOnUiThread{checking.dismiss();AlertDialog.Builder(this).setMessage(if(LanguageManager.rtl(this))"يوجد عنصر آخر بهذا الاسم في المجلد. لم يتم استبدال أي ملف." else "Another item already has this name. Nothing was overwritten.").setPositiveButton(Tr.text(this,"done"),null).show()}
+                            return@Thread
+                        }
+                        runOnUiThread{checking.dismiss();operationQueue.enqueue("Rename",item.path,newName,1,accountUrls=setOf(activeUrl)){ctx->
+                            val request=RequestCancellation();ctx.onCancel{request.cancel()};ctx.checkpoint()
+                            when(val result=repository.rename(item.path,newName,request)){
+                                is ApiResult.Success->ctx.progress(1)
+                                is ApiResult.Failure->throw IllegalStateException(result.message)
+                                else->throw IllegalStateException("Rename did not finish")
+                            }
+                            remoteSelected.clear();if(section!=Sections.OPERATIONS)loadRemote(activeUrl,activeToken,true)
+                        };section=Sections.OPERATIONS;renderSection()}
+                    }catch(error:Exception){runOnUiThread{checking.dismiss();if(error !is InterruptedException)showError(error)}}}.start()
+                }}
+            }.show()
+    }
     private fun bulkRenameRemote(){val ar=LanguageManager.rtl(this);val modes=arrayOf(if(ar)"بادئة" else "Prefix",if(ar)"لاحقة" else "Suffix",if(ar)"استبدال نص" else "Find and replace",if(ar)"ترقيم" else "Numbering",if(ar)"الأوامر المحفوظة" else "Saved commands");AlertDialog.Builder(this).setTitle(if(ar)"إعادة تسمية جماعية" else "Bulk rename").setItems(modes){_,which->if(which==4)chooseSavedBatchCommand()else bulkRenameForm(which)}.show()}
     private fun bulkRenameForm(mode:Int,defaults:SavedBatchCommand?=null){val fields=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(8),dp(20),dp(8))};val commandName=EditText(this).apply{setSingleLine();UiKit.styleInput(this);hint=if(LanguageManager.rtl(this@MainActivity))"اسم الأمر (اختياري للحفظ)" else "Command name (optional)";setText(defaults?.name.orEmpty())};val first=EditText(this).apply{setSingleLine();UiKit.styleInput(this);hint=when(mode){0->"Prefix";1->"Suffix";2->"Find";else->"Prefix e.g. S01E"};setText(defaults?.first.orEmpty())};val second=if(mode==2||mode==3)EditText(this).apply{setSingleLine();UiKit.styleInput(this);hint=if(mode==2)"Replace with" else "Starting number (1)";setText(defaults?.second.orEmpty())}else null;fields.addView(commandName);fields.addView(first);second?.let(fields::addView);val dialog=AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"إعدادات الأسماء" else "Rename pattern").setView(fields).setNegativeButton(Tr.text(this,"cancel"),null).setNeutralButton(if(LanguageManager.rtl(this))"حفظ الأمر" else "Save command"){_,_->val name=commandName.text.toString().trim();val value=first.text.toString();if(name.isBlank()||value.isBlank()){Toast.makeText(this,if(LanguageManager.rtl(this))"أدخل اسم الأمر والنمط أولاً." else "Enter a command name and pattern first.",Toast.LENGTH_LONG).show()}else{db.saveBatchCommand(name,mode,value,second?.text.toString().orEmpty());Toast.makeText(this,if(LanguageManager.rtl(this))"تم حفظ الأمر" else "Command saved",Toast.LENGTH_SHORT).show()}}.setPositiveButton(if(LanguageManager.rtl(this))"معاينة" else "Preview"){_,_->val changes=buildBulkRenameChanges(mode,first.text.toString(),second?.text.toString().orEmpty());showBulkRenamePreview(changes)}.create();dialog.show()}
     private fun chooseSavedBatchCommand(){val commands=db.batchCommands();if(commands.isEmpty()){Toast.makeText(this,if(LanguageManager.rtl(this))"لا توجد أوامر محفوظة." else "No saved commands.",Toast.LENGTH_SHORT).show();return};AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"اختر أمرًا" else "Choose a command").setItems(commands.map{it.name}.toTypedArray()){_,index->val command=commands[index];bulkRenameForm(command.mode,command)}.setNeutralButton(if(LanguageManager.rtl(this))"إدارة" else "Manage"){_,_->AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"حذف أمر محفوظ" else "Remove saved command").setItems(commands.map{it.name}.toTypedArray()){_,i->db.removeBatchCommand(commands[i].id);Toast.makeText(this,if(LanguageManager.rtl(this))"تم الحذف" else "Removed",Toast.LENGTH_SHORT).show()}.show()}.show()}
