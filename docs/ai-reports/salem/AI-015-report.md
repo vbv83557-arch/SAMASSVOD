@@ -3,7 +3,7 @@
 **Owner:** Salem  
 **Prompts:** 3–4 — Duplicate Finder / Operations Center  
 **Branch:** `ai/salem/prompt-3-4-duplicate-operations`  
-**Status:** IMPLEMENTED — CI SUCCESS; independent review pending; not merged
+**Status:** REVIEW FINDINGS ADDRESSED — latest-head CI pending; Ali re-review pending; not merged
 
 ## Existing safety behavior reviewed
 
@@ -16,9 +16,11 @@
 
 - Added a per-original-operation retry-in-flight guard. Repeated retry requests for the same failed/cancelled task can no longer enqueue concurrent duplicate attempts.
 - The guard is released when the retry attempt terminates.
+- A successful retry atomically marks the retry task `Completed` and its original failed/cancelled task `Retried` in one SQLite transaction. The original partial-progress count is preserved; `canRetry()` rejects all statuses except Failed/Cancelled, including after process recreation.
+- On successful resolution, the original task's in-memory retry work and retry-safety marker are also released.
 - The guard is also released when a queued retry is cancelled before it starts.
 - Replaced direct `executor.submit` registration with a `FutureTask` registered before execution, so cancellation can reliably distinguish queued work from already-running work and avoid the Waiting/Running race.
-- Added tests for partial progress retained on failure, active cancellation signalling and stopping at the next checkpoint, and rejection of duplicate concurrent retries.
+- Added tests for partial progress retained on failure, active cancellation signalling and stopping at the next checkpoint, rejection of duplicate concurrent retries, successful retry resolution persisting across queue recreation, and recovery-resolver exceptions releasing the retry guard.
 - Existing process-recreation recovery, account scoping, safe retry, queued cancellation, and duplicate last-copy policy tests remain in place.
 
 ## Validation coverage
@@ -30,7 +32,7 @@
 - Signed Release APK job was skipped by the PR workflow.
 - `DuplicateCleanupPolicyTest`: last-copy protection and subset/multi-group coverage.
 - `DuplicateManagerTest`: hash confidence, weak name+size candidates, differing-size exclusion, review-only folder matches, and row deduplication.
-- CI has not yet completed on the current branch head.
+- Ali's independent review on PR #87 identified two blockers: successful retry left the original task retryable, and an exception from `workFor()` could leak the in-flight guard. Both findings are addressed in this follow-up.
 - No live cloud deletion, OpenList, Emulator, Instrumentation, or physical-device test was run. These remain deferred to final QA.
 
 ## Review points
@@ -42,4 +44,4 @@
 
 ## CI
 
-CI is green on the latest code head. Salem's implementation review is complete; Ali's independent read-only review remains requested. The report-only follow-up commit will trigger a new latest-head CI run. Do not merge or mark AI-015 accepted until independent review completes.
+CI is green on the latest code head. Salem's corrective implementation is committed. Latest-head CI and Ali's independent read-only re-review are pending. Do not merge or mark AI-015 accepted until both pass.
