@@ -155,17 +155,37 @@ class CrossAccountTransfer(private val source:OpenListRepository,private val sou
             if(verify !is ApiResult.Success||verify.value.item.size!=item.size)throw IllegalStateException("Transfer verification failed for ${item.name}: size mismatch")
             val sourceHash=canonicalHash(item.hash)
             val destinationHash=canonicalHash(verify.value.item.hash)
-            if(sourceHash!=null&&destinationHash!=null&&sourceHash!=destinationHash)throw IllegalStateException("Transfer verification failed for ${item.name}: hash mismatch")
+            when(hashesMatchWhenComparable(item.hash,verify.value.item.hash)){
+                false->throw IllegalStateException("Transfer verification failed for ${item.name}: common hash mismatch")
+                true,null->Unit
+            }
         }finally{try{pipeIn.close()}catch(_:Exception){};producer.interrupt()}
         return CopyOutcome.COPIED
     }
 
-    private fun canonicalHash(value:String?):String?{
-        val raw=value?.takeIf{it.isNotBlank()}?:return null
+    /**
+     * Returns true/false only when both sides expose at least one comparable
+     * hash algorithm. A null result means size is the only available check.
+     */
+    private fun hashesMatchWhenComparable(sourceHash:String?,destinationHash:String?):Boolean?{
+        val source=normalizedHashMap(sourceHash)
+        val destination=normalizedHashMap(destinationHash)
+        if(source.isEmpty()||destination.isEmpty())return null
+        val common=source.keys.intersect(destination.keys)
+        if(common.isEmpty())return null
+        return common.all{algorithm->source[algorithm]==destination[algorithm]}
+    }
+
+    private fun normalizedHashMap(value:String?):Map<String,String>{
+        val raw=value?.trim()?.takeIf{it.isNotEmpty()}?:return emptyMap()
         return runCatching{
             val json=JSONObject(raw)
-            json.keys().asSequence().sorted().joinToString("|"){key->"$key=${json.opt(key)?.toString().orEmpty()}"}
-        }.getOrElse{raw.trim()}
+            json.keys().asSequence().mapNotNull{key->
+                val normalizedKey=key.trim().lowercase(java.util.Locale.ROOT)
+                val normalizedValue=json.optString(key).trim().lowercase(java.util.Locale.ROOT)
+                if(normalizedKey.isEmpty()||normalizedValue.isEmpty())null else normalizedKey to normalizedValue
+            }.toMap()
+        }.getOrElse{mapOf("raw" to raw.lowercase(java.util.Locale.ROOT))}
     }
 
     private fun deleteSourceAfterVerifiedCopy(entry:PathEntry,cancellation:RequestCancellation?){
