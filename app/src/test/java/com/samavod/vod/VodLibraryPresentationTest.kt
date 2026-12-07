@@ -1,0 +1,65 @@
+package com.samavod.vod
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class VodLibraryPresentationTest {
+    private fun file(name: String, path: String, size: Long, modified: String) =
+        FileItem(name, path, false, size, modified)
+
+    @Test
+    fun movieSearchMatchesArabicNameAndPathWithoutChangingSourceRecords() {
+        val movies = listOf(
+            file("فيلم جميل.mkv", "/Movies/Arabic/فيلم جميل.mkv", 500, "2026-12-01T00:00:00Z"),
+            file("Other Film.mp4", "/Movies/Foreign/Other Film.mp4", 100, "2026-12-02T00:00:00Z")
+        )
+
+        val result = VodLibraryPresentation.movies(movies, "جميل", VodLibrarySort.NAME)
+
+        assertEquals(listOf("/Movies/Arabic/فيلم جميل.mkv"), result.map { it.path })
+        assertEquals(2, movies.size)
+    }
+
+    @Test
+    fun moviesSortByNameModifiedDateAndSize() {
+        val movies = listOf(
+            file("Zulu.mkv", "/Movies/Zulu.mkv", 100, "2026-12-01T00:00:00Z"),
+            file("Alpha.mp4", "/Movies/Alpha.mp4", 500, "2026-12-03T00:00:00Z"),
+            file("Beta.mkv", "/Movies/Beta.mkv", 300, "2026-12-02T00:00:00Z")
+        )
+
+        assertEquals(listOf("Alpha.mp4", "Beta.mkv", "Zulu.mkv"), VodLibraryPresentation.movies(movies, "", VodLibrarySort.NAME).map { it.name })
+        assertEquals(listOf("Alpha.mp4", "Beta.mkv", "Zulu.mkv"), VodLibraryPresentation.movies(movies, "", VodLibrarySort.LAST_MODIFIED).map { it.name })
+        assertEquals(listOf("Alpha.mp4", "Beta.mkv", "Zulu.mkv"), VodLibraryPresentation.movies(movies, "", VodLibrarySort.SIZE).map { it.name })
+    }
+
+    @Test
+    fun extractsOnlyMetadataActuallyPresentInFileName() {
+        assertEquals("Film Name", VodLibraryPresentation.title("Film.Name.2024.1080p.mkv"))
+        assertEquals(2024, VodLibraryPresentation.year("Film.Name.2024.1080p.mkv"))
+        assertEquals("1080P", VodLibraryPresentation.quality("Film.Name.2024.1080p.mkv"))
+        assertEquals("MKV", VodLibraryPresentation.format("Film.Name.2024.1080p.mkv"))
+        assertNull(VodLibraryPresentation.year("عنوان عربي.mkv"))
+        assertNull(VodLibraryPresentation.quality("عنوان عربي.mkv"))
+    }
+
+    @Test
+    fun seriesCardsAggregateOnlyIndexedEpisodeFilesAcrossSeasons() {
+        val videos = listOf(
+            file("Show S01E01.mkv", "/Show/Season 1/Show S01E01.mkv", 100, "2026-12-01T00:00:00Z"),
+            file("Show S01E02.mkv", "/Show/Season 1/Show S01E02.mkv", 200, "2026-12-02T00:00:00Z"),
+            file("Show S02E01.mp4", "/Show/Season 2/Show S02E01.mp4", 300, "2026-12-03T00:00:00Z"),
+            file("Standalone Film.mkv", "/Movies/Standalone Film.mkv", 900, "2026-12-04T00:00:00Z")
+        )
+        val report = VodScanner.analyze(videos)
+        val cards = VodLibraryPresentation.series(report.series, videos, "S02E01", VodLibrarySort.SIZE)
+
+        assertEquals(1, cards.size)
+        assertEquals("Show", cards.single().report.title)
+        assertEquals(2, cards.single().seasonCount)
+        assertEquals(3, cards.single().episodeCount)
+        assertEquals(600L, cards.single().totalBytes)
+        assertEquals(1_796_083_200_000L, cards.single().latestModifiedMillis)
+    }
+}
