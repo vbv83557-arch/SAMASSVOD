@@ -1552,12 +1552,13 @@ class MainActivity:Activity(){
         val p=page(Tr.text(this,"series"),"${cards.size} ${if(ar)"مسلسل" else "series"} • ${report.videos.size} ${if(ar)"ملف فيديو مفهرس" else "indexed videos"}")
         p.addView(UiKit.button(this,if(remoteScanActive)"■  ${if(ar)"إلغاء الفحص" else "Cancel scan"} • $remoteScanCount" else if(ar)"فحص مكتبة OpenList" else "Scan OpenList library",true){showRemoteScanModes()})
         p.addView(UiKit.text(this,if(ar)"تعرض هذه الصفحة المسلسلات المكتشفة من أنماط أسماء الحلقات داخل ملفات OpenList المفهرسة." else "Shows series detected from episode filename patterns in the indexed OpenList files.",13f,Ds.muted()))
+        var renderCards: (() -> Unit)? = null
         val search=EditText(this).apply{
             hint=if(ar)"ابحث باسم المسلسل أو الحلقة أو المسار" else "Search series, episodes or paths"
             setSingleLine();setText(seriesSearchQuery);UiKit.styleInput(this)
             addTextChangedListener(object:TextWatcher{
                 override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
-                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){seriesSearchQuery=s?.toString().orEmpty();renderCards()}
+                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){seriesSearchQuery=s?.toString().orEmpty();renderCards?.invoke()}
                 override fun afterTextChanged(s:Editable?){}
             })
         }
@@ -1567,14 +1568,14 @@ class MainActivity:Activity(){
             setSelection(seriesSort.ordinal)
             onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
                 override fun onNothingSelected(parent:AdapterView<*>?){}
-                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){seriesSort=VodLibrarySort.values()[position];renderCards()}
+                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){seriesSort=VodLibrarySort.values()[position];renderCards?.invoke()}
             }
         }
         p.addView(sort,LinearLayout.LayoutParams(-1,dp(48)))
         p.addView(UiKit.text(this,if(ar)"تاريخ الإضافة غير متاح من بيانات OpenList الحالية؛ الفرز الزمني يستخدم تاريخ آخر تعديل." else "OpenList does not expose an added date here; time sorting uses the server's last-modified value.",11f,Ds.muted()))
         val grid=GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
         p.addView(grid,LinearLayout.LayoutParams(-1,-2))
-        fun renderCards(){
+        renderCards = {
             grid.removeAllViews()
             val visible=VodLibraryPresentation.series(report.series,report.videos,seriesSearchQuery,seriesSort)
             if(visible.isEmpty()){
@@ -1594,9 +1595,8 @@ class MainActivity:Activity(){
                 grid.addView(card,params)
             }
         }
-        fun initialRender(){renderCards()}
         search.setTag("vod_series_search")
-        initialRender()
+        renderCards?.invoke()
         scroll(p)
     }
 
@@ -1634,12 +1634,13 @@ class MainActivity:Activity(){
         val p=page(Tr.text(this,"movies"),"${report.movies.size} ${if(ar)"فيلم" else "movie files"}")
         p.addView(UiKit.button(this,if(remoteScanActive)"■  $remoteScanCount" else if(ar)"فحص مكتبة OpenList" else "Scan OpenList library",true){showRemoteScanModes()})
         p.addView(UiKit.text(this,if(ar)"تعرض الأفلام ملفات الفيديو غير المصنفة كحلقات؛ لا تُضاف ملصقات أو بيانات سينمائية غير موجودة." else "Movies are video files not classified as episodes. No synthetic posters or movie metadata are added.",13f,Ds.muted()))
+        var renderCards: (() -> Unit)? = null
         val search=EditText(this).apply{
             hint=if(ar)"ابحث باسم الفيلم أو المسار" else "Search movie name or path"
             setSingleLine();setText(movieSearchQuery);UiKit.styleInput(this)
             addTextChangedListener(object:TextWatcher{
                 override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
-                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){movieSearchQuery=s?.toString().orEmpty();renderCards()}
+                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){movieSearchQuery=s?.toString().orEmpty();renderCards?.invoke()}
                 override fun afterTextChanged(s:Editable?){}
             })
         }
@@ -1649,14 +1650,14 @@ class MainActivity:Activity(){
             setSelection(movieSort.ordinal)
             onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
                 override fun onNothingSelected(parent:AdapterView<*>?){}
-                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){movieSort=VodLibrarySort.values()[position];renderCards()}
+                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){movieSort=VodLibrarySort.values()[position];renderCards?.invoke()}
             }
         }
         p.addView(sort,LinearLayout.LayoutParams(-1,dp(48)))
         p.addView(UiKit.text(this,if(ar)"تاريخ الإضافة غير متاح من بيانات OpenList الحالية؛ الفرز الزمني يستخدم تاريخ آخر تعديل." else "OpenList does not expose an added date here; time sorting uses the server's last-modified value.",11f,Ds.muted()))
         val grid=GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
         p.addView(grid,LinearLayout.LayoutParams(-1,-2))
-        fun renderCards(){
+        renderCards = {
             grid.removeAllViews()
             val visible=VodLibraryPresentation.movies(report.movies,movieSearchQuery,movieSort)
             if(visible.isEmpty()){
@@ -1679,7 +1680,7 @@ class MainActivity:Activity(){
                 grid.addView(card,params)
             }
         }
-        renderCards()
+        renderCards?.invoke()
         scroll(p)
     }
 
