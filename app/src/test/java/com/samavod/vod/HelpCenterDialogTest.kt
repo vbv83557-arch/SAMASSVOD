@@ -70,6 +70,41 @@ class HelpCenterDialogTest {
         activity.finish()
     }
 
+
+    @Test
+    fun searchFiltersTopicsAndShowsAnExplicitEmptyState() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val dialog = HelpCenterDialog(activity).show()
+        val root = dialog.window!!.decorView
+        val arabic = LanguageManager.rtl(activity)
+        val search = findEditText(root)
+        assertNotNull("The topic index must expose search", search)
+
+        search!!.setText("no-such-help-topic-123")
+        val emptyLabel = if (arabic) "لا توجد تعليمات مطابقة." else "No matching help topics."
+        assertNotNull("Unknown search must show an empty state", findText(root) { it == emptyLabel })
+        val openLabel = if (arabic) "فتح الموضوع" else "Open topic"
+        assertTrue("Unknown search must not leave stale topic cards", findText(root) { it == openLabel } == null)
+
+        search.setText("download")
+        val download = HelpCenterCatalog.guides.first { it.id == "download" }
+        val downloadTitle = HelpCenterCatalog.title(download, arabic)
+        assertNotNull("Search must restore matching topics", findText(root) { it.contains(downloadTitle) })
+
+        dialog.dismiss()
+        activity.finish()
+    }
+
+    private fun findEditText(root: View): android.widget.EditText? {
+        if (root is android.widget.EditText) return root
+        if (root is ViewGroup) {
+            for (index in 0 until root.childCount) {
+                findEditText(root.getChildAt(index))?.let { return it }
+            }
+        }
+        return null
+    }
+
     private fun findText(root: View, matches: (String) -> Boolean): TextView? {
         if (root is TextView && matches(root.text?.toString().orEmpty())) return root
         if (root is ViewGroup) {
