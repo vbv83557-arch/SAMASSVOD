@@ -93,7 +93,6 @@ class HelpCenterDialogTest {
             val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
             LanguageManager.set(activity, language)
             val dialog = HelpCenterDialog(activity).show()
-            shadowOf(Looper.getMainLooper()).idle()
             val root = dialog.window!!.decorView
             val search = findEditText(root)
             val arabic = language == "ar"
@@ -116,6 +115,29 @@ class HelpCenterDialogTest {
                 verifiedContentRoot === search.parent
             )
             val expectedDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            val directionSnapshot = {
+                "stored=${LanguageManager.current(activity)} " +
+                    "rtl=${LanguageManager.rtl(activity)} " +
+                    "decor=${root.layoutDirection} " +
+                    "contentRoot=${verifiedContentRoot.layoutDirection} " +
+                    "searchParent=${(search.parent as? View)?.layoutDirection} " +
+                    "search=${search.layoutDirection}"
+            }
+            assertEquals(
+                "Language preference must be resolved before dialog attachment for $language (${directionSnapshot()})",
+                arabic,
+                LanguageManager.rtl(activity)
+            )
+            assertEquals(
+                "Content root direction must be correct immediately after show for $language (${directionSnapshot()})",
+                expectedDirection,
+                verifiedContentRoot.layoutDirection
+            )
+            assertEquals(
+                "Search direction must be correct immediately after show for $language (${directionSnapshot()})",
+                expectedDirection,
+                search.layoutDirection
+            )
             assertEquals(
                 "Dialog view context must use the selected layout locale for $language",
                 expectedDirection,
@@ -125,6 +147,17 @@ class HelpCenterDialogTest {
                 "Dialog window must use the selected layout locale for $language",
                 expectedDirection,
                 dialog.window!!.decorView.resources.configuration.layoutDirection
+            )
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(
+                "Content root direction must survive the first idle/layout pass for $language (${directionSnapshot()})",
+                expectedDirection,
+                verifiedContentRoot.layoutDirection
+            )
+            assertEquals(
+                "Search direction must survive the first idle/layout pass for $language (${directionSnapshot()})",
+                expectedDirection,
+                search.layoutDirection
             )
             val expectedParagraphDirection = if (arabic) -1 else 1
             val expectedHorizontalGravity = if (arabic) android.view.Gravity.RIGHT else android.view.Gravity.LEFT
