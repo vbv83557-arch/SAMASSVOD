@@ -135,7 +135,7 @@
 - `3efb4d3c871e3247ab4d2b7a298ee820dea5b53b` — إضافة اختبار Settings Activity lifecycle.
 - `6f5d09f68244ddd8191769347ca1158af47712f9` — ضبط Robolectric SDK للاختبار إلى API 35.
 - **آخر HEAD للكود الذي اجتاز CI:** `6f5d09f68244ddd8191769347ca1158af47712f9`.
-- **HEAD الحالي للفرع بعد commit التقرير التوثيقي فقط:** `23517b3ae020930ac9baebcffad279cc1f470cb5`؛ لا يتضمن تغييراً برمجياً بعد CI.
+- بعد commit الكود الذي اجتاز CI، أُجريت تحديثات توثيقية فقط على التقرير؛ لم يتغير كود التطبيق أو الاختبارات بعد CI الناجح.
 - **CI النهائي:** [47811284034](https://github.com/SACM871/SAMASSVOD/actions/runs/47811284034) — `success`.
 - **Android Lint:** PASS.
 - **Unit Tests:** 196 tests completed, 0 failures, 0 skipped.
