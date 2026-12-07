@@ -107,6 +107,17 @@ internal class HelpCenterDialog(
             content.layoutDirection = desiredLayoutDirection
         }
 
+        // A parent decor can resolve inherited RTL properties during its first
+        // layout pass. Re-apply explicit directions once the custom view has
+        // completed that pass, not only from the dialog show callback.
+        var directionsAppliedAfterLayout = false
+        root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (!directionsAppliedAfterLayout) {
+                directionsAppliedAfterLayout = true
+                applyDirections()
+            }
+        }
+
         dialog = AlertDialog.Builder(activity).setView(root).create()
         dialog.setCanceledOnTouchOutside(true)
         dialog.setOnKeyListener { _, keyCode, event ->
