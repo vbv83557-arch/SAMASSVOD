@@ -3,7 +3,7 @@
 **Owner:** Salem  
 **Prompt:** 2 — File Manager  
 **Branch:** `ai/salem/prompt-2-file-manager-state`  
-**Status:** IMPLEMENTATION REVISED AFTER INDEPENDENT REVIEW — new CI pending; not accepted
+**Status:** IMPLEMENTATION REVISED AFTER INDEPENDENT REVIEW — latest-head CI SUCCESS; Ali re-review pending; not accepted
 
 ## Scope and findings
 
@@ -43,7 +43,7 @@ Both findings have been addressed:
 - Added an HTTP cancellation test for `/api/fs/search`.
 - No OpenList endpoint, body field, auth header, or response contract was changed.
 
-Ali is requested to re-review the corrected head. Do not accept until the new CI and read-only re-review pass.
+Ali is requested to re-review the corrected head `ec8333ee401ac506bfd68e9787d623ff14ef264c`. Do not accept until that read-only re-review passes.
 
 ## CI evidence
 
@@ -56,4 +56,9 @@ Ali is requested to re-review the corrected head. Do not accept until the new CI
 - Signed Release APK job was skipped by the PR workflow.
 - No Emulator, Instrumentation, live OpenList, or physical-device validation was performed.
 
-The previous code/test head passed CI, but Ali's review found the functional issue described above. The current follow-up changes require a fresh latest-head CI run and Ali's re-review before AI-014 can be accepted. Do not merge or mark the ten-task program complete from this earlier CI result.
+- Corrective latest-head CI [47816685050](https://github.com/SACM871/SAMASSVOD/actions/runs/47816685050) on `ec8333ee401ac506bfd68e9787d623ff14ef264c`: **SUCCESS** — Android Lint, Unit Tests/Debug APK job, and artifact upload all passed.
+- Corrective Debug APK artifact: `samavod-debug-7e1144c5a89c1358d13ee7d554bd405bc6720cf0`, artifact ID `16058281795`, size 3,704,608 bytes.
+- The CI job log confirms `testDebugUnitTest` and `assembleDebug` completed in the successful Gradle job. The uploaded artifact contains the APK and lint reports; it does not expose the JUnit XML report, so no new exact test count is asserted here.
+- Signed Release APK job was skipped by the PR workflow.
+
+The corrected code now has green latest-head CI. Ali's second independent read-only review remains a required acceptance gate. Do not merge or mark the ten-task program complete until that review and remaining Prompt 0–16 gaps are closed.
