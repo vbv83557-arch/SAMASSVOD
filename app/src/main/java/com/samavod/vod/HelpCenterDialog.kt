@@ -60,11 +60,13 @@ internal class HelpCenterDialog(
         root.addView(header)
 
         search = EditText(activity).apply {
-            layoutDirection = desiredLayoutDirection
-            textDirection = if (arabic) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
             hint = if (arabic) "ابحث في التعليمات" else "Search help topics"
             setSingleLine()
             UiKit.styleInput(this)
+            // Apply explicit directions after shared styling so the widget cannot
+            // retain the host Activity's default LTR direction.
+            layoutDirection = desiredLayoutDirection
+            textDirection = if (arabic) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -91,6 +93,20 @@ internal class HelpCenterDialog(
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
+        // AlertDialog may attach its custom view under a decor that has a
+        // different locale direction. Keep the intended direction explicit
+        // both during the show callback and immediately after show() returns.
+        val applyDirections = {
+            root.layoutDirection = desiredLayoutDirection
+            header.layoutDirection = desiredLayoutDirection
+            headerBack.layoutDirection = desiredLayoutDirection
+            headerTitle.layoutDirection = desiredLayoutDirection
+            search.layoutDirection = desiredLayoutDirection
+            search.textDirection = if (arabic) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+            scroll.layoutDirection = desiredLayoutDirection
+            content.layoutDirection = desiredLayoutDirection
+        }
+
         dialog = AlertDialog.Builder(activity).setView(root).create()
         dialog.setCanceledOnTouchOutside(true)
         dialog.setOnKeyListener { _, keyCode, event ->
@@ -106,14 +122,7 @@ internal class HelpCenterDialog(
         }
         dialog.setOnShowListener {
             // Re-apply direction after AlertDialog attaches the custom view to its decor.
-            root.layoutDirection = desiredLayoutDirection
-            header.layoutDirection = desiredLayoutDirection
-            headerBack.layoutDirection = desiredLayoutDirection
-            headerTitle.layoutDirection = desiredLayoutDirection
-            search.layoutDirection = desiredLayoutDirection
-            search.textDirection = if (arabic) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
-            scroll.layoutDirection = desiredLayoutDirection
-            content.layoutDirection = desiredLayoutDirection
+            applyDirections()
             val metrics = activity.resources.displayMetrics
             val bounds = HelpCenterDialogLayout.bounds(
                 metrics.widthPixels,
@@ -125,6 +134,9 @@ internal class HelpCenterDialog(
         }
         render()
         dialog.show()
+        // Keep Robolectric and framework variants that dispatch OnShow at
+        // different points consistent with the explicit language direction.
+        applyDirections()
         return dialog
     }
 
