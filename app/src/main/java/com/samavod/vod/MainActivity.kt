@@ -2070,7 +2070,13 @@ class MainActivity:Activity(){
         val showSize=CheckBox(this).apply{text=if(ar)"إظهار حجم الملف" else "Show file size";isChecked=showFileSize;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->showFileSize=checked;settingsRepo.setShowFileSize(checked);if(section==Sections.FILE_MANAGER)renderSection()}}
         filePrefs.addView(showSize)
         val showModified=CheckBox(this).apply{text=if(ar)"إظهار تاريخ التعديل" else "Show modified date";isChecked=showFileModified;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->showFileModified=checked;settingsRepo.setShowFileModified(checked);if(section==Sections.FILE_MANAGER)renderSection()}}
-        filePrefs.addView(showModified);addCard(p,filePrefs)
+        filePrefs.addView(showModified)
+        filePrefs.addView(UiKit.row(this,UiKit.button(this,if(ar)"خيارات الفهرسة" else "Indexing options"){section=Sections.SCAN;renderSection()},UiKit.button(this,if(ar)"الفهرس دون اتصال" else "Offline index"){section=Sections.OFFLINE_INDEX;renderSection()}))
+        addCard(p,filePrefs)
+        val operationsPrefs=UiKit.card(this);operationsPrefs.addView(UiKit.text(this,if(ar)"التنزيلات والعمليات والسجل" else "Downloads, operations & history",16f,Ds.ink(),true))
+        operationsPrefs.addView(UiKit.text(this,if(ar)"إدارة التنزيلات والإيقاف المؤقت والاستئناف والإلغاء وإعادة المحاولة متاحة لكل عملية من مركز العمليات؛ لا يوجد حالياً إعداد تنزيل عام مستقل." else "Download pause, resume, cancel and retry are managed per task in Operations Center; this build has no separate global download preference.",12f,Ds.muted()))
+        operationsPrefs.addView(UiKit.row(this,UiKit.button(this,if(ar)"مركز العمليات والتنزيلات" else "Operations & downloads"){section=Sections.OPERATIONS;renderSection()},UiKit.button(this,if(ar)"سجل العمليات" else "Operation log"){section=Sections.LOGS;renderSection()}))
+        addCard(p,operationsPrefs)
         val notifications=OperationNotifications.enabled(this);addCard(p,UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,if(ar)"إشعارات العمليات" else "Operation notifications",16f,Ds.ink(),true));addView(UiKit.text(this@MainActivity,if(notifications)if(ar)"مفعلة للعمليات الجارية والمنتهية." else "Enabled for running and finished tasks." else if(ar)"اختياري؛ يطلب Android الإذن عند التفعيل." else "Optional; Android asks for permission when enabled.",13f,Ds.muted()));addView(UiKit.button(this@MainActivity,if(notifications)if(ar)"إيقاف الإشعارات" else "Disable notifications" else if(ar)"تفعيل الإشعارات" else "Enable notifications",notifications){if(notifications)settingsRepo.setOperationNotifications(false)else if(OperationNotifications.permissionGranted(this@MainActivity))settingsRepo.setOperationNotifications(true)else if(android.os.Build.VERSION.SDK_INT>=33)requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),53);renderSection()})})
         val backgroundPrefs=UiKit.card(this);backgroundPrefs.addView(UiKit.text(this,if(ar)"العمليات والخلفية" else "Operations & background",16f,Ds.ink(),true))
         val autoBackup=CheckBox(this).apply{text=if(ar)"نسخة داخلية بعد الفحص الكامل الناجح" else "Create an app backup after a successful full scan";isChecked=settingsRepo.read().autoBackupAfterFull;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setAutoBackupAfterFull(checked)}}
@@ -2089,10 +2095,22 @@ class MainActivity:Activity(){
             if(!account.active)accountsPrefs.addView(UiKit.button(this,if(ar)"تعيين كحساب افتراضي" else "Set as default"){connect(account,true)})
         }
         accountsPrefs.addView(UiKit.text(this,if(ar)"رموز الدخول لا تظهر في الإعدادات؛ تُحفظ في المخزن المشفر باستخدام Android Keystore." else "Access tokens are never displayed here and are stored in the encrypted Android Keystore-backed vault.",12f,Ds.muted()))
+        accountsPrefs.addView(UiKit.text(this,if(ar)"السلوك الحالي يدعم الاتصال وإضافة الحسابات وإزالتها؛ لا توجد شاشة تعديل مستقلة أو تسجيل خروج منفصل في هذا الإصدار." else "Current flows support connect, add and remove; this version has no separate edit screen or sign-out action.",12f,Ds.muted()))
         accountsPrefs.addView(UiKit.button(this,if(ar)"إدارة الحسابات وإضافة أو إزالة حساب" else "Manage accounts, add or remove an account"){section=Sections.SOURCES;renderSection()})
         addCard(p,accountsPrefs)
+        val privacyPrefs=UiKit.card(this);privacyPrefs.addView(UiKit.text(this,if(ar)"الخصوصية وحماية البيانات" else "Privacy & data protection",16f,Ds.ink(),true))
+        privacyPrefs.addView(UiKit.text(this,if(ar)"تُخزّن قاعدة بيانات التطبيق داخل مساحة التطبيق الخاصة. تُشفّر رموز الحسابات في Android Keystore، ولا تُعرض هنا." else "The app database stays in the app-private sandbox. Account tokens are encrypted with Android Keystore and are never shown here.",12f,Ds.muted()))
+        privacyPrefs.addView(UiKit.text(this,if(ar)"السجلات تمر عبر تنقيح Authorization وToken وPassword وCookie والرموز الحساسة في عناوين الطلبات قبل حفظها." else "Logs redact Authorization, token, password, cookie and sensitive query parameters before persistence.",12f,Ds.muted()))
+        privacyPrefs.addView(UiKit.text(this,if(ar)"قفل التطبيق غير مدعوم حالياً؛ لا يظهر خيار قفل غير فعّال." else "An app-lock feature is not currently supported, so no inactive lock control is shown.",12f,Ds.muted()))
+        privacyPrefs.addView(UiKit.button(this,if(ar)"مراجعة السجلات" else "Review logs"){section=Sections.LOGS;renderSection()})
+        addCard(p,privacyPrefs)
         val storagePrefs=UiKit.card(this);storagePrefs.addView(UiKit.text(this,if(ar)"التخزين وذاكرة التخزين المؤقت" else "Storage & cache",16f,Ds.ink(),true))
         val localIndexed=db.count();val cloudIndexed=accountsRepo.all().sumOf{db.remoteCount(it.baseUrl)}
+        val databaseFile=getDatabasePath("samavod.db")
+        val localDataBytes=databaseFile.length()+java.io.File(databaseFile.path+"-wal").length()+java.io.File(databaseFile.path+"-shm").length()
+        val indexBytes=db.estimatedIndexBytes()
+        storagePrefs.addView(UiKit.text(this,(if(ar)"حجم قاعدة البيانات المحلية: " else "Local database size: ")+insights.readable(localDataBytes),12f,Ds.muted()))
+        storagePrefs.addView(UiKit.text(this,(if(ar)"حجم بيانات الفهرس التقريبي: " else "Estimated index metadata size: ")+insights.readable(indexBytes),12f,Ds.muted()))
         storagePrefs.addView(UiKit.text(this,(if(ar)"الفهرس المحلي: " else "Local index: ")+localIndexed,12f,Ds.muted()))
         storagePrefs.addView(UiKit.text(this,(if(ar)"فهارس الحسابات: " else "Account indexes: ")+cloudIndexed,12f,Ds.muted()))
         storagePrefs.addView(UiKit.text(this,(if(ar)"حجم Cache التقريبي: " else "Approx. cache size: ")+insights.readable(cache.cacheSizeBytes()),13f,Ds.teal(),true))
@@ -2110,7 +2128,14 @@ class MainActivity:Activity(){
         }
         storagePrefs.addView(clearCacheButton)
         addCard(p,storagePrefs)
-        val about=UiKit.card(this);about.addView(UiKit.text(this,Tr.text(this,"about"),14f,Ds.muted()));about.addView(UiKit.text(this,if(ar)"الفحص يعمل على المجلدات التي تختارها فقط." else "Scanning runs only on folders you select.",13f,Ds.muted()));addCard(p,about);scroll(p)
+        val about=UiKit.card(this);about.addView(UiKit.text(this,Tr.text(this,"about"),16f,Ds.ink(),true))
+        val packageInfo=packageManager.getPackageInfo(packageName,0)
+        val versionCode=if(android.os.Build.VERSION.SDK_INT>=28)packageInfo.longVersionCode else packageInfo.versionCode.toLong()
+        about.addView(UiKit.text(this,getString(com.samavod.vod.R.string.app_name),15f,Ds.ink(),true))
+        about.addView(UiKit.text(this,"Version ${packageInfo.versionName.orEmpty()}  •  Build $versionCode",13f,Ds.teal(),true))
+        about.addView(UiKit.text(this,packageName,11f,Ds.muted()))
+        about.addView(UiKit.text(this,if(ar)"الفحص يعمل على المجلدات التي تختارها فقط." else "Scanning runs only on folders you select.",13f,Ds.muted()))
+        addCard(p,about);scroll(p)
     }
     private fun refreshTheme(){applySystemBars();render()}
 }
