@@ -22,7 +22,7 @@ internal object OfflineIndexFreshnessPolicy {
         inventoryCount: Int,
         latestIndexedScanStatus: String?,
         hasSuccessfulIndexedScan: Boolean,
-        isConnected: Boolean
+        isConnected: Boolean?
     ): OfflineIndexState {
         val count = inventoryCount.coerceAtLeast(0)
         val status = latestIndexedScanStatus?.trim().orEmpty()
@@ -30,7 +30,7 @@ internal object OfflineIndexFreshnessPolicy {
         if (status.equals("Running", ignoreCase = true)) {
             return OfflineIndexState.INDEXING
         }
-        if (!isConnected && (count > 0 || hasSuccessfulIndexedScan)) {
+        if (isConnected == false && (count > 0 || hasSuccessfulIndexedScan)) {
             return OfflineIndexState.OFFLINE
         }
 
