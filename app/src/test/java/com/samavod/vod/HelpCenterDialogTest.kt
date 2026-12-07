@@ -121,6 +121,11 @@ class HelpCenterDialogTest {
                 expectedDirection,
                 search.resources.configuration.layoutDirection
             )
+            assertEquals(
+                "Dialog window must use the selected layout locale for $language",
+                expectedDirection,
+                dialog.window!!.decorView.resources.configuration.layoutDirection
+            )
             val expectedParagraphDirection = if (arabic) -1 else 1
             val expectedHorizontalGravity = if (arabic) android.view.Gravity.RIGHT else android.view.Gravity.LEFT
             assertEquals(
