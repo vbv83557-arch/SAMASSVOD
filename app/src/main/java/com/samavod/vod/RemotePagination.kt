@@ -7,4 +7,10 @@ internal object RemotePagination {
         require(pageSize > 0) { "Page size must be positive" }
         return loadedCount / pageSize + 1
     }
+
+    /** Appends a page without duplicating paths, preserving the first-seen order. */
+    fun appendDistinct(existing: List<RemoteEntry>, incoming: List<RemoteEntry>): List<RemoteEntry> {
+        val paths = existing.asSequence().map { it.path }.toHashSet()
+        return existing + incoming.filter { paths.add(it.path) }
+    }
 }
