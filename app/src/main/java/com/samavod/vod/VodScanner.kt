@@ -17,7 +17,7 @@ object VodScanner{
     private val movieFolders=setOf("movie","movies","film","films","filmler","cinema","sinema","أفلام","افلام","فيلم","سينما")
     private val genericSeriesFolders=setOf("series","tv","tv shows","tv series","shows","dizi","diziler","مسلسلات","المسلسلات","مسلسلات عربية","المسلسلات العربية","مسلسل","anime","انمي")
     fun analyze(items:List<FileItem>):VodLibraryReport{
-        val videos=items.filter{!it.isDirectory&&extension(it.name) in videoExt};val subtitles=items.filter{!it.isDirectory&&extension(it.name) in subtitleExt};val parsed=videos.mapNotNull{parse(it)}
+        val videos=items.filter{!it.isDirectory&&extension(it.name) in videoExt};val subtitles=items.filter{!it.isDirectory&&extension(it.name) in subtitleExt};val parsed=videos.mapNotNull{file->parse(file)?.takeIf{seriesTitle(it)!="Untitled Series"}}
         val reports=parsed.groupBy{seriesTitle(it)}.map{(title,eps)->val seasons=eps.filter{it.season!=null}.groupBy{it.season!!}.mapValues{it.value.sortedBy{e->e.episode}};val missing=mutableMapOf<Int,List<Int>>();val dup=mutableMapOf<Int,List<EpisodeRef>>();seasons.forEach{(season,list)->val max=list.filter{it.isFinal}.maxOfOrNull{it.episode}?:list.maxOf{it.episode};val found=list.map{it.episode}.toSet();missing[season]=(1..max).filter{it !in found};dup[season]=list.groupBy{it.episode}.values.filter{it.size>1}.flatten()};SeriesReport(title,seasons,eps.filter{it.season==null},seasons.mapValues{(_,list)->list.filter{it.isFinal}.maxOfOrNull{it.episode}?:list.maxOf{e->e.episode}},missing,dup)}
         val episodic=parsed.map{it.path}.toSet()
         val nonEpisodic=videos.filter{it.path !in episodic}
