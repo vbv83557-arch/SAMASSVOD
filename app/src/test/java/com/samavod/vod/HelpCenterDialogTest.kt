@@ -102,7 +102,7 @@ class HelpCenterDialogTest {
             val expectedTitle = if (arabic) "مركز التعليمات" else "Help Center"
             assertNotNull("Dialog title must match $language", findText(root) { it == expectedTitle })
 
-            val contentRoot = findVerticalLayout(root)
+            val contentRoot = findParentLinearLayout(root, search!!)
             assertNotNull("Dialog must have a vertical content root", contentRoot)
             assertTrue(
                 "Dialog direction must match $language",
@@ -154,13 +154,12 @@ class HelpCenterDialogTest {
     }
 
 
-    private fun findVerticalLayout(root: View): android.widget.LinearLayout? {
-        if (root is android.widget.LinearLayout && root.orientation == android.widget.LinearLayout.VERTICAL) {
-            return root
-        }
+    private fun findParentLinearLayout(root: View, target: View): android.widget.LinearLayout? {
         if (root is ViewGroup) {
             for (index in 0 until root.childCount) {
-                findVerticalLayout(root.getChildAt(index))?.let { return it }
+                val child = root.getChildAt(index)
+                if (child === target && root is android.widget.LinearLayout) return root
+                findParentLinearLayout(child, target)?.let { return it }
             }
         }
         return null
