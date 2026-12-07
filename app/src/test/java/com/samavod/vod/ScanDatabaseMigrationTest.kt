@@ -25,7 +25,7 @@ class ScanDatabaseMigrationTest {
     }
 
     @Test
-    fun upgradesVersion13To20WithoutLosingExistingScanRowsOrCheckpoint() {
+    fun upgradesVersion13To21WithoutLosingExistingScanRowsOrCheckpoint() {
         val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
         legacy.execSQL(
             "CREATE TABLE operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER, resume_payload TEXT NOT NULL DEFAULT '')"
@@ -71,7 +71,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(20, upgraded.version)
+            assertEquals(21, upgraded.version)
 
             upgraded.rawQuery(
                 "SELECT account_url,mode,root FROM remote_scan_checkpoint WHERE run_id=7",
@@ -120,7 +120,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(20, upgraded.version)
+            assertEquals(21, upgraded.version)
             assertTrue(tableExists(upgraded, "temporary_scan"))
             val columns = tableColumns(upgraded, "temporary_scan")
             assertTrue(columns.containsAll(setOf(
@@ -169,7 +169,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(20, upgraded.version)
+            assertEquals(21, upgraded.version)
             assertEquals(listOf("https://a.example"), helper.operationAccounts(1))
             assertEquals("Download", helper.tasks().first { it.id == 1L }.type)
             assertTrue(helper.operationScopeKnown(1))
@@ -195,7 +195,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(20, upgraded.version)
+            assertEquals(21, upgraded.version)
             val columns = tableColumns(upgraded, "automation_rules")
             assertTrue(columns.containsAll(setOf(
                 "enabled", "priority", "min_size_bytes", "max_size_bytes",
@@ -263,7 +263,7 @@ class ScanDatabaseMigrationTest {
         val helper = ScanDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(20, upgraded.version)
+            assertEquals(21, upgraded.version)
             assertTrue(tableExists(upgraded, "automation_rule_item_results"))
             assertEquals("Rule", helper.automationRules().single().name)
             helper.recordAutomationRuleItemResult(9L, 42L, "/Movies/a.mkv", "Completed")
@@ -352,6 +352,62 @@ class ScanDatabaseMigrationTest {
             assertEquals("Edited", updated.name)
             assertEquals("MOVE", updated.action)
             assertEquals("/Series", updated.targetPath)
+        } finally {
+            helper.close()
+        }
+    }
+
+
+    @Test
+    fun upgradesVersion20RecentFilesWithoutLosingExistingRows() {
+        val legacy = context.openOrCreateDatabase("samavod.db", Context.MODE_PRIVATE, null)
+        legacy.execSQL("CREATE TABLE recent_files(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, UNIQUE(account_url,path))")
+        legacy.execSQL("INSERT INTO recent_files(id,account_url,path,opened) VALUES(3,'https://a.example','/Movies/film.mkv',1234)")
+        legacy.version = 20
+        legacy.close()
+
+        val helper = ScanDatabase(context)
+        try {
+            val upgraded = helper.writableDatabase
+            assertEquals(21, upgraded.version)
+            assertTrue(tableColumns(upgraded, "recent_files").containsAll(setOf("label", "kind")))
+            val recent = helper.recentFileEntries().single()
+            assertEquals("https://a.example", recent.account)
+            assertEquals("/Movies/film.mkv", recent.path)
+            assertEquals(1234L, recent.opened)
+            assertEquals("film.mkv", recent.label)
+            assertEquals("file", recent.kind)
+        } finally {
+            helper.close()
+        }
+    }
+
+    @Test
+    fun favoritesAndRecentHistoryAreDeduplicatedAndAccountScoped() {
+        val helper = ScanDatabase(context)
+        try {
+            helper.favorite("https://a.example", "/Movies/film.mkv", "Film", "file")
+            helper.favorite("https://a.example", "/Movies/film.mkv", "Film renamed", "file")
+            helper.favorite("https://b.example", "/Movies/film.mkv", "Film", "file")
+            assertEquals(2, helper.favoriteEntries().size)
+            assertEquals("Film renamed", helper.favoriteEntries().first { it.account == "https://a.example" }.label)
+
+            helper.addRecentFile("https://a.example", "/Movies/film.mkv", "Film", "file")
+            helper.addRecentFile("https://a.example", "/Movies/film.mkv", "Film updated", "file")
+            helper.addRecentFile("https://b.example", "/Movies/film.mkv", "Film", "file")
+            assertEquals(2, helper.recentFileEntries().size)
+            assertEquals("Film updated", helper.recentFileEntries().first { it.account == "https://a.example" }.label)
+
+            helper.removeRecentFile("https://a.example", "/Movies/film.mkv")
+            assertEquals(1, helper.recentFileEntries().size)
+            assertEquals("https://b.example", helper.recentFileEntries().single().account)
+            helper.addRecentFile("https://a.example", "/Movies/film.mkv", "Film restored", "video/*")
+
+            helper.addRecent("https://a.example", "/Movies")
+            helper.clearRecentHistory()
+            assertTrue(helper.recentFileEntries().isEmpty())
+            assertTrue(helper.recent().isEmpty())
+            assertEquals(2, helper.favoriteEntries().size)
         } finally {
             helper.close()
         }
