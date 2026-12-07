@@ -1220,7 +1220,7 @@ class MainActivity:Activity(){
                 val message=buildString{
                     append("${if(ar)"ما الوظيفة؟" else "Purpose"}: ${HelpCenterCatalog.purpose(guide,ar)}")
                     append("\n\n${if(ar)"متى أستخدمها؟" else "When to use"}: ${HelpCenterCatalog.whenToUse(guide,ar)}")
-                    append("\n\n${if(ar)"الخطوات" else "Steps"}:\\n$steps")
+                    append("\n\n${if(ar)"الخطوات" else "Steps"}:\n$steps")
                     append("\n\n${if(ar)"مثال" else "Example"}: ${HelpCenterCatalog.example(guide,ar)}")
                     if(warning.isNotBlank())append("\n\n${if(ar)"تنبيه" else "Warning"}: $warning")
                 }
