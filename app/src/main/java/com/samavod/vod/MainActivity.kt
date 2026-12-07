@@ -1804,7 +1804,7 @@ class MainActivity:Activity(){
         val total=profiles.sumOf{db.remoteCount(it.baseUrl)}
         val folders=db.remoteFolderCount()
         val files=total-folders
-        val last=profiles.mapNotNull{profile->db.lastScan(profile.baseUrl)?.split('|')?.getOrNull(2)?.toLongOrNull()?.let{profile to it}}.maxByOrNull{it.second}
+        val last=profiles.mapNotNull{profile->db.lastSuccessfulIndexedScan(profile.baseUrl)?.let{profile to it.first}}.maxByOrNull{it.second}
         val summary=UiKit.card(this)
         summary.addView(UiKit.text(this,if(ar)"ملخص الفهرس المحلي" else "Local index summary",18f,Ds.ink(),true))
         summary.addView(UiKit.text(this,"${if(ar)"الملفات" else "Files"}: $files  •  ${if(ar)"المجلدات" else "Folders"}: $folders  •  ${if(ar)"الحسابات" else "Accounts"}: ${profiles.size}",14f,Ds.teal(),true))
