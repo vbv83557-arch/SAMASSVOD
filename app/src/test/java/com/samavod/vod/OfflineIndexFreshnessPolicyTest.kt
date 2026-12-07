@@ -33,6 +33,22 @@ class OfflineIndexFreshnessPolicyTest {
     }
 
     @Test
+    fun previouslyIndexedEmptyAccountIsOfflineWhenDisconnected() {
+        assertEquals(
+            OfflineIndexState.OFFLINE,
+            OfflineIndexFreshnessPolicy.resolve(0, "Completed", true, false)
+        )
+    }
+
+    @Test
+    fun completedWithErrorsWithoutPreviousIndexIsSyncFailed() {
+        assertEquals(
+            OfflineIndexState.SYNC_FAILED,
+            OfflineIndexFreshnessPolicy.resolve(0, "Completed With Errors", false, true)
+        )
+    }
+
+    @Test
     fun failedRefreshWithPreviousIndexKeepsIndexAndMarksItOutdated() {
         assertEquals(
             OfflineIndexState.OUTDATED,
