@@ -60,6 +60,47 @@ class ConnectionCancellationTest {
         }
     }
 
+    @Test fun cancellingActiveOpenListSearchDisconnectsTheRequest() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val started = CountDownLatch(1)
+        server.createContext("/api/fs/search") { exchange ->
+            exchange.requestBody.use { input -> while (input.read() != -1) { } }
+            started.countDown()
+            try {
+                Thread.sleep(500)
+                val body = """{"code":200,"data":{"content":[],"total":0}}""".toByteArray()
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            } catch (_: Exception) {
+                // The client is expected to disconnect after cancellation.
+            } finally {
+                try { exchange.close() } catch (_: Exception) {}
+            }
+        }
+        server.start()
+        val cancellation = RequestCancellation()
+        val failure = AtomicReference<Throwable?>()
+        val worker = Thread {
+            try {
+                OpenListApi(ConnectionConfig("http://127.0.0.1:${server.address.port}"))
+                    .search("/", "movie", cancellation = cancellation)
+            } catch (error: Throwable) {
+                failure.set(error)
+            }
+        }
+        worker.start()
+        try {
+            assertTrue("The OpenList search request should reach the local server", started.await(3, TimeUnit.SECONDS))
+            cancellation.cancel()
+            worker.join(3000)
+            assertTrue("The cancelled search should stop its worker", !worker.isAlive)
+            assertTrue("The cancelled search should not report success", failure.get() != null)
+        } finally {
+            cancellation.cancel()
+            server.stop(0)
+        }
+    }
+
     @Test fun cancellingBeforeDownloadPreventsOpeningTheRequest() {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.start()
