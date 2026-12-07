@@ -391,6 +391,58 @@
 - PR #66 مدمج توثيقياً بالـ commit `d5e5769ae7fd80e810d29936e615a7a099efcf8e`.
 - CI PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success في Android Lint وUnit Tests وDebug APK؛ Signed Release skipped في PR.
 - CI main بعد PR #66 [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — success: Lint وUnit Tests وDebug APK وSigned Release APK.
-- PR #58 مفتوح، PR #60 مفتوح، وPR #61 مفتوح كـ Draft؛ لا تعتبرها منجزة أو مدمجة.
+- حالة تاريخية عند إنشاء السجل: PR #58 و#60 و#61 كانت مفتوحة؛ حالياً PR #60 مدمج، وPR #58 و#61 مغلقان، وPR #72 مدمج.
 - سياسة توزيع الأدوار أصبحت موثقة في `AGENTS.md` و`docs/AI_AGENT_START_HERE_AR.md` و`docs/AI_WORK_ASSIGNMENTS.md`: ChatGPT الرئيسي وحده يعتمد ويدمج، والثاني ينفذ تكليفاً محدداً ويرفع تقرير SUBMITTED.
 - GitHub `main` هو مصدر الحقيقة. ملفات Project Sources لا تتزامن تلقائياً ويجب إعادة جلب أحدث نسخة قبل كل مهمة.
+
+
+
+## تحديث سجل المشاكل بعد PR #60 ومراجعة PR #61 — 2026-12-06
+
+### P6-SAF-INDEX-01 — سجلات SAF قديمة ونتيجة المسح
+- **الحالة:** الإصلاح مدمج في main عبر PR #60، commit `5ac84e77be64f5ea1dbf701a7fb4e031cda6eb5a`.
+- **التنفيذ:** تنظيف سجلات الفهرس القديمة مقيد ببادئة URI للشجرة المختارة، ولا يحدث إلا بعد traversal مكتمل؛ إلغاء المسح أو رمي استثناء يمنع التنظيف. null cursor يعامل كفشل بدلاً من مجلد فارغ. LocalScanResult يحمل count/cancelled/error/staleEntriesRemoved.
+- **التحقق:** CI PR [47665980809](https://github.com/SACM871/SAMASSVOD/actions/runs/47665980809) وCI main [47682294833](https://github.com/SACM871/SAMASSVOD/actions/runs/47682294833) — success. اختبارات الوحدة تغطي حذف السجلات القديمة ضمن الشجرة والاحتفاظ بسجلات شجرة أخرى؛ اختبار SAF provider فعلي ما زال مطلوباً في Prompt 17.
+
+### P4-CANCEL-01 — إلغاء upload/download أثناء HTTP
+- PR #58 head اجتاز CI [47665820956](https://github.com/SACM871/SAMASSVOD/actions/runs/47665820956)، لكنه غير قابل للدمج بعد تقدم main.
+- PR #69 محاولة وسيطة غير معتمدة لأنها لم تتضمن دمج PR #60 في MainActivity.
+- PR #70 هو البديل المبني على main بعد PR #60، ويحتوي Connection/OpenListApi/MainActivity واختبار ConnectionCancellationTest. CI [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) كان قيد التنفيذ عند آخر تحديث. لا يغلق هذا العيب قبل نجاح CI ومراجعة PR ودمجه؛ اختبار SAF/OpenList حي يظل ضمن Prompt 17.
+
+### P12-BACKUP-RESULTS-01 — استعادة نتائج عناصر قواعد التنظيم
+- **الحالة:** فشل اختبار في PR #61، وليس فشل Lint أو compilation.
+- **الدليل:** CI [47668285674](https://github.com/SACM871/SAMASSVOD/actions/runs/47668285674): 151 tests completed, 1 failed — `ScanDatabaseMigrationTest.backupAndRestorePreserveAdvancedAutomationRuleSettings` عند السطر 327.
+- **السبب المراجع:** `exportSnapshot()` يضم `automationRuleItemResults`، و`restoreSnapshotReplacing()` يحذف الجدول عند استبدال saved، لكن `restoreSnapshot()` لا يعيد صفوف النتائج؛ الاستعادة موجودة في `replaceBackupCollections()` فقط، وقد أزيل استدعاؤها من مسار الاستبدال.
+- **الإجراء:** أضيف تعليق للمراجعة الرئيسية على PR #61 يطلب إعادة استعادة النتائج وإضافة اختبار يغطي rule_id/operation_id/path/status/error/timestamp. يبقى AI-002 تقريراً مستقلاً مطلوباً.
+
+
+## تحديث P4-CANCEL-01 بعد دمج PR #70 — 2026-12-06
+
+- **الحالة البرمجية:** مدمج في main بالـ commit `6285eb034e4d3b6eaa0a50d099bd70e3011afe8d`.
+- **CI:** PR [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) — success في Android Lint وUnit Tests وDebug APK؛ Signed Release skipped في PR. CI main بعد الدمج [47683384047](https://github.com/SACM871/SAMASSVOD/actions/runs/47683384047) كان قيد التنفيذ عند التحديث.
+- **التغيير:** ربط `OperationContext.onCancel` بـ `RequestCancellation` في مسارات الرفع والتنزيل والاستعادة، وإغلاق HttpURLConnection النشط ومدخل الرفع، والتحقق أثناء نسخ stream.
+- **الاختبار:** `ConnectionCancellationTest` يختبر إلغاء تنزيل HTTP نشط والإلغاء قبل بدء الطلب. لا يوجد بعد اختبار مخصص لإلغاء رفع HTTP نشط.
+- **المتبقي:** اختبار upload نشط، SAF provider فعلي، OpenList حي، وفحص الملفات الجزئية بعد الإلغاء. لا تدّعِ أن الإلغاء يعكس بيانات رفع استقبلها الخادم بالفعل.
+- PR #58 و#69 مغلقان كنسخ superseded؛ PR #70 هو التغيير المدمج.
+
+
+## تحديث P12 بعد تقرير AI-002 وPR #72 — 2026-12-06
+
+- AI-002 report قُبل ودُمج في PR #68. تم اعتماد F-01 إلى F-04 كملاحظات صحيحة على النسخة التي راجعها التقرير.
+- **F-01 Backup/Restore:** PR #72 يعيد automationRuleItemResults ويختبر سجلات Completed/Failed ومعرفات rule/operation ورسائل الخطأ والطابع الزمني.
+- **F-02 Duplicate execution:** PR #72 يضيف atomic per-rule gate يغطي المعاينة وpreflight والتأكيد، مع اختبار عدم التكرار.
+- **F-03 Preview cancellation:** PR #72 يربط زر الإلغاء بـ RequestCancellation ويفحص cancellation بين المجلدات والصفحات، مع اختبار checkpoint/token.
+- **F-04 Preview details:** PR #72 يعرض جميع المسارات في ScrollView ويعرض كل تعارض مع سببه، مع اختبار عدم الاقتطاع وسياسة التعارضات.
+- أضيفت اختبارات لعدم وجود نتائج، تعارض أسماء الوجهة/العناصر المكررة، وفشل النقل الجزئي مع نتائج العناصر وNot attempted.
+- أحدث PR #72 head `b541823973e13a66d2203add395f4c97a56749a6`; CI [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) قيد التنفيذ. لا تغلق المشكلة حتى ينجح CI ويُدمج PR #72.
+
+
+## إغلاق عيوب Prompt 12 — 2026-12-06
+
+- **P12-BACKUP-RESULTS-01:** أُصلح في PR #72؛ `restoreSnapshot()` يعيد `automationRuleItemResults`، واختبار Backup/Restore يغطي سجلات Completed وFailed ومعرفات القاعدة والعملية والمسار والخطأ والطابع الزمني.
+- **P12-DUPLICATE-EXECUTION-01:** أُصلح بإضافة `RulePreviewExecutionGate` ذري يمنع معاينات/تأكيدات متزامنة للقاعدة نفسها، ويُفرج القفل عند القبول أو الإلغاء أو الفشل.
+- **P12-PREVIEW-CANCEL-01:** أُصلح بربط زر Cancel بـ `RulePreviewCancellation` و`RequestCancellation` لإيقاف طلب OpenList النشط ومنع طلب الصفحات/المجلدات التالية.
+- **P12-PREVIEW-DETAILS-01:** أُصلح بعرض كل المسارات في ScrollView، مع تفاصيل كل تعارض وسببه؛ أضيفت سياسة preflight مستقلة واختبارات للأسماء المتعارضة والمكررة.
+- **P12-PARTIAL-RESULTS-01:** أضيف اختبار نقل جزئي يثبت تسجيل العنصر الناجح والفاشل والعناصر التي لم تُحاول بعد فشل الشبكة.
+- **الحالة:** PR #72 مدمج بالـ commit `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`، CI PR [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success. CI main [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success، بما فيه Signed Release APK.
+- **المتبقي خارج إغلاق الكود:** QA جهاز/SAF/OpenList حي، اختبار RTL وتدفق dialogs فعلياً، والتحقق من الملفات الجزئية بعد الإلغاء ضمن Prompt 17.

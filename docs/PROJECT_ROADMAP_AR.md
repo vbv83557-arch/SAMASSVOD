@@ -3,7 +3,7 @@
 **آخر تحديث:** 2026-12-06  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
-**آخر commit برمجي على main:** `761ebe5763324f50771bb133f78a80e6d36519e9` (PR #57؛ محرك قواعد التنظيم وترحيل SQLite 18→19). **آخر commit توثيقي:** `d5e5769ae7fd80e810d29936e615a7a099efcf8e` (دمج PR #66؛ تحديث نموذج ChatGPT الرئيسي والثاني ومزامنة GitHub). CI الخاص بـ PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success (Lint وUnit Tests وDebug APK؛ Signed Release skipped في PR). CI main بعد PR #66 [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — success: Lint وUnit Tests وDebug APK وSigned Release APK.  
+**آخر commit برمجي على main:** `2e6d7a9b6c32a5b89d7a0800206fce2c97336222` (PR #72؛ إكمال Prompt 12، بعد PR #60 و#70). **آخر commit توثيقي:** `d5e5769ae7fd80e810d29936e615a7a099efcf8e` (دمج PR #66؛ تحديث نموذج ChatGPT الرئيسي والثاني ومزامنة GitHub). CI الخاص بـ PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success (Lint وUnit Tests وDebug APK؛ Signed Release skipped في PR). CI main بعد PR #66 [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — success: Lint وUnit Tests وDebug APK وSigned Release APK.  
 **النسخة المستهدفة حالياً:** 3.3 — versionCode 8
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
@@ -170,7 +170,7 @@
 - اختبار الهاتف الحقيقي واتصال OpenList حيّاً ما زالا غير مثبتين.
 - **مطابقة المواصفات:** تمت استعادة النص الكامل المعدّل لبرومبتات 0–17 في `docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md` عبر PR #42 (2,107 أسطر و40,222 حرفاً). النسخة تحفظ تفاصيل المصدر الأصلي وتضم تعديلات التفويض المعتمدة وموضع اختبار الهاتف في Prompt 17.
 - CI الخاص بـ PR #42 [47635806171](https://github.com/SACM871/SAMASSVOD/actions/runs/47635806171) — success؛ Unit Tests وDebug APK. CI على `main` بعد الدمج [47635986601](https://github.com/SACM871/SAMASSVOD/actions/runs/47635986601) — success؛ Unit Tests وDebug APK وSigned Release APK وArtifacts.
-- Artifacts على main: [Debug ZIP 15982475111](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982475111/zip) و[Signed Release ZIP 15982121242](https://api.github.com/repos/SACM871/SAMASSVOD/actions/artifacts/15982121242/zip).
+- Artifacts بعد PR #72 على main: [Debug APK ZIP](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498/artifacts/16004481375) (3,662,675 bytes، SHA-256 `a8b6e58a8b5971ab4603d10de34157adccd1ae57f8b601ca85386cf9cdd227c4`) و[Signed Release APK ZIP](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498/artifacts/16004016824) (2,590,040 bytes، SHA-256 `1b074643a697a51b3ba3994354589df2d13cc09ae8ec31e429ee4d9ae52f7fec`).
 - PR #42 توثيقي فقط؛ لا يغيّر حالة تنفيذ الميزات البرمجية. اختبار الهاتف الحقيقي واتصال OpenList حيّاً ما زالا غير مثبتين.
 
 
@@ -240,3 +240,44 @@
 - حالة PRs ذات الصلة: #58 مفتوح (إلغاء upload/download)، #60 مفتوح (stale SAF index وفشل المسح)، و#61 مفتوح كـ Draft (ربط قواعد التنظيم بالعمليات الجماعية). لا تُحسب هذه الأعمال منجزة قبل مراجعة diff وCI والدمج.
 - Prompt 12 لم يكتمل: محرك القواعد الأساسي مدمج في PR #57، بينما إدارة CRUD والحقول المتقدمة ومعاينة كل صفحات المجلد ونتائج batch ومنع التكرار ما زالت بحاجة إلى إغلاق وإثبات.
 - مزامنة ملفات Project Sources في ChatGPT ليست تلقائية؛ GitHub `main` هو المرجع، وعلى كل محادثة جلب الملفات المطلوبة مباشرة قبل المهمة.
+
+
+
+## تحديث خارطة الطريق بعد PR #60 — 2026-12-06
+
+- **main head:** `5ac84e77be64f5ea1dbf701a7fb4e031cda6eb5a` (دمج PR #60).
+- **PR #60 — مدمج:** أصلح stale SAF index داخل الشجرة المختارة فقط، ونفّذ التنظيف بعد scan مكتمل دون إلغاء أو خطأ، واعتبر null cursor فشل مسح، وأعاد LocalScanResult لتمييز النجاح/الإلغاء/الفشل. CI PR [47665980809](https://github.com/SACM871/SAMASSVOD/actions/runs/47665980809) وCI main [47682294833](https://github.com/SACM871/SAMASSVOD/actions/runs/47682294833) — success.
+- **PR #58 / #69 / #70 — إلغاء النقل:** #58 اجتاز CI لكنه غير قابل للدمج بسبب تباعد الفرع. #69 محاولة مزامنة وسيطة تداخلت مع دمج #60. #70 هو الفرع الحالي المبني على main بعد #60 ويحافظ على تغييرات SAF؛ CI [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) كان in progress عند التحديث. لا تغلق #58/#69 قبل دمج #70.
+- **ملاحظة تاريخية قبل PR #72:** فشل Backup/Restore في PR #61؛ أُصلح في PR #72 بعد قبول تقرير AI-002 ونجاح CI.
+- **الخطوة التالية الحالية:** Prompt 12 مكتمل برمجياً وCI main ناجح؛ الانتقال إلى Prompt 13 وفق الترتيب الأصلي.
+- اختبارات جهاز SAF الحقيقية وOpenList الحي لا تزال ضمن Prompt 17، ولا يستبدلها نجاح CI.
+
+
+## تحديث خارطة الطريق بعد دمج PR #70 — 2026-12-06
+
+- **main head:** `6285eb034e4d3b6eaa0a50d099bd70e3011afe8d` (PR #70).
+- PR #70 مدمج؛ ربط OperationContext cancellation بطلبات HTTP في upload/download والاستعادة، مع إغلاق الاتصال النشط وإغلاق input stream للرفع وفحص الإلغاء أثناء stream copy.
+- CI PR #70 [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) — success في Lint وUnit Tests وDebug APK؛ Signed Release skipped على PR. CI main بعد الدمج [47683384047](https://github.com/SACM871/SAMASSVOD/actions/runs/47683384047) كان in progress.
+- أُغلق PR #58 و#69 كنسخ superseded؛ لا تبقى فروع مكررة مفتوحة لهذه المهمة.
+- حد الإثبات: اختبار HTTP المحلي يغطي تنزيل نشط والإلغاء قبل الطلب، وليس رفعاً نشطاً أو SAF/OpenList حي. يبقى اختبار الرفع النشط واختبار الجهاز ضمن Prompt 17.
+- حالة تاريخية تم تجاوزها بعد دمج PR #72 وإغلاق PR #61.
+
+
+## حالة Prompt 12 بعد قبول AI-002 — 2026-12-06
+
+- AI-002 تقرير مستقل قُبل ودُمج في PR #68. الملاحظات الأربع أصبحت نطاق إصلاح PR #72.
+- PR #72 مبني على main بعد PR #60 و#70 ويضم: استعادة نتائج القواعد، atomic per-rule preview gate، إلغاء المعاينة مع إيقاف HTTP الجاري، عرض كل المسارات والتعارضات، preflight policy مختبر، وربط إلغاء OperationQueue بطلبات النقل same-server/cross-server.
+- أحدث CI head `b541823973e13a66d2203add395f4c97a56749a6` — run [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) قيد التنفيذ. المحاولة السابقة أكملت Lint وDebug compilation و165 اختباراً مع فشل اختبار واحد في mutation-cancellation test؛ تم عزل الاختبار عن Android Log وإعادة تشغيل CI.
+- لا تعتمد Prompt 12 ولا تنتقل إلى Prompt 13 حتى نجاح CI ومراجعة ودمج PR #72 وإغلاق PR #61 القديم.
+
+
+## نتيجة Prompt 12 — 2026-12-06
+
+- PR #72 مدمج في main بالـ commit `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`.
+- CI PR [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success: Android Lint وUnit Tests وDebug APK. Signed Release skipped على PR وفق workflow.
+- PR #61 الأصلي أُغلق باعتباره superseded؛ AI-002 report قُبل ودُمج في PR #68.
+- تم إغلاق F-01 إلى F-04: استعادة نتائج القواعد، atomic execution gate، cancellation token للمعاينة، عرض كامل المسارات والتعارضات. أضيفت اختبارات preflight، عدم وجود نتائج، partial transfer، cancellation، Backup/Restore.
+- رُبط إلغاء OperationQueue بطلبات OpenList same-server/cross-server، بما فيها upload/download/copy/move/delete/list/details/create-folder؛ يتم فحص الإلغاء قبل حذف المصدر في move.
+- SQLite schema version 20، migration 19→20، وحفظ/استعادة automation_rule_item_results.
+- CI main بعد الدمج [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success، بما فيه Signed Release APK؛ يمكن الانتقال إلى Prompt 13.
+- QA جهاز حقيقي وOpenList حي وSAF provider يبقى مؤجلاً إلى Prompt 17، ولا يعده CI منجزاً.

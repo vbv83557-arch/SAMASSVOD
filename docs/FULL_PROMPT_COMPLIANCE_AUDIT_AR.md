@@ -1,9 +1,9 @@
 # تقرير المطابقة الشامل لمواصفات SAMASSVOD الأصلية
 
-**تاريخ التدقيق:** 2026-12-06  
+**تاريخ التدقيق:** 2026-12-06 (تحديث بعد PR #72)  
 **المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
 **الفرع:** `main`  
-**مرجع الكود بعد إصلاحات التدقيق:** `428a87eea3f4b45fbbd87738fb5a9dc332bf0518` — دمج PR #44  
+**مرجع الكود بعد آخر تكامل:** `2e6d7a9b6c32a5b89d7a0800206fce2c97336222` — دمج PR #72؛ راجع ملحق تحديث Prompt 12 في نهاية التقرير.  
 **مرجع المواصفات:** ملف المالك الأصلي «برومبتات SAMAVOD – بناء واختبار APK chatgpt.md» ونسخته الكاملة المعتمدة في `docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md`.
 
 ## 1. الخلاصة التنفيذية
@@ -37,7 +37,7 @@
 | Prompt 9 — Movies & Series | جزئي | تصنيف ملفات الفيديو والأفلام والمسلسلات والحلقات والترجمات والفجوات | عرض وفتح الوسائط على جهاز بملفات فعلية غير مختبرين؛ لا توجد تغطية كاملة لكل وظائف المكتبة المطلوبة |
 | Prompt 10 — Analytics | جزئي | AnalyticsSnapshotBuilder، الفلاتر والتوزيعات وأكبر الملفات ونشاط العمليات الحقيقي | UI/device validation غير منفذ؛ الاتجاهات التاريخية مقيدة بما هو مسجل فعلاً |
 | Prompt 11 — Account Comparison | جزئي | بطاقات ملخص الحسابات، القيم المجهولة N/A، فحص الاتصال/المصادقة عند الطلب، فلاتر A/B، ملكية العمليات، Full scan مستقل، مقارنة الفهارس ونسخ العناصر الناقصة بعد المعاينة | مؤشرات الاتصال والمصادقة لا تُفحص تلقائياً بل عند الطلب؛ اختبار UI وOpenList الحي على الهاتف لم ينفذا بعد |
-| Prompt 12 — Rules & Batch | جزئي | نواة OrganizationRuleEngine تدعم الامتداد/الاسم/الحجم/التاريخ/المسار/الحساب، مع schema 19 لحفظ enabled/priority/last-run وbackup | واجهة القواعد لم تُربط بكل الحقول؛ edit/toggle/priority/last-run، معاينة جميع الصفحات، ونتيجة كل عنصر ومنع التكرار ما زالت غير مكتملة |
+| Prompt 12 — Rules & Batch | مكتمل برمجياً وCI؛ QA حي مؤجل إلى Prompt 17 | OrganizationRuleEngine، إدارة القواعد والأولوية، معاينة كاملة، preflight، منع التكرار، نتائج العناصر وBackup/Restore؛ schema 20 | يلزم اختبار dialogs وRTL وOpenList/SAF على جهاز حقيقي ضمن Prompt 17 |
 | Prompt 13 — Rename/Copy/Paste/Move | جزئي | إعادة تسمية فردية وجماعية، Clipboard، نقل ونسخ بين الحسابات، فحص التعارضات ومعاينة العمليات | PR #44 أضاف منع النقل إلى نفس المجلد أو داخل المجلد المحدد/أحد أبنائه؛ لا اختبارات حيّة لكل أنواع النقل والنسخ |
 | Prompt 14 — Favorites & Recent | جزئي | حفظ المفضلة محلياً مع منع تكرار المفتاح، ومجلدات وملفات حديثة مع فتحها | البحث والفرز داخل المفضلة وإدارة/مسح سجل الحديث وفق كامل المواصفات غير مكتملة |
 | Prompt 15 — Help Center | جزئي | موضوعات إرشادية وبحث وعرض خطوات وأمثلة وتحذيرات | التغطية لا تشمل كل الموضوعات والأسئلة الشائعة وخطوات الاستخدام المطلوبة |
@@ -222,3 +222,49 @@
 - عمود sources.token موجود في schema 19، بينما مسار AccountRepository الحالي يحفظ الرمز عبر SecureStore ويكتب قيمة فارغة في ذلك العمود؛ يلزم التحقق من بيانات القواعد القديمة.
 - لا يوجد app/src/androidTest في لقطة main المرجعية؛ اختبار UI والجهاز الفعلي يبقى مطلوباً.
 - لا يعتبر نجاح CI دليلاً على OpenList live QA أو اختبار SAF على جهاز حقيقي.
+
+
+
+## تحديث التدقيق بعد PR #60 ومراجعة Prompt 12 — 2026-12-06
+
+### الفهرس المحلي ونتيجة SAF scan
+- PR #60 مدمج في main بالـ commit `5ac84e77be64f5ea1dbf701a7fb4e031cda6eb5a`.
+- تم تنفيذ scoped stale-row pruning بعد scan مكتمل فقط، ومنع التنظيف عند الإلغاء/الاستثناء، واعتبار null cursor خطأ، وإظهار نتيجة مسح مهيكلة في الواجهة.
+- CI PR [47665980809](https://github.com/SACM871/SAMASSVOD/actions/runs/47665980809) وCI main [47682294833](https://github.com/SACM871/SAMASSVOD/actions/runs/47682294833) — success.
+- حدود الإثبات: اختبارات Robolectric/SQLite ناجحة، لكنها لا تثبت بعد سلوك كل مزود SAF على جهاز فعلي. يبقى اختبار جهاز SAF ضمن Prompt 17.
+
+### إلغاء النقل النشط
+- PR #58 اجتاز CI لكنه غير قابل للدمج؛ PR #70 هو النسخة المعاد تأسيسها على main بعد PR #60. CI [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) كان قيد التنفيذ. لا يتغير حكم المطابقة حتى نجاح CI والمراجعة والدمج، ثم اختبار جهاز/OpenList حي.
+
+### Prompt 12 — نتيجة مراجعة CI الأولية
+- PR #57 يغطي أساس المحرك والحقول الأساسية، ولا يغلق Prompt 12.
+- PR #61 ما زال Draft. CI [47668285674](https://github.com/SACM871/SAMASSVOD/actions/runs/47668285674) فشل في اختبار واحد من 151 متعلق باستعادة `automationRuleItemResults` بعد restore. Lint نجح.
+- لا يتم اعتماد Prompt 12 ولا الانتقال إلى Prompt 13 قبل إصلاح الفشل، استكمال مراجعة AI-002، ومطابقة بقية معايير المعاينة والتنفيذ وتسجيل نتائج العناصر ومنع التكرار.
+
+
+## تحديث تدقيق إلغاء النقل بعد PR #70 — 2026-12-06
+
+- PR #70 مدمج بالـ commit `6285eb034e4d3b6eaa0a50d099bd70e3011afe8d` بعد نجاح CI [47682648309](https://github.com/SACM871/SAMASSVOD/actions/runs/47682648309) في Lint وUnit Tests وDebug APK.
+- تم ربط `OperationContext.onCancel` بطلبات upload/download التفاعلية ومسارات الاستعادة، وتمرير `RequestCancellation` إلى Connection لإغلاق الاتصال النشط ومدخل الرفع وفحص الإلغاء أثناء نسخ stream.
+- PR #58 و#69 أُغلقا كنسخ superseded.
+- **حدود الإثبات:** الاختبار المضاف يثبت إلغاء تنزيل HTTP نشط والإلغاء قبل بدء الطلب، لكنه لا يثبت بعد إلغاء رفع نشط أو سلوك SAF/OpenList حي أو معالجة الملف الجزئي. هذه الاختبارات تبقى مفتوحة في Prompt 17.
+- CI main بعد الدمج [47683384047](https://github.com/SACM871/SAMASSVOD/actions/runs/47683384047) كان قيد التنفيذ عند هذا التحديث.
+
+
+## تحديث تدقيق Prompt 12 بعد AI-002 وPR #72 — 2026-12-06
+
+- تقرير AI-002 المستقل قُبل ودُمج عبر PR #68.
+- PR #72 يضم إصلاحات F-01–F-04 ويضيف اختبارات للنسخ الاحتياطي والاستعادة، ومنع التكرار، وإلغاء المعاينة، وعرض المسارات والتعارضات، وسياسة preflight، والنتائج الجزئية وفشل الشبكة، وإلغاء HTTP upload/mutation.
+- CI على head سابق أكمل Lint وDebug compilation و165 اختباراً مع فشل اختبار واحد خاص بوصول mutation test إلى خادم محلي؛ تم عزل الاختبار عن Android AppLog وإعادة تشغيل CI على head `b541823973e13a66d2203add395f4c97a56749a6`، run [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) قيد التنفيذ.
+- الحكم الحالي: Prompt 12 قيد الإغلاق، وليس مكتمل الاعتماد بعد. يلزم نجاح CI ومراجعة ودمج PR #72. اختبار الجهاز وOpenList الحي يظل مؤجلاً إلى Prompt 17.
+
+
+## حكم تدقيق Prompt 12 بعد دمج PR #72 — 2026-12-06
+
+- **الحالة البرمجية:** مدمج في main عبر PR #72، commit `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`.
+- **CI PR:** [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success في Android Lint وUnit Tests وDebug APK.
+- **AI-002:** التقرير المستقل قُبل ودُمج عبر PR #68؛ PR #61 القديم أُغلق superseded.
+- **التغطية الجديدة:** استعادة نتائج القواعد، منع التكرار، إلغاء المعاينة، full preview paths/conflicts، preflight policy، عدم وجود نتائج، partial transfer، network failure، cancellation active HTTP upload/mutation، migration 19→20.
+- **قاعدة البيانات:** schema version 20 وجدول `automation_rule_item_results` مع دعم backup/restore.
+- **CI main:** run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success في Unit Tests وDebug APK وSigned Release APK.
+- **حدود QA:** لا توجد UI instrumentation أو QA جهاز/SAF/OpenList حي لهذه الوظائف بعد. هذه تظل بنود Prompt 17 ولا تُحسب منجزة بسبب CI.

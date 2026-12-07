@@ -1,9 +1,9 @@
 # SAMAVOD — مخطط قاعدة البيانات وترحيلاتها
 
-- **مرجع اللقطة:** main عند commit ‏5f68b4172fc4c6b16c10c7b845cfa75b19ebe0a6.
+- **مرجع اللقطة:** main عند commit ‏2e6d7a9b6c32a5b89d7a0800206fce2c97336222.
 - **ملف التنفيذ المرجعي:** app/src/main/java/com/samavod/vod/ScanDatabase.kt.
 - **اسم القاعدة:** samavod.db.
-- **SQLiteOpenHelper version:** 19.
+- **SQLiteOpenHelper version:** 20.
 - **تحذير:** هذه وثيقة جرد بنيوي ووظيفي. تعريف SQL في ScanDatabase.kt هو المرجع النهائي لأي عمود أو قيد أو فهرس؛ حدّث هذه الوثيقة في PR أي Migration.
 
 ## 1. مجموعات الجداول
@@ -23,6 +23,7 @@
 | app_clipboard | حافظة النسخ/القص | ترتيب العنصر، حساب المصدر، المسار، العملية، الاسم والبيانات الوصفية |
 | saved_batch_commands | أوامر جماعية محفوظة | name، mode، first_arg، second_arg، created |
 | automation_rules | قواعد التنظيم | شروط الامتداد والنص والحجم والتاريخ والمسار والحساب، target_path، move، enabled، priority، last_run_at، last_result |
+| automation_rule_item_results | نتائج كل عنصر في تنفيذ القاعدة | rule_id، operation_id، item_path، status، error، updated_at؛ UNIQUE(operation_id,item_path) |
 | batch_workflows | سير عمل جماعي محفوظ | شروط المطابقة، rename_mode، first_arg، second_arg، action، target_path، created |
 | scan_stage | نتائج فحص مرحلية | account_url، path، بيانات الملف؛ مفتاح مركب |
 | inventory_fingerprints | بصمات الجرد المعتمد | account_url، path، fingerprint، algorithm، created |
@@ -108,3 +109,25 @@
 ## 8. المصدر
 
 ScanDatabase.kt هو المرجع الوحيد لتعريف الجداول والترحيلات. اختبارات ScanDatabaseMigrationTest.kt تغطي حالات ترحيل آلية، ويجب إضافة أي حالة جديدة إلى الاختبار نفسه أو ملف اختبار متخصص.
+
+
+## تحديث مخطط قاعدة البيانات بعد PR #72 — 2026-12-06
+
+- **SQLiteOpenHelper version الحالي:** 20.
+- **Migration 19→20:** إنشاء جدول `automation_rule_item_results` وفهرسه.
+- **الجدول الجديد:**
+
+| العمود | النوع | الغرض |
+|---|---|---|
+| id | INTEGER PRIMARY KEY AUTOINCREMENT | معرّف سجل النتيجة |
+| rule_id | INTEGER NOT NULL | القاعدة التي نفذت العنصر |
+| operation_id | INTEGER NOT NULL | العملية المرتبطة |
+| item_path | TEXT NOT NULL | مسار العنصر |
+| status | TEXT NOT NULL | Completed / Failed / Not attempted |
+| error | TEXT NOT NULL DEFAULT '' | تفاصيل الخطأ أو سبب عدم المحاولة |
+| updated_at | INTEGER NOT NULL | وقت تسجيل النتيجة |
+
+- قيد UNIQUE على `(operation_id,item_path)`، وفهرس `idx_rule_item_results_rule(rule_id,operation_id)`.
+- تصدير saved snapshot يتضمن نتائج العناصر، والاستعادة تعيدها بعد استبدال القواعد؛ اختبار `backupAndRestorePreserveAdvancedAutomationRuleSettings` يغطي ذلك.
+- لا توجد تغييرات على applicationId أو إصدار التطبيق أو إعدادات التوقيع.
+- المرجع النهائي لتعريف SQL والترحيل هو `ScanDatabase.kt`، واختبارات `ScanDatabaseMigrationTest.kt`.

@@ -316,3 +316,38 @@
 - تم اعتماد توزيع الدورين: الرئيسي يملك قرار الاعتماد والدمج؛ الثاني ينفذ التكليف AI-002 فقط ويرفع تقريراً بحالة SUBMITTED.
 - تكليف AI-002: مراجعة PR #61 (Draft) مقابل بنود P12-01 وP12-02 وP12-03، دون تعديل كود أو ملفات PR؛ المسموح كتابة تقرير واحد فقط في `docs/ai-reports/secondary-chatgpt/AI-002-report.md`.
 - PR #58 و#60 خارج نطاق كتابة AI-002. تبقى ملكية مراجعتها وتكاملها لدى ChatGPT الرئيسي.
+
+
+### تحديث AI-002 بعد فحص CI الرئيسي — 2026-12-06
+
+- لا يزال نطاق AI-002 كما هو: مراجعة PR #61 قراءة فقط مقابل P12-01/P12-02/P12-03، وتقرير واحد في `docs/ai-reports/secondary-chatgpt/AI-002-report.md`. لا تعديل على PR #61 أو ملفات التطبيق ولا دمج.
+- أظهر CI head الحالي لـ PR #61، run [47668285674](https://github.com/SACM871/SAMASSVOD/actions/runs/47668285674)، نجاح Android Lint وفشل اختبار واحد من 151: `ScanDatabaseMigrationTest.backupAndRestorePreserveAdvancedAutomationRuleSettings` عند السطر 327.
+- شارك ChatGPT الرئيسي الملاحظة في تعليق PR #61: `restoreSnapshotReplacing()` يحذف `automation_rule_item_results`، بينما `restoreSnapshot()` لا يعيد صفوفها؛ يلزم تسجيل ذلك في التقرير والتحقق من إصلاحه.
+- لا يوجد تقرير AI-002 مثبت في main عند هذا التحديث. لا تسجل المهمة ACCEPTED قبل وصول التقرير ومراجعة الرئيسي.
+- PR #60 مدمج، وPR #70 يتابع إلغاء النقل النشط خارج نطاق AI-002. لا تتداخل المحادثة الثانية مع PR #70 أو PR #58/#60.
+
+
+### تحديث توزيع العمل بعد دمج PR #70 — 2026-12-06
+
+- PR #70 مدمج؛ انتهت مهمة إلغاء HTTP النشط التي كانت خارج نطاق AI-002. أُغلق PR #58 و#69 كنسخ superseded.
+- يظل تكليف AI-002 دون تغيير: مراجعة PR #61 قراءة فقط مقابل P12-01/P12-02/P12-03، وكتابة التقرير في `docs/ai-reports/secondary-chatgpt/AI-002-report.md` فقط.
+- يجب أن يراجع ChatGPT الثاني head الحالي لـ PR #61 قبل إنهاء التقرير؛ تعليق المراجعة الرئيسية يحدد فشل استعادة `automationRuleItemResults` بعد Backup/Restore. لا تعدل المحادثة الثانية الكود أو PR #61.
+- لا يوجد تقرير AI-002 مثبت في main بعد؛ الحالة ما زالت pending. ChatGPT الرئيسي وحده يملك الاعتماد والدمج.
+
+
+### إغلاق تكليف AI-002 وقبول التقرير — 2026-12-06
+
+- تقرير ChatGPT الثاني موجود في `docs/ai-reports/secondary-chatgpt/AI-002-report.md`، وقد قُبلت مراجعته من ChatGPT الرئيسي ودمجت عبر PR #68 (CI PR [47683991106](https://github.com/SACM871/SAMASSVOD/actions/runs/47683991106) — success).
+- **حالة AI-002: ACCEPTED / مكتمل.** القبول يخص التقرير وجودة المراجعة؛ تم لاحقاً دمج إصلاحات F-01–F-04 في PR #72 وإغلاق Prompt 12.
+- الملاحظات الأربع التي وثقها التقرير (Backup/Restore، منع التكرار، إلغاء المعاينة، اكتمال عرض المسارات والتعارضات) نُقلت إلى PR #72 على فرع مبني على main بعد PR #60 و#70.
+- PR #72 head الحالي `b541823973e13a66d2203add395f4c97a56749a6`؛ CI [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) قيد التنفيذ عند إعداد هذا التحديث. ChatGPT الرئيسي وحده يراجع PR #72 ويعتمده ويدمجه.
+- ملاحظة تاريخية عند كتابة هذا القسم: كان PR #61 مفتوحاً؛ أُغلق لاحقاً superseded بعد دمج PR #72. Prompt 13 محجوب حتى إغلاق Prompt 12.
+
+
+### إغلاق AI-002 ودمج Prompt 12 — 2026-12-06
+
+- **AI-002: ACCEPTED / مكتمل.** تقرير المراجعة المستقلة دُمج في PR #68 بعد مراجعة ChatGPT الرئيسي.
+- PR #72 دمج معالجة F-01–F-04 وتكامل Prompt 12 بالـ commit `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`; CI PR [47688011855](https://github.com/SACM871/SAMASSVOD/actions/runs/47688011855) — success.
+- PR #61 الأصلي مغلق باعتباره superseded بواسطة PR #72.
+- **توزيع المرحلة التالية:** ChatGPT الرئيسي ينتقل إلى مراجعة Prompt 13 بعد نجاح CI main [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success. لا يُكلف ChatGPT الثاني بمهمة جديدة قبل تحديد نطاق حصري جديد ومنع تعارض الملفات.
+- QA جهاز/SAF/OpenList حي لا يزال مؤجلاً إلى Prompt 17.
