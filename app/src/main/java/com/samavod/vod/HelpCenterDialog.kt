@@ -7,7 +7,6 @@ import android.graphics.drawable.ColorDrawable
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
-import android.view.ContextThemeWrapper
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewTreeObserver
@@ -141,8 +140,10 @@ internal class HelpCenterDialog(
         // frame. AlertDialog.Builder inserts extra alert-panel containers whose
         // inherited layout direction can override the custom hierarchy in Robolectric
         // and on devices after attachment.
-        val dialogContext = ContextThemeWrapper(viewContext, activity.theme)
-        dialog = Dialog(dialogContext).apply {
+        // Resolve the dialog theme from the localized base context. Passing the Activity's
+        // already-instantiated Theme here can retain its pre-switch Resources configuration
+        // and make the Window decor resolve to LTR even though the dialog content is Arabic.
+        dialog = Dialog(viewContext, R.style.AppDialogTheme).apply {
             setContentView(root)
         }
         dialog.setCanceledOnTouchOutside(true)
