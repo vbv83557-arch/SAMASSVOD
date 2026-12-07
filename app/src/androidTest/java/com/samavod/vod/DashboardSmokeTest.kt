@@ -21,7 +21,7 @@ class DashboardSmokeTest {
     fun launchShowsDashboardHeaderWithoutAccountOrNetwork() {
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(isRoot()).check { root, _ ->
-                val appNameViews = mutableListOf<View>()
+                val appNameViews = ArrayList<View>()
                 root.findViewsWithText(appNameViews, "SAMAVOD", View.FIND_VIEWS_WITH_TEXT)
                 assertTrue("The app name should be present in the launched activity", appNameViews.isNotEmpty())
             }
