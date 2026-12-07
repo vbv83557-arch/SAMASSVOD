@@ -73,6 +73,8 @@ jobs:
     name: Android instrumentation smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
 
     steps:
       - name: Checkout
