@@ -39,9 +39,10 @@ internal class HelpCenterDialog(
         // The host Activity may be a plain Activity in tests or retain an older
         // configuration after an in-app language change.
         viewContext = LanguageManager.localized(activity)
-        // Resolve the hierarchy from the localized Resources configuration. This
-        // remains correct when the host Activity itself still has the old locale.
-        val desiredLayoutDirection = View.LAYOUT_DIRECTION_LOCALE
+        // Resolve the hierarchy from the saved language preference explicitly. A
+        // locale-derived direction can resolve to LTR in a Dialog window whose
+        // decor was created from the host Activity's older configuration.
+        val desiredLayoutDirection = if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         val root = LinearLayout(viewContext).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = desiredLayoutDirection
