@@ -63,4 +63,26 @@ class OfflineIndexFreshnessDatabaseTest {
             db.close()
         }
     }
+    @Test
+    fun lastSuccessfulIndexedScanIsRetainedAfterLaterFailureAndExcludesTemporaryRuns() {
+        val db = ScanDatabase(context)
+        try {
+            val successful = db.beginScan("https://a.example", "FULL")
+            db.finishScan(successful, 12, "Completed")
+            val successfulSnapshot = db.lastSuccessfulIndexedScan("https://a.example")
+            assertTrue(successfulSnapshot != null)
+            assertTrue(successfulSnapshot!!.first > 0L)
+            assertTrue(successfulSnapshot.second == 12)
+
+            val temporary = db.beginScan("https://a.example", "TEMP")
+            db.finishScan(temporary, 99, "Completed")
+            val failed = db.beginScan("https://a.example", "FULL")
+            db.finishScan(failed, 0, "Failed", "network unavailable")
+
+            assertTrue(db.lastSuccessfulIndexedScan("https://a.example") == successfulSnapshot)
+            assertTrue(db.lastSuccessfulIndexedScan("https://b.example") == null)
+        } finally {
+            db.close()
+        }
+    }
 }
