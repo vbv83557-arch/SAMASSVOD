@@ -429,6 +429,29 @@ class CrossAccountTransferSafetyTest {
         assertArrayEquals(payload, target.files["/destination/movie.mkv"])
     }
 
+
+    @Test
+    fun matchingCommonHashIsAcceptedWhenOtherSideHasAnAdditionalAlgorithm() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(7, 8, 9)
+        source.files["/movie.mkv"] = payload
+        target.directories += "/destination"
+        target.hashOnUpload = """{"md5":"abc123"}"""
+
+        fixture(source, target).transferPaths(
+            listOf(CrossAccountTransfer.PathEntry(
+                FileItem("movie.mkv", "/movie.mkv", false, payload.size.toLong(), "", 0, """{"md5":"ABC123","sha1":"extra-source-only"}"""),
+                "/", "/destination"
+            )),
+            move = false,
+            isCancelled = { false },
+            progress = {}
+        )
+
+        assertArrayEquals(payload, target.files["/destination/movie.mkv"])
+    }
+
     @Test
     fun mismatchingHashesFailVerificationAndRetainSource() {
         val source = server()
@@ -567,7 +590,10 @@ class CrossAccountTransferSafetyTest {
                             val bytes = files[filePath]
                             if (bytes == null) respond(exchange, 200, JSONObject().put("code", 404).put("message", "File not found"))
                             else {
-                                val data = JSONObject().put("name", filePath.substringAfterLast('/')).put("size", bytes.size).put("is_dir", false).put("raw_url", "$baseUrl/download${filePath}")
+                                val encodedDownloadPath = filePath.split("/").joinToString("/") { segment ->
+                                    java.net.URLEncoder.encode(segment, Charsets.UTF_8.name()).replace("+", "%20")
+                                }
+                                val data = JSONObject().put("name", filePath.substringAfterLast('/')).put("size", bytes.size).put("is_dir", false).put("raw_url", "$baseUrl/download${encodedDownloadPath}")
                                 hashes[filePath]?.let { data.put("hash_info", JSONObject(it)) }
                                 respond(exchange, 200, JSONObject().put("code", 200).put("data", data))
                                 afterGet?.invoke()
