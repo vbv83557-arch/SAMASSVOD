@@ -13,7 +13,7 @@ import java.nio.file.Files
 class AtomicBackupFileWriterTest {
     @Test
     fun completedWriteReplacesDestinationWithExactPayload() {
-        val directory = Files.createTempDirectory("samavod-backup-atomic").toFile()
+        val directory = Files.Files.createTempDirectory("samavod-backup-atomic").toFile()
         try {
             val destination = File(directory, "scheduled.json")
             destination.writeText("previous-valid-backup")
@@ -32,7 +32,7 @@ class AtomicBackupFileWriterTest {
 
     @Test
     fun interruptedWritePreservesPreviousBackupAndRemovesPartialFile() {
-        val directory = createTempDirectory("samavod-backup-interrupted").toFile()
+        val directory = Files.createTempDirectory("samavod-backup-interrupted").toFile()
         try {
             val destination = File(directory, "scheduled.json")
             destination.writeText("previous-valid-backup")
@@ -60,7 +60,7 @@ class AtomicBackupFileWriterTest {
 
     @Test
     fun failedFirstWriteDoesNotLeaveAUsableLookingBackup() {
-        val directory = createTempDirectory("samavod-backup-first-write").toFile()
+        val directory = Files.createTempDirectory("samavod-backup-first-write").toFile()
         try {
             val destination = File(directory, "scheduled.json")
             assertThrows(IOException::class.java) {
