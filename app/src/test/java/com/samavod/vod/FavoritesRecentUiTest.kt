@@ -1,6 +1,7 @@
 package com.samavod.vod
 
 import android.app.AlertDialog
+import android.content.pm.ApplicationInfo
 import android.content.Context
 import android.os.Looper
 import android.view.View
@@ -32,6 +33,7 @@ class FavoritesRecentUiTest {
 
     private fun launch(language: String, section: Sections) {
         context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE).edit().putString("language", language).commit()
+        if (language == "ar") context.applicationInfo.flags = context.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller!!.get()
         database = activity!!.privateField("db") as ScanDatabase
