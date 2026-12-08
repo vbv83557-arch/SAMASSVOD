@@ -38,6 +38,8 @@ class MainActivity:Activity(){
     )
     private var logQuery="";private var logFilter="all"
     private var offlineIndexQuery="";private var helpQuery=""
+    private var movieSearchQuery="";private var seriesSearchQuery=""
+    private var movieSort=VodLibrarySort.NAME;private var seriesSort=VodLibrarySort.NAME
     private var transferDialog:AlertDialog?=null
     private val cloudIndexedSizes=java.util.concurrent.ConcurrentHashMap<String,Long>()
     private val cloudDuplicateSelected=linkedSetOf<String>()
@@ -1543,8 +1545,216 @@ class MainActivity:Activity(){
     }
     private fun writeInternalBackup(kind:String){val bytes=BackupManager(db,this).export().toByteArray(Charsets.UTF_8);val json=org.json.JSONObject(String(bytes,Charsets.UTF_8));val file=java.io.File(filesDir,"samavod-$kind-${System.currentTimeMillis()}.json");java.io.FileOutputStream(file).use{it.write(bytes);it.fd.sync()};if(kind!="PreRestore")BackupManager(db,this).rememberFullBaseline(String(bytes,Charsets.UTF_8));db.recordBackup(json.optString("backupId",java.util.UUID.randomUUID().toString()),json.optLong("createdAt",System.currentTimeMillis()),bytes.size.toLong(),json.optString("sha256"),file.absolutePath,kind)}
     private fun offerTemporaryReport(path:String){val ar=LanguageManager.rtl(this);AlertDialog.Builder(this).setTitle(if(ar)"اكتمل الفحص المؤقت" else "Temporary scan complete").setMessage("${transientScanItems.count{!it.isDirectory}} ${if(ar)"ملف" else "files"} • ${transientScanItems.count{it.isDirectory}} ${if(ar)"مجلد" else "folders"}\n$path\n\n${if(ar)"لم يتغير الفهرس الرئيسي. هل تريد حفظ تقرير JSON؟" else "The main index was not changed. Save a JSON report?"}").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"حفظ التقرير" else "Save report"){_,_->pendingExport=org.json.JSONObject().put("format","samavod-temporary-scan-report").put("account",activeUrl).put("path",path).put("createdAt",System.currentTimeMillis()).put("files",org.json.JSONArray().apply{transientScanItems.forEach{item->put(org.json.JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("type",item.type))}}).toString(2).toByteArray(Charsets.UTF_8);startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"samavod-temporary-scan.json"),48)}.show()}
-    private fun seriesScreen(){val report=localVod();val p=page(Tr.text(this,"series"),"${report.series.size} series • ${report.videos.size} videos");p.addView(UiKit.button(this,if(remoteScanActive)"■  ${if(LanguageManager.rtl(this))"إلغاء الفحص" else "Cancel scan"} • $remoteScanCount" else if(LanguageManager.rtl(this))"فحص مكتبة OpenList" else "Scan OpenList library",true){showRemoteScanModes()});p.addView(UiKit.text(this,if(LanguageManager.rtl(this))"يحلل المكتبة السحابية بعد فحصها مرة واحدة، ويحفظ النتائج محلياً." else "Scans the cloud library once and keeps the index on this device.",13f,Ds.muted()));if(report.series.isEmpty())p.addView(UiKit.text(this,if(LanguageManager.rtl(this))"لم يتم العثور على أنماط حلقات بعد." else "No episode patterns found yet.",14f,Ds.muted()));report.series.forEach{s->val c=UiKit.card(this);c.addView(UiKit.text(this,s.title,17f,Ds.ink(),true));s.seasons.forEach{(season,eps)->val missing=s.missingBySeason[season].orEmpty();c.addView(UiKit.text(this,"Season $season • ${eps.size}/${s.expectedBySeason[season]} episodes${if(missing.isNotEmpty())" • Missing ${missing.joinToString()}" else ""}",13f,if(missing.isEmpty())Ds.teal() else Ds.RED))};addCard(p,c)};scroll(p)}
-    private fun moviesScreen(){val report=localVod();val p=page(Tr.text(this,"movies"),"${report.movies.size} videos");p.addView(UiKit.button(this,if(remoteScanActive)"■  $remoteScanCount" else if(LanguageManager.rtl(this))"فحص مكتبة OpenList" else "Scan OpenList library",true){showRemoteScanModes()});report.movies.forEach{item->p.addView(UiKit.button(this,"🎬  ${item.name}  •  ${insights.readable(item.size)}"){val local=db.items().firstOrNull{it.uri==item.path};if(local!=null)playItem(local)else playRemote(RemoteEntry(item.name,item.path,false,item.size,item.modified))})};if(report.movies.isEmpty())p.addView(UiKit.text(this,if(LanguageManager.rtl(this))"افحص مكتبة OpenList أو مجلد فيديوهاتك لبدء المكتبة." else "Scan an OpenList library or local folder to begin.",14f,Ds.muted()));scroll(p)}
+    private fun seriesScreen(){
+        val report=localVod()
+        val ar=LanguageManager.rtl(this)
+        val cards=VodLibraryPresentation.series(report.series,report.videos,seriesSearchQuery,seriesSort)
+        val p=page(Tr.text(this,"series"),"${cards.size} ${if(ar)"مسلسل" else "series"} • ${report.videos.size} ${if(ar)"ملف فيديو مفهرس" else "indexed videos"}")
+        p.addView(UiKit.button(this,if(remoteScanActive)"■  ${if(ar)"إلغاء الفحص" else "Cancel scan"} • $remoteScanCount" else if(ar)"فحص مكتبة OpenList" else "Scan OpenList library",true){showRemoteScanModes()})
+        p.addView(UiKit.text(this,if(ar)"تعرض هذه الصفحة المسلسلات المكتشفة من أنماط أسماء الحلقات داخل ملفات OpenList المفهرسة." else "Shows series detected from episode filename patterns in the indexed OpenList files.",13f,Ds.muted()))
+        var renderCards: (() -> Unit)? = null
+        val search=EditText(this).apply{
+            hint=if(ar)"ابحث باسم المسلسل أو الحلقة أو المسار" else "Search series, episodes or paths"
+            setSingleLine();setText(seriesSearchQuery);UiKit.styleInput(this)
+            addTextChangedListener(object:TextWatcher{
+                override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){seriesSearchQuery=s?.toString().orEmpty();renderCards?.invoke()}
+                override fun afterTextChanged(s:Editable?){}
+            })
+        }
+        p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(8)})
+        val sort=Spinner(this).apply{
+            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,if(ar)listOf("الاسم","آخر تعديل","الحجم")else listOf("Name","Last modified","Size"))
+            setSelection(seriesSort.ordinal)
+            onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
+                override fun onNothingSelected(parent:AdapterView<*>?){}
+                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){seriesSort=VodLibrarySort.values()[position];renderCards?.invoke()}
+            }
+        }
+        p.addView(sort,LinearLayout.LayoutParams(-1,dp(48)))
+        p.addView(UiKit.text(this,if(ar)"تاريخ الإضافة غير متاح من بيانات OpenList الحالية؛ الفرز الزمني يستخدم تاريخ آخر تعديل." else "OpenList does not expose an added date here; time sorting uses the server's last-modified value.",11f,Ds.muted()))
+        val grid=GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
+        p.addView(grid,LinearLayout.LayoutParams(-1,-2))
+        p.addView(UiKit.text(this,if(ar)"فيديوهات غير مصنفة" else "Unclassified video files",16f,Ds.ink(),true).apply{setPadding(0,dp(14),0,dp(6))})
+        val unclassifiedResults=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        p.addView(unclassifiedResults)
+        renderCards = {
+            grid.removeAllViews()
+            val visible=VodLibraryPresentation.series(report.series,report.videos,seriesSearchQuery,seriesSort)
+            if(visible.isEmpty()){
+                val empty=UiKit.text(this,if(ar)"لا توجد مسلسلات مطابقة. افحص المكتبة أو غيّر البحث." else "No matching series. Scan the library or change your search.",14f,Ds.muted())
+                grid.addView(empty,GridLayout.LayoutParams().apply{width=-1;height=-2;columnSpec=GridLayout.spec(0,2)})
+            } else {
+                visible.forEachIndexed{index,item->
+                val card=UiKit.card(this).apply{setPadding(dp(12),dp(12),dp(12),dp(12))}
+                card.addView(UiKit.text(this@MainActivity,"📺",30f,Ds.teal(),true).apply{gravity=Gravity.CENTER})
+                card.addView(UiKit.text(this@MainActivity,item.report.title,15f,Ds.ink(),true).apply{maxLines=2})
+                card.addView(UiKit.text(this@MainActivity,"${item.seasonCount} ${if(ar)"مواسم" else "seasons"} • ${item.episodeCount} ${if(ar)"حلقة" else "episodes"}",12f,Ds.muted()))
+                card.addView(UiKit.text(this@MainActivity,insights.readable(item.totalBytes),12f,Ds.teal(),true))
+                card.addView(UiKit.text(this@MainActivity,if(item.latestModifiedMillis!=null)java.text.DateFormat.getDateTimeInstance().format(java.util.Date(item.latestModifiedMillis)) else if(ar)"تاريخ التعديل غير متاح" else "Modified date unavailable",10f,Ds.muted()))
+                card.addView(UiKit.text(this@MainActivity,if(connectionState==ConnectionState.CONNECTED)if(ar)"سجل مفهرس • لم يتم التحقق المباشر من كل ملف" else "Indexed records • files not individually live-checked" else if(ar)"غير متصل • الفهرس المحفوظ فقط" else "Offline • saved index only",10f,Ds.muted()))
+                card.addView(UiKit.button(this@MainActivity,if(ar)"التفاصيل والحلقات" else "Details & episodes"){showSeriesDetails(item)})
+                val params=GridLayout.LayoutParams().apply{width=0;height=-2;columnSpec=GridLayout.spec(index%2,1f);rowSpec=GridLayout.spec(index/2);setMargins(dp(4),dp(4),dp(4),dp(4))}
+                grid.addView(card,params)
+                }
+            }
+            unclassifiedResults.removeAllViews()
+            val unclassified = VodLibraryPresentation.movies(report.unclassifiedVideos, seriesSearchQuery, seriesSort)
+            if (unclassified.isEmpty()) {
+                unclassifiedResults.addView(
+                    UiKit.text(
+                        this,
+                        if (ar) "لا توجد ملفات فيديو غير مصنفة مطابقة." else "No matching unclassified video files.",
+                        12f,
+                        Ds.muted()
+                    )
+                )
+            } else {
+                unclassified.forEach { item ->
+                    unclassifiedResults.addView(
+                        UiKit.button(this, "⚠  ${item.name} • ${insights.readable(item.size)}\n${item.path}") {
+                            openVodFile(item)
+                        }
+                    )
+                }
+            }
+        }
+        search.setTag("vod_series_search")
+        renderCards?.invoke()
+        scroll(p)
+    }
+
+    private fun showSeriesDetails(series:VodSeriesCard){
+        val ar=LanguageManager.rtl(this)
+        val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(8),dp(16),dp(8))}
+        content.addView(UiKit.text(this,if(ar)"${series.seasonCount} مواسم • ${series.episodeCount} حلقة • ${insights.readable(series.totalBytes)}" else "${series.seasonCount} seasons • ${series.episodeCount} episodes • ${insights.readable(series.totalBytes)}",13f,Ds.teal(),true))
+        content.addView(UiKit.text(this,if(connectionState==ConnectionState.CONNECTED)if(ar)"بيانات الفهرس محفوظة؛ لم يتم فحص وجود كل حلقة مباشرة." else "Saved index records; individual episode existence has not been live-checked." else if(ar)"غير متصل؛ يعرض التطبيق آخر فهرس محفوظ." else "Offline; showing the last saved index.",11f,Ds.muted()))
+        series.report.seasons.toSortedMap().forEach{(season,refs)->
+            val missing=series.report.missingBySeason[season].orEmpty()
+            content.addView(UiKit.text(this,if(ar)"الموسم $season • ${refs.size} حلقة${if(missing.isNotEmpty())" • ناقص: ${missing.joinToString()}" else ""}" else "Season $season • ${refs.size} episodes${if(missing.isNotEmpty())" • Missing: ${missing.joinToString()}" else ""}",14f,if(missing.isEmpty())Ds.teal() else Ds.RED,true))
+            refs.sortedBy{it.episode}.forEach{ref->
+                val file=series.episodes.firstOrNull{it.path==ref.path}
+                if(file!=null){
+                    content.addView(UiKit.text(this,"${file.path} • ${VodLibraryPresentation.format(file.name)} • ${insights.readable(file.size)}",10f,Ds.muted()))
+                    VodLibraryPresentation.quality(file.name)?.let{content.addView(UiKit.text(this,it,10f,Ds.teal()))}
+                    content.addView(UiKit.button(this,ref.name){openVodFile(file)})
+                }else content.addView(UiKit.text(this,ref.name,12f,Ds.muted()))
+            }
+        }
+        if(series.report.unseasoned.isNotEmpty()){
+            content.addView(UiKit.text(this,if(ar)"حلقات دون موسم محدد" else "Episodes without a detected season",14f,Ds.muted(),true))
+            series.report.unseasoned.forEach{ref->
+                val file=series.episodes.firstOrNull{it.path==ref.path}
+                if(file!=null){
+                    content.addView(UiKit.text(this,"${file.path} • ${VodLibraryPresentation.format(file.name)} • ${insights.readable(file.size)}",10f,Ds.muted()))
+                    content.addView(UiKit.button(this,ref.name){openVodFile(file)})
+                }
+            }
+        }
+        val scroll=ScrollView(this).apply{addView(content)}
+        AlertDialog.Builder(this).setTitle(series.report.title).setView(scroll).setPositiveButton(Tr.text(this,"done"),null).show()
+    }
+
+    private fun openVodFile(item:FileItem){
+        when(val target=VodPlaybackTargetResolver.resolve(item,db.items(),activeUrl,connectionState==ConnectionState.CONNECTED)){
+            is VodPlaybackTarget.Local->playItem(target.item)
+            is VodPlaybackTarget.Remote->playRemote(target.entry)
+            is VodPlaybackTarget.RequiresConnection->{
+                val ar=LanguageManager.rtl(this)
+                AlertDialog.Builder(this).setTitle(if(ar)"الاتصال مطلوب" else "Connection required")
+                    .setMessage(if(ar)"هذا الملف من فهرس OpenList المحفوظ. اتصل بالحساب المرتبط لفتح المسار الحقيقي." else "This file is from the saved OpenList index. Connect to the associated account to open its live path.")
+                    .setNegativeButton(Tr.text(this,"cancel"),null)
+                    .setPositiveButton(if(ar)"الحسابات" else "Accounts"){_,_->section=Sections.SOURCES;renderSection()}.show()
+            }
+        }
+    }
+    private fun moviesScreen(){
+        val report=localVod()
+        val ar=LanguageManager.rtl(this)
+        val p=page(Tr.text(this,"movies"),"${report.movies.size} ${if(ar)"أفلام مصنفة" else "classified movies"} • ${report.unclassifiedVideos.size} ${if(ar)"فيديو غير مصنف" else "unclassified videos"}")
+        p.addView(UiKit.button(this,if(remoteScanActive)"■  $remoteScanCount" else if(ar)"فحص مكتبة OpenList" else "Scan OpenList library",true){showRemoteScanModes()})
+        p.addView(UiKit.text(this,if(ar)"يُصنف الفيلم عند وجود مجلد أفلام واضح أو سنة في الاسم. الملفات التي لا تكفي بياناتها للتصنيف تظهر منفصلة أدناه." else "Movies require a clear Movies/Films folder or a year in the filename. Files without enough evidence are shown separately below.",13f,Ds.muted()))
+        var renderCards: (() -> Unit)? = null
+        val search=EditText(this).apply{
+            hint=if(ar)"ابحث باسم الفيلم أو المسار" else "Search movie name or path"
+            setSingleLine();setText(movieSearchQuery);UiKit.styleInput(this)
+            addTextChangedListener(object:TextWatcher{
+                override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){movieSearchQuery=s?.toString().orEmpty();renderCards?.invoke()}
+                override fun afterTextChanged(s:Editable?){}
+            })
+        }
+        p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(8)})
+        val sort=Spinner(this).apply{
+            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,if(ar)listOf("الاسم","آخر تعديل","الحجم")else listOf("Name","Last modified","Size"))
+            setSelection(movieSort.ordinal)
+            onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
+                override fun onNothingSelected(parent:AdapterView<*>?){}
+                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){movieSort=VodLibrarySort.values()[position];renderCards?.invoke()}
+            }
+        }
+        p.addView(sort,LinearLayout.LayoutParams(-1,dp(48)))
+        p.addView(UiKit.text(this,if(ar)"تاريخ الإضافة غير متاح من بيانات OpenList الحالية؛ الفرز الزمني يستخدم تاريخ آخر تعديل." else "OpenList does not expose an added date here; time sorting uses the server's last-modified value.",11f,Ds.muted()))
+        val grid=GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
+        p.addView(grid,LinearLayout.LayoutParams(-1,-2))
+        p.addView(UiKit.text(this,if(ar)"فيديوهات غير مصنفة" else "Unclassified video files",16f,Ds.ink(),true).apply{setPadding(0,dp(14),0,dp(6))})
+        val unclassifiedResults=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        p.addView(unclassifiedResults)
+        renderCards = {
+            grid.removeAllViews()
+            unclassifiedResults.removeAllViews()
+            val visible=VodLibraryPresentation.movies(report.movies,movieSearchQuery,movieSort)
+            if(visible.isEmpty()){
+                val empty=UiKit.text(this,if(ar)"لا توجد أفلام مطابقة. افحص المكتبة أو غيّر البحث." else "No matching movies. Scan the library or change your search.",14f,Ds.muted())
+                grid.addView(empty,GridLayout.LayoutParams().apply{width=-1;height=-2;columnSpec=GridLayout.spec(0,2)})
+            } else {
+                visible.forEachIndexed{index,item->
+                val card=UiKit.card(this).apply{setPadding(dp(12),dp(12),dp(12),dp(12))}
+                card.addView(UiKit.text(this@MainActivity,"🎬",30f,Ds.teal(),true).apply{gravity=Gravity.CENTER})
+                card.addView(UiKit.text(this@MainActivity,VodLibraryPresentation.title(item.name).ifBlank{item.name},15f,Ds.ink(),true).apply{maxLines=2})
+                val year=VodLibraryPresentation.year(item.name)
+                if(year!=null)card.addView(UiKit.text(this@MainActivity,year.toString(),12f,Ds.muted()))
+                val quality=VodLibraryPresentation.quality(item.name)
+                if(quality!=null)card.addView(UiKit.text(this@MainActivity,quality,11f,Ds.teal()))
+                card.addView(UiKit.text(this@MainActivity,"${insights.readable(item.size)} • ${VodLibraryPresentation.format(item.name)}",12f,Ds.muted()))
+                card.addView(UiKit.text(this@MainActivity,item.modified.ifBlank{if(ar)"تاريخ التعديل غير متاح" else "Modified date unavailable"},10f,Ds.muted()))
+                card.addView(UiKit.text(this@MainActivity,if(ar)"مسجل في الفهرس" else "Indexed record",10f,Ds.muted()))
+                card.setOnClickListener{showMovieDetails(item)}
+                val params=GridLayout.LayoutParams().apply{width=0;height=-2;columnSpec=GridLayout.spec(index%2,1f);rowSpec=GridLayout.spec(index/2);setMargins(dp(4),dp(4),dp(4),dp(4))}
+                grid.addView(card,params)
+                }
+            }
+            val unclassified=VodLibraryPresentation.movies(report.unclassifiedVideos,movieSearchQuery,movieSort)
+            if(unclassified.isEmpty()){
+                unclassifiedResults.addView(UiKit.text(this,if(ar)"لا توجد ملفات فيديو غير مصنفة مطابقة." else "No matching unclassified video files.",12f,Ds.muted()))
+            }else unclassified.forEach{item->
+                unclassifiedResults.addView(UiKit.button(this,"⚠  ${item.name} • ${insights.readable(item.size)}\n${item.path}"){openVodFile(item)})
+            }
+        }
+        renderCards?.invoke()
+        scroll(p)
+    }
+
+    private fun showMovieDetails(item:FileItem){
+        val ar=LanguageManager.rtl(this)
+        val year=VodLibraryPresentation.year(item.name)?.toString()?:if(ar)"غير متاح" else "Not available"
+        val quality=VodLibraryPresentation.quality(item.name)?:if(ar)"غير متاحة" else "Not available"
+        val local=db.items().any{it.uri==item.path}
+        val availability=if(local)if(ar)"ملف محلي مفهرس" else "Indexed local file" else if(connectionState==ConnectionState.CONNECTED)if(ar)"سجل OpenList مفهرس؛ لم يتم فحص وجود الملف مباشرة" else "OpenList index record; file existence not live-checked" else if(ar)"سجل محفوظ فقط؛ يلزم الاتصال للتحقق من وجود الملف" else "Saved index only; connect to verify live availability"
+        val message=buildString{
+            append("${if(ar)"العنوان" else "Title"}: ${VodLibraryPresentation.title(item.name)}")
+            append("\n${if(ar)"السنة" else "Year"}: $year")
+            append("\n${if(ar)"المسار" else "Path"}: ${item.path}")
+            append("\n${if(ar)"الحجم" else "Size"}: ${insights.readable(item.size)}")
+            append("\n${if(ar)"الصيغة" else "Format"}: ${VodLibraryPresentation.format(item.name)}")
+            append("\n${if(ar)"الجودة المستخرجة من الاسم" else "Quality parsed from filename"}: $quality")
+            append("\n${if(ar)"آخر تعديل" else "Last modified"}: ${item.modified.ifBlank{if(ar)"غير متاح" else "Unavailable"}}")
+            append("\n${if(ar)"التوفر" else "Availability"}: $availability")
+        }
+        AlertDialog.Builder(this).setTitle(VodLibraryPresentation.title(item.name)).setMessage(message)
+            .setNegativeButton(Tr.text(this,"cancel"),null)
+            .setPositiveButton(if(ar)"فتح / تشغيل" else "Open / Play"){_,_->openVodFile(item)}.show()
+    }
     private fun analyticsScreen(){
         val ar=LanguageManager.rtl(this)
         val generation=analyticsRequestGate.begin()
