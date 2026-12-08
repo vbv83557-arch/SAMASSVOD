@@ -42,7 +42,7 @@ class MainActivity:Activity(){
     private val cloudIndexedSizes=java.util.concurrent.ConcurrentHashMap<String,Long>()
     private val cloudDuplicateSelected=linkedSetOf<String>()
     private val rulePreviewExecutionGate=RulePreviewExecutionGate()
-    private var remoteSearchActive=false;private var remoteSearchText="";private var remoteSearchPage=1;private var localSearchResults:List<RemoteEntry>?=null;private var localSearchOffset=0;private var searchGeneration=0
+    private var remoteSearchActive=false;private var remoteSearchText="";private var remoteSearchPage=1;private var localSearchResults:List<RemoteEntry>?=null;private var localSearchOffset=0;private var searchGeneration=0;private val remoteRequestEpoch=RemoteRequestEpoch();private var remoteListingCancellation:RequestCancellation?=null;private var remoteListingPage=1;private val remotePageLoadGate=RemotePageLoadGate()
     private lateinit var db:ScanDatabase;private lateinit var engine:ScanEngine;private lateinit var files:FileOps;private lateinit var cleanup:DuplicateCleanupEngine;private lateinit var insights:Insights;private lateinit var secure:SecureStore;private lateinit var accountsRepo:AccountRepository;private lateinit var cache:CacheManager;private lateinit var operationQueue:OperationQueue;private lateinit var fileClipboard:FileClipboard
     private var showFileSize=true;private var showFileModified=true
     private lateinit var root:LinearLayout;private lateinit var body:LinearLayout;private lateinit var footer:LinearLayout;private var api:OpenListApi?=null;private var repository:OpenListRepository?=null;private var connectionState=ConnectionState.OFFLINE;private var remoteListingAvailable=false;private var remoteStale=false;private var remoteTotal=0;private var directoryWritable=false;private var gridView=false;private var globalSearch=false;private var remoteQuery="";private var remoteSort="name";private var remoteSortDescending=false;private var remoteScanner:RemoteLibraryScanner?=null;private var remoteScanActive=false;@Volatile private var remoteScanCount=0;@Volatile private var remoteScanPath="/";private var remoteScanLastUiUpdate=0L;private var remoteScanOperationId=0L;private var remoteScanMode="FULL";private var remoteScanMonitor:Runnable?=null;private var transientScanItems:List<FileItem> = emptyList();private var remoteClipboard:List<RemoteEntry> = emptyList();private var clipboardAccount="";private var clipboardPath="/";private var clipboardMove=false;private var networkCallback:android.net.ConnectivityManager.NetworkCallback?=null;private val analyticsRequestGate=AnalyticsRequestGate();private var analyticsFilter=AnalyticsFilter();private var analyticsPeriodDays=0;private var searchHandler=android.os.Handler(android.os.Looper.getMainLooper());private var searchJob:Runnable?=null;private var section=Sections.HOME;private var query="";private var filter="all";private var scanUri:Uri?=null;private var scanning=false;private var scanPaused=false;private var scanCount=0;private var scanLastUiUpdate=0L;private var organizingMove=false;private var pendingRemote:RemoteEntry?=null;private var pendingBackup:ByteArray?=null;private var pendingExport:ByteArray?=null;private val selected=linkedSetOf<String>();private val remoteSelected=linkedSetOf<String>();private val dupeSelected=linkedSetOf<String>();private var remote= mutableListOf<RemoteEntry>();private var remoteError:String?=null;private var remotePath="/";private var activeUrl="";private var activeToken="";private var popup:PopupWindow?=null
@@ -65,7 +65,7 @@ class MainActivity:Activity(){
     override fun onConfigurationChanged(newConfig:android.content.res.Configuration){super.onConfigurationChanged(newConfig);val settings=SettingsRepository(this);if(settings.themeMode()==ThemeMode.SYSTEM){Ds.dark=settings.isDarkTheme(this);if(::root.isInitialized)refreshTheme()}}
     override fun onSaveInstanceState(outState:Bundle){outState.putString("current_section",section.key);super.onSaveInstanceState(outState)}
     private fun registerNetworkCallback(){try{val cm=getSystemService(android.net.ConnectivityManager::class.java)?:return;networkCallback=object:android.net.ConnectivityManager.NetworkCallback(){override fun onLost(network:android.net.Network){runOnUiThread{if(connectionState==ConnectionState.CONNECTED){connectionState=ConnectionState.OFFLINE;remoteStale=remoteListingAvailable;remoteError=if(remoteListingAvailable)if(LanguageManager.rtl(this@MainActivity))"غير متصل • تعرض البيانات المحفوظة." else "Offline • showing the last saved data." else null;renderSection()}}};override fun onAvailable(network:android.net.Network){runOnUiThread{if(connectionState==ConnectionState.OFFLINE||connectionState==ConnectionState.ERROR){val account=accountsRepo.all().firstOrNull{it.baseUrl==activeUrl}?:accountsRepo.all().firstOrNull{it.active};if(account!=null)connect(account,true)}}}};cm.registerDefaultNetworkCallback(networkCallback!!)}catch(e:Exception){AppLog.error("network callback",e)}}
-    override fun onDestroy(){analyticsRequestGate.invalidate();remoteScanMonitor?.let{searchHandler.removeCallbacks(it)};searchJob?.let{searchHandler.removeCallbacks(it)};try{popup?.dismiss()}catch(_:Exception){};networkCallback?.let{try{getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(it)}catch(_:Exception){}};if(::operationQueue.isInitialized)operationQueue.close();super.onDestroy()}
+    override fun onDestroy(){remoteListingCancellation?.cancel();remoteRequestEpoch.invalidate();analyticsRequestGate.invalidate();remoteScanMonitor?.let{searchHandler.removeCallbacks(it)};searchJob?.let{searchHandler.removeCallbacks(it)};try{popup?.dismiss()}catch(_:Exception){};networkCallback?.let{try{getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(it)}catch(_:Exception){}};if(::operationQueue.isInitialized)operationQueue.close();super.onDestroy()}
     @Deprecated("Uses the platform permission callback") override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==53){val allowed=grantResults.firstOrNull()==android.content.pm.PackageManager.PERMISSION_GRANTED;if(allowed)SettingsRepository(this).setOperationNotifications(true);Toast.makeText(this,if(allowed)if(LanguageManager.rtl(this))"تم تفعيل إشعارات العمليات." else "Operation notifications enabled." else if(LanguageManager.rtl(this))"لم يتم منح صلاحية الإشعارات." else "Notification permission was not granted.",Toast.LENGTH_LONG).show();renderSection()}}
     @Deprecated("Uses the platform document picker") override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){super.onActivityResult(requestCode,resultCode,data);if(resultCode!=RESULT_OK)return;data?.data?.let{uri->if(requestCode==41||requestCode==42)try{contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)}catch(_:Exception){};when(requestCode){41->{scanUri=uri;startScan(uri)};42->organize(uri);44->uploadRemote(uri);45->downloadRemote(uri);46->writeBackup(uri);47->readBackup(uri);48->writeExport(uri)}}}
     private fun render(){window.decorView.viewTreeObserver.addOnGlobalLayoutListener(object:android.view.ViewTreeObserver.OnGlobalLayoutListener{override fun onGlobalLayout(){val decor=window.decorView;decor.viewTreeObserver.removeOnGlobalLayoutListener(this);fun style(view:View){if(view is TextView){view.typeface=UiKit.font(this@MainActivity);val c=view.currentTextColor;val keep=c==android.graphics.Color.WHITE||c==0xFFFFFFFF.toInt()||c==Ds.BRAND||c==Ds.teal()||c==Ds.RED||c==Ds.GREEN||c==0xFFF1F5EE.toInt()||c==0xFF102A24.toInt(); if(!keep) view.setTextColor(Ds.ink())};if(view is ViewGroup)for(i in 0 until view.childCount)style(view.getChildAt(i))};style(decor)}});root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutDirection=if(LanguageManager.rtl(this@MainActivity))View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR;setBackgroundColor(Ds.bg());ViewCompat.setOnApplyWindowInsetsListener(this){v,insets->val bars=insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);insets}};val bar=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(16),dp(6),dp(16),dp(6));background=android.graphics.drawable.GradientDrawable().apply{setColor(Ds.bg())}};val menu=TextView(this).apply{text="≡";textSize=28f;gravity=Gravity.CENTER;setTextColor(Ds.ink());typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL);setOnClickListener{openDrawer()}};bar.addView(menu,LinearLayout.LayoutParams(dp(44),dp(48)));val titleBox=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};titleBox.addView(UiKit.text(this,"SAMAVOD",18f,Ds.ink(),true).apply{gravity=if(LanguageManager.rtl(this@MainActivity))Gravity.RIGHT else Gravity.LEFT});titleBox.addView(UiKit.text(this,if(LanguageManager.rtl(this))"لوحة التحكم" else "Dashboard",11f,Ds.muted()));bar.addView(titleBox,LinearLayout.LayoutParams(0,-2,1f));val status=UiKit.text(this,if(connectionState==ConnectionState.CONNECTED)"●" else "○",14f,if(connectionState==ConnectionState.CONNECTED)Ds.success() else Ds.BRAND,true).apply{gravity=Gravity.CENTER;setOnClickListener{section=Sections.SOURCES;renderSection()}};bar.addView(status,LinearLayout.LayoutParams(dp(28),dp(40)));val quick=TextView(this).apply{text="⚡";textSize=20f;gravity=Gravity.CENTER;setTextColor(Ds.BRAND);contentDescription=if(LanguageManager.rtl(this@MainActivity))"إجراءات سريعة" else "Quick actions";setOnClickListener{showQuickActions(this)}};bar.addView(quick,LinearLayout.LayoutParams(dp(40),dp(48)));val lang=TextView(this).apply{text=if(LanguageManager.rtl(this@MainActivity))"EN" else "ع";textSize=13f;gravity=Gravity.CENTER;setTextColor(Ds.teal());typeface=UiKit.font(this@MainActivity);setOnClickListener{LanguageManager.set(this@MainActivity,if(LanguageManager.rtl(this@MainActivity))"en" else "ar");recreate()}};bar.addView(lang,LinearLayout.LayoutParams(dp(40),dp(48)));root.addView(bar);body=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutDirection=if(LanguageManager.rtl(this@MainActivity))View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR};root.addView(body,LinearLayout.LayoutParams(-1,0,1f));footer=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER;setPadding(dp(6),dp(2),dp(6),dp(2));setBackgroundColor(Ds.card())};root.addView(footer,LinearLayout.LayoutParams(-1,dp(62)));setContentView(root);renderSection()}
@@ -406,20 +406,286 @@ class MainActivity:Activity(){
     }
     private fun playRemote(item:RemoteEntry){val account=activeUrl;val extension=item.name.substringAfterLast('.',"").lowercase();if(extension in setOf("jpg","jpeg","png","webp","gif")&&item.size in 1..(20L*1024*1024)){Thread{var temp:java.io.File?=null;try{temp=java.io.File.createTempFile("samavod_preview_",".$extension",cacheDir);java.io.FileOutputStream(temp).use{api?.download(item.path,it)?:throw IllegalStateException("Not connected")};val bounds=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true};android.graphics.BitmapFactory.decodeFile(temp.absolutePath,bounds);var sample=1;while(bounds.outWidth/sample>2048||bounds.outHeight/sample>2048)sample*=2;val bitmap=android.graphics.BitmapFactory.decodeFile(temp.absolutePath,android.graphics.BitmapFactory.Options().apply{inSampleSize=sample})?:throw IllegalStateException("Image preview is unavailable");db.addRecentFile(account,item.path,item.name,mimeFor(item.name));runOnUiThread{val view=ImageView(this).apply{setImageBitmap(bitmap);adjustViewBounds=true;scaleType=ImageView.ScaleType.FIT_CENTER;setPadding(dp(8),dp(8),dp(8),dp(8))};val dialog=AlertDialog.Builder(this).setTitle(item.name).setView(view).setPositiveButton(Tr.text(this,"done"),null).create();dialog.setOnDismissListener{bitmap.recycle();temp?.delete()};dialog.show()}}catch(e:Exception){temp?.delete();showError(e)}}.start();return};if(extension in setOf("txt","json")&&item.size in 0..(1024L*1024)){Thread{try{val output=java.io.ByteArrayOutputStream();val bounded=object:java.io.OutputStream(){var count=0;override fun write(value:Int){if(count>=1024*1024)throw IllegalStateException("Preview exceeds 1 MB");output.write(value);count++};override fun write(bytes:ByteArray,offset:Int,length:Int){if(count+length>1024*1024)throw IllegalStateException("Preview exceeds 1 MB");output.write(bytes,offset,length);count+=length}};api?.download(item.path,bounded)?:throw IllegalStateException("Not connected");var text=output.toString(Charsets.UTF_8.name());if(extension=="json")text=try{org.json.JSONObject(text).toString(2)}catch(_:Exception){try{org.json.JSONArray(text).toString(2)}catch(_:Exception){text}};val contents=text;db.addRecentFile(account,item.path,item.name,mimeFor(item.name));runOnUiThread{val body=TextView(this).apply{text=contents;setTextIsSelectable(true);textSize=13f;setTextColor(Ds.ink());setPadding(dp(18),dp(12),dp(18),dp(12));typeface=if(extension=="json")android.graphics.Typeface.MONOSPACE else UiKit.font(this@MainActivity)};AlertDialog.Builder(this).setTitle(item.name).setView(ScrollView(this).apply{addView(body)}).setPositiveButton(if(LanguageManager.rtl(this))"نسخ النص" else "Copy text"){_,_->copyText(contents)}.setNegativeButton(Tr.text(this,"done"),null).show()}}catch(e:Exception){showError(e)}}.start();return};Thread{try{val link=item.url.ifBlank{api?.resolveDownload(item.path)?:throw IllegalStateException("Not connected")};db.addRecentFile(account,item.path,item.name,mimeFor(item.name));runOnUiThread{try{startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(link),mimeFor(item.name)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(e:Exception){copyText(link);Toast.makeText(this,if(LanguageManager.rtl(this))"نسخنا الرابط؛ لا يوجد مشغل متاح." else "Link copied; no player is available.",Toast.LENGTH_LONG).show()}}}catch(e:Exception){showError(e)}}.start()}
     private fun mimeFor(name:String)=when(name.substringAfterLast('.',"").lowercase()){"mkv","mp4","avi","mov","wmv","flv","webm","m4v","ts"->"video/*";"mp3","aac","flac","wav","m4a"->"audio/*";"srt","ass","ssa","vtt"->"text/plain";"jpg","jpeg","png","webp","gif"->"image/*";"pdf"->"application/pdf";else->"*/*"}
-    private fun debounceSearch(){searchJob?.let{searchHandler.removeCallbacks(it)};val value=remoteQuery.trim();if(value.isEmpty()){searchGeneration++;remoteSearchActive=false;remoteSearchText="";localSearchResults=null;loadRemote(activeUrl,activeToken);return};searchJob=Runnable{performRemoteSearch(value)};searchHandler.postDelayed(searchJob!!,450)}
+    private fun debounceSearch(){
+        searchJob?.let{searchHandler.removeCallbacks(it)}
+        val value=remoteQuery.trim()
+        remoteRequestEpoch.invalidate()
+        remoteListingCancellation?.cancel()
+        remoteListingCancellation=null
+        remotePageLoadGate.startNewRequest()
+        if(value.isEmpty()){
+            remoteSearchActive=false
+            remoteSearchText=""
+            localSearchResults=null
+            loadRemote(activeUrl,activeToken)
+            return
+        }
+        searchJob=Runnable{performRemoteSearch(value)}
+        searchHandler.postDelayed(searchJob!!,450)
+    }
     private fun parseSearchPage(raw:String,spec:RemoteSearchSpec,fallbackParent:String):Pair<List<RemoteEntry>,Int>{val data=org.json.JSONObject(raw).optJSONObject("data")?:throw IllegalStateException("Invalid search response");val arr=data.optJSONArray("content");val found=mutableListOf<RemoteEntry>();if(arr!=null)for(i in 0 until arr.length()){val f=arr.optJSONObject(i)?:continue;val name=f.optString("name");val parent=f.optString("parent",fallbackParent);val path=if(name.startsWith('/'))name else parent.trimEnd('/')+"/"+name;val item=RemoteEntry(name.substringAfterLast('/'),path,f.optBoolean("is_dir"),f.optLong("size"),f.optString("modified"),f.optString("raw_url"),f.optInt("type"),f.optJSONObject("hash_info")?.toString());if(spec.matches(item))found+=item};return found to data.optInt("total",arr?.length()?:found.size)}
-    private fun performRemoteSearch(query:String){val repo=repository?:return;val generation=++searchGeneration;val spec=RemoteSearchSpec.parse(query);remoteSearchText=spec.terms.ifBlank{query};remoteSearchPage=1;localSearchOffset=0;val structured=spec.terms.isBlank()&&(spec.extension!=null||spec.sizeBytes!=null||spec.type!=null||spec.folder!=null||spec.year!=null);if(structured){remoteSearchActive=false;localSearchResults=null;connectionState=ConnectionState.CONNECTING;renderSection();Thread{try{val source=if(globalSearch)db.remoteInventory(activeUrl).map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,hash=it.hash)}else{val all=mutableListOf<RemoteEntry>();var page=1;var total:Int;do{val result=repo.list(remotePath,page,UiKit.pageSize,false);val listing=when(result){is ApiResult.Success->result.value;is ApiResult.Failure->throw IllegalStateException(result.message);else->throw IllegalStateException("Directory search did not finish")};total=listing.total;all+=listing.items.map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,it.rawUrl.orEmpty(),it.type,it.hash)};page++}while((page-1)*UiKit.pageSize<total&&all.size<10000);all};val matched=source.filter(spec::matches);runOnUiThread{if(generation!=searchGeneration)return@runOnUiThread;localSearchResults=matched;remote=matched.take(100).toMutableList();localSearchOffset=remote.size;remoteTotal=matched.size;connectionState=ConnectionState.CONNECTED;if(!globalSearch&&source.size>=10000)remoteError=if(LanguageManager.rtl(this))"اكتمل البحث ضمن أول 10,000 عنصر؛ استخدم مجلدًا أضيق." else "Search covered the first 10,000 items; narrow the folder for a complete scan.";renderSection()}}catch(e:Exception){runOnUiThread{if(generation==searchGeneration){val presentation=RemoteListingFailurePresentationMapper.resolve(e,LanguageManager.rtl(this));connectionState=presentation.state;remoteError=presentation.message;renderSection()}}}}.start();return};localSearchResults=null;remoteSearchActive=true;connectionState=ConnectionState.CONNECTING;Thread{when(val result=repo.search(if(globalSearch)"/" else remotePath,remoteSearchText,1,UiKit.pageSize)){is ApiResult.Success->try{val parsed=parseSearchPage(result.value,spec,if(globalSearch)"/" else remotePath);runOnUiThread{if(generation!=searchGeneration)return@runOnUiThread;remote=parsed.first.toMutableList();remoteTotal=parsed.second;remoteSearchPage=1;connectionState=ConnectionState.CONNECTED;renderSection()}}catch(e:Exception){showError(e)};is ApiResult.Failure->{connectionState=ConnectionState.ERROR;runOnUiThread{if(generation==searchGeneration){remoteError=result.message;renderSection()}}};ApiResult.Cancelled,ApiResult.Loading->Unit}}.start()}
-    private fun loadNextPage(){localSearchResults?.let{all->if(localSearchOffset>=all.size)return;remote+=all.drop(localSearchOffset).take(UiKit.pageSize);localSearchOffset=remote.size;renderSection();return};val repo=repository?:return;if(remoteSearchActive){val page=remoteSearchPage+1;val spec=RemoteSearchSpec.parse(remoteQuery);Thread{when(val r=repo.search(if(globalSearch)"/" else remotePath,remoteSearchText,page,UiKit.pageSize)){is ApiResult.Success->try{val parsed=parseSearchPage(r.value,spec,remotePath);runOnUiThread{remote+=parsed.first;remoteTotal=maxOf(remoteTotal,parsed.second);remoteSearchPage=page;renderSection()}}catch(e:Exception){showError(e)};is ApiResult.Failure->showError(IllegalStateException(r.message));else->Unit}}.start();return};val page=RemotePagination.nextPage(remote.size,UiKit.pageSize);Thread{when(val r=repo.list(remotePath,page,UiKit.pageSize,true)){is ApiResult.Success->runOnUiThread{remote+=r.value.items.map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,it.rawUrl.orEmpty(),it.type,it.hash)};renderSection()};is ApiResult.Failure->showError(IllegalStateException(r.message));else->Unit}}.start()}
+    private fun performRemoteSearch(query:String){
+        val repo=repository?:return
+        val generation=remoteRequestEpoch.begin()
+        remoteListingCancellation?.cancel()
+        remoteListingCancellation=null
+        remotePageLoadGate.startNewRequest()
+        val spec=RemoteSearchSpec.parse(query)
+        remoteSearchText=spec.terms.ifBlank{query}
+        remoteSearchPage=1
+        localSearchOffset=0
+        val structured=spec.terms.isBlank()&&(spec.extension!=null||spec.sizeBytes!=null||spec.type!=null||spec.folder!=null||spec.year!=null)
+        if(structured){
+            remoteSearchActive=false
+            localSearchResults=null
+            connectionState=ConnectionState.CONNECTING
+            val cancellation=RequestCancellation()
+            remoteListingCancellation=cancellation
+            renderSection()
+            Thread{
+                try{
+                    val source=if(globalSearch){
+                        db.remoteInventory(activeUrl).map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,hash=it.hash)}
+                    }else{
+                        val all=mutableListOf<RemoteEntry>()
+                        var page=1
+                        var total:Int
+                        do{
+                            val result=repo.list(remotePath,page,UiKit.pageSize,false,cancellation)
+                            val listing=when(result){
+                                is ApiResult.Success->result.value
+                                is ApiResult.Failure->throw IllegalStateException(result.message)
+                                else->throw IllegalStateException("Directory search did not finish")
+                            }
+                            total=listing.total
+                            all+=listing.items.map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,it.rawUrl.orEmpty(),it.type,it.hash)}
+                            page++
+                        }while((page-1)*UiKit.pageSize<total&&all.size<10000)
+                        all
+                    }
+                    val matched=source.filter(spec::matches)
+                    runOnUiThread{
+                        if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                        localSearchResults=matched
+                        remote=RemotePagination.page(matched,0,UiKit.pageSize).toMutableList()
+                        localSearchOffset=remote.size
+                        remoteTotal=matched.size
+                        remoteListingCancellation=null
+                        remotePageLoadGate.complete()
+                        connectionState=ConnectionState.CONNECTED
+                        if(!globalSearch&&source.size>=10000)remoteError=if(LanguageManager.rtl(this))"اكتمل البحث ضمن أول 10,000 عنصر؛ استخدم مجلدًا أضيق." else "Search covered the first 10,000 items; narrow the folder for a complete scan."
+                        renderSection()
+                    }
+                }catch(error:Exception){
+                    runOnUiThread{
+                        if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                        val presentation=RemoteListingFailurePresentationMapper.resolve(error,LanguageManager.rtl(this))
+                        connectionState=presentation.state
+                        remoteError=presentation.message
+                        remoteListingCancellation=null
+                        remotePageLoadGate.complete()
+                        renderSection()
+                    }
+                }
+            }.start()
+            return
+        }
+        localSearchResults=null
+        remoteSearchActive=true
+        connectionState=ConnectionState.CONNECTING
+        val cancellation=RequestCancellation()
+        remoteListingCancellation=cancellation
+        Thread{
+            when(val result=repo.search(if(globalSearch)"/" else remotePath,remoteSearchText,1,UiKit.pageSize,cancellation=cancellation)){
+                is ApiResult.Success->try{
+                    val parsed=parseSearchPage(result.value,spec,if(globalSearch)"/" else remotePath)
+                    runOnUiThread{
+                        if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                        remote=parsed.first.toMutableList()
+                        remoteTotal=parsed.second
+                        remoteSearchPage=1
+                        remoteListingCancellation=null
+                        remotePageLoadGate.complete()
+                        connectionState=ConnectionState.CONNECTED
+                        renderSection()
+                    }
+                }catch(error:Exception){
+                    runOnUiThread{
+                        if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                        remoteListingCancellation=null
+                        remotePageLoadGate.complete()
+                        showError(error)
+                    }
+                }
+                is ApiResult.Failure->runOnUiThread{
+                    if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                    remoteListingCancellation=null
+                    remotePageLoadGate.complete()
+                    connectionState=ConnectionState.ERROR
+                    remoteError=result.message
+                    renderSection()
+                }
+                ApiResult.Cancelled,ApiResult.Loading->runOnUiThread{
+                    if(remoteRequestEpoch.isCurrent(generation)){
+                        remoteListingCancellation=null
+                        remotePageLoadGate.complete()
+                    }
+                }
+            }
+        }.start()
+    }
+    private fun loadNextPage(){
+        if(!remotePageLoadGate.tryBeginPage())return
+        localSearchResults?.let{all->
+            if(localSearchOffset>=all.size){
+                remotePageLoadGate.complete()
+                return
+            }
+            val next=all.drop(localSearchOffset).take(UiKit.pageSize)
+            remote=RemotePagination.appendDistinct(remote,next)
+            localSearchOffset+=next.size
+            remotePageLoadGate.complete()
+            renderSection()
+            return
+        }
+        val repo=repository?:run{
+            remotePageLoadGate.complete()
+            return
+        }
+        val generation=remoteRequestEpoch.begin()
+        if(remoteSearchActive){
+            val page=remoteSearchPage+1
+            val spec=RemoteSearchSpec.parse(remoteQuery)
+            val cancellation=RequestCancellation()
+            remoteListingCancellation?.cancel()
+            remoteListingCancellation=cancellation
+            Thread{
+                when(val result=repo.search(if(globalSearch)"/" else remotePath,remoteSearchText,page,UiKit.pageSize,cancellation=cancellation)){
+                    is ApiResult.Success->try{
+                        val parsed=parseSearchPage(result.value,spec,if(globalSearch)"/" else remotePath)
+                        runOnUiThread{
+                            if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                            remote=RemotePagination.appendDistinct(remote,parsed.first)
+                            remoteTotal=maxOf(remoteTotal,parsed.second)
+                            remoteSearchPage=page
+                            remoteListingCancellation=null
+                            remotePageLoadGate.complete()
+                            renderSection()
+                        }
+                    }catch(error:Exception){
+                        runOnUiThread{
+                            if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                            remoteListingCancellation=null
+                            remotePageLoadGate.complete()
+                            showError(error)
+                        }
+                    }
+                    is ApiResult.Failure->runOnUiThread{
+                        if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                        remoteListingCancellation=null
+                        remotePageLoadGate.complete()
+                        remoteError=result.message
+                        renderSection()
+                    }
+                    ApiResult.Cancelled,ApiResult.Loading->runOnUiThread{
+                        if(remoteRequestEpoch.isCurrent(generation)){
+                            remoteListingCancellation=null
+                            remotePageLoadGate.complete()
+                        }
+                    }
+                }
+            }.start()
+            return
+        }
+        val page=remoteListingPage+1
+        val cancellation=RequestCancellation()
+        remoteListingCancellation?.cancel()
+        remoteListingCancellation=cancellation
+        Thread{
+            when(val result=repo.list(remotePath,page,UiKit.pageSize,true,cancellation)){
+                is ApiResult.Success->runOnUiThread{
+                    if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                    remote=RemotePagination.appendDistinct(remote,result.value.items.map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,it.rawUrl.orEmpty(),it.type,it.hash)})
+                    remoteListingPage=page
+                    remoteListingCancellation=null
+                    remotePageLoadGate.complete()
+                    remoteTotal=maxOf(remoteTotal,result.value.total)
+                    renderSection()
+                }
+                is ApiResult.Failure->runOnUiThread{
+                    if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                    remoteListingCancellation=null
+                    remotePageLoadGate.complete()
+                    val failure=result.cause?:IllegalStateException(result.message)
+                    val presentation=RemoteListingFailurePresentationMapper.resolve(failure,LanguageManager.rtl(this))
+                    connectionState=presentation.state
+                    remoteError=presentation.message
+                    renderSection()
+                }
+                ApiResult.Cancelled,ApiResult.Loading->runOnUiThread{
+                    if(remoteRequestEpoch.isCurrent(generation)){
+                        remoteListingCancellation=null
+                        remotePageLoadGate.complete()
+                    }
+                }
+            }
+        }.start()
+    }
     private fun loadRemote(url:String,token:String,refresh:Boolean=false){
-        searchGeneration++;remoteSearchActive=false;remoteSearchText="";localSearchResults=null;localSearchOffset=0
-        if(url!=activeUrl||repository==null){remoteError=if(LanguageManager.rtl(this))"اتصل بحساب أولاً." else "Connect an account first.";renderSection();return}
-        remoteListingAvailable=false;remoteStale=false;remoteError=null;remote.clear();remoteTotal=0;connectionState=ConnectionState.CONNECTING;renderSection()
-        val requestedPath=remotePath;val repo=repository!!
-        Thread{when(val result=repo.list(requestedPath,1,UiKit.pageSize,refresh)){
-            is ApiResult.Success->{remote=result.value.items.map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,it.rawUrl.orEmpty(),it.type,it.hash)}.toMutableList();remoteTotal=result.value.total;directoryWritable=result.value.writable;sortRemote();remoteListingAvailable=true;remoteStale=result.value.fromStaleCache;connectionState=if(remoteStale)ConnectionState.OFFLINE else ConnectionState.CONNECTED;remoteError=if(remoteStale)if(LanguageManager.rtl(this))"تعرض نسخة محفوظة من هذا المجلد." else "Showing a saved copy of this folder." else null;db.addRecent(activeUrl,requestedPath);runOnUiThread{renderSection()}}
-            is ApiResult.Failure->{val failure=result.cause?:IllegalStateException(result.message);val presentation=RemoteListingFailurePresentationMapper.resolve(failure,LanguageManager.rtl(this));connectionState=presentation.state;remoteError=presentation.message;AppLog.error("listDirectory",failure);runOnUiThread{renderSection()}}
-            ApiResult.Cancelled,ApiResult.Loading->Unit
-        }}.start()
+        remoteRequestEpoch.invalidate()
+        remoteListingCancellation?.cancel()
+        remoteListingCancellation=null
+        remotePageLoadGate.complete()
+        remoteSearchActive=false
+        remoteSearchText=""
+        localSearchResults=null
+        localSearchOffset=0
+        remoteListingPage=1
+        if(url!=activeUrl||repository==null){
+            remoteError=if(LanguageManager.rtl(this))"اتصل بحساب أولاً." else "Connect an account first."
+            renderSection()
+            return
+        }
+        remoteListingAvailable=false
+        remoteStale=false
+        remoteError=null
+        remote.clear()
+        remoteTotal=0
+        connectionState=ConnectionState.CONNECTING
+        renderSection()
+        val requestedPath=remotePath
+        val repo=repository!!
+        val generation=remoteRequestEpoch.begin()
+        val cancellation=RequestCancellation()
+        remoteListingCancellation=cancellation
+        Thread{
+            when(val result=repo.list(requestedPath,1,UiKit.pageSize,refresh,cancellation)){
+                is ApiResult.Success->runOnUiThread{
+                    if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                    remote=result.value.items.map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,it.rawUrl.orEmpty(),it.type,it.hash)}.toMutableList()
+                    remoteTotal=result.value.total
+                    directoryWritable=result.value.writable
+                    sortRemote()
+                    remoteListingPage=1
+                    remoteListingAvailable=true
+                    remoteStale=result.value.fromStaleCache
+                    connectionState=if(remoteStale)ConnectionState.OFFLINE else ConnectionState.CONNECTED
+                    remoteError=if(remoteStale)if(LanguageManager.rtl(this))"تعرض نسخة محفوظة من هذا المجلد." else "Showing a saved copy of this folder." else null
+                    db.addRecent(activeUrl,requestedPath)
+                    renderSection()
+                }
+                is ApiResult.Failure->runOnUiThread{
+                    if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                    val failure=result.cause?:IllegalStateException(result.message)
+                    val presentation=RemoteListingFailurePresentationMapper.resolve(failure,LanguageManager.rtl(this))
+                    connectionState=presentation.state
+                    remoteError=presentation.message
+                    AppLog.error("listDirectory",failure)
+                    renderSection()
+                }
+                ApiResult.Cancelled,ApiResult.Loading->runOnUiThread{if(remoteRequestEpoch.isCurrent(generation))remotePageLoadGate.complete()}
+            }
+        }.start()
     }
     private fun showError(error:Throwable){
         AppLog.error("remote operation",error)
