@@ -16,8 +16,10 @@ class SideDrawer(
 ) {
     private fun dp(v:Int)=UiKit.dp(context,v)
     fun view():View {
-        val scroll=ScrollView(context).apply{isFillViewport=true;setBackgroundColor(Ds.card())}
-        val content=LinearLayout(context).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(14),dp(16),dp(24))}
+        val rtl=LanguageManager.rtl(context)
+        val direction=if(rtl)View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        val scroll=ScrollView(context).apply{layoutDirection=direction;textDirection=View.TEXT_DIRECTION_FIRST_STRONG;isFillViewport=true;setBackgroundColor(Ds.card())}
+        val content=LinearLayout(context).apply{orientation=LinearLayout.VERTICAL;layoutDirection=direction;textDirection=View.TEXT_DIRECTION_FIRST_STRONG;setPadding(dp(16),dp(14),dp(16),dp(24))}
         val heading=LinearLayout(context).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
         heading.addView(UiKit.text(context,"▶  SAMAVOD",20f,Ds.BRAND,true),LinearLayout.LayoutParams(0,-2,1f))
         heading.addView(UiKit.button(context,"×",false){close()},LinearLayout.LayoutParams(dp(44),dp(42)))
