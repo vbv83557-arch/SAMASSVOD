@@ -35,6 +35,7 @@
 - إضافة `app/src/test/resources/com/samavod/vod/robolectric.properties` بقيمة `sdk=35` حتى يعمل Robolectric ضمن SDK المدعوم، مع تفادي فشل runner السابق عند targetSdk 36.
 - إزالة overrides اليدوية لـ manifest/application من اختبار Help Center بعد أن أصبح تحميل موارد التطبيق متاحاً.
 - الإبقاء على assertions الفعلية لاتجاه العربية والإنجليزية دون حذفها أو إضعافها.
+- إضافة assertion صريح مستقل يثبت أن `RuntimeEnvironment.getApplication().applicationInfo.flags` يحتوي `ApplicationInfo.FLAG_SUPPORTS_RTL`؛ نجح ضمن CI #567.
 
 هذا التغيير يخص إعداد الاختبارات؛ لا يغير منطق الاتجاه في الإنتاج.
 
@@ -55,16 +56,17 @@
 
 ## 5. الاختبارات ونتيجة CI على آخر commit برمجي
 
-**GitHub Actions run #564:** [47947159670](https://github.com/SACM871/SAMASSVOD/actions/runs/47947159670)  
-**Exact HEAD:** `bccf494dc1f2c7eda1b000456c0c29b0eefeb8d2`  
+**GitHub Actions run #567:** [47989362733](https://github.com/SACM871/SAMASSVOD/actions/runs/47989362733)  
+**Exact HEAD:** `d64fd01651f6ddf8b81ee2d8f5fc68ac0f47b57f`  
 **النتيجة:** SUCCESS
 
-من Artifact رقم `16115848963`:
+من Artifact رقم `16135114370`:
 
 - Android Lint: PASS.
 - `testDebugUnitTest`: **243 tests، 0 failures، 0 skipped**.
 - `HelpCenterDialogTest`: **5/5 PASS**.
 - الاختبار الحاسم `dialogRendersArabicRtlAndEnglishLtr`: PASS للعربية والإنجليزية.
+- assertion `FLAG_SUPPORTS_RTL` الجديدة: PASS، مع بقاء assertions السابقة للـ root/search/paragraph/window configuration.
 - `AnalyticsPageHostTest`: PASS، ما يثبت أن إعداد SDK 35 حل تعارض targetSdk السابق دون تعديل الاختبار.
 - Debug APK: build ورفع artifact بنجاح.
 - Signed Release APK: SKIPPED وفق إعداد CI لطلبات السحب.
@@ -107,4 +109,4 @@ assertTrue(
 تم إثبات نجاح إصلاح إعداد الاختبارات وإضافة assertion دعم RTL على exact code HEAD `d64fd01651f6ddf8b81ee2d8f5fc68ac0f47b57f`: 243/243 اختباراً، بما فيها RTL/LTR وFLAG_SUPPORTS_RTL، ونجاح Lint وDebug APK.
 
 **حالة التقرير: SUBMITTED.**  
-**المتبقي:** CI أخضر على commit هذا التقرير، ثم مراجعة سالم للتقرير والـ diff، وتسوية تداخل `MainActivity.kt`/base قبل أي دمج. لا أدمج PR ولا أغيّر main.
+**المتبقي:** CI أخضر على commit هذا التقرير، ثم مراجعة سالم للتقرير والـ diff، وتسوية تداخل `MainActivity.kt`/base قبل أي دمج. لم أنفذ rebase أو merge؛ PR #94 يملك ملف `MainActivity.kt` المشترك. لا أدمج PR ولا أغيّر main.
