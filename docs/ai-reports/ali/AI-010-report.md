@@ -3,11 +3,11 @@
 **المساعد:** علي  
 **المهمة:** AI-010  
 **الحالة:** SUBMITTED  
-**حالة التنفيذ:** IMPLEMENTED — اختبارات CI ناجحة على exact code HEAD بعد إضافة إثبات FLAG_SUPPORTS_RTL؛ ينتظر CI على commit التقرير ومراجعة سالم  
+**حالة التنفيذ:** IMPLEMENTED — اختبارات CI ناجحة على exact code HEAD وعلى exact report HEAD؛ ينتظر مراجعة سالم  
 **الفرع:** `ai/ali/prompt-15-help-center`  
 **Pull Request:** [#92 — Feature: add navigable Help Center topic pages](https://github.com/SACM871/SAMASSVOD/pull/92) — Draft / Open / غير مدمج  
 **مرجع main عند بدء المتابعة الحالية:** `37cc5d06b3c53fda67fa376aaf438b93b57763ed`  
-**آخر commit برمجي تم التحقق منه:** `d64fd01651f6ddf8b81ee2d8f5fc68ac0f47b57f`
+**Exact report HEAD:** `ebba79e67871442b4f5e03a45527b72568c3bacc`
 
 ## 1. ما تمت مراجعته
 
@@ -104,9 +104,20 @@ assertTrue(
 - الفرع لا يزال مبنياً على base قديم `66889b2deef652128bfe326e567bee42e2ffbc18`، ويظهر compare مع main تباعداً (63 ahead / 9 behind) وتداخلاً في `MainActivity.kt` مع PR #94 المملوك لسالم. لم أنفذ rebase أو merge أو cherry-pick لتجنب الكتابة فوق عمل سالم. يلزم تنسيق دمج هذا التداخل قبل الدمج النهائي.
 - PR #92 ما زال Draft/Open وغير مدمج، والقرار النهائي بيد سالم.
 
-## 8. التسليم
+## 8. CI على exact report HEAD
+
+بعد تحديث التقرير، نجح CI على رأس الفرع الحالي `ebba79e67871442b4f5e03a45527b72568c3bacc`:
+
+- Run [47990032816](https://github.com/SACM871/SAMASSVOD/actions/runs/47990032816): SUCCESS.
+- Android Lint: PASS.
+- Unit/Robolectric: **243 tests, 0 failures, 0 skipped**.
+- HelpCenterDialogTest: **5/5 PASS**.
+- Debug APK build وArtifact upload: PASS — artifact `16136751268` (SHA-256 `2ad76e2ec32797a804daa468a8dee8fa2df7151e87ba9e158fa6dfcaf0ae7725`).
+- Signed Release APK: SKIPPED وفق إعداد PR workflow.
+
+## 9. التسليم
 
 تم إثبات نجاح إصلاح إعداد الاختبارات وإضافة assertion دعم RTL على exact code HEAD `d64fd01651f6ddf8b81ee2d8f5fc68ac0f47b57f`: 243/243 اختباراً، بما فيها RTL/LTR وFLAG_SUPPORTS_RTL، ونجاح Lint وDebug APK.
 
 **حالة التقرير: SUBMITTED.**  
-**المتبقي:** CI أخضر على commit هذا التقرير، ثم مراجعة سالم للتقرير والـ diff، وتسوية تداخل `MainActivity.kt`/base قبل أي دمج. لم أنفذ rebase أو merge؛ PR #94 يملك ملف `MainActivity.kt` المشترك. لا أدمج PR ولا أغيّر main.
+**المتبقي:** مراجعة سالم للتقرير والـ diff، وتسوية تداخل `MainActivity.kt`/base قبل أي دمج. لم أنفذ rebase أو merge؛ PR #94 يملك ملف `MainActivity.kt` المشترك. لا أدمج PR ولا أغيّر main.
