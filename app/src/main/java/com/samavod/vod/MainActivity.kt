@@ -103,7 +103,7 @@ class MainActivity:Activity(){
     }
     private fun openDrawer(){val panel=SideDrawer(this,section,{target->when(target){Sections.HOME->0;Sections.FILE_MANAGER->if(activeUrl.isBlank())0 else db.remoteCount(activeUrl);Sections.OPERATIONS->db.tasks().count{it.status in setOf("Waiting","Running","Paused")};Sections.FAVORITES->db.favorites().size;Sections.RECENT->db.recentFiles().size;else->0}},{popup?.dismiss()}){s->popup?.dismiss();section=s;renderSection()}.view();val animateDrawer=UiKit.shouldAnimate();panel.alpha=if(animateDrawer)0f else 1f;popup=PopupWindow(panel,(resources.displayMetrics.widthPixels*0.84f).toInt(),-1,true).apply{elevation=22f;setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Ds.card()));showAtLocation(root,if(LanguageManager.rtl(this@MainActivity))Gravity.RIGHT or Gravity.TOP else Gravity.LEFT or Gravity.TOP,0,0);if(animateDrawer)panel.animate().alpha(1f).setDuration(170).start()}}
     private fun renderSection(){body.removeAllViews();renderFooter();when(section){Sections.HOME->home();Sections.FILE_MANAGER->fileManager();Sections.SEARCH->searchScreen();Sections.OPERATIONS->operations();Sections.DUPLICATES,Sections.CLEANUP->duplicates();Sections.COMPARE->compareAccounts();Sections.AUTOMATION->automationRules();Sections.SERIES->seriesScreen();Sections.MOVIES->moviesScreen();Sections.ANALYTICS->analyticsScreen();Sections.FAVORITES->favoritesScreen();Sections.RECENT->recentScreen();Sections.LIBRARY->library();Sections.SCAN->scanCenter();Sections.OFFLINE_INDEX->offlineIndex();Sections.SOURCES->sources();Sections.LOGS->logs();Sections.SETTINGS->settings();Sections.HELP->helpCenter()}}
-    private fun scroll(content:View){val s=ScrollView(this);s.isFillViewport=true;s.addView(content);body.addView(s,LinearLayout.LayoutParams(-1,0,1f))}
+    private fun scroll(content:View){val direction=if(LanguageManager.rtl(this))View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR;val s=ScrollView(this).apply{isFillViewport=true;layoutDirection=direction};s.addView(content);content.layoutDirection=direction;s.layoutDirection=direction;body.addView(s,LinearLayout.LayoutParams(-1,0,1f))}
     private fun page(title:String,subtitle:String?=null):LinearLayout=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(18),dp(20),dp(28));addView(UiKit.text(this@MainActivity,title,26f,Ds.ink(),true));if(subtitle!=null){addView(UiKit.text(this@MainActivity,subtitle,14f,Ds.muted()));addView(View(this@MainActivity),LinearLayout.LayoutParams(1,dp(8)))};addView(View(this@MainActivity).apply{setBackgroundColor(Ds.BRAND)},LinearLayout.LayoutParams(dp(38),dp(3)).apply{bottomMargin=dp(18)})}
     private fun space(parent:LinearLayout,h:Int=12){parent.addView(View(this),LinearLayout.LayoutParams(dp(1),dp(h)))}
     private fun addCard(parent:LinearLayout,card:View){parent.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(14)})}
@@ -2274,15 +2274,24 @@ class MainActivity:Activity(){
         search.addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){renderRows()};override fun afterTextChanged(s:Editable?){}})
         renderRows();scroll(p)
     }
+    /**
+     * UI-only seam for the unavailable remote-path dialog. Keeping the dialog separate
+     * lets tests verify that dismissing it preserves history and each removal action
+     * affects only its own local record.
+     */
+    private fun showRecentFileUnavailableDialog(accountUrl:String,path:String){
+        val ar=LanguageManager.rtl(this)
+        AlertDialog.Builder(this).setTitle(if(ar)"تعذر الوصول إلى الملف" else "File unavailable")
+            .setMessage((if(ar)"لم نتمكن من فتح هذا المسار: " else "Could not open this path: ")+path+"\n"+(if(ar)"قد يكون الملف نُقل أو حُذف، أو قد تكون هناك مشكلة اتصال أو صلاحيات. لم نحذف السجل تلقائياً." else "The file may have been moved or deleted, or the server connection/permissions may be unavailable. The history entry was not removed automatically."))
+            .setNegativeButton(Tr.text(this,"done"),null)
+            .setNeutralButton(if(ar)"إزالة من المفضلة" else "Remove favorite"){_,_->db.removeFavorite(accountUrl,path);if(section==Sections.FAVORITES)renderSection()}
+            .setPositiveButton(if(ar)"إزالة من السجل" else "Remove from history"){_,_->db.removeRecentFile(accountUrl,path);if(section==Sections.RECENT)renderSection()}
+            .show()
+    }
+
     private fun openRecentFile(profile:AccountProfile,path:String){
         Thread{try{val client=OpenListApi(ConnectionConfig(profile.baseUrl,accountsRepo.token(profile)));val details=OpenListRepository(client,cache,profile.baseUrl).details(path);val item=when(details){is ApiResult.Success->details.value.item;is ApiResult.Failure->throw IllegalStateException(details.message);else->throw IllegalStateException("File details are unavailable")};if(item.isDirectory){runOnUiThread{connect(profile,false,path)};return@Thread};val link=item.rawUrl?:client.resolveDownload(path);db.addRecentFile(profile.baseUrl,path,item.name,mimeFor(item.name));runOnUiThread{try{startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(link),mimeFor(item.name)))}catch(e:Exception){copyText(link);Toast.makeText(this,if(LanguageManager.rtl(this))"نسخنا الرابط؛ لا يوجد تطبيق مناسب لفتح الملف." else "Link copied; no compatible app could open it.",Toast.LENGTH_LONG).show()}}}catch(e:Exception){runOnUiThread{
-            val ar=LanguageManager.rtl(this)
-            AlertDialog.Builder(this).setTitle(if(ar)"تعذر الوصول إلى الملف" else "File unavailable")
-                .setMessage((if(ar)"لم نتمكن من فتح هذا المسار: " else "Could not open this path: ")+path+"\n"+(if(ar)"قد يكون الملف نُقل أو حُذف، أو قد تكون هناك مشكلة اتصال أو صلاحيات. لم نحذف السجل تلقائياً." else "The file may have been moved or deleted, or the server connection/permissions may be unavailable. The history entry was not removed automatically."))
-                .setNegativeButton(Tr.text(this,"done"),null)
-                .setNeutralButton(if(ar)"إزالة من المفضلة" else "Remove favorite"){_,_->db.removeFavorite(profile.baseUrl,path);if(section==Sections.FAVORITES)renderSection()}
-                .setPositiveButton(if(ar)"إزالة من السجل" else "Remove from history"){_,_->db.removeRecentFile(profile.baseUrl,path);if(section==Sections.RECENT)renderSection()}
-                .show()
+            showRecentFileUnavailableDialog(profile.baseUrl,path)
         }}}.start()
     }
     private fun recentScreen(){
