@@ -140,11 +140,10 @@ class DashboardMoreUiTest {
         invoke(activity, "renderSection")
     }
 
-    private fun assertDirection(view: View, rtl: Boolean) {
-        assertEquals(
-            if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR,
-            view.layoutDirection
-        )
+    private fun assertDirection(view: View, rtl: Boolean, diagnostic: String = "") {
+        val expected = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        assertEquals("Expected layoutDirection=$expected actual=${view.layoutDirection}; $diagnostic",
+            expected, view.layoutDirection)
     }
 
     private fun openMore(): PopupWindow {
@@ -288,26 +287,46 @@ class DashboardMoreUiTest {
     }
 
     @Test
+    @Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, packageName = "com.samavod.vod", qualifiers = "ar")
     fun arabicDashboardFooterAndMoreDrawerUseRtlAndLocalizedNavigationLabels() {
         launch("ar")
-        assertEquals("Arabic locale must be committed before Activity attachment", "ar", LanguageManager.current(activity))
-        assertTrue("LanguageManager must resolve Arabic as RTL", LanguageManager.rtl(activity))
         val root = field(activity, "root") as View
         val body = field(activity, "body") as View
         val footer = field(activity, "footer") as View
-        assertTrue("Activity must resolve Arabic before rendering (stored=${LanguageManager.current(activity)})", LanguageManager.rtl(activity))
-        assertDirection(root, rtl = true)
-        assertDirection(body, rtl = true)
-        assertDirection(footer, rtl = true)
-        assertTrue(texts(root).contains("لوحة تحكم مكتبتك الرقمية"))
-        assertTrue(texts(footer).contains("المزيد"))
+        fun diagnostics(drawer: View? = null): String {
+            val nodes = mutableListOf("root" to root, "body" to body, "footer" to footer)
+            if (drawer != null) nodes += "drawer" to drawer
+            val directions = nodes.joinToString("; ") { (name, view) ->
+                "$name(direction=${view.layoutDirection}, texts=${texts(view)})"
+            }
+            val config = activity.resources.configuration
+            return "language=${LanguageManager.current(activity)} rtl=${LanguageManager.rtl(activity)} " +
+                "configDirection=${config.layoutDirection} locale=${config.locales[0]} $directions"
+        }
+
+        assertEquals("Arabic locale must be committed before Activity attachment; ${diagnostics()}", "ar", LanguageManager.current(activity))
+        assertTrue("LanguageManager must resolve Arabic as RTL; ${diagnostics()}", LanguageManager.rtl(activity))
+        assertEquals("Activity resources must expose RTL configuration; ${diagnostics()}",
+            View.LAYOUT_DIRECTION_RTL, activity.resources.configuration.layoutDirection)
+        assertDirection(root, rtl = true, diagnostic = diagnostics())
+        assertDirection(body, rtl = true, diagnostic = diagnostics())
+        assertDirection(footer, rtl = true, diagnostic = diagnostics())
+        val rootTexts = texts(root)
+        val footerTexts = texts(footer)
+        assertTrue("Arabic Dashboard heading missing; rootTexts=$rootTexts; ${diagnostics()}", rootTexts.contains("لوحة تحكم مكتبتك الرقمية"))
+        assertTrue("Arabic More footer label missing; footerTexts=$footerTexts; ${diagnostics()}", footerTexts.contains("المزيد"))
 
         val popup = openMore()
+        shadowOf(Looper.getMainLooper()).idle()
         val drawer = popup.contentView
-        assertTrue(texts(drawer).contains("إدارة مكتبتك السحابية"))
-        assertTrue(texts(drawer).any { it.endsWith("الرئيسية") })
-        assertTrue(texts(drawer).any { it.endsWith("المكتبة") })
-        assertDirection(drawer, rtl = true)
+        val drawerTexts = texts(drawer)
+        val snapshot = diagnostics(drawer)
+        assertTrue("Arabic drawer subtitle missing; drawerTexts=$drawerTexts; $snapshot", drawerTexts.contains("إدارة مكتبتك السحابية"))
+        assertTrue("Arabic Home group missing; drawerTexts=$drawerTexts; $snapshot", drawerTexts.any { it.endsWith("الرئيسية") })
+        assertTrue("Arabic Library group missing; drawerTexts=$drawerTexts; $snapshot", drawerTexts.any { it.endsWith("المكتبة") })
+        assertDirection(drawer, rtl = true, diagnostic = snapshot)
+        invoke(activity, "handleBack")
+        assertFalse("Arabic drawer must close on back; popupShowing=${popup.isShowing}; ${diagnostics(drawer)}", popup.isShowing)
     }
 
     @Test
