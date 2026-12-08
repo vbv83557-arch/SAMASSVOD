@@ -158,7 +158,7 @@ class DashboardMoreUiTest {
         val root = field(activity, "root") as View
         val content = texts(root).joinToString("\n")
 
-        assertTrue(content.any { it.contains("Saved accounts: 0") })
+        assertTrue(content.contains("Saved accounts: 0"))
         assertTrue(content.contains("No active account"))
         assertTrue(content.contains("Not scanned yet"))
         assertTrue(content.contains("No recent operations"))
