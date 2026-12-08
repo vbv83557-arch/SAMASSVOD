@@ -25,7 +25,7 @@ class SideDrawerLayoutDirectionTest {
         val scroll = createDrawer()
         val content = scroll.getChildAt(0)
 
-        assertEquals(View.LAYOUT_DIRECTION_RTL, scroll.layoutDirection)
+        assertEquals("appLanguage=${LanguageManager.current(context)} rtl=${LanguageManager.rtl(context)} resources=${context.resources.configuration.layoutDirection} actualScroll=${scroll.layoutDirection}", View.LAYOUT_DIRECTION_RTL, scroll.layoutDirection)
         assertEquals(View.LAYOUT_DIRECTION_RTL, content.layoutDirection)
     }
 

@@ -54,6 +54,9 @@ class SideDrawer(
             val toggle=UiKit.button(context,"${if(LanguageManager.rtl(context))"⌄" else "⌄"}  $title",false){expanded[0]=!expanded[0];fill()}.apply{gravity=Gravity.START or Gravity.CENTER_VERTICAL;setTextColor(Ds.teal())}
             group.addView(toggle);group.addView(entries);fill();content.addView(group)
         }
-        scroll.addView(content);return scroll
+        scroll.addView(content)
+        content.layoutDirection = direction
+        scroll.layoutDirection = direction
+        return scroll
     }
 }
