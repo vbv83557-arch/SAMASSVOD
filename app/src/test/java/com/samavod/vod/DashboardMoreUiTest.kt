@@ -61,6 +61,11 @@ class DashboardMoreUiTest {
         app.getSharedPreferences("samavod_settings", 0).edit()
             .putString("language", language)
             .commit()
+        // AI-010 independently verifies the merged manifest flag; enable the same capability in this
+        // manifest-free UI fixture while keeping the simulated device resources English/LTR.
+        if (language == "ar") {
+            app.applicationInfo.flags = app.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+        }
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller!!.get()
         shadowOf(Looper.getMainLooper()).idle()
