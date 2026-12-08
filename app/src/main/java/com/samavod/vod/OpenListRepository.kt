@@ -44,7 +44,7 @@ class OpenListRepository(private val api:OpenListApi,private val cache:CacheMana
         }
         false
     }
-    fun search(parent:String,query:String,page:Int=1,limit:Int=100):ApiResult<String> = result{api.search(parent,query,page,limit)}
+    fun search(parent:String,query:String,page:Int=1,limit:Int=100,cancellation:RequestCancellation?=null):ApiResult<String> = result{api.search(parent,query,page,limit,cancellation=cancellation)}
     fun invalidate(path:String){invalidatePath(path)}
     private fun invalidatePath(path:String){val normalized=path.trimEnd('/').ifBlank{"/"};cache.invalidatePrefix("$accountKey|$normalized|");if(normalized!="/")cache.invalidatePrefix("$accountKey|$normalized/")}
     private fun parent(path:String)=path.substringBeforeLast('/').ifBlank{"/"}

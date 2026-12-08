@@ -13,6 +13,17 @@ class RemotePaginationTest {
     }
 
     @Test
+    fun appendingPagesDoesNotDuplicatePathsAndPreservesOrder() {
+        val first = RemoteEntry("one.mp4", "/one.mp4", false, 1, "")
+        val second = RemoteEntry("two.mp4", "/two.mp4", false, 2, "")
+        val repeated = RemoteEntry("one.mp4", "/one.mp4", false, 1, "")
+        assertEquals(
+            listOf(first, second),
+            RemotePagination.appendDistinct(listOf(first), listOf(repeated, second))
+        )
+    }
+
+    @Test
     fun startsAtFirstPageForAnEmptyListing() {
         assertEquals(1, RemotePagination.nextPage(0, 100))
     }
