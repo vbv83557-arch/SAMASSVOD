@@ -2197,7 +2197,8 @@ class MainActivity:Activity(){
         val about=UiKit.card(this);about.addView(UiKit.text(this,Tr.text(this,"about"),16f,Ds.ink(),true))
         val packageInfo=packageManager.getPackageInfo(packageName,0)
         val versionCode=if(android.os.Build.VERSION.SDK_INT>=28)packageInfo.longVersionCode else packageInfo.versionCode.toLong()
-        about.addView(UiKit.text(this,getString(com.samavod.vod.R.string.app_name),15f,Ds.ink(),true))
+        val appDisplayName=try{getString(com.samavod.vod.R.string.app_name)}catch(_:android.content.res.Resources.NotFoundException){"Samavod"}
+        about.addView(UiKit.text(this,appDisplayName,15f,Ds.ink(),true))
         about.addView(UiKit.text(this,"Version ${packageInfo.versionName.orEmpty()}  •  Build $versionCode",13f,Ds.teal(),true))
         about.addView(UiKit.text(this,packageName,11f,Ds.muted()))
         about.addView(UiKit.text(this,if(ar)"الفحص يعمل على المجلدات التي تختارها فقط." else "Scanning runs only on folders you select.",13f,Ds.muted()))
