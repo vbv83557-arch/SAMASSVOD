@@ -103,3 +103,10 @@
 
 **حالة التقرير: SUBMITTED.**  
 **قرار القبول والدمج:** لسالم وحده.
+
+
+## Reconciliation update — 2026-12-08
+
+The production SideDrawer RTL work formerly tracked in PR #101 is superseded by current Salem PR #105, which tests the actual SideDrawer view with English/LTR device resources and explicitly sets layout and first-strong text direction on the popup ScrollView and content root. Current exact production HEAD: `aedb1097fe249f31d57de1c4dacfa969a2d04324`; CI run #607 is pending.
+
+The merged-manifest RTL capability and Help Center work formerly tracked in PR #92 are superseded by current-main integration PR #109, exact HEAD `b0bf48f22ce4bfd806506eff7ee21ca231f50f3e`; Android CI run #603 passed. Neither PR is merged. The Dashboard/More test code in this report remains test-only; no production source is included in PR #99.
