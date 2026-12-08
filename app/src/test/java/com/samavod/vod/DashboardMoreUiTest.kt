@@ -20,7 +20,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], manifest = "src/main/AndroidManifest.xml", qualifiers = "w320dp-h640dp")
+@Config(sdk = [35], manifest = "src/main/AndroidManifest.xml")
 class DashboardMoreUiTest {
     private var controller: org.robolectric.android.controller.ActivityController<MainActivity>? = null
     private lateinit var activity: MainActivity
@@ -297,6 +297,7 @@ class DashboardMoreUiTest {
     }
 
     @Test
+    @Config(sdk = [35], manifest = "src/main/AndroidManifest.xml", qualifiers = "w320dp-h480dp")
     fun compactDashboardAndDrawerKeepFooterAndScrollableNavigationAvailable() {
         launch()
         assertTrue("Test must run with compact screen qualifiers",
