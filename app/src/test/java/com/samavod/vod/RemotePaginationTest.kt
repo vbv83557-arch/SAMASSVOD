@@ -29,7 +29,7 @@ class RemotePaginationTest {
     }
     @Test
     fun localStructuredSearchPagesRespectConfiguredSizesWithoutGapsOrDuplicates() {
-        val entries = (0 until 250).map { index -> RemoteEntry("file-$index.mp4", "/$index.mp4", false, index.toLong(), "") }
+        val entries = (0 until 500).map { index -> RemoteEntry("file-$index.mp4", "/$index.mp4", false, index.toLong(), "") }
         listOf(50, 100, 200).forEach { pageSize ->
             val first = RemotePagination.page(entries, 0, pageSize)
             val second = RemotePagination.page(entries, first.size, pageSize)
