@@ -220,4 +220,45 @@ internal object HelpCenterCatalog {
     fun steps(guide: HelpGuide, arabic: Boolean) = if (arabic) guide.stepsAr else guide.stepsEn
     fun example(guide: HelpGuide, arabic: Boolean) = if (arabic) guide.exampleAr else guide.exampleEn
     fun warning(guide: HelpGuide, arabic: Boolean) = if (arabic) guide.warningAr else guide.warningEn
+    private val relatedTopicIds = mapOf(
+        "intro" to listOf("account", "browse", "offline"),
+        "account" to listOf("connect", "accounts", "connection-issues"),
+        "connect" to listOf("browse", "connection-issues"),
+        "browse" to listOf("download", "duplicates"),
+        "download" to listOf("operations", "backup"),
+        "operations" to listOf("backup", "restore"),
+        "duplicates" to listOf("offline", "rules"),
+        "offline" to listOf("backup", "restore"),
+        "backup" to listOf("restore", "accounts"),
+        "restore" to listOf("backup", "accounts"),
+        "accounts" to listOf("account", "connect"),
+        "rules" to listOf("browse", "operations"),
+        "connection-issues" to listOf("connect", "account"),
+        "faq" to listOf("offline", "backup", "connection-issues")
+    )
+
+    private val topicIcons = mapOf(
+        "intro" to "ℹ️",
+        "account" to "👤",
+        "connect" to "🔌",
+        "browse" to "📁",
+        "download" to "⬇️",
+        "operations" to "⚙️",
+        "duplicates" to "🧩",
+        "offline" to "📚",
+        "backup" to "🛡️",
+        "restore" to "↩️",
+        "accounts" to "👥",
+        "rules" to "📋",
+        "connection-issues" to "🌐",
+        "faq" to "❓"
+    )
+
+    fun related(guide: HelpGuide): List<HelpGuide> {
+        val byId = guides.associateBy { it.id }
+        return relatedTopicIds[guide.id].orEmpty().mapNotNull(byId::get)
+    }
+
+    fun icon(guide: HelpGuide): String = topicIcons[guide.id] ?: "📘"
+
 }
