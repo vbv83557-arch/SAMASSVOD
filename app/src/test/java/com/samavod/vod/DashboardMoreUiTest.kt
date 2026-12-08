@@ -257,7 +257,6 @@ class DashboardMoreUiTest {
             toggle.performClick()
         }
 
-        val expectedLabels = Sections.drawerItems.map { Tr.text(activity, it.key) }
         val drawerTexts = texts(drawer)
         Sections.drawerItems.forEach { section ->
             val expected = "${section.icon}  ${Tr.text(activity, section.key)}"
