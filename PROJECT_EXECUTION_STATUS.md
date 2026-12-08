@@ -357,7 +357,7 @@
 - **#110 File Manager request cancellation/pagination:** HEAD `304851095139b262ead77029ce52d843dffb3869`; CI #605 نجح في Lint واختبارات الوحدة وبناء Debug APK، artifact `16142288840`.
 - **#111 Settings على main الحالي:** HEAD الحالي `6262c5afac3eea9fd1286d9d42fe730a3a17ecf9`; CI #608 قيد التنفيذ بعد إصلاح فشل compile الأولي #606 (حقلا showFileSize/showFileModified لم يكونا معلنين).
 - **#99 Dashboard/More tests:** HEAD `42572172fb9f176f568bc5bb44a3a7b4466435d4`; CI #610 قيد التنفيذ. كود الاختبار نفسه اجتاز سابقاً 239 اختباراً، 0 فشل/تخطٍّ، وDashboardMoreUiTest 9/9 على commit `953b33db84fc20e535c7ac4421684f30ccda8345`؛ الرأس الحالي يضيف تحديث تقرير فقط.
-- **#91 Favorites/Recent database tests:** HEAD `f6f53134d5b8c5c1bdca227466da37450dfd56bf`; CI #? نجح وفق التقرير الحالي: 238 اختباراً، 0 فشل/تخطٍّ، وFavoritesRecentDatabaseTest 8/8.
+- **#91 Favorites/Recent database tests:** HEAD `f6f53134d5b8c5c1bdca227466da37450dfd56bf`; CI run [48004331686](https://github.com/SACM871/SAMASSVOD/actions/runs/48004331686) نجح وفق التقرير الحالي: 238 اختباراً، 0 فشل/تخطٍّ، وFavoritesRecentDatabaseTest 8/8.
 
 ### الطلبات القديمة والنسخ المستبدلة
 - #92 أُغلق كنسخة قديمة؛ البديل الحالي #109.
