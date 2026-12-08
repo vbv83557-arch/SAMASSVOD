@@ -3,11 +3,11 @@
 **المساعد:** علي  
 **المهمة:** AI-010  
 **الحالة:** SUBMITTED  
-**حالة التنفيذ:** IMPLEMENTED — اختبارات CI على آخر commit البرمجي ناجحة؛ ينتظر التقرير CI على commit التقرير ومراجعة سالم  
+**حالة التنفيذ:** IMPLEMENTED — اختبارات CI ناجحة على exact code HEAD بعد إضافة إثبات FLAG_SUPPORTS_RTL؛ ينتظر CI على commit التقرير ومراجعة سالم  
 **الفرع:** `ai/ali/prompt-15-help-center`  
 **Pull Request:** [#92 — Feature: add navigable Help Center topic pages](https://github.com/SACM871/SAMASSVOD/pull/92) — Draft / Open / غير مدمج  
 **مرجع main عند بدء المتابعة الحالية:** `37cc5d06b3c53fda67fa376aaf438b93b57763ed`  
-**آخر commit برمجي تم التحقق منه:** `bccf494dc1f2c7eda1b000456c0c29b0eefeb8d2`
+**آخر commit برمجي تم التحقق منه:** `d64fd01651f6ddf8b81ee2d8f5fc68ac0f47b57f`
 
 ## 1. ما تمت مراجعته
 
@@ -71,17 +71,40 @@
 
 تقرير Lint يتضمن تحذيرات المشروع القائمة، منها OldTargetApi وUnusedAttribute وAppBundleLocaleChanges وتحديثات dependencies؛ لم تكن أخطاء تمنع CI من النجاح، ولم أوسع نطاق AI-010 لمعالجتها.
 
-## 6. المراجعة الذاتية والحدود
+## 6. متابعة ملاحظة سالم — إثبات دعم RTL من Manifest
+
+على commit `d64fd01651f6ddf8b81ee2d8f5fc68ac0f47b57f` أضيف assertion مستقل إلى `HelpCenterDialogTest.dialogRendersArabicRtlAndEnglishLtr` يثبت أن التطبيق الذي حمّله Robolectric يعلن `ApplicationInfo.FLAG_SUPPORTS_RTL` فعلياً:
+
+```kotlin
+assertTrue(
+    "Merged application manifest must explicitly enable RTL support (flags=${appInfo.flags})",
+    appInfo.flags and ApplicationInfo.FLAG_SUPPORTS_RTL != 0
+)
+```
+
+أُبقيت جميع assertions السابقة على اتجاه dialog decor والجذر والبحث، اتجاه موارد context، واتجاه الفقرة ومحاذاة حقل البحث دون حذف أو تخفيف.
+
+**CI على exact HEAD d64fd016:**
+- Run [47989362733](https://github.com/SACM871/SAMASSVOD/actions/runs/47989362733): SUCCESS.
+- Android Lint: PASS.
+- `testDebugUnitTest`: **243 tests، 0 failures، 0 skipped**.
+- `HelpCenterDialogTest`: **5/5 PASS**، بما فيها assertion `FLAG_SUPPORTS_RTL` واختبار RTL/LTR.
+- Debug APK: build ورفع Artifact رقم `16135114370` بنجاح.
+- Signed Release APK: SKIPPED وفق إعداد PR workflow.
+
+لم يتغير أي ملف إنتاجي في هذا follow-up؛ التغيير الإضافي محصور في اختبار Manifest/RTL.
+
+## 7. المراجعة الذاتية والحدود
 
 - راجعت قائمة الملفات المتغيرة: لا توجد تغييرات خارج نطاق PR #92 أعلاه.
 - تحققت من بقاء assertions الفعلية لاتجاه RTL/LTR وعدم تخفيفها.
 - لا يوجد اختبار emulator/instrumentation أو هاتف حقيقي أو اتصال حي بـ OpenList؛ هذه الفحوص مؤجلة إلى Prompt 17.
-- الفرع لا يزال مبنياً على base قديم `66889b2deef652128bfe326e567bee42e2ffbc18`، ويظهر compare مع main تباعداً (59 ahead / 9 behind) وتداخلاً في `MainActivity.kt` مع PR #94 المملوك لسالم. لم أنفذ rebase أو merge أو cherry-pick لتجنب الكتابة فوق عمل سالم. يلزم تنسيق دمج هذا التداخل قبل الدمج النهائي.
+- الفرع لا يزال مبنياً على base قديم `66889b2deef652128bfe326e567bee42e2ffbc18`، ويظهر compare مع main تباعداً (61 ahead / 9 behind) وتداخلاً في `MainActivity.kt` مع PR #94 المملوك لسالم. لم أنفذ rebase أو merge أو cherry-pick لتجنب الكتابة فوق عمل سالم. يلزم تنسيق دمج هذا التداخل قبل الدمج النهائي.
 - PR #92 ما زال Draft/Open وغير مدمج، والقرار النهائي بيد سالم.
 
-## 7. التسليم
+## 8. التسليم
 
-تم إثبات نجاح إصلاح إعداد الاختبارات على آخر commit برمجي: 243/243 اختباراً، بما فيها RTL/LTR، ونجاح Lint وDebug APK.
+تم إثبات نجاح إصلاح إعداد الاختبارات وإضافة assertion دعم RTL على exact code HEAD `d64fd01651f6ddf8b81ee2d8f5fc68ac0f47b57f`: 243/243 اختباراً، بما فيها RTL/LTR وFLAG_SUPPORTS_RTL، ونجاح Lint وDebug APK.
 
 **حالة التقرير: SUBMITTED.**  
 **المتبقي:** CI أخضر على commit هذا التقرير، ثم مراجعة سالم للتقرير والـ diff، وتسوية تداخل `MainActivity.kt`/base قبل أي دمج. لا أدمج PR ولا أغيّر main.
