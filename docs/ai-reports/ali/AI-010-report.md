@@ -1,53 +1,87 @@
 # تقرير AI-010 — Prompt 15: مركز التعليمات
 
 **المساعد:** علي  
+**المهمة:** AI-010  
 **الحالة:** SUBMITTED  
-**حالة التنفيذ:** IMPLEMENTED_UNVERIFIED — بانتظار نتيجة CI على آخر commit  
+**حالة التنفيذ:** IMPLEMENTED — اختبارات CI على آخر commit البرمجي ناجحة؛ ينتظر التقرير CI على commit التقرير ومراجعة سالم  
 **الفرع:** `ai/ali/prompt-15-help-center`  
-**Pull Request:** [#92 — Feature: add navigable Help Center topic pages](https://github.com/SACM871/SAMASSVOD/pull/92)  
-**آخر Commit برمجي وقت إعداد التقرير:** `f8f0ea0328d077a8c097c75c5e38b7be3c982c52`
+**Pull Request:** [#92 — Feature: add navigable Help Center topic pages](https://github.com/SACM871/SAMASSVOD/pull/92) — Draft / Open / غير مدمج  
+**مرجع main عند بدء المتابعة الحالية:** `37cc5d06b3c53fda67fa376aaf438b93b57763ed`  
+**آخر commit برمجي تم التحقق منه:** `bccf494dc1f2c7eda1b000456c0c29b0eefeb8d2`
 
-## ما تمت مراجعته
+## 1. ما تمت مراجعته
 
-- جلبت أحدث `main` قبل التنفيذ؛ كان HEAD هو `66889b2deef652128bfe326e567bee42e2ffbc18`.
-- قرأت `AGENTS.md` و`docs/AI_AGENT_START_HERE_AR.md` و`docs/AI_WORK_ASSIGNMENTS.md` ومواصفات Prompt 15 وسجل المشاكل وحالة التنفيذ المتاحة.
-- راجعت تكليف سالم في Issue #77 وتعليق تحديد ملكية `MainActivity.helpCenter()`، والتزمت بحصر التغيير في جسم هذه الدالة فقط.
-- راجعت PR #92 ونتائج CI السابقة، وبالأخص run `47841048248` الذي فشل في اختبار اتجاه الحوار العربي.
-- تحققت من أن PR #92 يغيّر ستة ملفات ضمن Help Center والاختبارات، وأن تعديل MainActivity محصور في نقطة الربط المصرح بها. لم أعدل ملفات PR #86 أو فروع سالم.
+- جلبت آخر commit من `main` وقرأت أحدث تعليمات `AGENTS.md` و`docs/AI_AGENT_START_HERE_AR.md` و`docs/AI_WORK_ASSIGNMENTS.md` ومواصفات Prompt 15 وسجل المشاكل وطابور مهام علي.
+- راجعت سجل Issue #77 وتعليقات سالم السابقة، بما فيها أدلة فشل RTL المتكررة، وطلب عدم تغيير اتجاهات الإنتاج بالتخمين.
+- راجعت PR #92 ونتائج CI وArtifacts السابقة قبل تحديد سبب مشكلة RTL.
+- راجعت ملفات PR المتغيرة وحدود الملكية. تعديل `MainActivity.kt` محصور في ربط `helpCenter()` وفق التفويض السابق. لم أعدل أي ملف من PR #94 أو ملفات PR #86.
 
-## ما تم تنفيذه
+## 2. ما تم تنفيذه
 
-- توسيع كتالوج التعليمات ثنائي اللغة بموضوعات وروابط داخلية وأيقونات.
-- إنشاء فهرس قابل للبحث وصفحات تفاصيل منفصلة مع خطوات وأمثلة وتحذيرات ومواضيع ذات صلة.
-- إضافة مكدس تنقل داخلي وعودة إلى الموضوع السابق ثم الفهرس، مع رفض معرفات المواضيع غير المعروفة.
+- توسيع كتالوج مركز التعليمات ثنائي اللغة بموضوعات وروابط داخلية وأيقونات توضيحية.
+- إنشاء فهرس موضوعات قابل للبحث وصفحات تفاصيل مستقلة مع خطوات مرقمة وأمثلة وتحذيرات ومواضيع مرتبطة.
+- إضافة مكدس تنقل داخلي يدعم العودة إلى الموضوع السابق ثم الفهرس، ويرفض معرفات الموضوعات غير المعروفة.
 - إضافة قيود أبعاد متجاوبة ومحتوى قابل للتمرير.
-- ربط `MainActivity.helpCenter()` بالحوار الجديد وفق التفويض المحدد.
-- معالجة اتجاه العرض: تعيين RTL/LTR للجذر والعنوان والبحث والتمرير والمحتوى، ثم إعادة تطبيق الاتجاه بعد إرفاق الحوار في `OnShowListener`.
-- تحسين اختبار RTL/LTR ليتحقق من تفضيل اللغة المحفوظ ويعرض القيم الفعلية والمتوقعة ونوع الجذر عند الفشل.
+- ربط `MainActivity.helpCenter()` بالحوار الجديد وفق نطاق التفويض.
+- تطبيق اتجاه اللغة على عناصر الحوار وإعادة تطبيقه بعد إظهار الحوار عبر `OnShowListener`.
+- إضافة اختبارات تنقل وبحث وحالة فارغة وحجم الحوار والعربية/الإنجليزية واتجاه RTL/LTR.
 
-## الملفات المتغيرة
+## 3. تشخيص RTL وإصلاح إعداد الاختبارات
 
+كانت الإخفاقات السابقة متسقة: قيمة تفضيل اللغة عربية، لكن قيم decor والجذر والبحث بقيت LTR. بعد فحص Artifacts، ظهر أن إعداد Robolectric لم يكن يحمّل Manifest التطبيق المدمج، ولذلك لم يرَ إعداد دعم RTL كما يحدث في التطبيق المبني.
+
+التغيير الأخير في test harness:
+- تفعيل `unitTests.isIncludeAndroidResources = true` لتحميل موارد وManifest التطبيق في Robolectric.
+- إضافة `app/src/test/resources/com/samavod/vod/robolectric.properties` بقيمة `sdk=35` حتى يعمل Robolectric ضمن SDK المدعوم، مع تفادي فشل runner السابق عند targetSdk 36.
+- إزالة overrides اليدوية لـ manifest/application من اختبار Help Center بعد أن أصبح تحميل موارد التطبيق متاحاً.
+- الإبقاء على assertions الفعلية لاتجاه العربية والإنجليزية دون حذفها أو إضعافها.
+
+هذا التغيير يخص إعداد الاختبارات؛ لا يغير منطق الاتجاه في الإنتاج.
+
+## 4. الملفات المتغيرة في PR #92
+
+- `app/build.gradle.kts`
+- `app/src/main/AndroidManifest.xml` — يتضمن `android:supportsRtl="true"`، أضيف سابقاً على الفرع كمتطلب منصة أساسي.
 - `app/src/main/java/com/samavod/vod/HelpCenterCatalog.kt`
 - `app/src/main/java/com/samavod/vod/HelpCenterDialog.kt`
 - `app/src/main/java/com/samavod/vod/HelpCenterNavigation.kt`
-- `app/src/main/java/com/samavod/vod/MainActivity.kt` — جسم `helpCenter()` فقط.
+- `app/src/main/java/com/samavod/vod/MainActivity.kt` — نقطة ربط `helpCenter()` فقط ضمن التفويض.
 - `app/src/test/java/com/samavod/vod/HelpCenterDialogTest.kt`
 - `app/src/test/java/com/samavod/vod/HelpCenterNavigationTest.kt`
+- `app/src/test/resources/com/samavod/vod/robolectric.properties`
 - `docs/ai-reports/ali/AI-010-report.md` — هذا التقرير.
 
-## الاختبارات وCI
+لم أغير `AnalyticsPageHostTest` أو قاعدة البيانات أو OpenList API أو ملفات PR #94.
 
-- CI السابق على HEAD `53648f0b54db16a5b0889b4311a3b9a7414e5000`، run [47841048248](https://github.com/SACM871/SAMASSVOD/actions/runs/47841048248)، فشل في `dialogRendersArabicRtlAndEnglishLtr` مع الرسالة `Dialog direction must match ar`. لم أعتبر التعديل السابق على helper حلاً.
-- أُرسل التعديل التشخيصي/الإصلاحي إلى PR #92، ثم شُغّل CI على HEAD `1aa34d8a1ecaa8a1a8e2e79e3327ac712027cdc3`: run [47852354920](https://github.com/SACM871/SAMASSVOD/actions/runs/47852354920).
-- عند آخر مراجعة، run `47852807536` ما زال قيد التنفيذ في إعداد Gradle؛ لم تظهر بعد نتيجة Android Lint أو Unit Tests أو Debug APK. Signed Release APK skipped وفق إعداد CI لطلبات السحب.
-- لم أشغّل Gradle محلياً في بيئة تنفيذ متاحة لهذا الفرع؛ الاعتماد الحالي على CI.
-- لم يُنفذ Emulator/Instrumentation أو اختبار هاتف فعلي أو اتصال حي بـ OpenList، وهذه ليست ادعاءات ضمن هذا التسليم.
+## 5. الاختبارات ونتيجة CI على آخر commit برمجي
 
-## المتبقي والمخاطر
+**GitHub Actions run #564:** [47947159670](https://github.com/SACM871/SAMASSVOD/actions/runs/47947159670)  
+**Exact HEAD:** `bccf494dc1f2c7eda1b000456c0c29b0eefeb8d2`  
+**النتيجة:** SUCCESS
 
-1. انتظار نتيجة CI على exact HEAD `1aa34d8a1ecaa8a1e2e79e3327ac712027cdc3`.
-2. إذا فشل اختبار RTL مجدداً، مراجعة القيم التشخيصية الجديدة من تقرير الاختبار قبل أي تعديل إضافي.
-3. إذا نجح CI، يبقى PR Draft/Open بانتظار مراجعة سالم وقراره؛ لا أدمج PR ولا أعتمد التقرير.
-4. اختبارات الجهاز وOpenList الحي مؤجلة إلى Prompt 17 وفق تعليمات المشروع.
+من Artifact رقم `16115848963`:
 
-**القرار المطلوب من سالم:** مراجعة PR #92 والتقرير بعد ظهور نتيجة CI، ثم تحديد القبول أو طلب التعديل. لا يبدأ AI-011 قبل إغلاق AI-010 بقرار سالم.
+- Android Lint: PASS.
+- `testDebugUnitTest`: **243 tests، 0 failures، 0 skipped**.
+- `HelpCenterDialogTest`: **5/5 PASS**.
+- الاختبار الحاسم `dialogRendersArabicRtlAndEnglishLtr`: PASS للعربية والإنجليزية.
+- `AnalyticsPageHostTest`: PASS، ما يثبت أن إعداد SDK 35 حل تعارض targetSdk السابق دون تعديل الاختبار.
+- Debug APK: build ورفع artifact بنجاح.
+- Signed Release APK: SKIPPED وفق إعداد CI لطلبات السحب.
+
+تقرير Lint يتضمن تحذيرات المشروع القائمة، منها OldTargetApi وUnusedAttribute وAppBundleLocaleChanges وتحديثات dependencies؛ لم تكن أخطاء تمنع CI من النجاح، ولم أوسع نطاق AI-010 لمعالجتها.
+
+## 6. المراجعة الذاتية والحدود
+
+- راجعت قائمة الملفات المتغيرة: لا توجد تغييرات خارج نطاق PR #92 أعلاه.
+- تحققت من بقاء assertions الفعلية لاتجاه RTL/LTR وعدم تخفيفها.
+- لا يوجد اختبار emulator/instrumentation أو هاتف حقيقي أو اتصال حي بـ OpenList؛ هذه الفحوص مؤجلة إلى Prompt 17.
+- الفرع لا يزال مبنياً على base قديم `66889b2deef652128bfe326e567bee42e2ffbc18`، ويظهر compare مع main تباعداً (59 ahead / 9 behind) وتداخلاً في `MainActivity.kt` مع PR #94 المملوك لسالم. لم أنفذ rebase أو merge أو cherry-pick لتجنب الكتابة فوق عمل سالم. يلزم تنسيق دمج هذا التداخل قبل الدمج النهائي.
+- PR #92 ما زال Draft/Open وغير مدمج، والقرار النهائي بيد سالم.
+
+## 7. التسليم
+
+تم إثبات نجاح إصلاح إعداد الاختبارات على آخر commit برمجي: 243/243 اختباراً، بما فيها RTL/LTR، ونجاح Lint وDebug APK.
+
+**حالة التقرير: SUBMITTED.**  
+**المتبقي:** CI أخضر على commit هذا التقرير، ثم مراجعة سالم للتقرير والـ diff، وتسوية تداخل `MainActivity.kt`/base قبل أي دمج. لا أدمج PR ولا أغيّر main.
