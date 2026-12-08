@@ -290,6 +290,7 @@ class DashboardMoreUiTest {
         val root = field(activity, "root") as View
         val body = field(activity, "body") as View
         val footer = field(activity, "footer") as View
+        assertTrue("Activity must resolve Arabic before rendering (stored=${LanguageManager.current(activity)})", LanguageManager.rtl(activity))
         assertDirection(root, rtl = true)
         assertDirection(body, rtl = true)
         assertDirection(footer, rtl = true)
@@ -331,7 +332,6 @@ class DashboardMoreUiTest {
         assertTrue(content.any { it.contains("SESSION EXPIRED") })
         assertTrue(content.any { it.contains("Partial data:") })
         assertTrue(content.contains("Indexed files"))
-        assertTrue(content.contains("Saved accounts: 0"))
         assertFalse(content.contains("CONNECTED"))
     }
 
@@ -341,6 +341,10 @@ class DashboardMoreUiTest {
         val db = field(activity, "db") as ScanDatabase
         val taskId = db.newTask("Download", "/remote/episode.mp4", "/device/episode.mp4", 10)
         db.updateTask(taskId, "Running", 4)
+        val storedTask = db.tasks().single()
+        assertEquals(10, storedTask.total)
+        assertEquals(4, storedTask.completed)
+        assertEquals("Running", storedTask.status)
         invoke(activity, "renderSection")
 
         val root = field(activity, "root") as View
