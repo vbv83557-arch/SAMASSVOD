@@ -98,7 +98,7 @@ class MainActivity:Activity(){
     }
     private fun openDrawer(){val panel=SideDrawer(this,section,{target->when(target){Sections.HOME->0;Sections.FILE_MANAGER->if(activeUrl.isBlank())0 else db.remoteCount(activeUrl);Sections.OPERATIONS->db.tasks().count{it.status in setOf("Waiting","Running","Paused")};Sections.FAVORITES->db.favorites().size;Sections.RECENT->db.recentFiles().size;else->0}},{popup?.dismiss()}){s->popup?.dismiss();section=s;renderSection()}.view();val animateDrawer=UiKit.shouldAnimate();panel.alpha=if(animateDrawer)0f else 1f;popup=PopupWindow(panel,(resources.displayMetrics.widthPixels*0.84f).toInt(),-1,true).apply{elevation=22f;setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Ds.card()));showAtLocation(root,if(LanguageManager.rtl(this@MainActivity))Gravity.RIGHT or Gravity.TOP else Gravity.LEFT or Gravity.TOP,0,0);if(animateDrawer)panel.animate().alpha(1f).setDuration(170).start()}}
     private fun renderSection(){body.removeAllViews();renderFooter();when(section){Sections.HOME->home();Sections.FILE_MANAGER->fileManager();Sections.SEARCH->searchScreen();Sections.OPERATIONS->operations();Sections.DUPLICATES,Sections.CLEANUP->duplicates();Sections.COMPARE->compareAccounts();Sections.AUTOMATION->automationRules();Sections.SERIES->seriesScreen();Sections.MOVIES->moviesScreen();Sections.ANALYTICS->analyticsScreen();Sections.FAVORITES->favoritesScreen();Sections.RECENT->recentScreen();Sections.LIBRARY->library();Sections.SCAN->scanCenter();Sections.OFFLINE_INDEX->offlineIndex();Sections.SOURCES->sources();Sections.LOGS->logs();Sections.SETTINGS->settings();Sections.HELP->helpCenter()}}
-    private fun scroll(content:View){val s=ScrollView(this);s.isFillViewport=true;s.addView(content);body.addView(s,LinearLayout.LayoutParams(-1,0,1f))}
+    private fun scroll(content:View){val direction=if(LanguageManager.rtl(this))View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR;val s=ScrollView(this).apply{isFillViewport=true;layoutDirection=direction};s.addView(content);content.layoutDirection=direction;s.layoutDirection=direction;body.addView(s,LinearLayout.LayoutParams(-1,0,1f))}
     private fun page(title:String,subtitle:String?=null):LinearLayout=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(18),dp(20),dp(28));addView(UiKit.text(this@MainActivity,title,26f,Ds.ink(),true));if(subtitle!=null){addView(UiKit.text(this@MainActivity,subtitle,14f,Ds.muted()));addView(View(this@MainActivity),LinearLayout.LayoutParams(1,dp(8)))};addView(View(this@MainActivity).apply{setBackgroundColor(Ds.BRAND)},LinearLayout.LayoutParams(dp(38),dp(3)).apply{bottomMargin=dp(18)})}
     private fun space(parent:LinearLayout,h:Int=12){parent.addView(View(this),LinearLayout.LayoutParams(dp(1),dp(h)))}
     private fun addCard(parent:LinearLayout,card:View){parent.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(14)})}
@@ -1756,7 +1756,7 @@ class MainActivity:Activity(){
     private fun analyticsBar(parent:LinearLayout,label:String,count:Int,total:Int,color:Int){val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL};row.addView(UiKit.text(this,label,13f,Ds.ink()),LinearLayout.LayoutParams(0,-2,1f));row.addView(UiKit.text(this,count.toString(),13f,Ds.teal(),true));parent.addView(row);val track=android.widget.FrameLayout(this).apply{background=android.graphics.drawable.GradientDrawable().apply{setColor(Ds.subtle());cornerRadius=dp(5).toFloat()}};val ratio=if(total>0)count.toFloat()/total else 0f;val fill=View(this).apply{background=android.graphics.drawable.GradientDrawable().apply{setColor(color);cornerRadius=dp(5).toFloat()}};track.addView(fill,android.widget.FrameLayout.LayoutParams(0,dp(7)));track.addOnLayoutChangeListener{view,_,_,_,_,_,_,_,_->val lp=fill.layoutParams as android.widget.FrameLayout.LayoutParams;lp.width=(view.width*ratio.coerceIn(0f,1f)).toInt().coerceAtLeast(if(count>0)dp(4)else 0);fill.layoutParams=lp};parent.addView(track,LinearLayout.LayoutParams(-1,dp(7)).apply{topMargin=dp(5);bottomMargin=dp(10)})}
     private fun favoritesScreen(){
         val ar=LanguageManager.rtl(this)
-        val p=page(Tr.text(this,"favorites")).apply{layoutDirection=if(ar)View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR}
+        val p=page(Tr.text(this,"favorites"))
         val search=EditText(this).apply{hint=if(ar)"ابحث في المفضلة" else "Search favorites";setSingleLine();UiKit.styleInput(this)}
         p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(8)})
         var sortMode=0
@@ -1807,7 +1807,7 @@ class MainActivity:Activity(){
     }
     private fun recentScreen(){
         val ar=LanguageManager.rtl(this)
-        val p=page(Tr.text(this,"recent")).apply{layoutDirection=if(ar)View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR}
+        val p=page(Tr.text(this,"recent"))
         p.addView(UiKit.button(this,if(ar)"مسح سجل آخر الملفات والمجلدات" else "Clear recent history"){
             AlertDialog.Builder(this).setTitle(if(ar)"مسح السجل؟" else "Clear history?")
                 .setMessage(if(ar)"سيتم مسح السجل فقط؛ لن تُحذف الملفات أو المفضلة." else "Only history will be cleared; files and favorites will remain.")

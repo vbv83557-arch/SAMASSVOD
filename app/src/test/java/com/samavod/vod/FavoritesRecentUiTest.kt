@@ -31,7 +31,7 @@ class FavoritesRecentUiTest {
     private var database: ScanDatabase? = null
 
     private fun launch(language: String, section: Sections) {
-        LanguageManager.set(context, language)
+        context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE).edit().putString("language", language).commit()
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller!!.get()
         database = activity!!.privateField("db") as ScanDatabase
@@ -184,9 +184,11 @@ class FavoritesRecentUiTest {
 
 
     @Test
+    @Config(sdk = [35], qualifiers = "en")
     fun favoritesAndRecentPageRootsUseRtlForArabicAppPreferenceWithEnglishSystemResources() {
         launch("ar", Sections.FAVORITES)
         assertEquals(View.LAYOUT_DIRECTION_LTR, context.resources.configuration.layoutDirection)
+        assertTrue(LanguageManager.rtl(requireNotNull(activity)))
         assertEquals(View.LAYOUT_DIRECTION_RTL, visiblePageRoot().layoutDirection)
 
         activity!!.privateField("section", Sections.RECENT)
@@ -195,6 +197,7 @@ class FavoritesRecentUiTest {
     }
 
     @Test
+    @Config(sdk = [35], qualifiers = "en")
     fun favoritesAndRecentPageRootsUseLtrForEnglishAppPreference() {
         launch("en", Sections.FAVORITES)
         assertEquals(View.LAYOUT_DIRECTION_LTR, context.resources.configuration.layoutDirection)
