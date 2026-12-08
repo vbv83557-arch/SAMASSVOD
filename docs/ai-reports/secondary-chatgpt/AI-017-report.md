@@ -38,7 +38,7 @@
 
 - أُغلق PR #112 دون دمج؛ أكد تعليق سالم على PR أن الاختبارات نفسها نُقلت إلى [PR #120](https://github.com/SACM871/SAMASSVOD/pull/120) المبني على main الحالي `e55083a6ecc9b779c1acdd81cc367c14a1578be3`.
 - PR #120 يضيف ملف الاختبارات أعلاه وتقرير سالم؛ وهو Draft/Open وغير مدمج عند آخر تحقق.
-- CI [48017602156 / run #660](https://github.com/SACM871/SAMASSVOD/actions/runs/48017602156) انتهى `failure`، لكن Job الاختبارات بدأ وانتهى خلال ثانيتين ولم يحتوِ أي steps أو logs؛ لذلك هذه ليست نتيجة فشل اختبار Kotlin، ولا تُحتسب نجاحاً. Signed Release skipped في PR workflow.
+- CI [48017602156 / run #660](https://github.com/SACM871/SAMASSVOD/actions/runs/48017602156) انتهى `failure` في المحاولة الأولى قبل أي steps. أعدت تشغيل Job الفاشل مرة واحدة (attempt 2)، لكنه فشل مجدداً دون steps؛ endpoint السجلات أعاد `BlobNotFound`. لا توجد أدلة على تشغيل Gradle أو فشل assertion، لذلك أصنفها مشكلة CI infrastructure غير قابلة للتشخيص من السجلات المتاحة، لا فشل اختبار Kotlin. Signed Release skipped في PR workflow. لم أكرر rerun مرة ثانية لتجنب إعادة محاولات غير مفيدة.
 - CI السابق [48012361278 / run #631](https://github.com/SACM871/SAMASSVOD/actions/runs/48012361278) نجح على رأس PR #112 السابق، وكذلك [48011710112 / run #628](https://github.com/SACM871/SAMASSVOD/actions/runs/48011710112) على رأسه السابق. هذه نتائج تاريخية ولا تستبدل CI صالحاً على رأس PR #120 الحالي.
 - راجعت diff الاختبارات المنقولة إلى #120؛ لا أرى في الحالات الأربع تناقضاً مع منطق `RemoteDirectoryPresentation` أو mapper الحالي، لكن يلزم تشغيل CI صالح على exact HEAD قبل اعتمادها.
 
