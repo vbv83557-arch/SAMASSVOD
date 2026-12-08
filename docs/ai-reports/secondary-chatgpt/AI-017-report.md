@@ -1,69 +1,62 @@
-# AI-017 — تقرير تنفيذ مستقل (SUBMITTED)
+# AI-017 — Prompt 2: File Manager pagination and request lifecycle
 
-- **المساعد:** علي — ChatGPT الثاني.
-- **Prompt:** 2 — File Manager.
-- **الحالة:** `SUBMITTED` — شريحة اختبارات العرض مستقلة وCI ناجح؛ AI-017 الكامل غير مكتمل بسبب ملاحظات مراجعة على تكامل pagination في PR #110.
-- **الفرع:** `ai/chatgpt-secondary/ai-017-file-manager-presentation-tests`.
-- **PR:** [#112](https://github.com/SACM871/SAMASSVOD/pull/112) — Draft / Open / غير مدمج.
-- **رأس PR #112 الموثق:** `2709e2395d5ba6c407d85ce5a17bebeacbc9c7c9`.
-- **Commit التقرير السابق:** `c7a8179e5cce2bc552becf87be11979667ac9eea` (تم تحديث التقرير في هذا التسليم).
+- **المنفذ:** علي — ChatGPT الثاني.
+- **الحالة:** `SUBMITTED` — مساهمة الاختبارات المستقلة سُلّمت؛ إغلاق AI-017 النهائي ينتظر اكتمال CI ودمج شريحة اختبارات العرض الحالية في PR #120. لا أدّعي قبول التقرير أو دمج مساهمتي.
+- **فرع مساهمة علي:** `ai/chatgpt-secondary/ai-017-file-manager-presentation-tests`.
+- **PR علي السابق:** [#112](https://github.com/SACM871/SAMASSVOD/pull/112) — أُغلق دون دمج باعتباره superseded بعد نقل الاختبارات إلى PR #120؛ لا يعاد فتحه.
+- **رأس main عند آخر فحص:** `e55083a6ecc9b779c1acdd81cc367c14a1578be3`.
 
-## ما تمت مراجعته
+## ما راجعته
 
-1. جلبت أحدث `main` مباشرة من GitHub: `6ce46b463aae4b25144a6d9f733acace781ea0e1`.
-2. قرأت أحدث تعليمات الوكلاء وسجل توزيع العمل وطابور AI-017–AI-026 ومواصفات Prompt 2.
-3. تحققت من أن Prompt 16 دُمج في main بهذا الرأس، وأن Post-merge CI رقم [48010487038](https://github.com/SACM871/SAMASSVOD/actions/runs/48010487038) نجح في Unit/Robolectric وDebug APK وSigned Release APK.
-4. راجعت PR #110 الحالي وملفات MainActivity وRemoteRequestEpoch وRemotePageLoadGate وRemotePagination واختبارات pagination وrequest epoch وpage gate وsearch وcancellation.
-5. PR #110 ما زال Draft/Open وغير مدمج، وأصبح `mergeable=false` بعد تقدم main. لم أعدل فرع سالم أو ملفاته.
+1. جلبت آخر `main` مباشرة من GitHub، وقرأت `AGENTS.md`، ودليل البدء، وسجل توزيع المهام، وطابور AI-017–AI-026، ومواصفات Native Android، وسجل المشاكل، وحالة التنفيذ.
+2. راجعت PR #110 و#112 و#117 و#119 و#120، وتعليقات Issue #77، ونتائج CI المرتبطة بها.
+3. راجعت مواصفات Prompt 2 ذات الصلة: حدود pagination، منع stale responses وفقد/تكرار العناصر، cancellation، حالات المجلد الفارغ والكبير وأخطاء 401/403، ورسائل العرض العربية/الإنجليزية.
+4. لم أعدّل أي ملف أو فرع يملكه سالم.
 
-## ما تم تنفيذه
+## مساهمة علي المنفذة
 
-أضيف ملف اختبار JVM مستقل واحد لتغطية:
-- المجلد الفارغ: صفر عناصر، لا صفحات أخرى، وليس مجلداً كبيراً.
-- حدود تصنيف المجلد الكبير عند أحجام الصفحة المدعومة 50 و100 و200.
-- رسائل عدد العناصر بالعربية والإنجليزية.
-- التمييز بين انتهاء الجلسة HTTP 401 ومنع الصلاحية HTTP 403، مع التحقق من الرسائل العربية.
+أضفت ملف JVM test مستقل:
+- `app/src/test/java/com/samavod/vod/RemoteListingPresentationEdgeTest.kt`
 
-لم تتغير ملفات الإنتاج أو OpenList API أو أي ملف يملكه سالم.
+ويغطي أربع حالات:
+1. مجلد فارغ: loaded/total يساويان صفراً، لا صفحات إضافية، وليس كبيراً.
+2. حدود large-directory لأحجام الصفحة 50 و100 و200.
+3. رسالة العدد المحمّل والإجمالي بالعربية والإنجليزية.
+4. التمييز بين HTTP 401 انتهاء الجلسة وHTTP 403 منع الصلاحية برسائل عربية مختلفة.
 
-## الملفات المتغيرة في PR #112
+كما أودعت هذا التقرير في:
+- `docs/ai-reports/secondary-chatgpt/AI-017-report.md`
 
-- `app/src/test/java/com/samavod/vod/RemoteListingPresentationEdgeTest.kt` — أضيف.
-- `docs/ai-reports/secondary-chatgpt/AI-017-report.md` — تقرير التسليم.
+## تكامل Prompt 2 على main
 
-## الاختبارات وCI
+- PR #117 المملوك لسالم دُمج بالـ commit `03db7928fd5c46f62a41a75b2f1a241201726e0c`.
+- بحسب وصف PR #117 ونتيجة CI exact-head [48013776357](https://github.com/SACM871/SAMASSVOD/actions/runs/48013776357)، شمل الإصلاح request epoch/cancellation، إبقاء page gate مغلقاً حتى اكتمال الصفحة الأولى، deduplication للصفحات، واستخدام `UiKit.pageSize` مع اختبارات 50/100/200.
+- Post-merge CI على ذلك الرأس [48014391039](https://github.com/SACM871/SAMASSVOD/actions/runs/48014391039) اكتمل بنجاح وفق سجل سالم.
+- هذه تغييرات سالم؛ لم أكتبها ولم أعدّل فرعه.
 
-- أضيفت 4 اختبارات JVM جديدة.
-- CI [48006869725](https://github.com/SACM871/SAMASSVOD/actions/runs/48006869725) على رأس PR #112 السابق: SUCCESS؛ Android Lint PASS، Unit/Robolectric PASS، Debug APK built/uploaded (artifact `16143268689`)، Signed Release skipped في PR workflow.
-- لم أشغل Gradle محلياً؛ التحقق الآلي مستند إلى GitHub Actions.
-- Post-merge CI على main رقم [48010487038](https://github.com/SACM871/SAMASSVOD/actions/runs/48010487038): جميع المهام المكتملة SUCCESS، بما فيها Unit/Robolectric وDebug APK وSigned Release APK.
+## نقل اختبارات العرض والتحقق
 
-## مراجعة مستقلة إضافية لـ PR #110
+- أُغلق PR #112 دون دمج؛ أكد تعليق سالم على PR أن الاختبارات نفسها نُقلت إلى [PR #120](https://github.com/SACM871/SAMASSVOD/pull/120) المبني على main الحالي `e55083a6ecc9b779c1acdd81cc367c14a1578be3`.
+- PR #120 يضيف ملف الاختبارات أعلاه وتقرير سالم؛ وهو Draft/Open وغير مدمج عند آخر تحقق.
+- CI [48017602156 / run #660](https://github.com/SACM871/SAMASSVOD/actions/runs/48017602156) انتهى `failure`، لكن Job الاختبارات بدأ وانتهى خلال ثانيتين ولم يحتوِ أي steps أو logs؛ لذلك هذه ليست نتيجة فشل اختبار Kotlin، ولا تُحتسب نجاحاً. Signed Release skipped في PR workflow.
+- CI السابق [48012361278 / run #631](https://github.com/SACM871/SAMASSVOD/actions/runs/48012361278) نجح على رأس PR #112 السابق، وكذلك [48011710112 / run #628](https://github.com/SACM871/SAMASSVOD/actions/runs/48011710112) على رأسه السابق. هذه نتائج تاريخية ولا تستبدل CI صالحاً على رأس PR #120 الحالي.
+- راجعت diff الاختبارات المنقولة إلى #120؛ لا أرى في الحالات الأربع تناقضاً مع منطق `RemoteDirectoryPresentation` أو mapper الحالي، لكن يلزم تشغيل CI صالح على exact HEAD قبل اعتمادها.
 
-أضفت مراجعة على PR #110، review ID `6236084014`، تتضمن نقطتين محددتين:
+## الملفات والاختبارات
 
-1. **حاجز الصفحة الأولى في `loadRemote()`:** الدالة تستدعي `remotePageLoadGate.complete()` ثم تبدأ طلب الصفحة الأولى دون `startNewRequest()`. بالتالي قد يسمح الحاجز باستدعاء `loadNextPage()` وبدء طلب الصفحة التالية بالتزامن مع الصفحة الأولى؛ ثم قد تستبدل نتيجة الصفحة الأولى القائمة بعد وصول الصفحة الثانية، بما يعرّض التصفح لفقد عناصر أو اختلاف ترتيب النتائج. المطلوب قفل gate طوال تحميل الصفحة الأولى وإعادة فتحه بعد اكتمال/فشل/إلغاء الطلب، مع اختبار يمنع load-more قبل انتهاء first-page.
-2. **حجم أول صفحة في structured local search:** ما زال السطر المقابل يستخدم `matched.take(100)` بدلاً من `UiKit.pageSize`. يلزم استخدام حجم الصفحة المهيأ واختبار loaded/offset/next-page عند 50 و100 و200.
+- ملف الاختبار المستقل: `RemoteListingPresentationEdgeTest.kt` (أربع حالات).
+- التقرير: هذا الملف.
+- لم أشغّل Gradle محلياً؛ الأدلة الاختبارية المذكورة هي GitHub Actions فقط.
+- لم أنفذ OpenList live QA أو SAF أو emulator/instrumentation أو هاتفاً فعلياً؛ تبقى هذه ضمن Prompt 17.
 
-هذه مراجعة فقط؛ لم أعدل PR #110 أو فرع سالم. النقطتان تمنعان اعتبار تكامل pagination مكتملاً حتى إصلاحهما وإعادة CI على exact HEAD.
+## المتبقي / بوابة الإغلاق
 
-## العوائق والمتبقي
+1. إعادة تشغيل CI صالح على exact HEAD الحالي لـ PR #120 بعد فشل run #660 قبل تنفيذ أي steps.
+2. مراجعة سالم ودمج PR #120 إن نجحت البوابات.
+3. تحديث حالة AI-017 بعد الدمج ونجاح CI المناسب.
 
-- تسوية PR #110 مع main وإزالة تعارضه، ثم معالجة ملاحظتي page gate وhard-coded page size.
-- استكمال/تأكيد اختبارات تكامل pagination ومنع فقد/تكرار العناصر، stale search/page response، cancellation عند تغيير البحث ومغادرة الشاشة، وربط حالات empty/error/unauthorized/large-directory بالواجهة الفعلية دون تكرار اختبارات سالم.
-- إعادة تشغيل Lint + Unit/Robolectric + assembleDebug/CI على الرأس النهائي بعد الإصلاح.
-- QA على OpenList حي والهاتف/SAF الحقيقي مؤجل إلى Prompt 17؛ لم أنفذه هنا.
-- لا أبدأ AI-018 قبل استكمال AI-017 وفق ترتيب الطابور.
-
-## تحديث التحقق — 2026-12-08 بعد دمج Prompt 16
-
-- أحدث main وقت التحقق: `6ce46b463aae4b25144a6d9f733acace781ea0e1`.
-- PR #112 الحالي على HEAD `1775a992c5c146e2362cb85b768887339a5cefa5`.
-- CI [48011710112 / run #628](https://github.com/SACM871/SAMASSVOD/actions/runs/48011710112) على هذا الـ HEAD: SUCCESS؛ Unit tests and debug APK PASS، وSigned release APK skipped وفق PR workflow.
-- PR #112 ما زال Draft/Open وغير مدمج؛ قاعدته في بيانات الحدث ما زالت SHA `37cc5d06b3c53fda67fa376aaf438b93b57763ed`، لذلك يجب إعادة التحقق من CI بعد تحديث قاعدة PR إلى أحدث main قبل اعتبار التحقق النهائي على قاعدة الدمج الحالية.
-- PR #110 ما زال Draft/Open، HEAD `304851095139b262ead77029ce52d843dffb3869`، وقابلية الدمج `dirty` بعد تقدم main. لم يصل تحديث جديد من مالك PR حتى وقت هذا التقرير.
-- ملاحظتا gate الصفحة الأولى و`matched.take(100)` ما زالتا دون إصلاح مثبت على فرع PR #110؛ لا أعدهما مغلقتين.
+لا أبدأ AI-018 قبل استيفاء تعريف اكتمال AI-017 الوارد في طابور المهام: نطاق منفذ، مراجعة ذاتية، اختبارات مناسبة، CI أخضر على أحدث commit، PR واضح، وتقرير موثق.
 
 ## التسليم
 
-التقرير بحالة `SUBMITTED` فقط. سالم وحده يراجع ويقبل أو يطلب تعديلات ويقرر الدمج. لم أدمج PR ولم أغير `main`.
+التقرير `SUBMITTED` فقط. سالم وحده يقرر `ACCEPTED` أو طلب التعديل أو الرفض والدمج. لم أدمج PR ولم أعدّل `main`.
