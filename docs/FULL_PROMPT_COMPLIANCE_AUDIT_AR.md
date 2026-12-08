@@ -268,3 +268,23 @@
 - **قاعدة البيانات:** schema version 20 وجدول `automation_rule_item_results` مع دعم backup/restore.
 - **CI main:** run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success في Unit Tests وDebug APK وSigned Release APK.
 - **حدود QA:** لا توجد UI instrumentation أو QA جهاز/SAF/OpenList حي لهذه الوظائف بعد. هذه تظل بنود Prompt 17 ولا تُحسب منجزة بسبب CI.
+
+
+## تحديث تدقيق المطابقة — 2026-12-08
+
+### أدلة CI الحديثة
+- Dashboard/More: #99، exact current head `42572172fb9f176f568bc5bb44a3a7b4466435d4`, CI #610 SUCCESS؛ 239 اختباراً، 0 فشل/تخطٍّ، وDashboardMoreUiTest 9/9 على نفس مصدر الاختبار.
+- SideDrawer RTL/LTR: #105، exact head `aedb1097fe249f31d57de1c4dacfa969a2d04324`, CI #607 SUCCESS؛ اختبار RTL/LTR مباشر للـ SideDrawer.
+- Favorites/Recent: #91 DB CI #602 SUCCESS (238/0/0، 8/8 DB tests)، و#107 UI CI #598 SUCCESS (242/0/0).
+- Movies/Series: #108 CI #601 SUCCESS (245/0/0)، مع حدود صريحة لغياب poster/thumbnail data واختبار المشغل الحي.
+- Help Center وManifest RTL: #109 CI #603 SUCCESS.
+- File Manager: #110 CI #605 SUCCESS؛ اختبارات unit/Robolectric وDebug APK ناجحة. #112 يضيف presentation edge tests، CI #611 قيد التنفيذ.
+- Settings: #111 على current main، exact head `05b023262a4beff4252519fdc8748bd7257a3c8a`, CI #613 قيد التنفيذ بعد إصلاح أخطاء التجميع الأولية.
+
+### ما لا يزال غير مثبت
+- لا يوجد بعد Signed Release APK نهائي على التغييرات المفتوحة؛ PR workflows تتخطى Signed Release.
+- لا يوجد دليل جديد على Android Instrumentation/Emulator أو تثبيت/تحديث على هاتف فعلي.
+- لا يوجد دليل OpenList حي أو SAF فعلي أو صلاحيات متعددة أو external-player compatibility.
+- لا تعتبر أي Prompt مكتملاً بالكامل قبل مراجعة جميع معايير قبوله، لا مجرد نجاح CI أو وجود PR.
+
+**الحكم:** التنفيذ الآلي يتقدم على فروع current-main مستقلة. تبقى المراجعة والدمج وتدقيق المواصفات وPrompt 17 الواقعي مؤجلة.
