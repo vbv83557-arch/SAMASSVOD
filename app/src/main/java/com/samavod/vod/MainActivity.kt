@@ -1787,13 +1787,18 @@ class MainActivity:Activity(){
     }
     private fun openRecentFile(profile:AccountProfile,path:String){
         Thread{try{val client=OpenListApi(ConnectionConfig(profile.baseUrl,accountsRepo.token(profile)));val details=OpenListRepository(client,cache,profile.baseUrl).details(path);val item=when(details){is ApiResult.Success->details.value.item;is ApiResult.Failure->throw IllegalStateException(details.message);else->throw IllegalStateException("File details are unavailable")};if(item.isDirectory){runOnUiThread{connect(profile,false,path)};return@Thread};val link=item.rawUrl?:client.resolveDownload(path);db.addRecentFile(profile.baseUrl,path,item.name,mimeFor(item.name));runOnUiThread{try{startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(link),mimeFor(item.name)))}catch(e:Exception){copyText(link);Toast.makeText(this,if(LanguageManager.rtl(this))"نسخنا الرابط؛ لا يوجد تطبيق مناسب لفتح الملف." else "Link copied; no compatible app could open it.",Toast.LENGTH_LONG).show()}}}catch(e:Exception){runOnUiThread{
-            val ar=LanguageManager.rtl(this)
-            AlertDialog.Builder(this).setTitle(if(ar)"تعذر الوصول إلى الملف" else "File unavailable")
-                .setMessage((if(ar)"لم نتمكن من فتح هذا المسار: " else "Could not open this path: ")+path+"\n"+(if(ar)"قد يكون الملف نُقل أو حُذف، أو قد تكون هناك مشكلة اتصال أو صلاحيات. لم نحذف السجل تلقائياً." else "The file may have been moved or deleted, or the server connection/permissions may be unavailable. The history entry was not removed automatically."))
-                .setNegativeButton(Tr.text(this,"done"),null)
-                .setNeutralButton(if(ar)"إزالة من المفضلة" else "Remove favorite"){_,_->db.removeFavorite(profile.baseUrl,path);if(section==Sections.FAVORITES)renderSection()}
-                .setPositiveButton(if(ar)"إزالة من السجل" else "Remove from history"){_,_->db.removeRecentFile(profile.baseUrl,path);if(section==Sections.RECENT)renderSection()}
-                .show()
+            RecentPathUnavailableDialog.show(
+                this,
+                path,
+                onRemoveFavorite = {
+                    db.removeFavorite(profile.baseUrl,path)
+                    if(section==Sections.FAVORITES)renderSection()
+                },
+                onRemoveRecent = {
+                    db.removeRecentFile(profile.baseUrl,path)
+                    if(section==Sections.RECENT)renderSection()
+                }
+            )
         }}}.start()
     }
     private fun recentScreen(){
