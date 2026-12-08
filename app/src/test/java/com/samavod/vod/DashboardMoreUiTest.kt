@@ -1,5 +1,6 @@
 package com.samavod.vod
 
+import android.content.pm.ApplicationInfo
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -60,6 +61,10 @@ class DashboardMoreUiTest {
         app.getSharedPreferences("samavod_settings", 0).edit()
             .putString("language", language)
             .commit()
+        // Isolate UI-direction behavior from the separate merged-manifest assertion covered by AI-010.
+        if (language == "ar") {
+            app.applicationInfo.flags = app.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+        }
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller!!.get()
         shadowOf(Looper.getMainLooper()).idle()
