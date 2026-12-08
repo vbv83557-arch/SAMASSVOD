@@ -10,5 +10,6 @@ class CacheManager(context:Context,private val db:ScanDatabase){
     fun put(key:String,value:String,ttlMillis:Long=120_000){prefs.edit().putString(key,JSONObject().put("value",value).put("expires",System.currentTimeMillis()+ttlMillis).toString()).apply()}
     fun invalidate(key:String){prefs.edit().remove(key).apply()}
     fun invalidatePrefix(prefix:String){val editor=prefs.edit();prefs.all.keys.filter{it.startsWith(prefix)}.forEach(editor::remove);editor.apply()}
+    fun cacheSizeBytes():Long = prefs.all.entries.sumOf{entry->entry.key.toByteArray(Charsets.UTF_8).size.toLong()+(entry.value?.toString()?.toByteArray(Charsets.UTF_8)?.size?.toLong()?:0L)}
     fun clear(){prefs.edit().clear().apply()}
 }
