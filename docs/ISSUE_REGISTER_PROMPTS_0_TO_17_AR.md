@@ -459,3 +459,31 @@
 - PR #94 لا يُغلق قبل حل Kotlin compilation error السابق ونجاح CI على commit الإصلاح.
 - AI-006 = DEFERRED / NOT_RUN. اختبارات الجهاز الحقيقي وOpenList live وSAF مؤجلة عمداً إلى Prompt 17.
 - راجع [AI_AUTONOMOUS_TASK_QUEUE_AR.md](ALI_AUTONOMOUS_TASK_QUEUE_AR.md) للتكليفات العشرة المتتابعة بعد AI-009/010/011.
+
+
+## لقطة تحقق جديدة — 2026-12-08 (تتجاوز لقطة 2026-12-07)
+
+### PRs الحالية
+- #105 SideDrawer RTL/LTR: CI جديد #607 قيد التنفيذ بعد تحسين اتجاه النص؛ CI السابق #594 أخضر 232/232.
+- #107 Favorites/Recent UI: CI #598 أخضر 242/242.
+- #108 Movies/Series: CI #601 أخضر 245/245.
+- #109 Help Center و`supportsRtl=true`: CI #603 أخضر وDebug artifact مرفوع.
+- #110 File Manager stale-request cancellation/pagination: CI #605 أخضر وDebug artifact مرفوع.
+- #111 Settings current-main: CI #606 كشف خطأ compile لحقلي visibility، أضيف الحقلان، وCI #608 قيد التنفيذ.
+- #99 Dashboard/More: الرأس الحالي #610 قيد التنفيذ؛ الكود اجتاز سابقاً 239/239 و9/9 لاختبارات DashboardMoreUiTest، والتحديث الحالي توثيقي.
+- #91 Favorites/Recent database: 8/8 اختبارات قاعدة البيانات و238 اختباراً إجمالياً وفق تقرير الرأس الحالي.
+
+### الطلبات التي أُغلقت كنسخ superseded
+- #92 ← البديل #109.
+- #86 ← البديل #110.
+- #94 ← البديل #108.
+- #98 ← البديل #107.
+- #80 ← البديل #111.
+- #101 تكرار SideDrawer وسيُغلق بعد اجتياز الرأس الحالي لـ #105.
+- #91 و#107 يغطيان DB وUI على التوالي، ويجب إبقاؤهما منفصلين حتى مراجعة كل طبقة.
+
+### سياسة الحالة
+- #99 و#105 و#107 و#108 و#109 و#110 و#111 ما زالت PRs مفتوحة وغير مدمجة.
+- لا تعديل مباشر على main ولا بدء Prompt 17 بعد.
+- Signed Release وEmulator/Instrumentation والهاتف الحقيقي وOpenList/SAF live ليست مثبتة بنتائج CI للـ PRs؛ QA الواقعي مؤجل إلى Prompt 17.
+- مالك المشروع وجّه سالم لاستلام التنفيذ مباشرة؛ لا تعتمد هذه اللقطة على انتظار تسليم من منفذ آخر.
