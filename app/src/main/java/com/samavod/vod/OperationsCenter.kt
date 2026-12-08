@@ -30,24 +30,24 @@ class OperationsCenter(
     private val lastProgress=mutableMapOf<Long,Pair<Int,Long>>()
     private val expanded=mutableMapOf<Long,Boolean>()
     private fun dp(value:Int)=UiKit.dp(context,value)
-    private fun statusColor(status:String)=when(status){"Running"->Ds.teal();"Waiting"->Ds.BRAND;"Completed"->0xFF68C58A.toInt();"Failed"->Ds.RED;"Paused"->0xFF9CA8A1.toInt();"Cancelled"->Ds.muted();else->Ds.muted()}
+    private fun statusColor(status:String)=when(status){"Running"->Ds.teal();"Waiting"->Ds.BRAND;"Completed","Retried"->0xFF68C58A.toInt();"Failed"->Ds.RED;"Paused"->0xFF9CA8A1.toInt();"Cancelled"->Ds.muted();else->Ds.muted()}
     private fun render(page:LinearLayout,tasks:List<FileOperation> = db.tasks()){
         lastSignature=tasks.joinToString("|"){"${it.id}:${it.status}:${it.completed}:${it.total}:${it.error}"}
         page.removeAllViews();val rtl=LanguageManager.rtl(context)
         page.addView(UiKit.text(context,if(rtl)"مركز العمليات" else "Operations center",26f,Ds.ink(),true))
         page.addView(UiKit.text(context,if(rtl)"تابع العمل الجاري وراجع النتائج السابقة." else "Track active work and review recent results.",14f,Ds.muted()))
         page.addView(View(context).apply{setBackgroundColor(Ds.BRAND)},LinearLayout.LayoutParams(dp(36),dp(3)).apply{topMargin=dp(8);bottomMargin=dp(14)})
-        val running=tasks.count{it.status=="Running"};val waiting=tasks.count{it.status=="Waiting"};val done=tasks.count{it.status=="Completed"};val failed=tasks.count{it.status=="Failed"}
+        val running=tasks.count{it.status=="Running"};val waiting=tasks.count{it.status=="Waiting"};val done=tasks.count{it.status in setOf("Completed","Retried")};val failed=tasks.count{it.status=="Failed"}
         page.addView(UiKit.card(context).apply{addView(UiKit.text(context,if(rtl)"نشطة $running  •  انتظار $waiting  •  مكتملة $done  •  فاشلة $failed" else "$running active  •  $waiting waiting  •  $done completed  •  $failed failed",13f,Ds.teal(),true))})
-        val filters=listOf("ALL" to if(rtl)"الكل" else "All","ACTIVE" to if(rtl)"النشطة" else "Active","WAITING" to if(rtl)"بانتظار" else "Waiting","FAILED" to if(rtl)"الفاشلة" else "Failed","CANCELLED" to if(rtl)"الملغاة" else "Cancelled","COMPLETED" to if(rtl)"المكتملة" else "Completed")
+        val filters=listOf("ALL" to if(rtl)"الكل" else "All","ACTIVE" to if(rtl)"النشطة" else "Active","WAITING" to if(rtl)"بانتظار" else "Waiting","FAILED" to if(rtl)"الفاشلة" else "Failed","CANCELLED" to if(rtl)"الملغاة" else "Cancelled","COMPLETED" to if(rtl)"المكتملة" else "Completed","RETRIED" to if(rtl)"اكتملت بعد إعادة المحاولة" else "Retried")
         val rail=android.widget.HorizontalScrollView(context).apply{isHorizontalScrollBarEnabled=false;clipToPadding=false;setPadding(dp(2),0,dp(8),0)};val filterRow=LinearLayout(context).apply{orientation=LinearLayout.HORIZONTAL}
         filters.forEach{(key,label)->filterRow.addView(UiKit.button(context,label,statusFilter==key){statusFilter=key;render(page)},LinearLayout.LayoutParams(-2,dp(42)).apply{marginEnd=dp(6)})};rail.addView(filterRow);page.addView(rail,LinearLayout.LayoutParams(-1,dp(46)).apply{bottomMargin=dp(10)})
-        val shown=tasks.filter{task->when(statusFilter){"ACTIVE"->task.status in setOf("Waiting","Running","Paused");"WAITING"->task.status=="Waiting";"FAILED"->task.status=="Failed";"CANCELLED"->task.status=="Cancelled";"COMPLETED"->task.status=="Completed";else->true}}
+        val shown=tasks.filter{task->when(statusFilter){"ACTIVE"->task.status in setOf("Waiting","Running","Paused");"WAITING"->task.status=="Waiting";"FAILED"->task.status=="Failed";"CANCELLED"->task.status=="Cancelled";"COMPLETED"->task.status=="Completed";"RETRIED"->task.status=="Retried";else->true}}
         if(shown.isEmpty()){page.addView(UiKit.card(context).apply{addView(UiKit.text(context,if(rtl)"لا توجد عمليات في هذا القسم." else "No operations in this view.",15f,Ds.muted()))});return}
         shown.forEach{task->
             expanded.putIfAbsent(task.id,task.status!="Completed")
             val isExpanded=expanded[task.id]==true;val percent=if(task.total<=0)0 else (task.completed*100/task.total).coerceIn(0,100);val color=statusColor(task.status)
-            val status=when(task.status){"Waiting"->if(rtl)"بانتظار التنفيذ" else "Waiting";"Running"->if(rtl)"قيد التنفيذ" else "Running";"Paused"->if(rtl)"متوقف مؤقتاً" else "Paused";"Completed"->if(rtl)"مكتملة" else "Completed";"Failed"->if(rtl)"فاشلة" else "Failed";"Cancelled"->if(rtl)"ملغاة" else "Cancelled";else->task.status}
+            val status=when(task.status){"Waiting"->if(rtl)"بانتظار التنفيذ" else "Waiting";"Running"->if(rtl)"قيد التنفيذ" else "Running";"Paused"->if(rtl)"متوقف مؤقتاً" else "Paused";"Completed"->if(rtl)"مكتملة" else "Completed";"Retried"->if(rtl)"اكتملت بعد إعادة المحاولة" else "Completed by retry";"Failed"->if(rtl)"فاشلة" else "Failed";"Cancelled"->if(rtl)"ملغاة" else "Cancelled";else->task.status}
             val card=UiKit.card(context).apply{setPadding(dp(15),dp(13),dp(15),dp(13))}
             val head=LinearLayout(context).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
             head.addView(UiKit.text(context,task.type.replace('_',' '),16f,Ds.ink(),true),LinearLayout.LayoutParams(0,-2,1f))
