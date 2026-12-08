@@ -541,7 +541,7 @@ class MainActivity:Activity(){
                 remotePageLoadGate.complete()
                 return
             }
-            val next=all.drop(localSearchOffset).take(UiKit.pageSize)
+            val next=RemotePagination.page(all,localSearchOffset,UiKit.pageSize)
             remote=RemotePagination.appendDistinct(remote,next)
             localSearchOffset+=next.size
             remotePageLoadGate.complete()
