@@ -3,8 +3,8 @@ package com.samavod.vod
 import org.json.JSONArray
 import org.json.JSONObject
 
-class OpenListRepository(private val api:OpenListApi,private val cache:CacheManager,private val accountKey:String){
-    fun list(path:String="/",page:Int=1,limit:Int=100,refresh:Boolean=false,cancellation:RequestCancellation?=null):ApiResult<DirectoryPage> = result {
+class OpenListRepository(private val api:OpenListApi,private val cache:CacheManager,private val accountKey:String):RemoteDirectorySource{
+    override fun list(path:String,page:Int,limit:Int,refresh:Boolean,cancellation:RequestCancellation?):ApiResult<DirectoryPage> = result {
         val key="$accountKey|$path|$page|$limit";var stale=false
         cancellation?.throwIfCancelled();val raw=if(refresh)api.listDirectory(path,page,limit,true,cancellation).also{cache.put(key,it)} else cache.get(key)?:try{api.listDirectory(path,page,limit,false,cancellation).also{cache.put(key,it)}}catch(error:Exception){if(cancellation?.isCancelled==true)throw InterruptedException("Scan cancelled");cache.getStale(key)?.also{stale=true}?:throw error}
         val root=JSONObject(raw);val data=root.optJSONObject("data")?:throw IllegalStateException(root.optString("message","Invalid directory response"));val array=data.optJSONArray("content")?:JSONArray()
