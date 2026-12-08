@@ -258,3 +258,18 @@
 - [x] **162** نجاح CI على main بعد PR #72، بما فيه Unit Tests وDebug APK وSigned Release APK (run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success).
 - [ ] **163** اختبار قواعد التنظيم والـ preview والـ conflicts والـ duplicate guard والـ cancel والنتائج الجزئية يدوياً على جهاز Android حقيقي (Prompt 17).
 - [ ] **164** اختبار عمليات القواعد عبر OpenList حي وSAF فعلي، والتحقق من الملفات الجزئية وسلامة المصدر بعد الإلغاء (Prompt 17).
+
+
+## متابعة إغلاق Prompts 0–16 — 2026-12-08
+
+- [x] **165** إضافة تغطية UI لمفضلة/حديث مع Clear Recent يحافظ على سجل مصدر محلي حقيقي، واختبار RTL/LTR وحوار المسار غير المتاح (PR #107؛ CI #598 success، 242/0/0).
+- [x] **166** إضافة تغطية DB مستقلة للمفضلة/الحديث وعزل الحسابات والترحيل والسجلات (PR #91؛ CI #602 success، 238/0/0).
+- [x] **167** إضافة اختبارات Dashboard/More وSideDrawer RTL/LTR على موارد جهاز English/LTR (PR #99 CI #610 success؛ PR #105 CI #607 success).
+- [x] **168** إضافة Movies/Series search/sort/classification/episode parsing/playback target resolver (PR #108؛ CI #601 success، 245/0/0).
+- [x] **169** إضافة Help Center searchable topics وإعلان supportsRtl في Manifest (PR #109؛ CI #603 success).
+- [x] **170** إضافة File Manager request epochs/cancellation/page gate/duplicate suppression (PR #110؛ CI #605 success).
+- [x] **171** إضافة اختبارات File Manager empty/large-directory/401/403 presentation edges (PR #112؛ CI #611 success).
+- [x] **172** إضافة SettingsRepository واختبارات persistence/lifecycle/cache/index estimates (PR #111؛ CI #613 success).
+- [ ] **173** مراجعة واعتماد PRs #91/#99/#105/#107/#108/#109/#110/#111/#112 ثم دمجها وفق ترتيب آمن؛ PRs ما زالت مفتوحة.
+- [ ] **174** تحديث حالة التنفيذ وخارطة الطريق وسجل المشاكل وقائمة QA وتقرير المطابقة على أحدث الأدلة (PR #113؛ CI #616 قيد التنفيذ وقت هذا التحديث).
+- [ ] **175** اختبار Emulator/Instrumentation والهاتف الحقيقي وSAF/OpenList live وexternal player وRelease signing/install/update (Prompt 17؛ DEFERRED / NOT_RUN).
