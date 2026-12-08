@@ -226,7 +226,7 @@ class FavoritesRecentUiTest {
 
         assertEquals("Sort: type", findTextView { it.text.toString() == "Sort: type" }?.text.toString())
         assertEquals(listOf("Audio", "Picture", "Video"), favoriteRows().map {
-            it.text.toString().substringAfter("★  ").substringBefore("\\n")
+            it.text.toString().substringAfter("★  ").lineSequence().first().trim()
         })
     }
 
