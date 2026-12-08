@@ -7,7 +7,7 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.concurrent.atomic.AtomicBoolean
 
-class RemoteLibraryScanner(private val accountUrl:String,private val repository:OpenListRepository,private val db:ScanDatabase){
+class RemoteLibraryScanner(private val accountUrl:String,private val repository:RemoteDirectorySource,private val db:ScanDatabase){
     private val cancelled=AtomicBoolean(false)
     private val paused=AtomicBoolean(false)
     private val requestCancellation=RequestCancellation()
