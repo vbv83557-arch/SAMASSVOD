@@ -2,6 +2,7 @@ package com.samavod.vod
 
 import android.app.AlertDialog
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -31,6 +32,11 @@ class FavoritesRecentUiTest {
 
     private fun launch(language: String, section: Sections) {
         LanguageManager.set(context, language)
+        if (language == "ar") {
+            // AI-010 separately verifies the real manifest capability; retain English/LTR device
+            // resources here while enabling Android's RTL view-direction support in the fixture.
+            context.applicationInfo.flags = context.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+        }
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller!!.get()
         database = activity!!.privateField("db") as ScanDatabase
