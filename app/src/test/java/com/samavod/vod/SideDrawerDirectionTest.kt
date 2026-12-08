@@ -1,6 +1,7 @@
 package com.samavod.vod
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -26,6 +27,9 @@ class SideDrawerDirectionTest {
     @Test
     fun arabicAppPreferenceSetsPopupScrollAndContentRtlWhenDeviceResourcesAreLtr() {
         LanguageManager.set(context, "ar")
+        // AI-010 verifies the real merged-manifest declaration; this manifest-free test enables
+        // the platform capability while deliberately retaining English/LTR device resources.
+        context.applicationInfo.flags = context.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
         assertEquals(View.LAYOUT_DIRECTION_LTR, context.resources.configuration.layoutDirection)
 
         val scroll = drawerView()
