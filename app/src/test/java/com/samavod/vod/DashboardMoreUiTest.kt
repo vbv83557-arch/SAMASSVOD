@@ -61,10 +61,6 @@ class DashboardMoreUiTest {
         app.getSharedPreferences("samavod_settings", 0).edit()
             .putString("language", language)
             .commit()
-        // Isolate UI-direction behavior from the separate merged-manifest assertion covered by AI-010.
-        if (language == "ar") {
-            app.applicationInfo.flags = app.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
-        }
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller!!.get()
         shadowOf(Looper.getMainLooper()).idle()
@@ -287,7 +283,7 @@ class DashboardMoreUiTest {
     }
 
     @Test
-    @Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, packageName = "com.samavod.vod", qualifiers = "ar")
+    @Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, packageName = "com.samavod.vod", qualifiers = "en")
     fun arabicDashboardFooterAndMoreDrawerUseRtlAndLocalizedNavigationLabels() {
         launch("ar")
         val root = field(activity, "root") as View
@@ -304,8 +300,13 @@ class DashboardMoreUiTest {
                 "configDirection=${config.layoutDirection} locale=${config.locales[0]} $directions"
         }
 
-        assertEquals("Arabic locale must be committed before Activity attachment; ${diagnostics()}", "ar", LanguageManager.current(activity))
-        assertTrue("LanguageManager must resolve Arabic as RTL; ${diagnostics()}", LanguageManager.rtl(activity))
+        val deviceResources = RuntimeEnvironment.getApplication().resources
+        assertTrue("Device resources must remain English; locale=${deviceResources.configuration.locales[0]}",
+            deviceResources.configuration.locales[0].language == "en")
+        assertEquals("Device resource configuration must remain LTR",
+            View.LAYOUT_DIRECTION_LTR, deviceResources.configuration.layoutDirection)
+        assertEquals("Arabic app preference must be committed before Activity attachment; ${diagnostics()}", "ar", LanguageManager.current(activity))
+        assertTrue("LanguageManager must resolve Arabic app preference as RTL while device resources stay LTR; ${diagnostics()}", LanguageManager.rtl(activity))
         assertEquals("Activity resources must expose RTL configuration; ${diagnostics()}",
             View.LAYOUT_DIRECTION_RTL, activity.resources.configuration.layoutDirection)
         assertDirection(root, rtl = true, diagnostic = diagnostics())
