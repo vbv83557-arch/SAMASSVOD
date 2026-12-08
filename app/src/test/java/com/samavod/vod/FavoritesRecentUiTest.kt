@@ -54,16 +54,21 @@ class FavoritesRecentUiTest {
         db.favorite("https://one.example", "/Movies/Beta.mkv", "Beta", "video/mp4")
         db.favorite("https://one.example", "/Movies/Alpha.mkv", "Alpha", "video/mp4")
         db.favorite("https://two.example", "/Movies/Gamma.mkv", "Gamma", "video/mp4")
+        db.favorite("https://one.example", "/Audio/Track.mp3", "Track", "audio/mpeg")
         activity!!.privateMethod("renderSection")
 
         val search = findEditText("Search favorites")
         val sort = findTextView { it.text.toString() == "Sort: name A-Z" }
         assertNotNull(sort)
-        assertEquals(listOf("Alpha", "Beta", "Gamma"), favoriteRows().map { it.text.toString().substringAfter("★  ").substringBefore("\n") })
+        assertEquals(listOf("Alpha", "Beta", "Gamma", "Track"), favoriteRows().map { it.text.toString().substringAfter("★  ").substringBefore("\n") })
 
         sort!!.performClick()
         assertTrue(findTextView { it.text.toString() == "Sort: name Z-A" } != null)
-        assertEquals(listOf("Gamma", "Beta", "Alpha"), favoriteRows().map { it.text.toString().substringAfter("★  ").substringBefore("\n") })
+        assertEquals(listOf("Track", "Gamma", "Beta", "Alpha"), favoriteRows().map { it.text.toString().substringAfter("★  ").substringBefore("\n") })
+        sort.performClick()
+        assertTrue(findTextView { it.text.toString() == "Sort: type" } != null)
+        assertEquals(listOf("Track", "Alpha", "Beta", "Gamma"),
+            favoriteRows().map { it.text.toString().substringAfter("★  ").substringBefore("\n") })
 
         search.setText("beta")
         assertEquals(1, favoriteRows().size)
@@ -120,6 +125,9 @@ class FavoritesRecentUiTest {
         launch("en", Sections.RECENT)
         val db = requireNotNull(database)
         db.favorite("https://one.example", "/Movies/keep.mkv", "Keep favorite", "video/mp4")
+        db.put("source-local.mp4", "content://samavod/test/source-local.mp4", 4096L, "video/mp4", 1L, "")
+        val sourceBeforeClear = db.items().single()
+        assertEquals(1, db.count())
         db.addRecent("https://one.example", "/Movies")
         db.addRecentFile("https://one.example", "/Movies/recent.mkv", "Recent", "video/mp4")
         activity!!.privateMethod("renderSection")
@@ -142,6 +150,9 @@ class FavoritesRecentUiTest {
         assertTrue(db.recentFileEntries().isEmpty())
         assertTrue(db.recent().isEmpty())
         assertEquals("Keep favorite", db.favoriteEntries().single().label)
+        assertEquals("Clear Recent must not delete locally indexed source records", 1, db.count())
+        assertEquals(sourceBeforeClear.uri, db.items().single().uri)
+        assertEquals("source-local.mp4", db.items().single().name)
     }
 
     @Test
@@ -166,16 +177,80 @@ class FavoritesRecentUiTest {
     }
 
     @Test
+    @Config(sdk = [35], qualifiers = "en")
     fun arabicFavoritesScreenUsesLocalizedLabelsAndSearchHints() {
         launch("ar", Sections.FAVORITES)
+        assertEquals("Device resources must stay LTR", View.LAYOUT_DIRECTION_LTR, context.resources.configuration.layoutDirection)
+        assertTrue("Arabic app preference must be RTL", LanguageManager.rtl(requireNotNull(activity)))
+        assertEquals(View.LAYOUT_DIRECTION_RTL, (activity!!.privateField("root") as View).layoutDirection)
+        assertEquals(View.LAYOUT_DIRECTION_RTL, (activity!!.privateField("body") as View).layoutDirection)
         val search = findEditText("ابحث في المفضلة")
         assertNotNull(findTextView { it.text.toString() == "الترتيب: الاسم أ-ي" })
         assertTrue(allText().any { it == "لا توجد مفضلات بعد." })
 
         activity!!.privateField("section", Sections.RECENT)
         activity!!.privateMethod("renderSection")
+        assertEquals(View.LAYOUT_DIRECTION_RTL, (activity!!.privateField("body") as View).layoutDirection)
         val recentSearch = findEditText("ابحث في السجل")
         assertNotNull(findTextView { it.text.toString() == "مسح سجل آخر الملفات والمجلدات" })
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "en")
+    fun englishFavoritesAndRecentScreensRemainLtr() {
+        launch("en", Sections.FAVORITES)
+        assertEquals(View.LAYOUT_DIRECTION_LTR, context.resources.configuration.layoutDirection)
+        assertEquals(View.LAYOUT_DIRECTION_LTR, (activity!!.privateField("root") as View).layoutDirection)
+        assertEquals(View.LAYOUT_DIRECTION_LTR, (activity!!.privateField("body") as View).layoutDirection)
+
+        activity!!.privateField("section", Sections.RECENT)
+        activity!!.privateMethod("renderSection")
+        assertEquals(View.LAYOUT_DIRECTION_LTR, (activity!!.privateField("body") as View).layoutDirection)
+    }
+
+    @Test
+    fun unavailableRemotePathDialogPreservesOrRemovesOnlyTheSelectedHistoryRecord() {
+        launch("en", Sections.RECENT)
+        val db = requireNotNull(database)
+        val account = "https://one.example"
+        val path = "/Moved/episode.mkv"
+        db.favorite(account, path, "Episode favorite", "video/mp4")
+        db.addRecentFile(account, path, "Episode recent", "video/mp4")
+
+        var dialog = RecentPathUnavailableDialog.show(
+            requireNotNull(activity),
+            path,
+            onRemoveFavorite = { db.removeFavorite(account, path) },
+            onRemoveRecent = { db.removeRecentFile(account, path) }
+        )
+        assertTrue(dialog.findViewById<TextView>(android.R.id.message).text.toString().contains("moved or deleted"))
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, db.favoriteEntries().size)
+        assertEquals(1, db.recentFileEntries().size)
+
+        dialog = RecentPathUnavailableDialog.show(
+            requireNotNull(activity),
+            path,
+            onRemoveFavorite = { db.removeFavorite(account, path) },
+            onRemoveRecent = { db.removeRecentFile(account, path) }
+        )
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(db.favoriteEntries().isEmpty())
+        assertEquals(1, db.recentFileEntries().size)
+
+        db.favorite(account, path, "Episode favorite", "video/mp4")
+        dialog = RecentPathUnavailableDialog.show(
+            requireNotNull(activity),
+            path,
+            onRemoveFavorite = { db.removeFavorite(account, path) },
+            onRemoveRecent = { db.removeRecentFile(account, path) }
+        )
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, db.favoriteEntries().size)
+        assertTrue(db.recentFileEntries().isEmpty())
     }
 
     private fun favoriteRows(): List<TextView> =
