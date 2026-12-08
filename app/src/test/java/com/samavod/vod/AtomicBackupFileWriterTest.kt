@@ -13,7 +13,7 @@ import java.nio.file.Files
 class AtomicBackupFileWriterTest {
     @Test
     fun completedWriteReplacesDestinationWithExactPayload() {
-        val directory = Files.Files.createTempDirectory("samavod-backup-atomic").toFile()
+        val directory = Files.createTempDirectory("samavod-backup-atomic").toFile()
         try {
             val destination = File(directory, "scheduled.json")
             destination.writeText("previous-valid-backup")
