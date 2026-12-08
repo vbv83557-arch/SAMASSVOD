@@ -48,10 +48,13 @@ class ScheduledBackupService : JobService() {
         current = executor.submit {
             val database = ScanDatabase(this)
             try {
-                val bytes = BackupManager(database, applicationContext).export().toByteArray(Charsets.UTF_8)
-                val json = org.json.JSONObject(String(bytes, Charsets.UTF_8))
+                val manager = BackupManager(database, applicationContext)
+                val raw = manager.export()
+                manager.preview(raw)
+                val bytes = raw.toByteArray(Charsets.UTF_8)
+                val json = org.json.JSONObject(raw)
                 val file = File(filesDir, "samavod-Scheduled-${System.currentTimeMillis()}.json")
-                FileOutputStream(file).use { it.write(bytes); it.fd.sync() }
+                AtomicBackupFileWriter.write(file, bytes)
                 database.recordBackup(
                     json.optString("backupId"), json.optLong("createdAt"), bytes.size.toLong(),
                     json.optString("sha256"), file.absolutePath, "Scheduled",
