@@ -1,75 +1,94 @@
-# AI-023 — اختبارات واجهتي Favorites وRecent
+# تقرير AI-023 — اختبارات واجهتي Favorites وRecent
 
-- **المنفذ:** ChatGPT الثاني
+- **المنفذ:** علي (ChatGPT الثاني)
 - **المهمة:** AI-023
 - **Prompt:** 14 — Favorites & Recent
 - **الحالة:** SUBMITTED
-- **التوصية للمراجع:** REQUEST_CHANGES — تغطية واجهة المسار البعيد المنقول/المحذوف ما زالت غير مكتملة
+- **حالة التنفيذ:** IMPLEMENTED — اختبارات UI وفجوات القبول الأربع مغطاة آلياً على exact HEAD، وCI أخضر. PR ما زال Draft/Open وغير مدمج، بانتظار مراجعة سالم.
 - **تاريخ التقرير:** 2026-12-08
-- **مرجع main وقت التنفيذ:** `37cc5d06b3c53fda67fa376aaf438b93b57763ed`
+- **مرجع main:** `37cc5d06b3c53fda67fa376aaf438b93b57763ed`
 - **PR:** [#98 — Test: cover Favorites and Recent UI behavior](https://github.com/SACM871/SAMASSVOD/pull/98)
 - **الفرع:** `ai/ali/prompt-14-favorites-recent-ui`
-- **Commit الكود المفحوص:** `3f65c4a247b3a7daf00852c8910fb305acf584aa`
-- **CI:** [Run #560](https://github.com/SACM871/SAMASSVOD/actions/runs/47945447122) — SUCCESS على commit الكود أعلاه
+- **Exact HEAD:** `1bc2c0aa4ce4b19d5700a421b1ddf99e62362678`
+- **CI:** [Run 48001973208](https://github.com/SACM871/SAMASSVOD/actions/runs/48001973208) — SUCCESS
 
-## 1. حدود المهمة
+## 1. حدود التكليف
 
-نفذت متابعة UI-level مستقلة ومصرحاً بها من سالم لمراجعة النواقص بعد PR #91 (AI-009، اختبارات طبقة البيانات). بقيت التغييرات في الاختبارات فقط؛ لم أعدل `MainActivity.kt` أو `ScanDatabase.kt` أو أي كود إنتاجي.
+هذه متابعة UI-level مستقلة ومصرح بها من سالم لسد فجوات مراجعة PR #91 (AI-009). لا توجد اتصالات OpenList حية أو حذف ملفات مصدر. استُخرج seam UI-only لحوار فشل فتح مسار بعيد؛ التغيير في MainActivity محصور في تفويض عرض الحوار إلى helper مع callbacks scoped بالحساب.
 
-بدأت الفرع من main الحالي، وتأكدت من مقارنة الفرع قبل التقرير:
-- main/base SHA: `37cc5d06b3c53fda67fa376aaf438b93b57763ed`.
-- الفرع متقدم 11 commit عن base ومتأخر 0 commit.
+بدأ الفرع من main الحالي:
+- Base SHA: `37cc5d06b3c53fda67fa376aaf438b93b57763ed`.
+- الفرع متقدم عن base ولا يتأخر عنه.
 - PR #98 مفتوح وDraft وغير مدمج.
 
-## 2. الملفات التي تغيرت
+## 2. ما تم تنفيذه
 
-1. `app/src/test/java/com/samavod/vod/FavoritesRecentUiTest.kt` — إضافة 6 اختبارات Robolectric UI.
+### Favorites
+- البحث بالاسم والمسار والحساب، مع حالة No results.
+- التحقق من خيارات الفرز الثلاثة الظاهرة فعلياً: Name A-Z وName Z-A وType.
+- زرع أنواع صوت/فيديو مختلفة لإثبات ترتيب Type وليس مجرد الضغط على الزر.
+- إزالة مفضلة لحساب محدد مع بقاء المسار نفسه لحساب آخر.
 
-لا توجد تغييرات إنتاجية أو تعديلات على قاعدة البيانات المشتركة.
+### Recent
+- البحث وحالة No results.
+- حالة الحساب غير المتاح تبقي سجل Recent ولا تحاول تخمين مسار بديل.
+- إزالة سجل لحساب محدد دون إزالة السجل نفسه لحساب آخر.
+- Clear Recent يتطلب تأكيداً؛ الإلغاء لا يغير البيانات.
+- بعد التأكيد، يتم مسح recent_files وrecent_locations فقط، مع بقاء Favorites وسجلات media المحلية.
 
-## 3. التغطية المضافة
+### سلامة مصدر الفهرس
+اختبار Clear Recent يزرع فعلياً سجلاً محلياً عبر `db.put(...)` ثم يثبت بعد المسح:
+- `db.count() == 1`.
+- بقاء نفس URI واسم السجل في `db.items()`.
+- بقاء المفضلة.
+- خلو جداول Recent files/folders من السجلات بعد التأكيد.
 
-| الاختبار | ما يثبته |
-|---|---|
-| `favoritesSearchSortAndEmptyResultAreRenderedByTheScreen` | البحث، الفرز تصاعدياً/تنازلياً، وظهور حالة No results |
-| `removingFavoriteFromOneAccountDoesNotRemoveSamePathFromAnotherAccount` | إزالة المفضلة ذات الحساب والمسار المحددين دون المساس بنفس المسار في حساب آخر |
-| `recentSearchShowsEmptyStateAndUnavailableAccountDoesNotEraseHistory` | البحث، حالة الحساب غير المتاح، بقاء السجل دون حذف تلقائي، وحالة No results |
-| `clearRecentRequiresConfirmationAndPreservesFavoritesAndSourceRecords` | طلب تأكيد لمسح السجل، الإلغاء دون تغيير، ثم مسح Recent files/folders فقط مع بقاء Favorites |
-| `removingRecentFileFromOneAccountPreservesTheSamePathForAnotherAccount` | إزالة سجل ملف لحساب واحد مع بقاء المسار نفسه لحساب آخر |
-| `arabicFavoritesScreenUsesLocalizedLabelsAndSearchHints` | عناوين وحقول بحث عربية لكل من Favorites وRecent |
+### RTL/LTR مع فصل لغة التطبيق عن الجهاز
+- اختبار العربية يستخدم app preference = `ar` مع device Resources = `en` و`Configuration.layoutDirection = LTR`.
+- يثبت `LanguageManager.rtl(activity) == true` واتجاه Activity root/body إلى RTL فعلياً في Favorites وRecent.
+- اختبار مستقل للإنجليزية يثبت LTR في الشاشتين.
+- لا يستخدم الاختبار `@Config(qualifiers = "ar")`. يفعّل fixture علم `FLAG_SUPPORTS_RTL` كقدرة منصة فقط مع إبقاء Resources إنجليزية/LTR؛ إثبات Manifest الفعلي موجود في AI-010/PR #92.
 
-تستخدم اختبارات الحذف نقرات AlertDialog ثم تفريغ main looper قبل فحص النتيجة؛ كما تتأكد اختبارات account-scoping من أن هوية الحساب جزء من عملية الإزالة.
+### حوار المسار البعيد غير المتاح
+أُضيف `RecentPathUnavailableDialog` helper بلا I/O، ويستخدمه catch في `MainActivity.openRecentFile()`:
+- Done/dismissal يبقي Favorite وRecent كما هما.
+- Remove favorite يزيل المفضلة المحددة فقط ويبقي Recent.
+- Remove from history يزيل سجل Recent المحدد فقط ويبقي Favorite.
+- رسالة الحوار تشرح أن المسار ربما نُقل أو حُذف أو توجد مشكلة اتصال/صلاحيات، وتؤكد عدم الحذف التلقائي.
+- لا يختبر هذا seam طلب OpenList الفعلي أو Thread/الشبكة؛ يختبر عرض الحوار واختياراته deterministically دون اتصال حي.
 
-## 4. الاختبارات وCI
+## 3. الملفات المتغيرة
 
-**GitHub Actions Run #560 — commit `3f65c4a247b3a7daf00852c8910fb305acf584aa`:**
+1. `app/src/test/java/com/samavod/vod/FavoritesRecentUiTest.kt` — 8 اختبارات Robolectric UI.
+2. `app/src/main/java/com/samavod/vod/RecentPathUnavailableDialog.kt` — helper عرض UI فقط بلا I/O.
+3. `app/src/main/java/com/samavod/vod/MainActivity.kt` — استبدال كتلة عرض الخطأ داخل catch في `openRecentFile()` باستدعاء helper وتمرير callbacks scoped بالحساب.
+4. `docs/ai-reports/secondary-chatgpt/AI-023-report.md` — هذا التقرير.
 
+لم يتم تعديل ScanDatabase أو API أو schema أو migrations أو منطق الشبكة. لم يتم تغيير عقد OpenList أو حذف ملفات مصدر.
+
+## 4. الاختبارات ونتيجة CI
+
+**GitHub Actions Run 48001973208 — exact HEAD `1bc2c0aa4ce4b19d5700a421b1ddf99e62362678`:**
 - Android Lint: PASS.
-- Robolectric / `testDebugUnitTest`: **236 tests, 0 failures, 0 skipped**.
-- `FavoritesRecentUiTest`: **6 tests, 0 failures, 0 skipped**.
+- Robolectric / `testDebugUnitTest`: **238 tests, 0 failures, 0 skipped**.
+- `FavoritesRecentUiTest`: **8 tests, 0 failures, 0 skipped**.
 - Debug APK build: PASS.
-- Artifact upload: PASS — artifact ID `16117490636`.
-- Signed release APK: SKIPPED حسب إعداد workflow؛ لم أطلب أو أنشئ إصداراً موقعاً.
-- لا يوجد ادعاء باختبار emulator/instrumentation أو جهاز Android حقيقي.
+- Artifact upload: PASS — artifact ID `16141092938`.
+- Signed Release APK: SKIPPED وفق إعداد PR workflow.
+- لا يوجد ادعاء باختبار emulator/instrumentation أو جهاز Android حقيقي أو OpenList حي.
 
-## 5. الحدود والتغطية المتبقية
+## 5. المراجعة الذاتية والحدود
 
-- اختبار الحساب غير المتاح يتحقق من رسالة واضحة وبقاء سجل Recent؛ لا يحاول تخمين مسار بديل.
-- لم أشغّل OpenList حياً، ولم أحذف أي ملف من المصدر عند مسح Recent.
-- لم أختبر dialog الخطأ الناتج عن remote path منقول/محذوف داخل `openRecentFile`: الدالة تنشئ `OpenListApi` مباشرة وتبدأ Thread غير متزامن، ولا يوجد test seam لحقن عميل/نقل وهمي. وفق توجيه سالم لم أضف refactor إنتاجياً لمجرد تسهيل الاختبار. يلزم قرار المراجع إن كان يريد test seam منفصلاً أو قبول هذا القيد وتأجيل الاختبار.
-- اختبارات AI-023 تتحقق من النصوص العربية المحلية، ولا تدّعي اختبار اتجاه layout RTL؛ تغطية RTL العامة مرتبطة بعمل Help Center/Manifest في PR #92.
-- لا يوجد instrumentation أو اختبار على خادم OpenList/SAF حي.
+- راجعت diff النهائي: ملف الاختبار، helper جديد، وتغيير محدود في catch داخل MainActivity، والتقرير.
+- تأكدت من أن callbacks الخاصة بإزالة Favorite/Recent تستهدف الحساب والمسار المحددين فقط.
+- Clear Recent لا يستدعي حذف ملفات المصدر ولا يمس جدول media.
+- اختبارات RTL تثبت لغة التطبيق العربية مع موارد الجهاز الإنجليزية/LTR؛ دعم Manifest الفعلي مستقل في AI-010.
+- لا يوجد اتصال OpenList حي؛ لم يتم اختبار moved/deleted path عبر خادم حقيقي أو API فعلي.
+- لا يوجد اختبار Emulator/Instrumentation أو هاتف حقيقي؛ هذه الفحوص تبقى ضمن Prompt 17.
+- PR #98 ما زال Draft/Open؛ لم أدمجه ولم أطلب دمجه. لم أعدل main.
 
-## 6. المراجعة الذاتية
+## 6. النتيجة والتسليم
 
-- راجعت diff النهائي: ملف اختبار واحد فقط.
-- تأكدت من عدم تغيير MainActivity أو ScanDatabase أو أي ملف إنتاجي.
-- تأكدت من أن حالات إزالة العناصر scoped بالحساب، وأن Clear Recent لا يستدعي حذف ملفات المصدر ويحافظ على Favorites.
-- CI أخضر على exact code HEAD المذكور أعلاه.
-- PR #98 ما زال Draft/Open؛ لم أدمجه ولم أطلب دمجه.
+تمت تغطية فجوات القبول المطلوبة آلياً: sort modes الثلاثة، Clear Recent مع حفظ media المحلي، RTL/LTR الفعلي تحت تفضيل لغة التطبيق، وحوار المسار غير المتاح مع أفعال مستقلة وآمنة. CI أخضر على exact HEAD المذكور.
 
-## 7. النتيجة والتسليم
-
-أُنجزت التغطية الأساسية للبحث والفرز والحالات الفارغة والإزالة والمسح وعزل الحسابات، ونجح CI على commit الكود. تبقى تغطية خطأ remote path المنقول/المحذوف غير مكتملة بسبب غياب seam للاختبار دون اتصال حي أو تغيير إنتاجي إضافي.
-
-**حالة التقرير: SUBMITTED — بانتظار مراجعة ChatGPT الرئيسي/سالم.**
+**حالة التقرير: SUBMITTED — بانتظار مراجعة سالم.**
