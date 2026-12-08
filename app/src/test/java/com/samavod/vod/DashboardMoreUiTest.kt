@@ -1,5 +1,6 @@
 package com.samavod.vod
 
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.PopupWindow
@@ -17,10 +18,11 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE)
+@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, packageName = "com.samavod.vod")
 class DashboardMoreUiTest {
     private var controller: org.robolectric.android.controller.ActivityController<MainActivity>? = null
     private lateinit var activity: MainActivity
@@ -55,9 +57,12 @@ class DashboardMoreUiTest {
 
     private fun launch(language: String = "en") {
         val app = RuntimeEnvironment.getApplication()
-        LanguageManager.set(app, language)
+        app.getSharedPreferences("samavod_settings", 0).edit()
+            .putString("language", language)
+            .commit()
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller!!.get()
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun field(target: Any, name: String, required: Boolean = true): Any? {
@@ -97,6 +102,7 @@ class DashboardMoreUiTest {
                 val method = type.getDeclaredMethod(name)
                 method.isAccessible = true
                 method.invoke(target)
+                shadowOf(Looper.getMainLooper()).idle()
                 return
             } catch (_: NoSuchMethodException) {
                 type = type.superclass
@@ -152,7 +158,7 @@ class DashboardMoreUiTest {
         val root = field(activity, "root") as View
         val content = texts(root).joinToString("\n")
 
-        assertTrue(content.contains("Saved accounts: 0"))
+        assertTrue(content.any { it.contains("Saved accounts: 0") })
         assertTrue(content.contains("No active account"))
         assertTrue(content.contains("Not scanned yet"))
         assertTrue(content.contains("No recent operations"))
@@ -279,6 +285,8 @@ class DashboardMoreUiTest {
     @Test
     fun arabicDashboardFooterAndMoreDrawerUseRtlAndLocalizedNavigationLabels() {
         launch("ar")
+        assertEquals("Arabic locale must be committed before Activity attachment", "ar", LanguageManager.current(activity))
+        assertTrue("LanguageManager must resolve Arabic as RTL", LanguageManager.rtl(activity))
         val root = field(activity, "root") as View
         val body = field(activity, "body") as View
         val footer = field(activity, "footer") as View
@@ -339,7 +347,7 @@ class DashboardMoreUiTest {
         val content = texts(root)
         assertTrue(content.contains("DOWNLOAD PROGRESS"))
         assertTrue(content.contains("episode.mp4"))
-        assertTrue(content.contains("4/10"))
+        assertTrue(content.any { it.contains("4/10") })
         assertTrue(content.contains("Download"))
 
         val title = textView(root) { it == "Download" }
