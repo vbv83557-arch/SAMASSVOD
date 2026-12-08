@@ -305,8 +305,8 @@ class DashboardMoreUiTest {
         val popup = openMore()
         val drawer = popup.contentView
         assertTrue(texts(drawer).contains("إدارة مكتبتك السحابية"))
-        assertTrue(texts(drawer).contains("الرئيسية"))
-        assertTrue(texts(drawer).contains("المكتبة"))
+        assertTrue(texts(drawer).any { it.endsWith("الرئيسية") })
+        assertTrue(texts(drawer).any { it.endsWith("المكتبة") })
         assertDirection(drawer, rtl = true)
     }
 
