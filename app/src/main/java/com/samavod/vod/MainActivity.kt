@@ -1756,7 +1756,7 @@ class MainActivity:Activity(){
     private fun analyticsBar(parent:LinearLayout,label:String,count:Int,total:Int,color:Int){val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL};row.addView(UiKit.text(this,label,13f,Ds.ink()),LinearLayout.LayoutParams(0,-2,1f));row.addView(UiKit.text(this,count.toString(),13f,Ds.teal(),true));parent.addView(row);val track=android.widget.FrameLayout(this).apply{background=android.graphics.drawable.GradientDrawable().apply{setColor(Ds.subtle());cornerRadius=dp(5).toFloat()}};val ratio=if(total>0)count.toFloat()/total else 0f;val fill=View(this).apply{background=android.graphics.drawable.GradientDrawable().apply{setColor(color);cornerRadius=dp(5).toFloat()}};track.addView(fill,android.widget.FrameLayout.LayoutParams(0,dp(7)));track.addOnLayoutChangeListener{view,_,_,_,_,_,_,_,_->val lp=fill.layoutParams as android.widget.FrameLayout.LayoutParams;lp.width=(view.width*ratio.coerceIn(0f,1f)).toInt().coerceAtLeast(if(count>0)dp(4)else 0);fill.layoutParams=lp};parent.addView(track,LinearLayout.LayoutParams(-1,dp(7)).apply{topMargin=dp(5);bottomMargin=dp(10)})}
     private fun favoritesScreen(){
         val ar=LanguageManager.rtl(this)
-        val p=page(Tr.text(this,"favorites"))
+        val p=page(Tr.text(this,"favorites")).apply{layoutDirection=if(ar)View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR}
         val search=EditText(this).apply{hint=if(ar)"ابحث في المفضلة" else "Search favorites";setSingleLine();UiKit.styleInput(this)}
         p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(8)})
         var sortMode=0
@@ -1785,20 +1785,29 @@ class MainActivity:Activity(){
         search.addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){renderRows()};override fun afterTextChanged(s:Editable?){}})
         renderRows();scroll(p)
     }
+    /**
+     * UI-only seam for the unavailable remote-path dialog. Keeping the dialog separate
+     * lets tests verify that dismissing it preserves history and each removal action
+     * affects only its own local record.
+     */
+    private fun showRecentFileUnavailableDialog(accountUrl:String,path:String){
+        val ar=LanguageManager.rtl(this)
+        AlertDialog.Builder(this).setTitle(if(ar)"تعذر الوصول إلى الملف" else "File unavailable")
+            .setMessage((if(ar)"لم نتمكن من فتح هذا المسار: " else "Could not open this path: ")+path+"\n"+(if(ar)"قد يكون الملف نُقل أو حُذف، أو قد تكون هناك مشكلة اتصال أو صلاحيات. لم نحذف السجل تلقائياً." else "The file may have been moved or deleted, or the server connection/permissions may be unavailable. The history entry was not removed automatically."))
+            .setNegativeButton(Tr.text(this,"done"),null)
+            .setNeutralButton(if(ar)"إزالة من المفضلة" else "Remove favorite"){_,_->db.removeFavorite(accountUrl,path);if(section==Sections.FAVORITES)renderSection()}
+            .setPositiveButton(if(ar)"إزالة من السجل" else "Remove from history"){_,_->db.removeRecentFile(accountUrl,path);if(section==Sections.RECENT)renderSection()}
+            .show()
+    }
+
     private fun openRecentFile(profile:AccountProfile,path:String){
         Thread{try{val client=OpenListApi(ConnectionConfig(profile.baseUrl,accountsRepo.token(profile)));val details=OpenListRepository(client,cache,profile.baseUrl).details(path);val item=when(details){is ApiResult.Success->details.value.item;is ApiResult.Failure->throw IllegalStateException(details.message);else->throw IllegalStateException("File details are unavailable")};if(item.isDirectory){runOnUiThread{connect(profile,false,path)};return@Thread};val link=item.rawUrl?:client.resolveDownload(path);db.addRecentFile(profile.baseUrl,path,item.name,mimeFor(item.name));runOnUiThread{try{startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(link),mimeFor(item.name)))}catch(e:Exception){copyText(link);Toast.makeText(this,if(LanguageManager.rtl(this))"نسخنا الرابط؛ لا يوجد تطبيق مناسب لفتح الملف." else "Link copied; no compatible app could open it.",Toast.LENGTH_LONG).show()}}}catch(e:Exception){runOnUiThread{
-            val ar=LanguageManager.rtl(this)
-            AlertDialog.Builder(this).setTitle(if(ar)"تعذر الوصول إلى الملف" else "File unavailable")
-                .setMessage((if(ar)"لم نتمكن من فتح هذا المسار: " else "Could not open this path: ")+path+"\n"+(if(ar)"قد يكون الملف نُقل أو حُذف، أو قد تكون هناك مشكلة اتصال أو صلاحيات. لم نحذف السجل تلقائياً." else "The file may have been moved or deleted, or the server connection/permissions may be unavailable. The history entry was not removed automatically."))
-                .setNegativeButton(Tr.text(this,"done"),null)
-                .setNeutralButton(if(ar)"إزالة من المفضلة" else "Remove favorite"){_,_->db.removeFavorite(profile.baseUrl,path);if(section==Sections.FAVORITES)renderSection()}
-                .setPositiveButton(if(ar)"إزالة من السجل" else "Remove from history"){_,_->db.removeRecentFile(profile.baseUrl,path);if(section==Sections.RECENT)renderSection()}
-                .show()
+            showRecentFileUnavailableDialog(profile.baseUrl,path)
         }}}.start()
     }
     private fun recentScreen(){
         val ar=LanguageManager.rtl(this)
-        val p=page(Tr.text(this,"recent"))
+        val p=page(Tr.text(this,"recent")).apply{layoutDirection=if(ar)View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR}
         p.addView(UiKit.button(this,if(ar)"مسح سجل آخر الملفات والمجلدات" else "Clear recent history"){
             AlertDialog.Builder(this).setTitle(if(ar)"مسح السجل؟" else "Clear history?")
                 .setMessage(if(ar)"سيتم مسح السجل فقط؛ لن تُحذف الملفات أو المفضلة." else "Only history will be cleared; files and favorites will remain.")
