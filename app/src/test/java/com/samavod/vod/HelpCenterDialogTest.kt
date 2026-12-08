@@ -92,6 +92,10 @@ class HelpCenterDialogTest {
     @Test
     fun dialogRendersArabicRtlAndEnglishLtr() {
         val appInfo = RuntimeEnvironment.getApplication().applicationInfo
+        assertTrue(
+            "Merged application manifest must explicitly enable RTL support (flags=${appInfo.flags})",
+            appInfo.flags and ApplicationInfo.FLAG_SUPPORTS_RTL != 0
+        )
         listOf("ar", "en").forEach { language ->
             val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
             LanguageManager.set(activity, language)
