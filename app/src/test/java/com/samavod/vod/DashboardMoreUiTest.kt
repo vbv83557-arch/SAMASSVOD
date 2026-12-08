@@ -224,7 +224,7 @@ class DashboardMoreUiTest {
         )
         shortcuts.forEach { (label, destination) ->
             setSection("HOME")
-            val button = textView(field(activity, "root") as View) { it == label }
+            val button = textView(field(activity, "root") as View) { it.endsWith(label) }
             assertTrue("Shortcut $label must be clickable", button.performClick())
             assertEquals("Shortcut $label must navigate to $destination", destination, sectionName())
         }
@@ -259,9 +259,10 @@ class DashboardMoreUiTest {
 
         val expectedLabels = Sections.drawerItems.map { Tr.text(activity, it.key) }
         val drawerTexts = texts(drawer)
-        expectedLabels.forEach { label ->
-            assertEquals("Drawer must render destination exactly once: $label", 1,
-                drawerTexts.count { it.endsWith(label) })
+        Sections.drawerItems.forEach { section ->
+            val expected = "${section.icon}  ${Tr.text(activity, section.key)}"
+            assertEquals("Drawer must render destination exactly once: $expected", 1,
+                drawerTexts.count { it == expected })
         }
         val settings = textView(drawer) { it.endsWith("Settings") }
         assertTrue(settings.parent.let { (it as View).performClick() })
@@ -309,6 +310,45 @@ class DashboardMoreUiTest {
         assertEquals(5, (field(activity, "footer") as ViewGroup).childCount)
     }
 
+    @Test
+    fun dashboardShowsPartialSavedDataWithoutClaimingTheServerIsConnected() {
+        launch()
+        val db = field(activity, "db") as ScanDatabase
+        db.put("local-evidence.mp4", "content://samavod/test/local-evidence.mp4", 4096L, "video/mp4", 1L, "")
+        setField(activity, "connectionState", enumValue("ERROR"))
+        setField(activity, "remoteError", "HTTP 401 Unauthorized")
+        invoke(activity, "renderSection")
+
+        val content = texts(field(activity, "root") as View)
+        assertTrue(content.any { it.contains("SESSION EXPIRED") })
+        assertTrue(content.any { it.contains("Partial data:") })
+        assertTrue(content.contains("local-evidence.mp4"))
+        assertFalse(content.contains("CONNECTED"))
+    }
+
+    @Test
+    fun dashboardDisplaysRunningOperationAndItsSummaryOpensOperationsCenter() {
+        launch()
+        val db = field(activity, "db") as ScanDatabase
+        val taskId = db.newTask("Download", "/remote/episode.mp4", "/device/episode.mp4", 10)
+        db.updateTask(taskId, "Running", 4)
+        invoke(activity, "renderSection")
+
+        val root = field(activity, "root") as View
+        val content = texts(root)
+        assertTrue(content.contains("DOWNLOAD PROGRESS"))
+        assertTrue(content.contains("episode.mp4"))
+        assertTrue(content.contains("4/10"))
+        assertTrue(content.contains("Download"))
+
+        val title = textView(root) { it == "Download" }
+        var clickable: View = title
+        while (!clickable.isClickable && clickable.parent is View) {
+            clickable = clickable.parent as View
+        }
+        assertTrue("Running operation summary must be clickable", clickable.performClick())
+        assertEquals("OPERATIONS", sectionName())
+    }
     private fun enumValue(name: String): Any {
         val enumType = activity.javaClass.getDeclaredField("connectionState").type
         return enumType.enumConstants.first { (it as Enum<*>).name == name }
