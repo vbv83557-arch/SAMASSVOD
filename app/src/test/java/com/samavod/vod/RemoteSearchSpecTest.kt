@@ -73,6 +73,14 @@ class RemoteSearchSpecTest {
         assertFalse(spec.matches(file("c.mkv", modified = "2020-01-01T00:00:00Z", path = "/x/c.mkv")))
     }
 
+    @Test fun arabicAndLongNamesRemainSearchable() {
+        val arabic = file("فيلم عربي طويل.mp4")
+        assertTrue(RemoteSearchSpec.parse("عربي").matches(arabic))
+
+        val longName = "a".repeat(240) + ".mkv"
+        assertTrue(RemoteSearchSpec.parse("a".repeat(120)).matches(file(longName)))
+    }
+
     @Test fun termsMatchNameOrPathCaseInsensitively() {
         val spec = RemoteSearchSpec.parse("HOLIDAY")
         assertTrue(spec.matches(file("holiday.mp4")))
