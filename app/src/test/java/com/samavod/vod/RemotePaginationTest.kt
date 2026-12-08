@@ -13,7 +13,31 @@ class RemotePaginationTest {
     }
 
     @Test
+    fun appendingPagesDoesNotDuplicatePathsAndPreservesOrder() {
+        val first = RemoteEntry("one.mp4", "/one.mp4", false, 1, "")
+        val second = RemoteEntry("two.mp4", "/two.mp4", false, 2, "")
+        val repeated = RemoteEntry("one.mp4", "/one.mp4", false, 1, "")
+        assertEquals(
+            listOf(first, second),
+            RemotePagination.appendDistinct(listOf(first), listOf(repeated, second))
+        )
+    }
+
+    @Test
     fun startsAtFirstPageForAnEmptyListing() {
         assertEquals(1, RemotePagination.nextPage(0, 100))
+    }
+    @Test
+    fun localStructuredSearchPagesRespectConfiguredSizesWithoutGapsOrDuplicates() {
+        val entries = (0 until 250).map { index -> RemoteEntry("file-$index.mp4", "/$index.mp4", false, index.toLong(), "") }
+        listOf(50, 100, 200).forEach { pageSize ->
+            val first = RemotePagination.page(entries, 0, pageSize)
+            val second = RemotePagination.page(entries, first.size, pageSize)
+            assertEquals(pageSize, first.size)
+            assertEquals(pageSize, second.size)
+            assertEquals((0 until pageSize).map { "/$it.mp4" }, first.map { it.path })
+            assertEquals((pageSize until pageSize * 2).map { "/$it.mp4" }, second.map { it.path })
+            assertEquals(first.size + second.size, (first + second).distinctBy { it.path }.size)
+        }
     }
 }
