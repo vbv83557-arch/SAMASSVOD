@@ -1,5 +1,6 @@
 package com.samavod.vod
 
+import android.content.pm.ApplicationInfo
 import android.view.View
 import android.widget.ScrollView
 import org.junit.Assert.assertEquals
@@ -17,6 +18,7 @@ class SideDrawerLayoutDirectionTest {
 
     @Test
     fun arabicAppPreferenceForcesDrawerRtlWhenResourcesRemainLtr() {
+        context.applicationInfo.flags = context.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
         LanguageManager.set(context, "ar")
 
         assertTrue(LanguageManager.rtl(context))
