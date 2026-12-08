@@ -616,8 +616,6 @@ class MainActivity:Activity(){
                     if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
                     remoteListingCancellation=null
                     remotePageLoadGate.complete()
-                    remoteListingCancellation=null
-                    remotePageLoadGate.complete()
                     val failure=result.cause?:IllegalStateException(result.message)
                     val presentation=RemoteListingFailurePresentationMapper.resolve(failure,LanguageManager.rtl(this))
                     connectionState=presentation.state
