@@ -322,7 +322,8 @@ class DashboardMoreUiTest {
         val content = texts(field(activity, "root") as View)
         assertTrue(content.any { it.contains("SESSION EXPIRED") })
         assertTrue(content.any { it.contains("Partial data:") })
-        assertTrue(content.contains("local-evidence.mp4"))
+        assertTrue(content.contains("Indexed files"))
+        assertTrue(content.contains("Saved accounts: 0"))
         assertFalse(content.contains("CONNECTED"))
     }
 
