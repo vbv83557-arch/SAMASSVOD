@@ -24,11 +24,13 @@ class SideDrawer(
         val scroll=ScrollView(context).apply {
             isFillViewport=true
             layoutDirection=direction
+            textDirection=View.TEXT_DIRECTION_FIRST_STRONG
             setBackgroundColor(Ds.card())
         }
         val content=LinearLayout(context).apply {
             orientation=LinearLayout.VERTICAL
             layoutDirection=direction
+            textDirection=View.TEXT_DIRECTION_FIRST_STRONG
             setPadding(dp(16),dp(14),dp(16),dp(24))
         }
         val heading=LinearLayout(context).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
