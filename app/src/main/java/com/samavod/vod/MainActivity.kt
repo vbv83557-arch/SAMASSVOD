@@ -616,6 +616,8 @@ class MainActivity:Activity(){
                     if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
                     remoteListingCancellation=null
                     remotePageLoadGate.complete()
+                    remoteListingCancellation=null
+                    remotePageLoadGate.complete()
                     val failure=result.cause?:IllegalStateException(result.message)
                     val presentation=RemoteListingFailurePresentationMapper.resolve(failure,LanguageManager.rtl(this))
                     connectionState=presentation.state
@@ -635,13 +637,14 @@ class MainActivity:Activity(){
         remoteRequestEpoch.invalidate()
         remoteListingCancellation?.cancel()
         remoteListingCancellation=null
-        remotePageLoadGate.complete()
+        remotePageLoadGate.startNewRequest()
         remoteSearchActive=false
         remoteSearchText=""
         localSearchResults=null
         localSearchOffset=0
         remoteListingPage=1
         if(url!=activeUrl||repository==null){
+            remotePageLoadGate.complete()
             remoteError=if(LanguageManager.rtl(this))"اتصل بحساب أولاً." else "Connect an account first."
             renderSection()
             return
@@ -668,6 +671,8 @@ class MainActivity:Activity(){
                     sortRemote()
                     remoteListingPage=1
                     remoteListingAvailable=true
+                    remoteListingCancellation=null
+                    remotePageLoadGate.complete()
                     remoteStale=result.value.fromStaleCache
                     connectionState=if(remoteStale)ConnectionState.OFFLINE else ConnectionState.CONNECTED
                     remoteError=if(remoteStale)if(LanguageManager.rtl(this))"تعرض نسخة محفوظة من هذا المجلد." else "Showing a saved copy of this folder." else null
