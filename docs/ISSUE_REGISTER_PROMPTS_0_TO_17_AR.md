@@ -626,3 +626,13 @@
 - آخر HEAD من علي `da88643d838bd012293d77c75aba5576666973ed`; CI #48327961797 انتهى CANCELLED عند Android Lint، ولم تبدأ Unit/Robolectric أو Debug APK. طلب سالم إعادة CI على exact final HEAD.
 - لا اعتماد أو دمج لـ AI-019 ولا بدء AI-020 قبل CI ناجح ومراجعة diff مستقلة.
 - PR #135 يوثق فريق سعود وخالد؛ تغييرات docs/reports فقط، وCI على HEAD الحالي قيد التنفيذ.
+
+
+## P8-ACCOUNT-ROLLBACK-01 — حسابات أضيفت أثناء استعادة فاشلة
+
+- الحالة: CHANGES_REQUIRED في AI-019 / PR #127.
+- الدليل: `ScanDatabase.restoreAccountMetadata()` يدرج حساباً جديداً عند غيابه، لكن مسار rollback في Full وIncremental يعيد upsert للحسابات السابقة ولا يحذف الحسابات التي لم تكن في safety snapshot.
+- الأثر: قد يبقى حساب جديد inactive وبلا token في قاعدة البيانات بعد الإبلاغ عن فشل الاستعادة.
+- المطلوب: إعادة مجموعة account metadata إلى حالتها السابقة بدقة، وإزالة الصفوف التي أضافتها العملية الفاشلة فقط، مع إبقاء token/path/synced/active وبيانات الجلسة للحسابات المحلية السابقة كما كانت. لا تستعد credentials من backup.
+- الاختبارات: fault injection لمساري Full وIncremental بعد تطبيق account metadata، مع assertions على الحساب الإضافي والحساب المحلي الأصلي.
+- المالك: علي، نفس الفرع وPR #127. التكليف: Issue #77 comment 7555470430. لا merge ولا AI-020 حتى مراجعة سالم.
