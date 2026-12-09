@@ -71,3 +71,13 @@ restoreSettings() يكتب القيم الموجودة في appSettings فقط �
 - المطلوب: rollback دقيق لمجموعة الحسابات، حذف الحسابات المضافة خلال العملية الفاشلة فقط، والحفاظ على token/path/synced/active/session للحسابات المحلية السابقة. أضيفوا fault-injection tests لكلا المسارين.
 - التكليف: Issue #77 comment 7555470430. الحالة: CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW؛ لا merge ولا AI-020.
 - لم أنفذ Gradle محلياً أو اختبار جهاز/SAF/OpenList حي. CI المذكور من GitHub Actions.
+
+
+## 8. إعادة فحص الجولة الثالثة على أحدث report-bearing HEAD — 2026-12-09
+
+- HEAD الحالي لـ PR #127 وقت المراجعة: `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`.
+- Exact-head GitHub Actions CI #48331712846: SUCCESS.
+- راجعت مجدداً `BackupManager.kt`, `ScanDatabase.kt`, `BackupRestoreIntegrityTest.kt` وتقرير علي على نفس الفرع.
+- finding الحسابات ما زال قائماً: `restoreAccountMetadata()` يدرج الحساب المفقود في `sources` مع token فارغ وpath=/ وsynced=0 وactive=0. `replaceBackupCollections()` لا يحذف الحسابات الجديدة. Full restore وIncremental restore يعيدان safety snapshot عبر `restoreSnapshotReplacing()` دون إزالة الصفوف الجديدة.
+- لا توجد اختبارات fault injection لحساب جديد في Full/Incremental؛ الاختبارات الحالية تغطي فشل inventory وautomation/settings/baseline لكنها لا تثبت rollback لمجموعة الحسابات.
+- القرار: CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. سجلت الدليل والطلب التصحيحي في PR #127 comment 7556074993 وIssue #77 comment 7556076015. لا دمج ولا AI-020.
