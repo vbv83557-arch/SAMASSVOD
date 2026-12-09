@@ -5,8 +5,7 @@
 **الفرع:** `ai/ali/prompt-6-scan-backup-reliability`  
 **Base الحالي للـ PR:** `6860614ff9e7e2fda201aa5d4310609c935e4375`  
 **PR:** [#124](https://github.com/vbv83557-arch/SAMASSVOD/pull/124)  
-**Implementation HEAD:** `5a3176f891d877d41b329ded2714f867024cbff9`  
-**Current report commit:** `4a5f20abcb7112b2d819e2b2d1b11e21f07eecd9` (CI trigger not observed yet)
+**Implementation HEAD:** `5a3176f891d877d41b329ded2714f867024cbff9`
 
 ## ما فُحص قبل التنفيذ
 
@@ -77,6 +76,6 @@
 - **Branch:** `ai/ali/prompt-6-scan-backup-reliability`
 - **PR:** [#124](https://github.com/vbv83557-arch/SAMASSVOD/pull/124)
 - **آخر report-bearing HEAD الذي تحقق عليه CI:** `37c3e8badbd76d91b02dcd9304cdf22746bab4da`  
-**Current report commit:** `4a5f20abcb7112b2d819e2b2d1b11e21f07eecd9` — لم يظهر له workflow run بعد؛ لا أعتبر CI ناجحاً على هذا الـ commit.
+أما commit التقرير الأحدث فيُذكر في تسليم Issue #77؛ لا يوجد workflow run ظاهر عليه حتى وقت التحقق، ولذلك لا يُسجل له CI PASS.
 - **Status:** SUBMITTED / Draft / Open؛ لا اعتماد أو دمج.
 - **الخطوة التالية:** سالم يراجع آخر HEAD ونتيجة CI/artifact أعلاه، ثم يقرر ACCEPTED أو يحدد ملاحظات جديدة. لا يبدأ AI-019 قبل إعادة تفعيل صريحة من سالم.
