@@ -196,3 +196,14 @@
 - أغلقت PR #120 كـ superseded دون حذف فرعه أو تاريخه.
 - أرسلت ملاحظات تحديث base/CI على PR #91 و#99، وملاحظات current-main على PR #122، ووثقت القرارات في Issue #77.
 - الوقت الفعلي غير مسجل؛ لا تُحسب أوقات انتظار GitHub Actions كساعات عمل.
+
+
+
+## سجل مراجعة سالم — 2026-12-09 (متابعة بعد CI الأخير)
+
+- أعدت فحص main وPRs #124/#127 و#126 و#91/#99 والوثائق المرجعية.
+- main بقي عند `6860614ff9e7e2fda201aa5d4310609c935e4375`؛ CI main [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) SUCCESS.
+- راجعت ملفات Presenter وScanEngine واختباراتهما في #124: combined-state test غير موجود، وwalk recursion يحدث داخل callback بينما Cursor الأب مفتوح. سجلت CHANGES_REQUIRED.
+- راجعت ScanDatabase واختبارات BackupRestoreIntegrity في #127: CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS على exact HEAD، لكن توجد إدخالات restore غير مفحوصة واختبارات rollback settings/baseline غير كافية. سجلت CHANGES_REQUIRED.
+- لم أعدّل أي ملف إنتاجي أو فرع مملوك لعلي، ولم أدمج أو أغلق أي PR.
+- الوقت الفعلي ومدة التركيز غير مسجلين؛ لا تحتسب أوقات انتظار CI كمدة عمل.
