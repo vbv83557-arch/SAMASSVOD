@@ -537,3 +537,114 @@
 - Required findings: account metadata update while preserving local token/session; automation rule ID/result integrity and exact replacement; recent_files label/kind round-trip; fail-fast insert results while respecting intended IGNORE conflicts; appVersion/compatibility metadata; encrypted backup/wrong-password/tamper tests; rollback after settings apply restoring SharedPreferences, baseline, and DB.
 - Reuse AtomicBackupFileWriter from AI-018; do not duplicate or regress it. No schema change without version bump, migration, and upgrade tests.
 - Main CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS. Ali must run CI on exact final PR #127 HEAD after syncing and fixes.
+
+
+## تحديث سجل المشاكل — مراجعة سالم لـ AI-019 — 2026-12-09
+
+### P8-SETTINGS-ROUNDTRIP-01 — تفضيلات التطبيق لا تدخل كلها في النسخة
+- الحالة: CHANGES_REQUIRED في PR #127.
+- SettingsRepository يحتوي theme_mode/language/high_contrast/file_grid_view/file_sort_order/file_sort_descending/show_file_size/show_file_modified/operation_notifications، بينما BackupManager snapshot/restore الحالي لا يغطي هذه المفاتيح.
+- الأثر: لا تستعاد بعض تفضيلات العرض واللغة والثيم والإشعارات عند Full restore.
+- المطلوب: إضافة المفاتيح غير السرية وتطبيعها عبر SettingsPolicy واختبارات round-trip وlegacy.
+
+### P8-SETTINGS-ROLLBACK-01 — rollback لا يزيل المفاتيح التي لم تكن موجودة
+- الحالة: CHANGES_REQUIRED في PR #127.
+- restoreSettings يكتب المفاتيح الموجودة فقط؛ عند فشل بعد تطبيق الإعدادات، قد تبقى قيمة أدخلتها النسخة الواردة إذا لم يكن المفتاح موجوداً في snapshot السابق.
+- المطلوب: استعادة حالة whitelist بدقة، مع fault injection يثبت إزالة المفتاح الجديد وعدم المساس بمفاتيح أخرى.
+
+- PR #127 exact report-bearing HEAD عند المراجعة: 7b4392130d92eabaa3a28fa312f5526093b4516a؛ CI #48309836708 SUCCESS. قرار سالم مسجل في PR comment 7553378671 وIssue #77 comment 7553416178.
+
+
+## نتائج تدقيقي KH-001 وKH-002 بعد مراجعة سالم — 2026-12-09
+
+### Security / Account isolation
+
+#### SEC-001 — تصادم SecureStore key بين حسابات مختلفة (High)
+- الدليل: AccountRepository وScanDatabase يبنيان tokenKey من String.hashCode() للـ URL؛ URLان مختلفان متصادمان يستخدمان مفتاح vault نفسه.
+- الأثر: استبدال token حساب بآخر وإمكانية إرسال credential إلى endpoint غير المقصود.
+- المطلوب: مفتاح per-account ثابت وفريد أو SHA-256 للـ normalized URL، مع migration/compatibility وخطة عدم فقد tokens واختبار تصادم.
+- الحالة: OPEN؛ لا إصلاح في KH-001 PR.
+
+#### SEC-002 — بقاء legacy plaintext sources.token (High)
+- الدليل: العمود وواجهات saveSource/sources باقية، ولا يمسح onUpgrade القيم القديمة.
+- الأثر: قواعد البيانات المرقاة قد تحتفظ برموز وصول نصية.
+- المطلوب: migration آمنة لنقل token إلى Keystore أو مسحه مع طلب إعادة الإدخال، ثم منع القراءة/الكتابة النصية واختبار ترقية قاعدة قديمة.
+- الحالة: OPEN؛ يلزم قرار الحفاظ على tokens القديمة قبل التنفيذ.
+
+#### SEC-003 — تسجيل HTTP error bodies بعد تنقية غير مكتملة (Medium)
+- الدليل: Connection يضمّن body في exception، OpenListApi يسجل exception، وAppLog redaction لا يغطي كل JSON quoted keys.
+- المطلوب: عدم حفظ raw remote body؛ سجل status/category/correlation ID فقط، واختبارات access_token/refresh_token وbody عشوائي.
+- الحالة: OPEN.
+
+#### SEC-004 — Android Backup policy غير محددة صراحة (Medium Risk)
+- الدليل: Manifest لا يحدد allowBackup أو dataExtractionRules/fullBackupContent. exact platform backup inclusion لم يختبر.
+- المطلوب: قرار threat model وقواعد استثناء vault/database/log/cache مع اختبار platform وشرح إعادة إدخال token بعد restore إن كانت هذه السياسة.
+- الحالة: OPEN / RISK، لا تعتبر تسريباً مثبتاً.
+
+#### SEC-005 — تصنيف 429/5xx وRetry-After (Low)
+- الدليل: account classifier يحول status غير 401/403 إلى NETWORK؛ لا Retry-After في account check.
+- المطلوب: تصنيف rate-limited/server-error منفصل مع backoff محدود وآمن واختبارات.
+- الحالة: OPEN.
+
+### Localization / Accessibility
+
+#### LOC-001 — Activity/diagnostics نصوص إنجليزية في واجهة العربية (Medium)
+- الدليل: entries وCopied وفلاتر Error/Warning/Operation/Connection ثابتة بالإنجليزية.
+- المطلوب: مفاتيح ترجمة واختبار عربي/إنجليزي.
+- الحالة: OPEN.
+
+#### LOC-002 — Bulk rename hints غير مترجمة (Medium)
+- الدليل: Prefix/Suffix/Find/Replace with/Starting number تظهر في نموذج إعادة التسمية الجماعية.
+- المطلوب: ترجمة كل hint في ar/en واختبار نموذج.
+- الحالة: OPEN.
+
+#### A11Y-001 — عناصر أيقونية بلا contentDescription وظيفي (Medium)
+- الدليل: menu glyph، connection status control، وSideDrawer close glyph.
+- المطلوب: أوصاف وظيفية مترجمة واختبارات accessibility، ثم TalkBack device QA.
+- الحالة: OPEN.
+
+#### LOC-003 — About heading يعرض الإصدار 3.0 (Low)
+- الدليل: Tr.about مستخدم كعنوان البطاقة ويعرض 3.0 بينما app versionName 3.3.
+- المطلوب: إزالة رقم ثابت من العنوان أو ربطه بقيمة PackageInfo.
+- الحالة: OPEN.
+
+- تقريري KH-001 وKH-002 مقبولان كأعمال تدقيق فقط ومندمجان في PR #132/#133. المخاطر غير المثبتة الخاصة باتجاه الإدخال وتغطية النصوص لا تصنف عيوباً مؤكدة حتى اختبارها.
+\n\n## سجل تكليفات الفريق الجديد — 2026-12-09\n\n- KH-003 / Prompt 0 — خالد: تدقيق البنية وLint، خطة فصل محدود منخفض المخاطر؛ لا إعادة كتابة شاملة.\n- KH-004 / Prompt 7 — خالد: Offline Index freshness وحالات الحساب وlastIndexedScan وتحذير stale cache واختبارات الفصل والتحديث.\n- KH-005 / Prompt 9 — خالد: اكتمال Movies/Series UI (Grid/thumbnails/seasons/episodes/search/sort/availability) دون بيانات مختلقة.\n- KH-006 / Prompt 12 — خالد: Rules UI وإدارة priority/enabled/last result ومعاينة جميع الصفحات ونتائج batch والإلغاء ومنع التكرار.\n- KH-007 / Prompt 13 — خالد: سلامة Rename/Copy/Paste/Move وpreflight/conflict/cancel/resume/partial outcomes.\n- SD-001 / Prompt 10 — سعود: Analytics off-UI aggregation/generation guard ودقة الفلاتر والأرقام.\n- SD-002 / Prompt 11 — سعود: التحقق من Account Comparison وحالات unknown/offline/401/403 وعزل الحسابات؛ لا تكرار للأساس المدمج.\n- SD-003 / Prompt 14 — سعود: Favorites/Recent البحث والفرز ومنع التكرار والعزل والترتيب والفتح والمسح.\n- SD-004 / Prompt 15 — سعود: Help Center عربي/إنجليزي مطابق للوظائف الفعلية وRTL/LTR.\n- SD-005 / Prompt 16 — سعود: Settings matrix والاستمرارية والتطبيع؛ تنفيذ الكود ينتظر دمج AI-019 وتحديد الملفات لتجنب التداخل.\n- كل المهام طوابير PLANNED/ASSIGNED؛ لا يُعلن أي منها IMPLEMENTED أو ACCEPTED قبل PR وCI exact-head ومراجعة سالم. التفاصيل في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md` وIssue #77.\n
+
+## تصحيح حالة AI-019 بعد تسليم علي — 2026-12-09
+
+- علي دمج main `eaf514d98a35ae51e69c3882c90e7285f99805da` في فرع AI-019 بعملية merge عادية، وأصبح الفرع 0 commits behind.
+- كود الإصلاحات المقدم: `da88643d838bd012293d77c75aba5576666973ed`.
+- التغييرات المبلغ عنها: استكمال whitelist غير السرية من SettingsRepository في backup/restore، التطبيع عبر SettingsPolicy، إزالة مفاتيح whitelist غير الموجودة في snapshot لضمان rollback دقيق، واختبارات round-trip وfault injection بعد تطبيق settings تشمل DB/baseline/SharedPreferences.
+- CI #48327961797 على exact HEAD أعلاه كان IN_PROGRESS عند تحديث هذه اللقطة؛ Unit/Robolectric وDebug APK لم تكن قد بدأت. لا تسجل PASS قبل إعادة الفحص.
+- الحالة SUBMITTED / UNDER_PRIMARY_REVIEW مبدئياً، وليست ACCEPTED. سالم يعيد مراجعة diff والاختبارات بعد اكتمال CI. لا merge ولا AI-020 حتى قرار القبول النهائي.
+- لا يغيّر ذلك طابور سعود وخالد: التحليل وخطط الاختبار مسموحة، والتنفيذ البرمجي يظل تابعاً لترتيب Prompts وتثبيت ملكية الملفات.
+
+
+## تصحيح حالة تسليم AI-019 — 2026-12-09
+
+- آخر HEAD من علي `da88643d838bd012293d77c75aba5576666973ed`; CI #48327961797 انتهى CANCELLED عند Android Lint، ولم تبدأ Unit/Robolectric أو Debug APK. طلب سالم إعادة CI على exact final HEAD.
+- لا اعتماد أو دمج لـ AI-019 ولا بدء AI-020 قبل CI ناجح ومراجعة diff مستقلة.
+- PR #135 يوثق فريق سعود وخالد؛ تغييرات docs/reports فقط، وCI على HEAD الحالي قيد التنفيذ.
+
+
+## P8-ACCOUNT-ROLLBACK-01 — حسابات أضيفت أثناء استعادة فاشلة
+
+- الحالة: CHANGES_REQUIRED في AI-019 / PR #127.
+- الدليل: `ScanDatabase.restoreAccountMetadata()` يدرج حساباً جديداً عند غيابه، لكن مسار rollback في Full وIncremental يعيد upsert للحسابات السابقة ولا يحذف الحسابات التي لم تكن في safety snapshot.
+- الأثر: قد يبقى حساب جديد inactive وبلا token في قاعدة البيانات بعد الإبلاغ عن فشل الاستعادة.
+- المطلوب: إعادة مجموعة account metadata إلى حالتها السابقة بدقة، وإزالة الصفوف التي أضافتها العملية الفاشلة فقط، مع إبقاء token/path/synced/active وبيانات الجلسة للحسابات المحلية السابقة كما كانت. لا تستعد credentials من backup.
+- الاختبارات: fault injection لمساري Full وIncremental بعد تطبيق account metadata، مع assertions على الحساب الإضافي والحساب المحلي الأصلي.
+- المالك: علي، نفس الفرع وPR #127. التكليف: Issue #77 comment 7555470430. لا merge ولا AI-020 حتى مراجعة سالم.
+
+
+## قرار ملكية الفريق — 2026-12-09
+
+- **SAUD-PAUSE-01:** سعود متوقف مؤقتاً عن كل العمل. لا SD task أو commit أو PR جديد حتى إعادة تفعيل المالك. تحفظ جميع الفروع والتقارير والتعليقات السابقة.
+- **KHALED-TRANSFER-01:** نقل SD-001..SD-005 إلى خالد تحت KH-008..KH-012؛ أصبح إجمالي مهام خالد التنفيذية عشر مهام KH-003..KH-012. تفاصيل كل مهمة وترتيبها في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`.
+- **KH-008 / P10:** استكمال Analytics reconciliation/filter matrix وحالات empty/partial/stale/multi-account وLong overflow وN/A؛ لا يعاد تنفيذ worker/generation guard المدمج في PR #93. مصدر التحليل Issue #77 comment 7555637859.
+- **KH-009 / P11:** Account Comparison UI/state gaps فقط بعد إثباتها؛ لا تكرر الأساس المدمج.
+- **KH-010 / P14:** Favorites & Recent search/sort/remove/dedup/account isolation/DB+UI tests.
+- **KH-011 / P15:** Help Center Arabic/English/RTL/LTR/FAQ/accessibility ومطابقة الوظائف الحقيقية.
+- **KH-012 / P16:** Settings matrix and persistence/normalization tests؛ تعديل الكود محجوب حتى دمج AI-019 وموافقة سالم.
+- تسلسل العمل: KH-003, KH-004, KH-005, KH-008, KH-009, KH-006, KH-007, KH-010, KH-011, KH-012.

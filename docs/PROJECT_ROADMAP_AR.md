@@ -363,3 +363,77 @@
 - **Prompt 8:** PARTIAL / ACTIVE. AI-019 PR #127 is reactivated. Remaining integrity work: account metadata/token preservation, automation rule IDs and item-result replacement, recent_files metadata, restore insert failure handling, manifest compatibility, encrypted backup/password validation, and rollback after settings apply.
 - Ali must sync PR #127 with current main by merge (not rebase/force-push) and submit exact-head CI. Salem independently reviews before acceptance.
 - Prompts 0–16 remain under review; Prompt 17 has NOT STARTED until all code/spec gaps are closed. Device, SAF-provider, OpenList-live, install/update, and data-preservation QA remain final-stage gates.
+
+
+## لقطة تاريخية لخارطة الطريق بعد مراجعة AI-019 — 2026-12-09
+
+- AI-018 / Prompt 6 مقبول ومدمج؛ Prompt 6 يبقى PARTIAL إلى حين إثبات remote scanner/service resume وQA الهاتف/SAF/OpenList في Prompt 17.
+- AI-019 / Prompt 8: PR #127 وصل إلى exact report-bearing HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a وCI #48309836708 SUCCESS، لكن قرار سالم الحالي CHANGES_REQUIRED.
+- الملاحظات المفتوحة: استكمال نسخ/استعادة تفضيلات SettingsRepository (theme/language/high contrast/grid/sort/visibility/notifications)، وإثبات rollback كامل لمفاتيح SharedPreferences التي لم تكن موجودة قبل الاستعادة.
+- علي يصلح على نفس الفرع/PR ويحدث التقرير وCI. لا AI-020 قبل قبول ودمج AI-019.
+- خالد سلّم تدقيقي KH-001 الأمن وKH-002 اللغة/RTL كتقارير READ-ONLY دون تعديل التطبيق؛ وقد قُبلا ودُمجا في PR #132 و#133. لا يبدأ مهاماً جديدة حتى تكليف سالم.
+- Prompt 17 لم يبدأ، وتظل اختبارات الهاتف الحقيقي وSAF provider وOpenList live والترقية/الاستعادة على جهاز مؤجلة.
+
+
+## سجل تاريخي — تدقيقات خالد KH-001/KH-002 — نتائج مراجعة سالم — 2026-12-09
+
+- KH-001 وKH-002 اكتملتا كتقارير فقط، وقبلهما سالم بعد مراجعة الكود والأدلة. PR #132 و#133 مدمجان؛ CI exact heads #48318165864 و#48319113122 SUCCESS.
+- لا تغلق هذه التقارير findings؛ تم تحديد backlog أمني وLocalization/Accessibility في سجل المشاكل. لا ينفذ علي أي بند جديد قبل إغلاق AI-019 ذي الأولوية.
+- خالد ينتظر تكليفاً جديداً ولا يبدأ مهاماً إضافية ذاتياً.
+- main الحالي eaf514d98a35ae51e69c3882c90e7285f99805da؛ CI #48320914450 كان IN_PROGRESS عند آخر تحقق.
+
+
+## لقطة حالة تاريخية قبل نقل مهام سعود — 2026-12-09
+
+- Current main: eaf514d98a35ae51e69c3882c90e7285f99805da؛ CI #48320914450 SUCCESS.
+- AI-019 / Prompt 8 / PR #127 ما زال ACTIVE / CHANGES_REQUIRED بملكية علي؛ المطلوب فقط استكمال SettingsRepository snapshot/restore واختبار rollback الدقيق وفق Issue #77 comment 7553416178. لا يبدأ AI-020.
+- KH-001 وKH-002 اكتملتا كتقارير تدقيق فقط، وقبلهما سالم ودُمجتا في #132/#133؛ findings تبقى OPEN، وخالد ينتظر تكليفاً جديداً.
+- PR #134 تحديث توثيقي من سالم، ولا يتضمن تغييرات تطبيق؛ يظل Draft حتى CI على exact final HEAD ومراجعة diff.
+\n\n## لقطة تاريخية — ضم سعود وتوسيع دور خالد قبل نقل المهام (2026-12-09)\n\n- خالد: طابور KH-003..KH-007 على Prompts 0 و7 و9 و12 و13؛ يبدأ بتحليل الأساس الهندسي Prompt 0، ثم Offline Index، Movies/Series، Rules & Batch، Transfer integrity.\n- سعود: طابور SD-001..SD-005 على Prompts 10 و11 و14 و15 و16؛ يبدأ بتحليل Analytics ثم Account Comparison ثم Favorites/Recent ثم Help Center ثم Settings.\n- هذه تكليفات مخططة ومتسلسلة وليست تصريحاً بتجاوز ترتيب Prompts. التنفيذ البرمجي لأي مرحلة لاحقة ينتظر إغلاق الاعتماديات السابقة.\n- AI-019/Prompt 8 ما زال علي-owned وCHANGES_REQUIRED في PR #127؛ لا يبدأ AI-020 ولا Prompt 9+ implementation قبل إغلاق البوابة المناسبة.\n- راجع `docs/AI_TEAM_ROLES_AND_TASKS_AR.md` وIssue #77 للملفات والاختبارات ومعايير التسليم.\n
+
+## تصحيح حالة AI-019 بعد تسليم علي — 2026-12-09
+
+- علي دمج main `eaf514d98a35ae51e69c3882c90e7285f99805da` في فرع AI-019 بعملية merge عادية، وأصبح الفرع 0 commits behind.
+- كود الإصلاحات المقدم: `da88643d838bd012293d77c75aba5576666973ed`.
+- التغييرات المبلغ عنها: استكمال whitelist غير السرية من SettingsRepository في backup/restore، التطبيع عبر SettingsPolicy، إزالة مفاتيح whitelist غير الموجودة في snapshot لضمان rollback دقيق، واختبارات round-trip وfault injection بعد تطبيق settings تشمل DB/baseline/SharedPreferences.
+- CI #48327961797 على exact HEAD أعلاه كان IN_PROGRESS عند تحديث هذه اللقطة؛ Unit/Robolectric وDebug APK لم تكن قد بدأت. لا تسجل PASS قبل إعادة الفحص.
+- الحالة SUBMITTED / UNDER_PRIMARY_REVIEW مبدئياً، وليست ACCEPTED. سالم يعيد مراجعة diff والاختبارات بعد اكتمال CI. لا merge ولا AI-020 حتى قرار القبول النهائي.
+- لا يغيّر ذلك طابور سعود وخالد: التحليل وخطط الاختبار مسموحة، والتنفيذ البرمجي يظل تابعاً لترتيب Prompts وتثبيت ملكية الملفات.
+
+
+## تصحيح حالة تسليم AI-019 — 2026-12-09
+
+- آخر HEAD من علي `da88643d838bd012293d77c75aba5576666973ed`; CI #48327961797 انتهى CANCELLED عند Android Lint، ولم تبدأ Unit/Robolectric أو Debug APK. طلب سالم إعادة CI على exact final HEAD.
+- لا اعتماد أو دمج لـ AI-019 ولا بدء AI-020 قبل CI ناجح ومراجعة diff مستقلة.
+- PR #135 يوثق فريق سعود وخالد؛ تغييرات docs/reports فقط، وCI على HEAD الحالي قيد التنفيذ.
+
+
+## تحديث بوابة Prompt 8 بعد مراجعة سالم الثالثة — 2026-12-09
+
+- AI-019 / PR #127 لا يزال ACTIVE / CHANGES_REQUIRED ومالك التنفيذ علي.
+- إصلاحات إعدادات التطبيق وrollback لمفاتيح SharedPreferences موجودة في HEAD `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`؛ CI #48328641316 SUCCESS وartifact #16296878991.
+- ظهر finding إضافي: rollback لا يزيل الحسابات الجديدة التي أضافها Full/Incremental restore قبل حدوث الفشل. يلزم rollback دقيق لمجموعة الحسابات مع الحفاظ على بيانات الاعتماد والجلسات المحلية.
+- التصحيح في Issue #77 comment 7555470430. لا يبدأ AI-020 ولا ينتقل التنفيذ إلى المرحلة التالية قبل قبول ودمج AI-019.
+- Prompt 17 لم يبدأ؛ اختبارات الجهاز الحقيقي وSAF/OpenList الحي ما زالت NOT_RUN.
+
+
+## تحديث توزيع التنفيذ — 2026-12-09
+
+- تم إيقاف سعود مؤقتاً عن العمل، وحُفظت جميع آثاره التاريخية. لا يُسند إليه عمل جديد حتى إعادة تفعيل صريحة.
+- نقل سالم SD-001..SD-005 إلى خالد تحت KH-008..KH-012؛ أصبح لدى خالد عشر مهام KH-003..KH-012. التسلسل حسب Prompts لا حسب أرقام KH، كما هو موضح في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`.
+- KH-008 / Prompt 10 يبدأ من تحليل سعود المحفوظ في Issue #77 comment 7555637859، ويغطي reconciliation ومصفوفة الفلاتر/الرسوم وحالات البيانات؛ worker/generation guard مدمج في PR #93 ولا يعاد تنفيذه.
+- KH-009 Prompt 11، KH-010 Prompt 14، KH-011 Prompt 15، KH-012 Prompt 16. KH-012 لا يغير الكود قبل دمج AI-019 وموافقة سالم على نطاق الملفات.
+- AI-019/#127 ما زال CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW؛ CI #48331712846 SUCCESS على أحدث HEAD المعروف `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`، لكن finding account metadata rollback يحتاج مراجعة سالم مستقلة قبل القبول. AI-020 محجوب.
+- Prompt 17 لم يبدأ؛ جميع QA الهاتف/SAF/OpenList الحي والتوقيع/التثبيت/الترقية النهائي DEFERRED / NOT_RUN.
+
+
+## تحديث حاكم بعد نقل مهام سعود إلى خالد — 2026-12-09
+
+- main المرجعي الحالي: `eaf514d98a35ae51e69c3882c90e7285f99805da`؛ main CI #48320914450 SUCCESS.
+- سعود PAUSED مؤقتاً؛ لا commits/PRs أو مهام جديدة حتى إعادة تفعيل صريحة. آثاره السابقة محفوظة.
+- خالد يملك KH-003..KH-012 (عشر مهام) بالتسلسل: KH-003 P0 → KH-004 P7 → KH-005 P9 → KH-008 P10 → KH-009 P11 → KH-006 P12 → KH-007 P13 → KH-010 P14 → KH-011 P15 → KH-012 P16. المهمة النشطة الوحيدة الآن KH-003: تحليل Prompt 0 وخطة الملفات/الاختبارات، دون refactor أو تعديل كود قبل موافقة سالم.
+- علي يملك AI-019 / PR #127 فقط؛ HEAD `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`; CI #48331712846 SUCCESS، لكن finding rollback للحسابات الجديدة بعد فشل Full/Incremental restore ما زال مفتوحاً. الحالة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW؛ لا AI-020 ولا دمج.
+- PR #135 توثيق الفريق فقط، HEAD `c63de7d9c5cfb716974ed610743953181dae6ae7`, 15 ملف توثيق/تقارير، 47 ahead / 0 behind main؛ exact-head CI #48336466035 IN_PROGRESS (Android Lint). يبقى Draft/Open حتى نجاح CI ومراجعة سالم.
+- PR #134 أقدم ومتداخل ومحفوظ؛ لا دمج أو حذف. PR #91 و#99 اختبارات فريدة قديمة تحتاج مزامنة main وCI جديد ومراجعة مستقلة؛ لا تُحذف. PRs التوثيق التاريخية #71/#83/#113/#122 تحفظ حتى مقارنة المحتوى الفريد.
+- Prompt 17 لم يبدأ؛ Android instrumentation/emulator، جهاز حقيقي، SAF provider حي، OpenList live، المشغل الفعلي، الترقية/الاستعادة على جهاز مثبت وRelease signing/install QA: DEFERRED / NOT_RUN.
+- مسؤولية سالم الحالية: قيادة المراجعة والقبول، إغلاق AI-019 gate، مراجعة/إنهاء PR #135، تدقيق PRs الفريدة القديمة وتحديث التوثيق/سجل المشاكل. لا يكتب سالم في فرع علي أو خالد.

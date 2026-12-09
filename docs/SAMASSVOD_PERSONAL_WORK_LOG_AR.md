@@ -228,3 +228,56 @@
 - Verified post-merge main CI #48300036401 SUCCESS, including Android Lint, Unit/Robolectric, Debug APK and signed Release APK/artifacts.
 - Reopened AI-019 / PR #127 with explicit findings and acceptance gates in Issue #77; Ali owns implementation and branch synchronization. AI-020 remains blocked until AI-019 acceptance.
 - No physical-device, live SAF provider, or live OpenList QA was performed or claimed.
+
+
+## 2026-12-09 — Salem primary review of AI-019 and Khaled onboarding
+
+- راجعت أحدث main a239aa3371ba0298b01244200ac54d28776bd190، وثائق التشغيل وخطة Prompts، ثم PR #127 diff على exact HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a عبر الملفات الستة.
+- تحققت من main CI #48302932457 SUCCESS ومن report-bearing PR CI #48309836708 SUCCESS؛ لم أعتبر CI وحده دليلاً كافياً للقبول.
+- قارنت BackupManager.settingsSnapshot/restoreSettings مع SettingsRepository واكتشفت نقص تغطية theme mode/language/high contrast/grid/sort/file visibility/notifications، كما اكتشفت أن rollback لا يزيل مفتاح whitelist غائباً من snapshot السابق.
+- سجلت الملاحظات وقرار CHANGES_REQUIRED في PR #127 comment 7553378671، وأرسلت تكليف التصحيح لعلي في Issue #77 comment 7553416178. لا دمج ولا AI-020 حالياً.
+- سجلت تكليف خالد (Manus) KH-001 الأمن ثم KH-002 RTL/Localization بوضع READ-ONLY، مع منع تداخل الفروع والملفات.
+- لا تعديل على التطبيق أو قاعدة البيانات أو فروع علي؛ لا اختبار جهاز فعلي أو OpenList/SAF حي في هذه الجولة.
+- الوقت الفعلي ومدة التركيز غير مسجلين؛ لا تحتسب أوقات انتظار CI كمدة عمل.
+
+
+## 2026-12-09 — Independent review and acceptance of Khaled audits
+
+- راجعت تقرير KH-001 على commit main a239aa3371ba0298b01244200ac54d28776bd190 وقارنت ادعاءاته مع AccountRepository/SecureStore/ScanDatabase/Connection/OpenListApi/AppLog/Manifest/FailureClassifier.
+- أكدت تصادم tokenKey عبر String.hashCode، وبقاء legacy plaintext sources.token دون migration clear، ومسار error-body إلى AppLog مع redaction غير كافٍ؛ أبقيت Android Backup policy كـ risk لا كتسريب مثبت، و429/5xx كفجوة low.
+- راجعت KH-002 مقابل MainActivity/SideDrawer/Tr/UiKit/SettingsRepository/Gradle؛ أكدت نصوص Activity logs وbulk rename الإنجليزية، نقص contentDescription، وAbout heading الثابت 3.0 مع versionName 3.3.
+- قبلت التقريرين كـ audit-only؛ PR #132 merged at a91072028f9a6d779b0990797cff4a3912d5532b بعد exact CI #48318165864 SUCCESS، وPR #133 merged at eaf514d98a35ae51e69c3882c90e7285f99805da بعد exact CI #48319113122 SUCCESS.
+- لا إصلاحات تطبيق أو اختبارات جديدة في PR #132/#133؛ findings تبقى مفتوحة ومضافة إلى سجل المشاكل/checklist. خالد ينتظر تكليفاً جديداً.
+- main CI #48320914450 كان IN_PROGRESS عند آخر تحقق؛ لم أسجل نجاحه.
+
+
+## 2026-12-09 — Open PR and branch inventory
+
+- فحصت جميع PRs المفتوحة الحالية وفروعها وbase/head وdiff summary وCI على exact heads.
+- أبقيت #71/#83/#113/#122 كـ docs/history PRs محفوظة دون دمج بسبب تقادم base وتداخل الوثائق؛ #91/#99 test-only PRs محفوظة وتحتاج مزامنة current main وCI جديد لأن أحدث runs على رؤوسها القديمة فشلت دون step summaries قابلة للتشخيص.
+- AI-019 #127 هو أولوية التنفيذ الوحيدة لعلي حالياً؛ PR #134 توثيقي من سالم ينتظر CI exact final head. لا حذف لأي فرع أو تقرير تاريخي.
+
+
+## 2026-12-09 — final handoff refresh
+
+- Re-read the current main operational docs and verified main CI #48320914450 SUCCESS on eaf514d98a35ae51e69c3882c90e7285f99805da.
+- Verified PR #134 CI #48323138696 SUCCESS on exact snapshot HEAD f5daba6a5b4af93ade36426329c3d7decac844e4. This is documentation-only CI; signed release was skipped as expected for pull_request.
+- Refreshed AI_AGENT_START_HERE to remove obsolete AI-019 SHA/base instructions and point to the current corrective assignment. AI-019 remains Ali-owned and CHANGES_REQUIRED; no work was taken over from Ali.
+\n\n## لقطة تاريخية لتوزيع الفريق قبل نقل SD-001..SD-005 — 2026-12-09\n\n- سالم ضم سعود وفعّل خالد كمنفذين مستقلين، مع إبقاء علي مالك AI-019.\n- سجل التكليفات التفصيلي KH-003..KH-007 وSD-001..SD-005 في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md` وIssue #77 comment 7554808200.\n- لم يُنفذ كود بواسطة سعود أو خالد بمجرد إنشاء التكليف؛ البداية المسموحة هي التحليل وخطة الاختبارات وإعلان الملفات.\n
+
+## 2026-12-09 — Salem independent AI-019 round-three review
+
+- راجعت أحدث PR #127 على report-bearing HEAD `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`، بما في ذلك تغييرات BackupManager وScanDatabase وSettingsRepository واختبارات BackupRestoreIntegrityTest وتقرير علي.
+- تحققت من exact-head CI #48328641316 SUCCESS ومن Debug artifact #16296878991.
+- تحققت من وجود تغطية round-trip لإعدادات SettingsRepository وfault injection لإزالة مفاتيح SharedPreferences الجديدة عند rollback.
+- اكتشفت أن rollback لا يزيل account rows التي أضافها restore الفاشل؛ سجلت finding والتكليف لعلي في Issue #77 comment 7555470430.
+- الحالة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW؛ لم أدمج PR ولم أبدأ AI-020. لا اختبار جهاز أو SAF/OpenList حي.
+
+
+## 2026-12-09 — Transfer Saud's five tasks to Khaled
+
+- نفذت قرار المالك بإيقاف سعود مؤقتاً عن جميع المهام الجديدة دون حذف أي فرع أو تقرير أو تعليق.
+- نقلت SD-001..SD-005 إلى خالد تحت KH-008..KH-012، فأصبح مجموع مهام خالد التنفيذية عشر مهام KH-003..KH-012.
+- حفظت تحليل سعود SD-001 في Issue #77 comment 7555637859؛ لم أعد تنفيذ أي جزء مكتمل من PR #93.
+- حدثت مصفوفة الفريق وسجل التكليفات وخارطة الطريق وسجل المشاكل وقائمة الميزات ووثيقة التسليم ضمن PR #135.
+- AI-019 لا يزال بحاجة إلى مراجعة مستقلة على HEAD علي الحالي a40ba8e799bbb2e031db9ec0ae06b9c716bef47f؛ CI #48331712846 SUCCESS لا يغلق وحده finding rollback الحسابات.

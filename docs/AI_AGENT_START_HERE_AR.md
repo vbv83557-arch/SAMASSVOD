@@ -167,9 +167,100 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 
 ## Latest startup state — 2026-12-09 (authoritative)
 
-1. Current main: `69452b7cb7910d7f64a606de5212f37616b71c10`; CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS.
+1. Current main: `eaf514d98a35ae51e69c3882c90e7285f99805da`; CI [48320914450](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48320914450) SUCCESS.
 2. AI-018 / PR #124 is ACCEPTED and merged. Exact report-bearing HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS.
-3. AI-019 / PR #127 is the active Ali task. Read the reactivation task in Issue #77 comment 7550781849 and the detailed findings on PR #127 before touching the branch.
-4. AI-019 branch is `ai/ali/prompt-8-backup-restore-integrity`; current submitted HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`; sync with current main by merge only, not rebase/force-push.
+3. AI-019 / PR #127 is Ali's active corrective task and remains `CHANGES_REQUIRED`. Current submitted report-bearing HEAD: `7b4392130d92eabaa3a28fa312f5526093b4516a`; exact-head CI #48309836708 SUCCESS. Salem's two required corrections are in PR #127 comment 7553378671 and Issue #77 comment 7553416178.
+4. Ali must update the same branch/PR `ai/ali/prompt-8-backup-restore-integrity`, preserve history, and merge current main `eaf514d98a35ae51e69c3882c90e7285f99805da` with a normal merge commit; no rebase/force-push.
 5. Do not start AI-020 until Salem accepts and merges AI-019.
 6. Prompt 17 has NOT STARTED. Real-device, SAF-provider, OpenList-live, upgrade/restore, RTL and install/update QA remain pending.
+
+
+## إضافة تشغيلية — خالد (Manus) ومراجعة AI-019 — 2026-12-09
+
+- خالد مساعد ثالث تحت قيادة سالم، ولا يبدأ أي مهمة دون تكليف صريح موثق في Issue #77.
+- قناة التنسيق: Issue #77. بادئة رد خالد: [KHALED → SALEM].
+- تقارير خالد: docs/ai-reports/khaled/؛ فروعه: ai/khaled/<task-name>.
+- KH-001: التدقيق الأمني READ-ONLY الذي نُفذ وسُلّم في PR #132. التقرير: docs/ai-reports/khaled/KH-001-openlist-security-audit.md.
+- KH-002: تدقيق العربية والإنجليزية وRTL وإمكانية الوصول الذي نُفذ بعد KH-001 وسُلّم في PR #133. التقرير: docs/ai-reports/khaled/KH-002-rtl-localization-audit.md.
+- في KH-001 وKH-002 اقتصر عمل خالد على التدقيق READ-ONLY والتقرير. أما KH-003..KH-012 فتُحدد صلاحيات التنفيذ والملفات في التكليف الحالي، ولا يلمس ملفات علي أو سالم أو النطاق غير المصرح به.
+
+## لقطة تشغيل تاريخية — 2026-12-09 بعد مراجعة سالم لـ AI-019
+
+- Current main: a239aa3371ba0298b01244200ac54d28776bd190؛ main CI #48302932457 SUCCESS.
+- AI-019 / PR #127 الحالي: HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a؛ exact report-bearing CI #48309836708 SUCCESS.
+- سالم راجع diff وأصدر CHANGES_REQUIRED بسبب نقص استعادة تفضيلات SettingsRepository، وعدم اكتمال rollback لمفاتيح SharedPreferences التي لم تكن موجودة في snapshot السابق. التفاصيل في PR #127 comment 7553378671 وIssue #77 comments 7553386419 و7553416178.
+- علي يملك الإصلاح على نفس الفرع وPR؛ لا يبدأ AI-020 قبل قبول سالم ودمج AI-019.
+- Prompt 17 لم يبدأ؛ لا يوجد ادعاء باختبار جهاز حقيقي أو SAF provider أو OpenList حي.
+
+
+## لقطة تاريخية بعد قبول تدقيقي خالد — 2026-12-09
+
+- KH-001 report accepted and merged via PR #132 at a91072028f9a6d779b0990797cff4a3912d5532b; exact PR CI #48318165864 SUCCESS.
+- KH-002 report accepted and merged via PR #133 at eaf514d98a35ae51e69c3882c90e7285f99805da; exact PR CI #48319113122 SUCCESS.
+- القبول يخص تقارير التدقيق فقط؛ لا يوجد إصلاح تطبيق ضمن PR #132 أو #133. الثغرات وملاحظات RTL/accessibility تبقى مفتوحة للتخطيط.
+- لقطة تاريخية قبل نقل SD-001..SD-005: كان خالد ينتظر تكليفاً جديداً بعد KH-001 وKH-002. الحالة الحالية الحاكمة هي ملكيته للمهام KH-003..KH-012 وفق آخر ملحق تسليم.
+- Current main: eaf514d98a35ae51e69c3882c90e7285f99805da. Main CI #48320914450 كان IN_PROGRESS عند هذا التحديث؛ لا تسجل نجاحاً قبل إعادة فحصه.
+- AI-019 / PR #127 ما زال CHANGES_REQUIRED؛ لا يبدأ AI-020 قبل قبول سالم ودمج AI-019.
+
+
+## لقطة تاريخية — تصحيح نقطة التشغيل — 2026-12-09
+
+- Current main: eaf514d98a35ae51e69c3882c90e7285f99805da؛ main CI #48320914450 SUCCESS.
+- AI-019 / PR #127 ما زال CHANGES_REQUIRED؛ HEAD المقدم 7b4392130d92eabaa3a28fa312f5526093b4516a وCI #48309836708 SUCCESS؛ ينتظر تنفيذ علي للتصحيحين المسجلين في Issue #77 comment 7553416178.
+- PR #134 (توثيق سالم) HEAD قبل هذا التصحيح f5daba6a5b4af93ade36426329c3d7decac844e4؛ CI #48323138696 SUCCESS على ذلك الرأس. أي commit توثيقي جديد يحتاج CI جديد على exact HEAD النهائي.
+- KH-001/#132 وKH-002/#133 مقبولان ومدمجان كتقارير فقط؛ findings التطبيق مفتوحة. خالد WAITING_FOR_ASSIGNMENT.
+
+
+## لقطة تاريخية — انضمام سعود وتفعيل خالد قبل نقل مهامه — 2026-12-09
+
+أضيف سعود كمنفذ مستقل، وعاد خالد (Manus) من التدقيق فقط إلى التنفيذ المستقل وفق تكليفات سالم. اقرأ `docs/AI_TEAM_ROLES_AND_TASKS_AR.md` وسجل Issue #77 قبل أي عمل.
+
+- سالم: قائد التنفيذ والمراجعة والاعتماد والدمج النهائي؛ `docs/ai-reports/salem/` و`ai/salem/<prompt>-<task>`.
+- علي: مالك AI-019/#127 حالياً؛ تقاريره `docs/ai-reports/ali/` وفروعه `ai/ali/<prompt>-<task>`. لا AI-020 قبل قبول #127.
+- خالد: KH-003..KH-007؛ تقاريره `docs/ai-reports/khaled/` وفروعه `ai/khaled/<prompt>-<task>`.
+- سعود: SD-001..SD-005؛ تقاريره `docs/ai-reports/saud/` وفروعه `ai/saud/<prompt>-<task>`.
+
+كل مهمة بفرع وPR مستقلين، ومهمة واحدة نشطة لكل مساعد. يعلن المساعد الملفات المقترحة والاختبارات في Issue #77 قبل التعديل. يمكن إعداد تحليل وخطة اختبار للمراحل اللاحقة، لكن لا يبدأ تنفيذها قبل ترتيب Prompt والاعتماديات. لا يتشارك المساعدون ملفات أو فروع بعضهم.
+
+
+## تصحيح حالة AI-019 بعد تسليم علي — 2026-12-09
+
+- علي دمج main `eaf514d98a35ae51e69c3882c90e7285f99805da` في فرع AI-019 بعملية merge عادية، وأصبح الفرع 0 commits behind.
+- كود الإصلاحات المقدم: `da88643d838bd012293d77c75aba5576666973ed`.
+- التغييرات المبلغ عنها: استكمال whitelist غير السرية من SettingsRepository في backup/restore، التطبيع عبر SettingsPolicy، إزالة مفاتيح whitelist غير الموجودة في snapshot لضمان rollback دقيق، واختبارات round-trip وfault injection بعد تطبيق settings تشمل DB/baseline/SharedPreferences.
+- CI #48327961797 على exact HEAD أعلاه كان IN_PROGRESS عند تحديث هذه اللقطة؛ Unit/Robolectric وDebug APK لم تكن قد بدأت. لا تسجل PASS قبل إعادة الفحص.
+- الحالة SUBMITTED / UNDER_PRIMARY_REVIEW مبدئياً، وليست ACCEPTED. سالم يعيد مراجعة diff والاختبارات بعد اكتمال CI. لا merge ولا AI-020 حتى قرار القبول النهائي.
+- لا يغيّر ذلك طابور سعود وخالد: التحليل وخطط الاختبار مسموحة، والتنفيذ البرمجي يظل تابعاً لترتيب Prompts وتثبيت ملكية الملفات.
+
+
+## تصحيح CI بعد تسليم AI-019 — 2026-12-09
+
+- علي سلّم الإصلاحات على HEAD `da88643d838bd012293d77c75aba5576666973ed` بعد دمج main؛ لكن CI #48327961797 انتهى `CANCELLED` أثناء Android Lint، ولم تبدأ Unit/Robolectric وDebug APK (SKIPPED).
+- طلب سالم من علي إعادة CI كاملاً على exact HEAD أو رأس نهائي جديد. لا يُسجل AI-019 PASS أو ACCEPTED، ولا merge ولا AI-020 حتى نجاح CI ومراجعة سالم المستقلة.
+- سعود وخالد يستمران في التحليل وخطط الاختبار؛ أي تنفيذ كود يبقى مشروطاً بترتيب Prompts وتحديد ملكية الملفات. لا يلمس أي منهما ملفات AI-019.
+- PR #135 / فريق سعود وخالد: HEAD `78ad45ae510aba446c708ef8627b299d30d7173b`، CI #48329136359 IN_PROGRESS عند آخر تحقق؛ المقارنة مع main `eaf514d98a35ae51e69c3882c90e7285f99805da` أظهرت 13 ملفاً توثيقياً/تقارير فقط، ahead 13 / behind 0.
+
+
+## Latest startup correction — AI-019 round-three review — 2026-12-09
+
+- Current operational main: `eaf514d98a35ae51e69c3882c90e7285f99805da`; main CI #48320914450 SUCCESS.
+- AI-019 / PR #127 remains Ali-owned and Draft/Open. Latest reviewed report-bearing HEAD: `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`; exact-head CI #48328641316 SUCCESS; Debug artifact #16296878991.
+- Salem independently reviewed the six-file PR diff. The latest settings snapshot/restore and SharedPreferences whitelist rollback changes appear present, but a new account-metadata rollback defect remains: accounts inserted by a failed restore are not removed when the pre-restore snapshot is reapplied.
+- Required correction is recorded in Issue #77 comment 7555470430. Ali must fix Full and Incremental rollback while preserving existing local credentials/session/path/active state, update the report, and run CI on the exact final report-bearing HEAD.
+- Decision remains CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. Do not merge PR #127 or start AI-020.
+- PR #135 is Salem's docs/team-onboarding branch; its previous exact-head CI #48329470463 succeeded on HEAD 9d4875505a8a2c2004ef96fd400b8f21c2d2b040. A documentation refresh is being added, so that CI must be rerun on the resulting exact HEAD before merge.
+- No real-device, live SAF-provider, or live OpenList QA is claimed. Prompt 17 remains NOT STARTED.
+
+
+## نقطة بدء حاكمة — بعد إعادة توزيع سعود إلى خالد — 2026-12-09
+
+هذا القسم هو أحدث نقطة تشغيل ويعلو على أي وصف تاريخي سابق في هذا الملف:
+
+1. المستودع `vbv83557-arch/SAMASSVOD`؛ main المرجعي `eaf514d98a35ae51e69c3882c90e7285f99805da`؛ main CI #48320914450 SUCCESS.
+2. سعود PAUSED مؤقتاً؛ لا SD task أو commit أو PR جديد حتى إعادة تفعيل صريحة. احتفظ بفروعه وتقاريره وتحليلاته وتعليقاته دون حذف أو نقل.
+3. خالد يملك عشر مهام تنفيذية KH-003..KH-012 بعد نقل SD-001..SD-005 إلى KH-008..KH-012. ابدأ KH-003 فقط بتحليل Prompt 0 وخطة الملفات/الاختبارات، دون كود قبل موافقة سالم. اقرأ `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`.
+4. ترتيب خالد حسب Prompt: KH-003 → KH-004 → KH-005 → KH-008 → KH-009 → KH-006 → KH-007 → KH-010 → KH-011 → KH-012.
+5. تحليل سعود SD-001 محفوظ في Issue #77 comment 7555637859. KH-008 لا يعيد worker/generation guard المدمج في PR #93؛ يركز على reconciliation وfilter matrix والحالات الناقصة.
+6. علي يملك AI-019 / PR #127 فقط. أحدث HEAD `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`; exact-head CI #48331712846 SUCCESS. مع ذلك، finding rollback للحسابات الجديدة ما زال CHANGES_REQUIRED حسب PR comment 7556074993 وIssue #77 comment 7556076015. لا merge ولا AI-020.
+7. سالم يواصل مراجعة AI-019 وقيادة التكامل والتوثيق. PR #135 يوثق إعادة توزيع الفريق؛ أحدث HEAD قبل هذا الملحق `a70ba61af1849b76e969dab2f4bdbcd3f1050119` وCI #48335842185 قيد التنفيذ؛ تحقق من أحدث run على exact HEAD قبل أي merge.
+8. لا اختبار جهاز حقيقي أو SAF provider حي أو OpenList live مدعى. Prompt 17 لم يبدأ.

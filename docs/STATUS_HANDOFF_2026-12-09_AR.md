@@ -131,3 +131,48 @@
 - AI-019 / PR #127 is ACTIVE / CHANGES_REQUIRED. Ali must merge current main into the existing branch without rebase/force-push, then address the full findings recorded in Issue #77.
 - Prompt 6 and Prompt 8 remain PARTIAL until their remaining code/spec and live QA gates are satisfied. Prompt 17 has NOT STARTED.
 - No real-device, live SAF-provider, or live OpenList test is claimed.
+
+
+## 11. تحديث تسليم حاكم — بعد مراجعة سالم الثالثة — 2026-12-09
+
+هذه الإضافة أحدث من جميع نقاط الحالة السابقة في هذا الملف، وتُقرأ باعتبارها نقطة التسليم التشغيلية الحالية.
+
+- المستودع: `vbv83557-arch/SAMASSVOD`؛ `main` الحالي `eaf514d98a35ae51e69c3882c90e7285f99805da`؛ main CI #48320914450 SUCCESS.
+- AI-019 / PR #127 / Prompt 8: المالك علي؛ الفرع `ai/ali/prompt-8-backup-restore-integrity`؛ latest reviewed HEAD `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`؛ exact-head CI #48328641316 SUCCESS؛ Debug artifact #16296878991.
+- سالم راجع diff الملفات الستة والاختبارات. إصلاحات إعدادات SettingsRepository وSharedPreferences whitelist rollback تبدو موجودة، لكن ظهر finding جديد: account metadata rows التي يضيفها restore الفاشل لا تُحذف عند rollback. ينطبق على Full وIncremental restore.
+- القرار: CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. التكليف لعلي في Issue #77 comment 7555470430. يجب إضافة fault-injection tests لكلا المسارين، وحذف الحسابات الجديدة التي أضافتها العملية الفاشلة فقط، مع الحفاظ على token/path/synced/active/session للحسابات المحلية السابقة. لا دمج ولا AI-020.
+- PR #135 (توثيق فريق سعود وخالد) على الفرع `ai/salem/team-onboarding-saud-khaled`؛ آخر HEAD قبل تحديث هذا الملف: `17bacfe24867a061853a94fc7a82af2be4304d83`؛ CI #48332449441 كان IN_PROGRESS عند آخر تحقق. يجب إعادة فحص exact-head CI بعد آخر تحديث توثيقي قبل أي دمج.
+- PR #134 أقدم ومتداخل؛ محفوظ Draft ولا يدمج. لا تحذف فروعاً أو تقارير تاريخية.
+- خالد: طابور KH-003..KH-007 حسب Issue #77؛ سعود: SD-001..SD-005. كل منهما يعلن نطاق الملفات وخطة الاختبارات قبل التنفيذ؛ لا يتداخلان مع AI-019. علي لا يبدأ AI-020.
+- تقارير علي في `docs/ai-reports/ali/`، تقارير سالم في `docs/ai-reports/salem/`، تقارير خالد في `docs/ai-reports/khaled/`، وتقارير سعود في `docs/ai-reports/saud/`.
+- Prompt 17 لم يبدأ. لا اختبار هاتف فعلي أو SAF provider حي أو OpenList live QA مدعى في هذه المراجعة.
+
+
+## 12. تحديث تسليم الفريق — نقل مهام سعود إلى خالد — 2026-12-09
+
+- قرار المالك: سعود PAUSED مؤقتاً عن جميع الأعمال، ولا يبدأ أي SD task أو commit أو PR جديد حتى إعادة التفعيل. كل آثاره التاريخية محفوظة.
+- خالد استلم SD-001..SD-005 تحت IDs جديدة KH-008..KH-012؛ أصبح لديه عشر مهام تنفيذية KH-003..KH-012. التفاصيل ومعايير القبول في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`.
+- تحليل SD-001 الذي أرسله سعود محفوظ في Issue #77 comment 7555637859. KH-008 يستكمل reconciliation واختبارات Analytics فقط؛ worker/generation guard الأساسي مدمج في PR #93.
+- ترتيب خالد حسب Prompts: KH-003 → KH-004 → KH-005 → KH-008 → KH-009 → KH-006 → KH-007 → KH-010 → KH-011 → KH-012. KH-012 لا يبدأ تعديل الكود قبل دمج AI-019 وموافقة سالم.
+- علي يملك AI-019/#127 وحده. أحدث HEAD معروف `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`؛ CI #48331712846 SUCCESS، لكن finding rollback للحسابات الجديدة بعد فشل Full/Incremental restore ما زال يحتاج مراجعة سالم على هذا الرأس. لا AI-020.
+- PR #135 الحالي يوثق هذا التوزيع؛ CI سابق #48332788586 SUCCESS على HEAD `bc4f94478b916f775a2683668587b57fbbde8f71`. تحديث الملكية ينتج HEAD جديداً، فيجب التحقق من CI الجديد قبل الدمج.
+
+
+## 13. أحدث مراجعة مستقلة لـ AI-019 — 2026-12-09
+
+- PR #127 latest report-bearing HEAD `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`; exact-head CI #48331712846 SUCCESS.
+- أعاد سالم فحص BackupManager وScanDatabase واختبارات BackupRestoreIntegrityTest على هذا الرأس. finding account metadata rollback لم يُصلح: Full/Incremental restore قد يتركان الحساب الذي أضافته النسخة الفاشلة داخل sources بعد rollback.
+- لا توجد fault-injection tests للحساب الإضافي في كلا المسارين. التفاصيل في PR #127 comment 7556074993 وIssue #77 comment 7556076015.
+- الحالة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. لا merge ولا AI-020 حتى التصحيح ومراجعة exact final report-bearing HEAD.
+- سعود PAUSED مؤقتاً؛ خالد استلم عشر مهام KH-003..KH-012؛ المرجع `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`.
+
+
+## 14. نقطة تسليم محدثة — 2026-12-09 (بعد تثبيت نقل المهام)
+
+- main: `eaf514d98a35ae51e69c3882c90e7285f99805da`; CI #48320914450 SUCCESS.
+- سعود PAUSED مؤقتاً بقرار المالك؛ لا عمل أو commits أو PRs جديدة. لا تحذف أو تعدل أي فرع أو تقرير أو تعليق سابق له.
+- خالد استلم عشر مهام KH-003..KH-012؛ مصفوفة المهام ومعاييرها في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`. الترتيب: KH-003 → KH-004 → KH-005 → KH-008 → KH-009 → KH-006 → KH-007 → KH-010 → KH-011 → KH-012. المهمة النشطة KH-003 تحليل وخطة فقط؛ لا تعديل كود قبل موافقة سالم.
+- علي: AI-019/#127 فقط؛ HEAD `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`, CI #48331712846 SUCCESS. سالم أكد بقاء rollback defect للحسابات الجديدة؛ الحالة CHANGES_REQUIRED؛ لا merge ولا AI-020.
+- سالم: PR #135 لتوثيق الفريق على HEAD `c63de7d9c5cfb716974ed610743953181dae6ae7`; exact-head CI #48336466035 IN_PROGRESS عند آخر تحقق. 15 ملف توثيق/تقارير فقط، 47 ahead / 0 behind main. Draft حتى نجاح CI ومراجعة diff النهائية.
+- PR #134 محفوظ كمسودة أقدم متداخلة. #91/#99 اختبارات فريدة تتطلب مزامنة current main وCI/review؛ #71/#83/#113/#122 تحفظ حتى تسوية المحتوى الفريد.
+- Prompt 17 لم يبدأ؛ QA الجهاز الحقيقي وSAF/OpenList live والتثبيت/الترقية/التوقيع النهائي كلها NOT_RUN/DEFERRED.

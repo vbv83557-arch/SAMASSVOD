@@ -305,3 +305,48 @@
 - [ ] **191** fault injection بعد تطبيق settings يثبت rollback فعلياً لـ SharedPreferences وbaseline وDB.
 - [ ] **192** CI ناجح على exact final AI-019 report-bearing HEAD بعد مزامنة main وإغلاق findings.
 - [ ] **193** مراجعة سالم المستقلة وقبول/دمج AI-019؛ لا يبدأ AI-020 قبلها.
+
+
+## متابعة إضافية لقبول AI-019 — 2026-12-09
+
+- [ ] 194 — Full backup/restore يغطي جميع تفضيلات SettingsRepository غير السرية، بما فيها ThemeMode وlanguage وhigh contrast وgrid/sort وfile visibility وoperation notifications، مع اختبارات round-trip وlegacy.
+- [ ] 195 — SharedPreferences rollback يعيد حالة مفاتيح whitelist بدقة، ويحذف أي مفتاح لم يكن موجوداً في pre-restore snapshot؛ fault-injection test بعد تطبيق settings.
+- [ ] 196 — تحديث تقرير AI-019 ونجاح CI على exact final report-bearing HEAD ثم مراجعة سالم المستقلة وقبول/دمج PR #127.
+
+
+## متابعة findings تدقيقي خالد — 2026-12-09
+
+- [ ] 197 — إزالة تصادم SecureStore tokenKey بين URL accounts مختلفة مع migration آمنة واختبار Java hash collision.
+- [ ] 198 — معالجة legacy plaintext sources.token في migration، وإثبات عدم بقاء token نصي في DB المرقاة.
+- [ ] 199 — منع تخزين raw HTTP error bodies في AppLog واختبار تنقية JSON access_token/refresh_token.
+- [ ] 200 — اعتماد Android Auto Backup/data extraction policy واختبار السلوك الفعلي على Android مدعوم.
+- [ ] 201 — تصنيف HTTP 429 و5xx ومعالجة Retry-After/backoff بأمان واختبارات.
+- [ ] 202 — تعريب Activity/diagnostics entries/filters/Copy Toast واختبار ar/en.
+- [ ] 203 — تعريب جميع bulk rename field hints واختبار ar/en.
+- [ ] 204 — إضافة contentDescription وظيفية مترجمة لأزرار القائمة وحالة الاتصال وإغلاق SideDrawer واختبار وصول.
+- [ ] 205 — إزالة الإصدار الثابت 3.0 من About heading وربطه بإصدار التطبيق الحالي.
+- [ ] 206 — اختبار اتجاه الإدخال المختلط وTalkBack/font scale على جهاز Android حقيقي ضمن QA Prompt 17.
+\n\n## لقطة تاريخية لتوزيع المسؤولية قبل نقل SD-001..SD-005 — 2026-12-09\n\n- Prompt 0/7/9/12/13: طابور خالد KH-003..KH-007؛ جميعها غير معتمدة حتى تسليم PR ومراجعة سالم.\n- Prompt 10/11/14/15/16: طابور سعود SD-001..SD-005؛ جميعها غير معتمدة حتى تسليم PR ومراجعة سالم.\n- Prompt 8: علي مالك AI-019/#127، CHANGES_REQUIRED؛ لا يتداخل معه أي مساعد آخر.\n- Prompt 17: لم يبدأ؛ QA الحقيقي يبقى NOT_RUN.\n
+
+## متابعة قبول AI-019 — مراجعة rollback للحسابات — 2026-12-09
+
+- [ ] 207 — Full restore failure يزيل الحسابات الجديدة التي أضافتها الاستعادة الفاشلة، ويعيد metadata للحسابات السابقة دون المساس بالـ token/session/path/synced/active المحلي.
+- [ ] 208 — Incremental restore failure يحقق rollback مماثلاً للحسابات، مع fault-injection tests لمساري Full وIncremental.
+- [ ] 209 — تحديث تقرير AI-019 وPR body ثم نجاح CI على exact final report-bearing HEAD، ومراجعة سالم المستقلة وقبول/دمج PR #127.
+
+
+## متابعة ملكية التنفيذ — 2026-12-09
+
+- [x] **210** قرار المالك بإيقاف سعود مؤقتاً وتجميد التكليفات الجديدة دون حذف فروعه أو تقاريره أو تحليلاته.
+- [x] **211** نقل ملكية نطاق SD-001..SD-005 إلى خالد تحت KH-008..KH-012 وتحديث مصفوفة الفريق.
+- [ ] **212** إكمال KH-003 إلى KH-012 بالتتابع حسب Prompt gates، مع تقارير منفصلة في `docs/ai-reports/khaled/` ومراجعة سالم لكل تسليم.
+- [ ] **213** KH-008: إغلاق Analytics reconciliation/filter matrix وفق تحليل سعود المحفوظ، دون تكرار worker/generation guard المدمج في PR #93.
+- [ ] **214** KH-009: إغلاق فجوات UI/state في Account Comparison واختبار unknown/offline/expired/401/403 وعدم اكتمال الفهرس.
+- [ ] **215** KH-010: استكمال Favorites & Recent حسب المواصفات مع DB/UI tests وعزل الحسابات.
+- [ ] **216** KH-011: استكمال Help Center بالعربية والإنجليزية مع RTL/LTR والبحث وإمكانية الوصول.
+- [ ] **217** KH-012: استكمال Settings matrix والاستمرارية والتطبيع والاختبارات بعد دمج AI-019 وموافقة سالم.
+
+
+## متابعة الجولة الثالثة لـ AI-019 — 2026-12-09
+
+- [ ] **218** Full وIncremental restore rollback يزيلان account metadata rows التي أضافتها الاستعادة الفاشلة فقط، مع الحفاظ على token/path/synced/active/protection/session للحسابات المحلية السابقة، وإضافة fault-injection tests لكلا المسارين.
