@@ -551,3 +551,13 @@
 - القرار: CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. التكليف التصحيحي لعلي في Issue #77 comment 7555470430. يجب اختبار rollback للحسابات في Full وIncremental مع الحفاظ على token/path/synced/active للحسابات السابقة.
 - لا merge ولا AI-020 حتى إصلاح finding ومراجعة سالم للـ exact final report-bearing HEAD ونجاح CI.
 - لا اختبار جهاز فعلي أو SAF/OpenList حي؛ Prompt 17 لم يبدأ.
+
+
+## قرار إعادة توزيع الفريق — 2026-12-09 (الأحدث)
+
+- سعود: PAUSED مؤقتاً بقرار المالك؛ لا تكليفات أو commits أو PRs جديدة حتى إعادة التفعيل. تحفظ كل الفروع والتقارير والتعليقات السابقة.
+- خالد: استلم نطاق SD-001..SD-005 وأصبح لديه عشر مهام تنفيذية KH-003..KH-012. الربط الجديد: KH-008/Prompt 10، KH-009/Prompt 11، KH-010/Prompt 14، KH-011/Prompt 15، KH-012/Prompt 16. التفاصيل في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`.
+- تحليل سعود لـ SD-001 محفوظ في Issue #77 comment 7555637859؛ اكتشافه أن worker/generation guard لـ Analytics مدمج عبر PR #93 يجب احترامه. نطاق KH-008 هو reconciliation واختبارات التغطية والفلاتر، لا إعادة تنفيذ PR #93.
+- ترتيب خالد حسب Prompt: KH-003 → KH-004 → KH-005 → KH-008 → KH-009 → KH-006 → KH-007 → KH-010 → KH-011 → KH-012. لا تجاوز للبوابات، وKH-012 code مؤجل حتى دمج AI-019 وموافقة سالم.
+- علي ما زال يملك AI-019/#127 فقط؛ لا يبدأ AI-020 قبل قرار سالم. أحدث PR head عند هذا التحديث: `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`; exact-head CI #48331712846 SUCCESS. هذا لا يثبت إغلاق finding account rollback الذي سجله سالم في Issue #77 comment 7555470430؛ يلزم مراجعة الكود والاختبارات على هذا الرأس.
+- PR #135 توثيق إعادة توزيع الفريق: CI #48332788586 SUCCESS على HEAD السابق `bc4f94478b916f775a2683668587b57fbbde8f71`. تعديل نقل الملكية الحالي يولد HEAD جديداً ويحتاج CI جديداً على exact final HEAD.
