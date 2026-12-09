@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import java.io.InputStream
 import java.security.MessageDigest
+import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicBoolean
 
 data class LocalScanResult(
@@ -180,19 +181,29 @@ class ScanEngine(
         }.start()
     }
 
+    /**
+     * Traverses directories iteratively. Each provider cursor is fully closed by forEachChild before
+     * the next directory is queried; only directory IDs are queued while file metadata is consumed
+     * immediately. This avoids nested open SAF cursors and recursive call-stack growth.
+     */
     private fun walk(
         tree: Uri,
         parent: String,
         consume: (String, Uri, String, Long, Long) -> Unit
     ) {
-        if (cancelled.get()) return
-        source.forEachChild(tree, parent, { cancelled.get() }) { document ->
-            if (cancelled.get()) return@forEachChild
-            if (document.isDirectory) {
-                walk(tree, document.id, consume)
-            } else {
-                val uri = DocumentsContract.buildDocumentUriUsingTree(tree, document.id)
-                consume(document.name, uri, document.mime, document.size, document.modified)
+        val pendingDirectories = ArrayDeque<String>()
+        pendingDirectories.addLast(parent)
+
+        while (pendingDirectories.isNotEmpty() && !cancelled.get()) {
+            val currentDirectory = pendingDirectories.removeLast()
+            source.forEachChild(tree, currentDirectory, { cancelled.get() }) { document ->
+                if (cancelled.get()) return@forEachChild
+                if (document.isDirectory) {
+                    pendingDirectories.addLast(document.id)
+                } else {
+                    val uri = DocumentsContract.buildDocumentUriUsingTree(tree, document.id)
+                    consume(document.name, uri, document.mime, document.size, document.modified)
+                }
             }
         }
     }
