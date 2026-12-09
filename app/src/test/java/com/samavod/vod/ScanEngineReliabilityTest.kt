@@ -36,9 +36,17 @@ class ScanEngineReliabilityTest {
     ) : LocalScanSource {
         override fun rootDocumentId(tree: Uri) = "root"
 
-        override fun children(tree: Uri, parent: String): List<LocalScanDocument> {
+        override fun forEachChild(
+            tree: Uri,
+            parent: String,
+            isCancelled: () -> Boolean,
+            consume: (LocalScanDocument) -> Unit
+        ) {
             failure?.let { throw it }
-            return documents[parent] ?: emptyList()
+            for (document in documents[parent].orEmpty()) {
+                if (isCancelled()) return
+                consume(document)
+            }
         }
 
         override fun openInputStream(uri: Uri): InputStream? =
