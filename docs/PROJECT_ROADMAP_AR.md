@@ -371,7 +371,7 @@
 - AI-019 / Prompt 8: PR #127 وصل إلى exact report-bearing HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a وCI #48309836708 SUCCESS، لكن قرار سالم الحالي CHANGES_REQUIRED.
 - الملاحظات المفتوحة: استكمال نسخ/استعادة تفضيلات SettingsRepository (theme/language/high contrast/grid/sort/visibility/notifications)، وإثبات rollback كامل لمفاتيح SharedPreferences التي لم تكن موجودة قبل الاستعادة.
 - علي يصلح على نفس الفرع/PR ويحدث التقرير وCI. لا AI-020 قبل قبول ودمج AI-019.
-- خالد يعمل بالتوازي على تدقيقين READ-ONLY KH-001 الأمن ثم KH-002 اللغة/RTL، دون تعديل التطبيق أو فروع سالم/علي.
+- خالد سلّم تدقيقي KH-001 الأمن وKH-002 اللغة/RTL كتقارير READ-ONLY دون تعديل التطبيق؛ وقد قُبلا ودُمجا في PR #132 و#133. لا يبدأ مهاماً جديدة حتى تكليف سالم.
 - Prompt 17 لم يبدأ، وتظل اختبارات الهاتف الحقيقي وSAF provider وOpenList live والترقية/الاستعادة على جهاز مؤجلة.
 
 
