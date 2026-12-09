@@ -320,3 +320,16 @@
 - المتبقي لـ AI-018: partial result UI ar/en واختبارات result mapping، اختبار ScheduledBackupService DB ordering، تحديث التقرير، ثم CI أخضر على exact final HEAD.
 - PR #91 و#99 لم تتم تسويتهما بعد، وهما من متطلبات إغلاق الأعمال السابقة قبل الانتقال في طابور AI-017–AI-026.
 - PR #126 وثائقي فقط وCI الحالي له نجح على HEAD السابق قبل هذا الملحق؛ يجب إعادة CI بعد تحديثه.
+
+
+
+---
+
+## تحديث خارطة الطريق — 2026-12-09 (بعد مراجعة AI-018/AI-019)
+
+- main لا يزال عند `6860614ff9e7e2fda201aa5d4310609c935e4375`؛ CI [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) SUCCESS بما فيه Signed Release APK.
+- AI-018 / #124: CHANGES_REQUIRED. CI [48269240991](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48269240991) ناجح على HEAD `4a5c71b...`، لكن combined-state test ما زال غائباً، وSAF traversal ما زال يستدعي walk للابن أثناء فتح Cursor الأب. يلزم إصلاح واختبار depth/cancellation قبل القبول.
+- AI-019 / #127: CHANGES_REQUIRED. CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) ناجح على HEAD `01bff4c...`؛ لكن عمليات insertWithOnConflict في مجموعات الاستعادة غير مفحوصة بالكامل، كما أن rollback settings/baseline غير مثبت باختبار.
+- #91/#99 ما زالا على base قديم، ويجب reconciliation بعد استقرار AI-018/019، مع المحافظة على اختبارات DB وUI والتقارير.
+- PRs التوثيق #122/#113/#83/#71 لا تغلق قبل مقارنة ودمج محتواها الفريد في لقطة current-main واحدة.
+- لا يبدأ Prompt 17 قبل إغلاق Prompts 0–16. اختبارات الجهاز وSAF/OpenList الحية تبقى DEFERRED / NOT_RUN حتى تنفيذها فعلياً.
