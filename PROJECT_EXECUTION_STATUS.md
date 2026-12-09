@@ -409,3 +409,14 @@
 2. بعد ذلك يعاد تفعيل AI-019 لإغلاق جميع مسارات insert الفاشلة واختبارات rollback/settings/baseline، ثم CI على exact final HEAD.
 3. سالم يعيد المراجعة المستقلة لكل diff ونتيجة CI؛ لا قبول أو دمج اعتماداً على CI وحده.
 4. بعد استقرار ذلك، تتم تسوية PR #91/#99 والوثائق القديمة مع الحفاظ على الاختبارات والتقارير والتاريخ.
+
+
+
+## تصحيح متابعة AI-018 — 2026-12-09 (بعد الإصلاح التكراري)
+
+- PR #124 الحالي HEAD `5a3176f891d877d41b329ded2714f867024cbff9` على main `6860614ff9e7e2fda201aa5d4310609c935e4375`.
+- CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) — SUCCESS على exact HEAD: Android Lint، Unit/Robolectric، Debug APK وartifact upload. Artifact ID `16269384443`. Signed Release skipped في pull_request.
+- راجعت الكود: traversal iterative مع عدم تداخل Cursors، اختبار depth 1,200، cancellation للـ queued directories، combined-state presenter test، atomic write/No space/promotion tests، وScheduledBackupService ordering tests.
+- المراجعة البرمجية لهذه الملاحظات ناجحة مبدئياً. المتبقي لتسليم AI-018: تحديث تقرير علي بالـ SHA/run/artifact ثم CI جديد على exact report-bearing HEAD. لا ACCEPTED أو merge حتى هذا التحقق الأخير.
+- AI-019/#127 يبقى CHANGES_REQUIRED / PAUSED على HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`؛ CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS لكن مراجعة restore insert paths وrollback settings/baseline لم تُغلق.
+- PR #126 قبل هذا التحديث HEAD `f146875717d91e694ff6239e155d3b84abcf9fe1`، CI [48278613728](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278613728) SUCCESS. هذا التحديث سيولد HEAD جديداً ويحتاج CI جديداً.
