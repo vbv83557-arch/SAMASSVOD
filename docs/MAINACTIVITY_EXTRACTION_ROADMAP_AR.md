@@ -100,3 +100,12 @@
 ### تحقق CI بعد PR #44
 
 CI PR [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/47641482693) وCI main [47641945758](https://github.com/SACM871/SAMASSVOD/actions/runs/47641945758) — success. لم يستخرج PR #44 أي شاشة إضافية من MainActivity؛ كان تركيزه على سياسات حماية واختبارات وCI.
+
+
+
+## مرجع القياس بعد PR #125 — 2026-12-09
+
+- مرجع main الحالي: `6860614ff9e7e2fda201aa5d4310609c935e4375`.
+- PR #125 أضاف اختباراً فقط، ولم يغير `MainActivity.kt`؛ يظل قياس 336,243 بايت من لقطة e550 تاريخياً حتى إعادة قياس blob على main الحالي.
+- تعديل `MainActivity.startScan()` لعرض partial/error/cancelled عبر `LocalScanResultPresenter` موجود في PR #124 فقط، وليس في main بعد.
+- لا تستنتج اكتمال استخراج MainActivity من حجم الملف؛ حافظ على خطة الاستخراج التدريجي والاختبارات قبل كل نقل مسؤولية.
