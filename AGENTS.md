@@ -5,7 +5,7 @@
 - **علي:** ChatGPT الثاني؛ منفذ مستقل للمهام التي يكلفه بها سالم فقط.
 
 الأسماء القديمة «ChatGPT الرئيسي» و«ChatGPT الثاني» تعني سالم وعلي على الترتيب. لا تعني هذه التسمية وجود اتصال مباشر بين الجلستين؛ قناة التواصل المشتركة المعتمدة حصراً هي GitHub Issue #77:
-https://github.com/SACM871/SAMASSVOD/issues/77
+https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 
 قبل أي عمل:
 1. اقرأ بالكامل `docs/AI_AGENT_START_HERE_AR.md`.
