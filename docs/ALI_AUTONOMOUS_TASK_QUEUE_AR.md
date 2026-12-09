@@ -81,3 +81,13 @@
 ## بعد AI-026
 
 يرفع علي تقرير إغلاق جامعاً يوضح حالة كل Prompt من 0–16 مع روابط PRs وCI، ويحدد البنود التي لا يمكن إلا اختبارها على الجهاز أو OpenList/SAF الحي. بعدها تبدأ مرحلة Prompt 17: QA شامل على جهاز حقيقي وخادم اختبار، فحص التوقيع والتحديث والبيانات، Debug/Release APK، artifacts، وتقرير إصدار نهائي. لا تسجل أي اختبار مؤجل PASS قبل تنفيذه.
+
+
+
+## تصحيح الطابور بعد دمج AI-017 ومراجعة AI-018 — 2026-12-09
+
+- **AI-017:** الشريحة الاختبارية انتقلت إلى PR #125 ودُمجت في main عند `6860614ff9e7e2fda201aa5d4310609c935e4375`. PR #120 أصبح تاريخياً/مستبدلاً؛ احتفظ بفرعه وسجله.
+- **AI-018 / Prompt 6:** المهمة الحالية على PR #124، وليست PR #121. HEAD `5a3176f891d877d41b329ded2714f867024cbff9`، وCI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD. الكود اجتاز مراجعة سالم لهذه الجولة؛ المتبقي تحديث تقرير AI-018 بالـ SHA/CI/artifact ثم CI على exact report-bearing HEAD.
+- **AI-019 / Prompt 8:** PR #127 موجود لكنه متوقف مؤقتاً وفق قرار سالم حتى إغلاق AI-018. CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS على HEAD التقرير الحالي، لكن توجد ملاحظات مفتوحة على restore insert paths واختبارات fault injection وrollback settings/baseline.
+- بعد إغلاق AI-018، يعاد تفعيل AI-019 لمعالجة الملاحظات ثم CI ومراجعة مستقلة. لا يبدأ AI-020 قبل قرار سالم بإغلاق AI-019.
+- QA الهاتف الحقيقي وSAF provider الحي وOpenList live تبقى ضمن Prompt 17 ولا تُسجل PASS من CI.
