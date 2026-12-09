@@ -228,3 +228,14 @@
 - Verified post-merge main CI #48300036401 SUCCESS, including Android Lint, Unit/Robolectric, Debug APK and signed Release APK/artifacts.
 - Reopened AI-019 / PR #127 with explicit findings and acceptance gates in Issue #77; Ali owns implementation and branch synchronization. AI-020 remains blocked until AI-019 acceptance.
 - No physical-device, live SAF provider, or live OpenList QA was performed or claimed.
+
+
+## 2026-12-09 — Salem primary review of AI-019 and Khaled onboarding
+
+- راجعت أحدث main a239aa3371ba0298b01244200ac54d28776bd190، وثائق التشغيل وخطة Prompts، ثم PR #127 diff على exact HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a عبر الملفات الستة.
+- تحققت من main CI #48302932457 SUCCESS ومن report-bearing PR CI #48309836708 SUCCESS؛ لم أعتبر CI وحده دليلاً كافياً للقبول.
+- قارنت BackupManager.settingsSnapshot/restoreSettings مع SettingsRepository واكتشفت نقص تغطية theme mode/language/high contrast/grid/sort/file visibility/notifications، كما اكتشفت أن rollback لا يزيل مفتاح whitelist غائباً من snapshot السابق.
+- سجلت الملاحظات وقرار CHANGES_REQUIRED في PR #127 comment 7553378671، وأرسلت تكليف التصحيح لعلي في Issue #77 comment 7553416178. لا دمج ولا AI-020 حالياً.
+- سجلت تكليف خالد (Manus) KH-001 الأمن ثم KH-002 RTL/Localization بوضع READ-ONLY، مع منع تداخل الفروع والملفات.
+- لا تعديل على التطبيق أو قاعدة البيانات أو فروع علي؛ لا اختبار جهاز فعلي أو OpenList/SAF حي في هذه الجولة.
+- الوقت الفعلي ومدة التركيز غير مسجلين؛ لا تحتسب أوقات انتظار CI كمدة عمل.
