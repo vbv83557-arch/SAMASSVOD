@@ -469,3 +469,13 @@
 - **AI-011 / Prompts 1 و5:** PR #99 UI tests مفتوح ومتباعد 20 ahead / 8 behind. latest CI 48014995198 لم يبدأ steps؛ لا يُحسب PASS أو code failure. يلزم تحديث base وتقرير Ali إلى docs/ai-reports/ali.
 - **Docs:** PR #122 و#113 و#71 و#83 متقادمة؛ لا دمج قبل تحديثها على current main ودمج تحديث واحد موحد.
 - لا توجد أدلة على QA جهاز حقيقي أو SAF provider حي أو OpenList live في هذه الشريحة؛ تظل كلها مؤجلة إلى Prompt 17.
+
+
+## تصحيح حالة AI-018 — 2026-12-09، 09:05 UTC
+
+- PR #124 HEAD الحالي 013744ac3a52dc4e021a04034f13963e9266d823، base current main 6860614ff9e7e2fda201aa5d4310609c935e4375.
+- تم إصلاح test seam للكتابة الجزئية عبر BackupOutput، وإضافة اختبار فشل promotion، وتحويل traversal إلى streaming عبر forEachChild مع cancellation.
+- CI run 48266500079 cancelled أثناء Android Lint؛ Unit tests لم تبدأ. لا تصنفه فشل كود ولا نجاحاً.
+- المتبقي: MainActivity partial result UI واختبار mapping للحالات الأربع + error مع unreadableCount، اختبار ScheduledBackupService لترتيب persistence، تقرير محدث، CI أخضر على exact final HEAD.
+- PR #119 مغلق؛ لا يستخدم كمانع لربط partial UI.
+- لا تغلق Prompt 6 أو AI-018 قبل استيفاء هذه العناصر ومراجعة سالم.
