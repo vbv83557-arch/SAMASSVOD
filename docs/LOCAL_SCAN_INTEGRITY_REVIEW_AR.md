@@ -63,3 +63,15 @@
 - لا يوجد اختبار ScheduledBackupService يثبت ترتيب التحقق/الكتابة قبل DB record.
 - CI 48266500079 cancelled أثناء lint ولم يبدأ Unit tests؛ لا يعتبر PASS أو code failure.
 - اختبارات RemoteScanCheckpointRecovery ما زالت DB-level ولا تثبت استئناف RemoteLibraryScanner end-to-end.
+
+
+
+## نتيجة مراجعة AI-018 بعد الإصلاح — 2026-12-09
+
+- HEAD PR #124: `5a3176f891d877d41b329ded2714f867024cbff9`.
+- تم استبدال recursion داخل callback بـ iterative traversal باستخدام `ArrayDeque`; يتم إغلاق Cursor الحالي قبل فتح مجلد آخر، وتُعالج بيانات الملفات أثناء streaming.
+- اختبار depth 1,200 يقيس عدم تداخل Cursors، واختبار cancellation يثبت عدم زيارة المجلدات المتبقية بعد الإلغاء.
+- أضيف Presenter يربط SUCCESS/PARTIAL/ERROR/CANCELLED برسائل عربية وإنجليزية، واختبار combined-state يثبت أولوية ERROR عند اجتماع cancelled وProvider failed وunreadableCount.
+- CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD؛ artifact `16269384443`.
+- المراجعة البرمجية لهذه الملاحظات اجتازت فحص سالم. يبقى تحديث تقرير علي بالـ SHA/CI/artifact ثم CI جديد على exact report-bearing HEAD قبل ACCEPTED/merge.
+- لا تزال اختبارات SAF provider الحقيقي وOpenList live والهاتف الفعلي مؤجلة إلى Prompt 17؛ لا يثبتها اختبار fake أو CI.
