@@ -413,3 +413,13 @@
 - PR #91 و#99 يظلان ملكية علي؛ المطلوب منهما تحديث base والتقارير وCI على current main بعد التنسيق، دون تعديل سالم لفرعيهما.
 - PR #120 مغلق superseded بـ #125 مع حفظ الفرع. PR #122 و#113 و#71 و#83 لا تدمج قبل تسوية التوثيق current-main.
 - أي تكليف أو قرار مهم يسجل في Issue #77؛ لا تفترض أن جلسة علي ترى محادثة سالم.
+
+
+### متابعة AI-018 — تحديث 2026-12-09، 09:05 UTC
+
+- فرع علي: ai/ali/prompt-6-scan-backup-reliability؛ PR #124 HEAD 013744ac3a52dc4e021a04034f13963e9266d823، base 6860614ff9e7e2fda201aa5d4310609c935e4375.
+- آخر CI 48266500079 cancelled عند Android Lint؛ Unit Tests لم تبدأ.
+- سالم تحقق من إضافة BackupOutput seam واختبار partial write وfailed promotion، ومن SAF cursor streaming/cancellation.
+- المطلوب المتبقي: MainActivity partial UI + tests success/error/cancelled/partial/error-with-unreadableCount، ScheduledBackupService persistence-order test، تحديث تقرير علي، ثم CI أخضر على exact HEAD.
+- PR #119 مغلق وغير مدمج؛ لم يعد blocker لملف MainActivity.
+- لا تعديل من سالم على فرع علي؛ المراجعة وطلبات التعديل مسجلة في PR #124 وIssue #77.
