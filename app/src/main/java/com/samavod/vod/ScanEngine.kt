@@ -14,7 +14,7 @@ data class LocalScanResult(
     val staleEntriesRemoved: Int = 0,
     val unreadableCount: Int = 0
 ) {
-    /** A traversal can complete while one or more optional content reads fail. */
+    /** A traversal can complete while one or more optional content reads fail; metadata remains indexed. */
     val isPartial: Boolean
         get() = unreadableCount > 0 && !cancelled && error == null
 }
