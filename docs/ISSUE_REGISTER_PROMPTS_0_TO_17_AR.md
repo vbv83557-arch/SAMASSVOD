@@ -603,3 +603,30 @@
 
 ### قاعدة التحديث بعد كل دمج
 بعد كل PR merge، أضف هنا ملحقاً مؤرخاً يذكر PR وmerge SHA وCI على merge commit في main، نتائج الاختبارات/artifacts، findings التي أغلقت بدليل، findings التي بقيت مفتوحة، وQA المؤجل. لا تعتبر نجاح PR CI بديلاً عن post-merge main CI، ولا تعدل السجل التاريخي لإخفاء الحالات السابقة.
+
+
+---
+
+## مراجعة الحالة التشغيلية والـ findings الجديدة — 2026-12-09 (17:52 UTC)
+
+### AI-019 / PR #127 — تصحيح تقرير ما بعد الدمج
+- الكود مدمج في main بالـ SHA `6dfe80a596744859dbf2abd08cd03e43a439f9fd`، وCI ما بعد الدمج #48350627529 SUCCESS.
+- تقرير المالك `docs/ai-reports/ali/AI-019-report.md` على main ما زال يصف PR #127 بأنه Draft/Open وغير مدمج. أُرسل لعلي طلب تصحيح توثيقي فقط في مناقشة PR #127؛ حتى هذه اللقطة لم يظهر تصحيح/PR توثيقي مؤكد. لا تُعدّ التوثيقات مكتملة قبل تحديث التقرير وربط التصحيح.
+
+### AI-027 / PR #91 — DB tests / CHANGES_REQUIRED
+- HEAD `42467d57fe753930f2befe20f7429b0947cb92c4`؛ CI #48358664030 SUCCESS على exact HEAD، مع Lint وUnit/Robolectric وDebug APK/artifact upload؛ Signed Release skipped.
+- finding جديد: اختبار `addingRecentFileAgainRefreshesTimestampAndMetadataWithoutDuplicates` يستخدم `Thread.sleep(5)` بلا حاجة واضحة، مع أن assertion هو `opened >= firstOpened` فقط. المطلوب إزالة الانتظار الاعتباطي أو توثيق سبب تقني لا يمكن تجاوزه ضمن test-only scope، وعدم الادعاء بأن الاختبار يثبت زيادة صارمة للوقت إن لم يفعل.
+- ثمانية اختبارات DB لا تغلق UI acceptance لـ Prompt 14؛ KH-010 يملك نطاق واجهة Favorites/Recent. لا دمج قبل إصلاح finding ومراجعة سالم.
+
+### AI-028 / PR #99 — Dashboard + More UI / CHANGES_REQUIRED pending lifecycle follow-up
+- HEAD `60868200c635d63dbeaa20b67e285265f392effb`؛ CI #48358673191 SUCCESS على exact HEAD، مع Lint وUnit/Robolectric وDebug APK/artifact upload؛ Signed Release skipped.
+- التغطية الأساسية للحالات والتنقل وRTL/LTR موجودة. طلبت مراجعة سالم اختبار lifecycle مباشر واحد (pause/resume أو recreation) أو توثيق عدم انطباقه، وعدم ابتلاع أخطاء DB close وActivity teardown بصمت في `cleanAfter()`.
+- لا production changes ولا live OpenList/device QA ضمن هذا PR. لا قبول قبل الرد والإصلاح/التبرير وCI على exact final HEAD.
+
+### KH-003 / PR #136 — CHANGES_REQUIRED
+- لا تغيير في HEAD: `ca0ca859e341390a711b3a2c8011b43fe1ef7219`؛ CI #48356381826 SUCCESS على exact HEAD.
+- تبقى assertions فعلية لنتائج query/filter وsubmit callback، استعادة 14dp bottom spacing، وتحديث تقرير KH-003 ووصف PR إلى HEAD الحالي. لا يبدأ أي نطاق يعتمد على Logs extraction قبل حل dependency؛ الأعمال المستقلة المصرح بها لا تتوقف لمجرد انتظار المراجعة.
+
+### Docs / PR #140 — CI pending على آخر تعديل
+- HEAD الحالي `c69e4732e961575e11c3fcc1a31cc8d038010aa3`، وCI #48366577142 ما زال PENDING عند هذه اللقطة.
+- CI #48365237497 SUCCESS كان على HEAD السابق `fb6c82a2a1eb9243f03f1cddc0de1206c20e5bf3` فقط، ولا يُستخدم لإثبات النسخة الحالية. لا دمج قبل نجاح CI على HEAD الحالي ومراجعة سالم.
