@@ -9,6 +9,7 @@ import android.content.Context
 import java.io.File
 import java.util.concurrent.Future
 import java.util.concurrent.Executors
+import org.json.JSONObject
 
 object BackupScheduler {
     const val PREF_INTERVAL = "scheduled_backup_interval"
@@ -37,6 +38,39 @@ object BackupScheduler {
     }
 }
 
+
+internal data class ScheduledBackupRecord(
+    val id: String,
+    val createdAt: Long,
+    val size: Long,
+    val sha256: String,
+    val destination: String
+)
+
+/** Validation and durable file promotion must finish before backup history is recorded. */
+internal fun persistScheduledBackup(
+    raw: String,
+    destination: File,
+    validate: (String) -> Any?,
+    write: (File, ByteArray) -> File,
+    record: (ScheduledBackupRecord) -> Unit
+): File {
+    validate(raw)
+    val bytes = raw.toByteArray(Charsets.UTF_8)
+    val json = JSONObject(raw)
+    val savedFile = write(destination, bytes)
+    record(
+        ScheduledBackupRecord(
+            id = json.optString("backupId"),
+            createdAt = json.optLong("createdAt"),
+            size = bytes.size.toLong(),
+            sha256 = json.optString("sha256"),
+            destination = savedFile.absolutePath
+        )
+    )
+    return savedFile
+}
+
 class ScheduledBackupService : JobService() {
     private val executor = Executors.newSingleThreadExecutor()
     @Volatile private var current: Future<*>? = null
@@ -49,16 +83,19 @@ class ScheduledBackupService : JobService() {
             try {
                 val manager = BackupManager(database, applicationContext)
                 val raw = manager.export()
-                manager.preview(raw)
-                val bytes = raw.toByteArray(Charsets.UTF_8)
-                val json = org.json.JSONObject(raw)
                 val file = File(filesDir, "samavod-Scheduled-${System.currentTimeMillis()}.json")
-                AtomicBackupFileWriter.write(file, bytes)
-                database.recordBackup(
-                    json.optString("backupId"), json.optLong("createdAt"), bytes.size.toLong(),
-                    json.optString("sha256"), file.absolutePath, "Scheduled",
-                )
-                AppLog.info("scheduled backup", "Saved verified snapshot (${bytes.size} bytes)")
+                val saved = persistScheduledBackup(
+                    raw = raw,
+                    destination = file,
+                    validate = manager::preview,
+                    write = { target, bytes -> AtomicBackupFileWriter.write(target, bytes) }
+                ) { record ->
+                    database.recordBackup(
+                        record.id, record.createdAt, record.size, record.sha256,
+                        record.destination, "Scheduled"
+                    )
+                }
+                AppLog.info("scheduled backup", "Saved verified snapshot (${saved.length()} bytes)")
             } catch (error: Exception) {
                 AppLog.error("scheduled backup", error)
             } finally {
