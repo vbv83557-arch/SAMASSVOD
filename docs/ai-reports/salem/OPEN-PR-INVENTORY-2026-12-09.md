@@ -26,3 +26,9 @@ Main CI: #48320914450 SUCCESS
 - A green run on an old head is not evidence for current main compatibility. mergeable=true is not acceptance.
 - PR #91/#99 remain distinct test-only work; do not collapse or delete them. PR #71/#83/#113/#122 preserve historical documentation and require careful content reconciliation.
 - AI-019 / PR #127 remains the active Ali implementation priority. AI-020 and further remediation work remain blocked until Salem accepts and merges AI-019.
+
+
+## CI refresh — 2026-12-09
+
+- Main CI #48320914450: SUCCESS on main eaf514d98a35ae51e69c3882c90e7285f99805da.
+- PR #134 CI #48323138696: SUCCESS on exact snapshot HEAD f5daba6a5b4af93ade36426329c3d7decac844e4. Unit tests, Android Lint, Debug APK and artifact upload succeeded; Signed Release was SKIPPED for pull_request. The report row records the state before the latest documentation correction; a fresh CI run is required on the final HEAD.
