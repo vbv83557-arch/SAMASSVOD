@@ -299,3 +299,46 @@
 - AI-006 instrumentation/emulator وOpenList live/SAF/device QA تبقى DEFERRED / NOT_RUN إلى Prompt 17؛ لا تشغلها مبكراً.
 - بعد إنهاء تكليفات علي الحالية AI-009/010/011، يبدأ طابور AI-017 إلى AI-026 بالتتابع وفق [خطة المهام العشر](ALI_AUTONOMOUS_TASK_QUEUE_AR.md)، دون انتظار موافقة سالم لبدء المهمة التالية بعد اكتمال المهمة الحالية وبوابات CI الذاتية.
 - Prompt 17 لا يبدأ قبل إغلاق Prompts 0–16 وتوثيق الأدلة.
+
+
+## تحديث خارطة الطريق — 2026-12-09 (بعد PR #125)
+
+- main الحالي `6860614ff9e7e2fda201aa5d4310609c935e4375` وCI [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) ناجح في Lint وUnit/Robolectric وDebug APK وSigned Release APK.
+- AI-017: شريحة اختبارات presentation edge مدمجة عبر PR #125؛ Prompt 2 لا يزال PARTIAL لأن هذا لا يغطي جميع متطلبات pagination/request lifecycle ولا QA الحي.
+- AI-018: PR #124 يحتاج تعديلات؛ CI الحالي سجل فشل اختبارين من 309 في AtomicBackupFileWriterTest. لا انتقال إلى AI-019 قبل استكمال مراجعة هذه المهمة أو مواصلة مهمة مستقلة لا تتداخل ملفاتها وفق الطابور.
+- AI-009/#91 وAI-011/#99 ما زالا PRs مفتوحة على base قديم؛ لا تعتمد نتائج CI السابقة على رؤوس قديمة. يلزم reconciliation وCI على exact current-main HEAD.
+- PR #122 و#113 و#71 و#83 توثيق متقادم؛ لا تدمج أي لقطة لا تعكس current main وحالة #124/#125.
+- الخطوة التالية: استكمال مراجعة AI-018، ثم تسوية AI-009/AI-011 والتوثيق، ثم بقية المهام حسب ALI_AUTONOMOUS_TASK_QUEUE_AR.md.
+- Prompt 17 يبقى محجوباً حتى إغلاق Prompts 0–16؛ كل اختبارات SAF/OpenList الحية والجهاز الحقيقي تبقى DEFERRED / NOT_RUN.
+
+
+## تحديث متابعة — 2026-12-09، 09:05 UTC
+
+- main = 6860614ff9e7e2fda201aa5d4310609c935e4375، CI main run 48263147169 SUCCESS.
+- AI-018 / PR #124 HEAD 013744ac3a52dc4e021a04034f13963e9266d823 مبني على current main. التقدم: backup output injection seam، اختبار partial write، failed promotion test، وSAF cursor streaming/cancellation.
+- CI 48266500079 cancelled خلال lint ولم يصل إلى Unit tests؛ لا يستوفي بوابة القبول.
+- المتبقي لـ AI-018: partial result UI ar/en واختبارات result mapping، اختبار ScheduledBackupService DB ordering، تحديث التقرير، ثم CI أخضر على exact final HEAD.
+- PR #91 و#99 لم تتم تسويتهما بعد، وهما من متطلبات إغلاق الأعمال السابقة قبل الانتقال في طابور AI-017–AI-026.
+- PR #126 وثائقي فقط وCI الحالي له نجح على HEAD السابق قبل هذا الملحق؛ يجب إعادة CI بعد تحديثه.
+
+
+
+---
+
+## تحديث خارطة الطريق — 2026-12-09 (بعد مراجعة AI-018/AI-019)
+
+- main لا يزال عند `6860614ff9e7e2fda201aa5d4310609c935e4375`؛ CI [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) SUCCESS بما فيه Signed Release APK.
+- AI-018 / #124: CHANGES_REQUIRED. CI [48269240991](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48269240991) ناجح على HEAD `4a5c71b...`، لكن combined-state test ما زال غائباً، وSAF traversal ما زال يستدعي walk للابن أثناء فتح Cursor الأب. يلزم إصلاح واختبار depth/cancellation قبل القبول.
+- AI-019 / #127: CHANGES_REQUIRED. CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) ناجح على HEAD `01bff4c...`؛ لكن عمليات insertWithOnConflict في مجموعات الاستعادة غير مفحوصة بالكامل، كما أن rollback settings/baseline غير مثبت باختبار.
+- #91/#99 ما زالا على base قديم، ويجب reconciliation بعد استقرار AI-018/019، مع المحافظة على اختبارات DB وUI والتقارير.
+- PRs التوثيق #122/#113/#83/#71 لا تغلق قبل مقارنة ودمج محتواها الفريد في لقطة current-main واحدة.
+- لا يبدأ Prompt 17 قبل إغلاق Prompts 0–16. اختبارات الجهاز وSAF/OpenList الحية تبقى DEFERRED / NOT_RUN حتى تنفيذها فعلياً.
+
+
+
+## متابعة AI-018 — 2026-12-09 (بعد إصلاح cursor lifecycle)
+
+- AI-018 / PR #124 HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD، Artifact `16269384443`.
+- راجع سالم traversal iterative واختبار عمق 1,200/cancellation والحالة المركبة بالعربية والإنجليزية، واختبارات atomic write/promotion وScheduledBackupService؛ الكود اجتاز مراجعة هذه الملاحظات.
+- المتبقي: تحديث تقرير AI-018 بالـ SHA وCI/artifact ثم CI جديد على exact report-bearing HEAD. لا يُغلق AI-018 ولا Prompt 6 بالكامل قبل ذلك؛ QA الجهاز وSAF provider/OpenList الحي مؤجل إلى Prompt 17.
+- AI-019/#127 يبقى CHANGES_REQUIRED/PAUSED حتى إغلاق AI-018؛ ما زالت مسارات restore insert وrollback settings/baseline تحتاج معالجة.

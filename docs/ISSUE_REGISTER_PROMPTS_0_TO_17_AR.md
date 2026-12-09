@@ -1,7 +1,7 @@
 # سجل مشاكل SAMASSVOD — Prompts 0 إلى 17
 
 **تاريخ الإنشاء:** 2026-12-06  
-**المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
+**المستودع:** [vbv83557-arch/SAMASSVOD](https://github.com/vbv83557-arch/SAMASSVOD)  
 **النطاق:** سجل موحّد للمشاكل والفجوات والاختبارات غير المثبتة المرتبطة بالمواصفات الكاملة في [SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md).
 
 > هذا الملف هو المرجع التشغيلي للمشاكل. ترتيب الإدراج حسب Prompt من 0 إلى 17، وليس ترتيب أولوية الإصلاح. يمكن إصلاح أي مشكلة بترتيب هندسي مختلف، لكن يجب تحديث هذا السجل بعد كل محاولة إصلاح: النتيجة، الدليل، وما بقي. لا تُحوّل مشكلة إلى «تم الحل» لمجرد وجود كود؛ يلزم دليل اختبار مناسب. وتظل اختبارات الهاتف الحقيقي وOpenList الحي الشاملة مؤجلة إلى Prompt 17 وفق توجيه المالك، مع تسجيل الاختبارات المبكرة التي أبلغ عنها المالك.
@@ -459,3 +459,54 @@
 - PR #94 لا يُغلق قبل حل Kotlin compilation error السابق ونجاح CI على commit الإصلاح.
 - AI-006 = DEFERRED / NOT_RUN. اختبارات الجهاز الحقيقي وOpenList live وSAF مؤجلة عمداً إلى Prompt 17.
 - راجع [AI_AUTONOMOUS_TASK_QUEUE_AR.md](ALI_AUTONOMOUS_TASK_QUEUE_AR.md) للتكليفات العشرة المتتابعة بعد AI-009/010/011.
+
+
+## تحديث سجل المشاكل — 2026-12-09 (الحالة بعد PR #125)
+
+- **AI-017 / Prompt 2:** PR #125 مدمج بعد نجاح CI على exact HEAD ثم نجاح CI على main. يغطي أربع مجموعات edge فقط؛ لا يغلق جميع فجوات Prompt 2.
+- **AI-018 / Prompt 6:** PR #124 غير مقبول. CI run 48257988072 سجل فشل اختبارين AtomicBackupFileWriterTest من 309؛ assertThrows لم يتلق IOException المحقون. مطلوب إصلاح test seam والكاتب، partial-result UI، streaming SAF، واختبارات backup service/promotion.
+- **AI-009 / Prompt 14:** PR #91 DB-only، مفتوح ومتباعد 8/8 عن main الحالي. لا توجد اختبارات UI للبحث/الفرز وفتح المسار المنقول/المحذوف؛ لا يغلق Prompt 14.
+- **AI-011 / Prompts 1 و5:** PR #99 UI tests مفتوح ومتباعد 20 ahead / 8 behind. latest CI 48014995198 لم يبدأ steps؛ لا يُحسب PASS أو code failure. يلزم تحديث base وتقرير Ali إلى docs/ai-reports/ali.
+- **Docs:** PR #122 و#113 و#71 و#83 متقادمة؛ لا دمج قبل تحديثها على current main ودمج تحديث واحد موحد.
+- لا توجد أدلة على QA جهاز حقيقي أو SAF provider حي أو OpenList live في هذه الشريحة؛ تظل كلها مؤجلة إلى Prompt 17.
+
+
+## تصحيح حالة AI-018 — 2026-12-09، 09:05 UTC
+
+- PR #124 HEAD الحالي 013744ac3a52dc4e021a04034f13963e9266d823، base current main 6860614ff9e7e2fda201aa5d4310609c935e4375.
+- تم إصلاح test seam للكتابة الجزئية عبر BackupOutput، وإضافة اختبار فشل promotion، وتحويل traversal إلى streaming عبر forEachChild مع cancellation.
+- CI run 48266500079 cancelled أثناء Android Lint؛ Unit tests لم تبدأ. لا تصنفه فشل كود ولا نجاحاً.
+- المتبقي: MainActivity partial result UI واختبار mapping للحالات الأربع + error مع unreadableCount، اختبار ScheduledBackupService لترتيب persistence، تقرير محدث، CI أخضر على exact final HEAD.
+- PR #119 مغلق؛ لا يستخدم كمانع لربط partial UI.
+- لا تغلق Prompt 6 أو AI-018 قبل استيفاء هذه العناصر ومراجعة سالم.
+
+
+
+---
+
+## تحديث سجل المشاكل — 2026-12-09 (مراجعة AI-018 وAI-019)
+
+### AI-018 / Prompt 6 — مفتوحة: combined-state وSAF cursor lifetime
+
+- PR #124 HEAD `4a5c71b6fdf2d14dbe1f2b8ae33e2b93d63b74c3`، CI [48269240991](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48269240991) SUCCESS على هذا الرأس.
+- اختبار Presenter الحالي يغطي حالات success وpartial وerror مع unreadableCount وcancelled بصورة منفصلة، لكنه لا يجمع `cancelled=true` و`error="Provider failed"` و`unreadableCount=2` في نتيجة واحدة؛ يجب اختبار أولوية ERROR ورسالة الخطأ والعدد باللغتين.
+- `ScanEngine.walk()` يستدعي traversal للابن من داخل callback الخاص بـ Cursor الأب؛ لذلك قد تبقى Cursors متداخلة على عمق الشجرة. المطلوب traversal iterative أو معالجة المجلدات الفرعية بعد إغلاق Cursor الأب، مع streaming للملفات واختبار deterministic للعمق والإلغاء.
+- الحالة: مفتوحة / CHANGES_REQUIRED. نجاح CI لا يغطي الاختبار أو سلوك SAF غير المختبر.
+
+### AI-019 / Prompt 8 — مفتوحة: فشل إدخال صامت وتغطية rollback
+
+- PR #127 HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`، CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS على exact HEAD.
+- التحويل الجزئي إلى `insertOrThrow` يحسن كشف فشل الكتابة، لكن توجد إدخالات `insertWithOnConflict` غير مفحوصة في `replaceBackupCollections()` و`restoreSnapshot()`، بما فيها favorites/recent/remote_inventory/automation_rule_item_results/fingerprints.
+- يجب تحديد سياسة كل جدول: لا يُعامل CONFLICT_IGNORE المتوقع مثل فشل SQLite الحقيقي. أضف fault injection يثبت أن فشل الإدخال لا ينتج restore ناقصاً ولا نجاحاً ظاهرياً.
+- اختبار rollback الحالي يغطي local files/favorites/automation rules، لكنه لا يثبت استعادة app settings وincremental baseline بعد الفشل؛ أضف اختبارات مناسبة أو وثّق حدود النطاق بدليل مستقل.
+- الحالة: مفتوحة / CHANGES_REQUIRED. Signed Release skipped في pull_request ولا يُسجل نجاح توقيع.
+
+
+
+### تصحيح AI-018 — 2026-12-09 (HEAD 5a3176f)
+
+- أضاف علي اجتيازاً iterative للمجلدات باستخدام `ArrayDeque`؛ لا يبدأ استعلام المجلد التالي إلا بعد انتهاء `forEachChild` وإغلاق Cursor الحالي.
+- اختبارات جديدة: depth 1,200 مع قياس عدم تداخل Cursors، cancellation يمنع معالجة المجلدات المعلقة، combined-state test بالعربية والإنجليزية.
+- اختبارات النسخ تغطي partial write مع محاكاة `No space left on device`، فشل promotion، والحفاظ على النسخة السابقة؛ واختبارات ScheduledBackupService تثبت عدم تسجيل history قبل نجاح الكتابة/الترقية.
+- CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; artifact `16269384443`.
+- حالة الكود: اجتاز مراجعة سالم لهذه الملاحظات. يبقى تحديث تقرير AI-018 ثم CI على exact report-bearing HEAD قبل تسجيل AI-018 ACCEPTED.

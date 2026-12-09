@@ -342,3 +342,93 @@
 | 17 | لم يبدأ؛ مرحلة التكامل والاختبارات النهائية وإصدار APK بعد إغلاق 0–16 |
 
 **قاعدة العد:** لا نعلن أي Prompt «مكتمل بالكامل» لمجرد دمج جزء منه أو نجاح CI. استخدم حالات IMPLEMENTED / PARTIAL / BLOCKED / DEFERRED / VERIFIED مع دليل محدد لكل معيار.
+
+
+## أحدث تحديث تشغيلي — 2026-12-09 (بعد دمج PR #125)
+
+> هذا الملحق هو الحالة التشغيلية الأحدث ويعلو على اللقطات التاريخية السابقة في هذا الملف.
+
+- **آخر main:** `6860614ff9e7e2fda201aa5d4310609c935e4375` — دمج اختبارات AI-017 عبر PR #125.
+- **CI على main بعد الدمج:** [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) — SUCCESS؛ Android Lint وUnit/Robolectric وDebug APK وSigned Release APK ورفع artifacts.
+- Artifacts: Debug ID `16264465924` (3,829,746 bytes)، Release ID `16263623975` (2,658,054 bytes).
+- **PR #125 مدمج:** اختبار-only على `RemoteListingPresentationEdgeTest.kt`: empty directory، حدود large-directory لأحجام 50/100/200، رسائل العدد ar/en، والتمييز بين HTTP 401 و403. exact PR HEAD `efef56dde03d730d205a10f174338ec625b90d71`، CI [48262155170](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48262155170) — Lint/Unit/Debug/artifact PASS.
+- **PR #120 مغلق كـ superseded بواسطة #125**؛ الفرع والـ commits التاريخية محفوظة. دمج هذه الشريحة لا يغلق Prompt 2 بالكامل ولا يثبت QA OpenList/SAF الحي.
+- **AI-018 / PR #124:** ما زال Draft/Open وCHANGES_REQUIRED، HEAD `d155107697a0bda58c8204341ecb206c52a8eae5` على base `23380e158b9a79eb0f985449b402299584dfb9a0`. CI [48257988072](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48257988072) نفذ lint وUnit Tests؛ 309 tests completed / 2 failed في AtomicBackupFileWriterTest (السطور 39 و66 عند assertThrows). Debug APK أُنشئ ورُفع لكن run فشل بسبب الاختبارات. لا تعتبره فشل بنية تحتية أو PASS.
+- متبقي AI-018: إصلاح حقن فشل الكتابة والاختبارين، إظهار partial scan في MainActivity ar/en واختبار الحالات الأربع، منع تجميع كامل أبناء مجلد SAF في List (streaming)، اختبار فشل promotion/rename، اختبار ScheduledBackupService، وتحديد أن remote checkpoint tests الحالية DB-level وليست end-to-end scanner resume.
+- **PR #91 / AI-009:** مفتوح على قاعدة قديمة `37cc5d06b3c53fda67fa376aaf438b93b57763ed`؛ المقارنة مع main الحالية diverged 8 ahead / 8 behind. أحدث run `48015001850` انتهى قبل steps (لا يثبت فشل كود ولا نجاحه). الاختبارات الثمانية DB-only ولا تغلق متطلبات UI في Prompt 14.
+- **PR #99 / AI-011:** مفتوح على قاعدة `37cc5d06b3c53fda67fa376aaf438b93b57763ed`؛ 20 ahead / 8 behind. أحدث run `48014995198` انتهى قبل steps. التقرير ما زال في المسار التاريخي المتوقف secondary-chatgpt ويجب نقله إلى ali مع الحفاظ على السجل.
+- **PR #122:** توثيق Draft على base قديم `e55083a6ecc9b779c1acdd81cc367c14a1578be3` ومحتواه لا يعكس PR #125 ونتيجة #124 الجديدة؛ لا يدمج كما هو.
+- **PR #113 و#71 و#83:** فروع توثيق قديمة ومتباعدة عن main؛ تبقى محفوظة إلى أن يستبدلها تحديث توثيق current-main موحد.
+- **PR #119:** مغلق وغير مدمج؛ لا يوجد تعارض نشط يمنع تعديل MainActivity بعد إعادة فحص main.
+- **Prompt 17:** لم يبدأ. هاتف حقيقي وSAF حي وOpenList live وترقية/استعادة على جهاز فعلي تبقى DEFERRED / NOT_RUN. لا تعتبر CI أو Robolectric بديلاً عنها.
+
+### ترتيب المتابعة
+
+1. انتظار علي لإصلاح AI-018 وإعادة CI على exact HEAD؛ ثم مراجعة diff والكود والاختبارات مستقلاً.
+2. تسوية PR #91 و#99 على main الحالي دون تعديل فروع علي مباشرة أو حذف تاريخها.
+3. استبدال PRs التوثيق المتقادمة بتحديث current-main موحد، ثم إغلاق القديمة كـ superseded بعد الدمج.
+4. لا يبدأ Prompt 17 قبل إغلاق Prompts 0–16 ومعاييرها، مع إبقاء اختبارات الجهاز/الخادم الحية موثقة كمتبقية.
+
+
+## تصحيح الحالة بعد تحديث علي لـ AI-018 — 2026-12-09 (لقطة 09:05 UTC)
+
+هذا الملحق أحدث من لقطة 08:57 السابقة أعلاه، ويعلو عليها عند التعارض:
+
+- main لا يزال عند 6860614ff9e7e2fda201aa5d4310609c935e4375، وCI main 48263147169 SUCCESS.
+- PR #124 / AI-018: HEAD الحالي 013744ac3a52dc4e021a04034f13963e9266d823، والـ base هو main الحالي 6860614ff9e7e2fda201aa5d4310609c935e4375، الحالة Draft/Open وCHANGES_REQUIRED.
+- التقدم في HEAD الجديد: BackupOutput injection seam واختبارات partial write، اختبار فشل promotion، وSAF cursor streaming عبر forEachChild مع cancellation وclose.
+- CI على هذا HEAD، run 48266500079، انتهى cancelled أثناء Android Lint؛ Unit/Robolectric لم تبدأ. لا يصنف فشل كود ولا PASS.
+- ما زال مطلوباً: partial-result UI في MainActivity ar/en؛ اختبارات mapping لحالات success/error/cancelled/partial بما فيها error + unreadableCount؛ اختبار يثبت أن ScheduledBackupService لا يسجل backup قبل اكتمال التحقق والكتابة؛ تحديث تقرير علي برقم base/head/CI الحالي؛ ثم CI أخضر على exact final HEAD.
+- PR #119 مغلق وغير مدمج، لذلك لم يعد سبباً لتأجيل تعديل MainActivity.
+- PR #91 و#99 ما زالا على base قديم 37cc5d06b3c53fda67fa376aaf438b93b57763ed، والـ PR metadata يظهر mergeable=false؛ لم يتم اعتماد أو دمج أي منهما.
+- PR #126 توثيق فقط؛ CI 48265242116 SUCCESS في Android Lint وUnit/Robolectric وDebug APK/artifact upload، Signed Release skipped بسبب طبيعة PR التوثيقي. HEAD 841212c7751b63db49f84dcc18521fbb9f41999d؛ يحتاج إعادة تحديث هذه اللقطة ثم CI جديد قبل الدمج.
+
+### الإجراء التالي
+1. علي يكمل AI-018 على فرعه الحالي ويعيد CI.
+2. سالم يراجع exact final diff/CI ويفصل قبول AI-018 عن قبول Prompt 6 كاملاً.
+3. تسوية #91 و#99 على current main مع الحفاظ على الملكية التاريخية للفروع.
+4. تحديث ودمج توثيق current-main ثم إغلاق نسخ التوثيق المتقادمة بعد التأكد من عدم وجود محتوى فريد غير منقول.
+
+
+
+## متابعة المراجعة المستقلة — 2026-12-09 (الحالة بعد إعادة الفحص)
+
+هذه اللقطة هي المرجع الأحدث بعد إعادة قراءة الفروع وPRs وCI على GitHub:
+
+- **main:** آخر commit مؤكد ما زال `6860614ff9e7e2fda201aa5d4310609c935e4375`. CI main [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) — SUCCESS في Android Lint وUnit/Robolectric وDebug APK وSigned Release APK.
+- **AI-018 / PR #124:** Draft/Open، HEAD `4a5c71b6fdf2d14dbe1f2b8ae33e2b93d63b74c3`، base main أعلاه. CI [48269240991](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48269240991) — SUCCESS على هذا HEAD، لكنه لا يحتوي الاختبار المركب المطلوب. `LocalScanResultPresenterTest` ما زال يختبر error/cancelled/unreadableCount بصورة منفصلة ولا يجمع `cancelled=true + error="Provider failed" + unreadableCount=2`. كذلك `ScanEngine.walk()` يستدعي traversal للمجلد الابن داخل callback بينما Cursor الأب مفتوح؛ يلزم traversal iterative أو تأجيل معالجة المجلدات الفرعية حتى إغلاق Cursor الأب، مع الحفاظ على streaming للملفات واختبار عمق/cancellation. الحالة: CHANGES_REQUIRED.
+- **AI-019 / PR #127:** Draft/Open، HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`. CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) — SUCCESS على exact HEAD؛ Android Lint وUnit/Robolectric وDebug APK/artifact upload نجحت، وSigned Release skipped في pull_request. لا يعني ذلك قبول المهمة: لا تزال عمليات `insertWithOnConflict` في `replaceBackupCollections()` و`restoreSnapshot()` غير مفحوصة في مجموعات منها favorites/recent/remote_inventory/automation_rule_item_results/fingerprints. يلزم تمييز تعارضات IGNORE المتوقعة عن فشل الكتابة الحقيقي، وإضافة fault-injection tests لمسارات غير مغطاة، واختبار rollback لإعدادات التطبيق وincremental baseline. الحالة: CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW.
+- **PR #91 و#99:** ما زالا على base أقدم `37cc5d06b3c53fda67fa376aaf438b93b57763ed`، وتقارير CI الحالية قديمة بالنسبة إلى main. لا تُغلق أو تحذف؛ يلزم تحديثهما إلى main بعد استقرار الأعمال ذات الأولوية ومراجعة التغييرات الفريدة.
+- **PR #126:** هذا التحديث التوثيقي ما زال مفتوحاً؛ يجب انتظار CI على HEAD النهائي بعد هذا التحديث قبل طلب الدمج.
+- **PR #122/#113/#83/#71:** تبقى محفوظة حتى مقارنة محتواها الفريد وتسوية التوثيق؛ لا تغلق لمجرد تباعد الفروع.
+- **Prompt 17:** لم يبدأ. هاتف فعلي وSAF provider حي وOpenList live والترقية/الاستعادة على جهاز فعلي تبقى DEFERRED / NOT_RUN.
+
+### ترتيب الإغلاق
+
+1. علي يصلح AI-018 أولاً ويقدم combined-state test واختبار traversal لا يفتح Cursors متداخلة، ثم CI على exact final HEAD.
+2. بعد ذلك يعاد تفعيل AI-019 لإغلاق جميع مسارات insert الفاشلة واختبارات rollback/settings/baseline، ثم CI على exact final HEAD.
+3. سالم يعيد المراجعة المستقلة لكل diff ونتيجة CI؛ لا قبول أو دمج اعتماداً على CI وحده.
+4. بعد استقرار ذلك، تتم تسوية PR #91/#99 والوثائق القديمة مع الحفاظ على الاختبارات والتقارير والتاريخ.
+
+
+
+## تصحيح متابعة AI-018 — 2026-12-09 (بعد الإصلاح التكراري)
+
+- PR #124 الحالي HEAD `5a3176f891d877d41b329ded2714f867024cbff9` على main `6860614ff9e7e2fda201aa5d4310609c935e4375`.
+- CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) — SUCCESS على exact HEAD: Android Lint، Unit/Robolectric، Debug APK وartifact upload. Artifact ID `16269384443`. Signed Release skipped في pull_request.
+- راجعت الكود: traversal iterative مع عدم تداخل Cursors، اختبار depth 1,200، cancellation للـ queued directories، combined-state presenter test، atomic write/No space/promotion tests، وScheduledBackupService ordering tests.
+- المراجعة البرمجية لهذه الملاحظات ناجحة مبدئياً. المتبقي لتسليم AI-018: تحديث تقرير علي بالـ SHA/run/artifact ثم CI جديد على exact report-bearing HEAD. لا ACCEPTED أو merge حتى هذا التحقق الأخير.
+- AI-019/#127 يبقى CHANGES_REQUIRED / PAUSED على HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`؛ CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS لكن مراجعة restore insert paths وrollback settings/baseline لم تُغلق.
+- PR #126 قبل هذا التحديث HEAD `f146875717d91e694ff6239e155d3b84abcf9fe1`، CI [48278613728](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278613728) SUCCESS. هذا التحديث سيولد HEAD جديداً ويحتاج CI جديداً.
+
+
+
+## أحدث متابعة سالم — 2026-12-09، بعد فحص PR #126
+
+- **main:** آخر base مؤكد للـ PRs النشطة `6860614ff9e7e2fda201aa5d4310609c935e4375`. لم يظهر main commit أحدث في بيانات PRs الحالية.
+- **AI-018 / #124:** HEAD `5a3176f891d877d41b329ded2714f867024cbff9`، CI `48278297997` SUCCESS على exact HEAD. راجع سالم الكود والاختبارات وأغلق ملاحظات combined-state وcursor lifecycle وatomic writer/ScheduledBackupService على مستوى الكود. المتبقي: تحديث تقرير علي بنتيجة CI/artifact ثم CI جديد على exact report-bearing HEAD. الحالة UNDER_PRIMARY_REVIEW، لا ACCEPTED.
+- **AI-019 / #127:** HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`؛ PAUSED / CHANGES_REQUIRED. أضيفت findings مستقلة: full restore يجب تحديث account_name/tier للحساب الموجود مع حفظ token المحلي، اختبار round-trip للـ account metadata، incremental restore يجب استبدال `automation_rule_item_results` دون stale rows، fault injection بعد تطبيق settings لإثبات rollback الفعلي لـ SharedPreferences وbaseline وDB، وفحص insert error paths. لا commits جديدة أو إعادة تفعيل قبل قرار سالم.
+- **توثيق سالم / #126:** HEAD `d38281b28053a0b2429c2c844ac1eb4762363a9c`؛ CI `48283579735` ما زال IN_PROGRESS عند آخر تحقق، وSigned Release skipped في pull_request. لا دمج حتى مراجعة diff ونجاح CI على exact HEAD.
+- **#91 و#99:** ما زالا PRs مفتوحة وفريدة؛ لا تغلقهما أو تعيد كتابة نطاقهما. يلزم التحقق من HEAD/CI ومزامنة current main بعد إغلاق AI-018.
+- **#122 و#113 و#83 و#71:** احتفظ بمحتواها الفريد وسجلاتها التاريخية. لا إغلاق قبل مقارنة نهائية مع ما سيدخل main عبر #126 والوثائق الأخرى.
+- **لا يوجد QA حي مثبت:** جهاز Android فعلي، SAF provider حقيقي، وOpenList live تبقى NOT_RUN حتى Prompt 17.

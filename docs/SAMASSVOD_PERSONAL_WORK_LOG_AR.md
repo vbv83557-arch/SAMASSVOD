@@ -185,3 +185,35 @@
 - الوقت الفعلي للجلسة غير مسجل؛ لا تُحسب نافذة GitHub على أنها ساعات عمل.
 
 - Artifacts CI main بعد PR #72: Debug ZIP [16004481375](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498/artifacts/16004481375)، 3,662,675 bytes، SHA-256 `a8b6e58a8b5971ab4603d10de34157adccd1ae57f8b601ca85386cf9cdd227c4`; Signed Release ZIP [16004016824](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498/artifacts/16004016824)، 2,590,040 bytes، SHA-256 `1b074643a697a51b3ba3994354589df2d13cc09ae8ec31e429ee4d9ae52f7fec`.
+
+
+## سجل عمل سالم — 2026-12-09 (متابعة current main)
+
+- فحص main وملفات بدء الوكلاء وتوزيع المهام وخارطة الطريق وسجل المشاكل وPRs المفتوحة.
+- راجعت PR #124 / AI-018 على exact HEAD `d155107697a0bda58c8204341ecb206c52a8eae5`، وCI 48257988072؛ سجلت CHANGES_REQUIRED بسبب فشل اختبارين من 309، ونواقص partial UI وSAF streaming واختبارات النسخ المجدول/promotion.
+- نقلت شريحة اختبارات AI-017 إلى current main في PR #125، راجعت diff ونتيجة CI 48262155170، ثم دمجت commit `6860614ff9e7e2fda201aa5d4310609c935e4375`.
+- تحقق CI main 48263147169: Lint وUnit/Robolectric وDebug APK وSigned Release APK — SUCCESS. Artifacts: Debug 16264465924، Release 16263623975.
+- أغلقت PR #120 كـ superseded دون حذف فرعه أو تاريخه.
+- أرسلت ملاحظات تحديث base/CI على PR #91 و#99، وملاحظات current-main على PR #122، ووثقت القرارات في Issue #77.
+- الوقت الفعلي غير مسجل؛ لا تُحسب أوقات انتظار GitHub Actions كساعات عمل.
+
+
+
+## سجل مراجعة سالم — 2026-12-09 (متابعة بعد CI الأخير)
+
+- أعدت فحص main وPRs #124/#127 و#126 و#91/#99 والوثائق المرجعية.
+- main بقي عند `6860614ff9e7e2fda201aa5d4310609c935e4375`؛ CI main [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) SUCCESS.
+- راجعت ملفات Presenter وScanEngine واختباراتهما في #124: combined-state test غير موجود، وwalk recursion يحدث داخل callback بينما Cursor الأب مفتوح. سجلت CHANGES_REQUIRED.
+- راجعت ScanDatabase واختبارات BackupRestoreIntegrity في #127: CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS على exact HEAD، لكن توجد إدخالات restore غير مفحوصة واختبارات rollback settings/baseline غير كافية. سجلت CHANGES_REQUIRED.
+- لم أعدّل أي ملف إنتاجي أو فرع مملوك لعلي، ولم أدمج أو أغلق أي PR.
+- الوقت الفعلي ومدة التركيز غير مسجلين؛ لا تحتسب أوقات انتظار CI كمدة عمل.
+
+
+
+## سجل مراجعة سالم — 2026-12-09 (AI-018 HEAD 5a3176f)
+
+- راجعت `ScanEngine.walk()` بعد تحويله إلى iterative traversal؛ لا يستعلم عن مجلد فرعي قبل إغلاق Cursor الحالي.
+- راجعت اختبارات العمق 1,200 مستوى وعدم تداخل Cursors، وإلغاء traversal للمجلدات المعلقة، والحالة المركبة لـ LocalScanResult بالعربية والإنجليزية.
+- راجعت AtomicBackupFileWriter وScheduledBackupService tests: partial write/No space/promotion failure تحفظ النسخة السابقة، ولا يسجل backup history قبل نجاح الترقية.
+- CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; Debug artifact ID `16269384443`.
+- لم أدمج بعد؛ طلبت من علي تحديث AI-018 report ثم CI جديد على exact report-bearing HEAD. الوقت الفعلي غير مسجل.
