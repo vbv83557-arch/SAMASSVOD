@@ -511,3 +511,41 @@
 - AI-019 / PR #127: المالك علي، الحالة ACTIVE / CHANGES_REQUIRED، submitted HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a، CI #48309836708 SUCCESS. ينتظر إغلاق تغطية SettingsRepository والـ SharedPreferences rollback وفق Issue #77 comment 7553416178. لا AI-020.
 - KH-001/#132 وKH-002/#133: تقارير فقط، ACCEPTED ومُدمجة؛ خالد WAITING_FOR_ASSIGNMENT.
 - PR #134: توثيق سالم فقط، لا كود تطبيق. Draft حتى نجاح CI على exact final HEAD ومراجعته.
+
+
+## تحديث فريق الذكاء الاصطناعي — 2026-12-09 (مرجع main eaf514d98a35ae51e69c3882c90e7285f99805da)
+
+### الفريق الحالي
+- سالم: قائد التنفيذ والتكامل والمراجعة والاعتماد والدمج النهائي. تقاريره حصراً في `docs/ai-reports/salem/`، وفروعه `ai/salem/<prompt>-<task>`.
+- علي: منفذ مستقل؛ يملك حالياً AI-019 / Prompt 8 / PR #127 فقط حتى إغلاق ملاحظات سالم. تقاريره `docs/ai-reports/ali/` وفروعه `ai/ali/<prompt>-<task>`. لا يبدأ AI-020 قبل قبول ودمج #127.
+- خالد (Manus): منفذ مستقل للمهام KH-003 إلى KH-007، بعد أن كان دوره السابق تدقيقياً. تقاريره `docs/ai-reports/khaled/` وفروعه `ai/khaled/<prompt>-<task>`.
+- سعود: مساعد جديد ومنفذ مستقل للمهام SD-001 إلى SD-005. تقاريره `docs/ai-reports/saud/` وفروعه `ai/saud/<prompt>-<task>`.
+
+### المهام المسندة
+| ID | المالك | Prompt | النطاق | الفرع |
+|---|---|---:|---|---|
+| KH-003 | خالد | 0 | تدقيق الأساس الهندسي وLint وخطة فصل معماري محدود منخفض المخاطر | `ai/khaled/prompt-0-foundation` |
+| KH-004 | خالد | 7 | Offline Index freshness، lastIndexedScan، حالات الحساب وتحذير stale cache | `ai/khaled/prompt-7-offline-index` |
+| KH-005 | خالد | 9 | Movies/Series Grid وthumbnails/fallback والمواسم والحلقات والبحث/الفرز والتوفر | `ai/khaled/prompt-9-media-library` |
+| KH-006 | خالد | 12 | Rules UI والأولوية والتفعيل والمعاينة متعددة الصفحات ونتائج batch والإلغاء | `ai/khaled/prompt-12-rules-batch` |
+| KH-007 | خالد | 13 | Rename/Copy/Paste/Move preflight والتعارض والإلغاء والاستئناف والفشل الجزئي | `ai/khaled/prompt-13-transfer-integrity` |
+| SD-001 | سعود | 10 | Analytics background aggregation وgeneration guard ودقة البيانات والفلاتر | `ai/saud/prompt-10-analytics` |
+| SD-002 | سعود | 11 | Account Comparison residual UI/state tests وعزل الحسابات وunknown/401/403 | `ai/saud/prompt-11-account-comparison` |
+| SD-003 | سعود | 14 | Favorites/Recent البحث والفرز ومنع التكرار والعزل والترتيب والفتح والمسح | `ai/saud/prompt-14-favorites-recent` |
+| SD-004 | سعود | 15 | Help Center عربي/إنجليزي مطابق للوظائف الفعلية وإمكانية الوصول | `ai/saud/prompt-15-help-center` |
+| SD-005 | سعود | 16 | Settings matrix والاستمرارية والتطبيع وRTL؛ يبدأ الكود بعد دمج AI-019 | `ai/saud/prompt-16-settings` |
+
+### ضوابط البدء ومنع التعارض
+- المهام طابور مخطط وليست إذناً بتجاوز ترتيب Prompts. لا يبدأ تنفيذ Prompt 9 أو ما بعده قبل إغلاق بوابات المراحل السابقة وفق خارطة الطريق؛ يمكن إعداد تحليل وخطة اختبار مسبقاً فقط.
+- أول عمل لخالد KH-003: تدقيق Prompt 0 وتقرير حديث عن البنية وLint وخطة الملفات؛ لا refactor قبل تثبيت سالم نطاق الملفات.
+- أول عمل لسعود SD-001: تحليل Prompt 10 ومراجعة الدقة/الأداء وإعداد test plan؛ لا كود قبل فحص تعارض ملفات MainActivity والمهام النشطة.
+- كل مساعد يملك مهمة واحدة نشطة في كل مرة، وفرعاً وPR مستقلاً لكل مهمة. يجب إعلان الملفات المقترحة في Issue #77 قبل التعديل. إذا تداخل ملفان، يتوقف التعديل حتى يحدد سالم المالك؛ لا كتابة متزامنة.
+- لا يلمس خالد أو سعود ملفات AI-019/PR #127 أو فرع علي. لا يلمس أي منهما الملفات المشتركة مع مهمة أخرى دون موافقة سالم المكتوبة.
+- تقارير التسليم SUBMITTED فقط؛ سالم وحده يقرر UNDER_PRIMARY_REVIEW / ACCEPTED / CHANGES_REQUIRED / REJECTED والدمج النهائي.
+
+### آخر حالة مرجعية
+- main: `eaf514d98a35ae51e69c3882c90e7285f99805da`; CI #48320914450 SUCCESS.
+- AI-019 / PR #127: علي، HEAD `7b4392130d92eabaa3a28fa312f5526093b4516a`, CI #48309836708 SUCCESS، لكنه CHANGES_REQUIRED بسبب اكتمال settings snapshot/restore وrollback الدقيق لـ SharedPreferences. لا دمج ولا AI-020.
+- PR #134 تحديث توثيقي فقط؛ CI #48324979964 SUCCESS على HEAD `db0598a2a6e6fb93e392c62fa51870350529cea0`. هذا الملحق يحدّث onboarding الفريق والتكليفات، ولا يغيّر التطبيق.
+- KH-001 وKH-002 تقارير تدقيق مقبولة ومندمجة كتقارير فقط؛ findings التطبيق لم تغلق تلقائياً.
+- Prompt 17 وQA الجهاز الحقيقي وSAF/OpenList live لم تبدأ؛ تبقى NOT_RUN حتى تنفيذها فعلياً.
