@@ -182,7 +182,7 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - تقارير خالد: docs/ai-reports/khaled/؛ فروعه: ai/khaled/<task-name>.
 - KH-001: التدقيق الأمني READ-ONLY الذي نُفذ وسُلّم في PR #132. التقرير: docs/ai-reports/khaled/KH-001-openlist-security-audit.md.
 - KH-002: تدقيق العربية والإنجليزية وRTL وإمكانية الوصول الذي نُفذ بعد KH-001 وسُلّم في PR #133. التقرير: docs/ai-reports/khaled/KH-002-rtl-localization-audit.md.
-- خالد لا يغيّر app source أو Gradle أو Manifest أو DB/migrations أو signing أو workflows أو secrets أو بيانات المستخدم، ولا يدمج أو يعتمد تقريره.
+- في KH-001 وKH-002 اقتصر عمل خالد على التدقيق READ-ONLY والتقرير. أما KH-003..KH-012 فتُحدد صلاحيات التنفيذ والملفات في التكليف الحالي، ولا يلمس ملفات علي أو سالم أو النطاق غير المصرح به.
 
 ## أحدث نقطة تشغيل — 2026-12-09 بعد مراجعة سالم لـ AI-019
 
@@ -198,7 +198,7 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - KH-001 report accepted and merged via PR #132 at a91072028f9a6d779b0990797cff4a3912d5532b; exact PR CI #48318165864 SUCCESS.
 - KH-002 report accepted and merged via PR #133 at eaf514d98a35ae51e69c3882c90e7285f99805da; exact PR CI #48319113122 SUCCESS.
 - القبول يخص تقارير التدقيق فقط؛ لا يوجد إصلاح تطبيق ضمن PR #132 أو #133. الثغرات وملاحظات RTL/accessibility تبقى مفتوحة للتخطيط.
-- خالد أنهى KH-001 وKH-002، ويتوقف بانتظار تكليف سالم التالي. لا يبدأ عملاً إضافياً من تلقاء نفسه.
+- لقطة تاريخية قبل نقل SD-001..SD-005: كان خالد ينتظر تكليفاً جديداً بعد KH-001 وKH-002. الحالة الحالية الحاكمة هي ملكيته للمهام KH-003..KH-012 وفق آخر ملحق تسليم.
 - Current main: eaf514d98a35ae51e69c3882c90e7285f99805da. Main CI #48320914450 كان IN_PROGRESS عند هذا التحديث؛ لا تسجل نجاحاً قبل إعادة فحصه.
 - AI-019 / PR #127 ما زال CHANGES_REQUIRED؛ لا يبدأ AI-020 قبل قبول سالم ودمج AI-019.
 
@@ -211,7 +211,7 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - KH-001/#132 وKH-002/#133 مقبولان ومدمجان كتقارير فقط؛ findings التطبيق مفتوحة. خالد WAITING_FOR_ASSIGNMENT.
 
 
-## انضمام سعود وتفعيل خالد — 2026-12-09
+## لقطة تاريخية — انضمام سعود وتفعيل خالد قبل نقل مهامه — 2026-12-09
 
 أضيف سعود كمنفذ مستقل، وعاد خالد (Manus) من التدقيق فقط إلى التنفيذ المستقل وفق تكليفات سالم. اقرأ `docs/AI_TEAM_ROLES_AND_TASKS_AR.md` وسجل Issue #77 قبل أي عمل.
 
