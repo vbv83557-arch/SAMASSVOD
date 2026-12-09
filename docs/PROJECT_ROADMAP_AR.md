@@ -363,3 +363,13 @@
 - **Prompt 8:** PARTIAL / ACTIVE. AI-019 PR #127 is reactivated. Remaining integrity work: account metadata/token preservation, automation rule IDs and item-result replacement, recent_files metadata, restore insert failure handling, manifest compatibility, encrypted backup/password validation, and rollback after settings apply.
 - Ali must sync PR #127 with current main by merge (not rebase/force-push) and submit exact-head CI. Salem independently reviews before acceptance.
 - Prompts 0–16 remain under review; Prompt 17 has NOT STARTED until all code/spec gaps are closed. Device, SAF-provider, OpenList-live, install/update, and data-preservation QA remain final-stage gates.
+
+
+## تحديث خارطة الطريق بعد مراجعة AI-019 — 2026-12-09
+
+- AI-018 / Prompt 6 مقبول ومدمج؛ Prompt 6 يبقى PARTIAL إلى حين إثبات remote scanner/service resume وQA الهاتف/SAF/OpenList في Prompt 17.
+- AI-019 / Prompt 8: PR #127 وصل إلى exact report-bearing HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a وCI #48309836708 SUCCESS، لكن قرار سالم الحالي CHANGES_REQUIRED.
+- الملاحظات المفتوحة: استكمال نسخ/استعادة تفضيلات SettingsRepository (theme/language/high contrast/grid/sort/visibility/notifications)، وإثبات rollback كامل لمفاتيح SharedPreferences التي لم تكن موجودة قبل الاستعادة.
+- علي يصلح على نفس الفرع/PR ويحدث التقرير وCI. لا AI-020 قبل قبول ودمج AI-019.
+- خالد يعمل بالتوازي على تدقيقين READ-ONLY KH-001 الأمن ثم KH-002 اللغة/RTL، دون تعديل التطبيق أو فروع سالم/علي.
+- Prompt 17 لم يبدأ، وتظل اختبارات الهاتف الحقيقي وSAF provider وOpenList live والترقية/الاستعادة على جهاز مؤجلة.
