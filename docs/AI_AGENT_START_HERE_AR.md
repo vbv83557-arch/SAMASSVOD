@@ -239,3 +239,14 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - طلب سالم من علي إعادة CI كاملاً على exact HEAD أو رأس نهائي جديد. لا يُسجل AI-019 PASS أو ACCEPTED، ولا merge ولا AI-020 حتى نجاح CI ومراجعة سالم المستقلة.
 - سعود وخالد يستمران في التحليل وخطط الاختبار؛ أي تنفيذ كود يبقى مشروطاً بترتيب Prompts وتحديد ملكية الملفات. لا يلمس أي منهما ملفات AI-019.
 - PR #135 / فريق سعود وخالد: HEAD `78ad45ae510aba446c708ef8627b299d30d7173b`، CI #48329136359 IN_PROGRESS عند آخر تحقق؛ المقارنة مع main `eaf514d98a35ae51e69c3882c90e7285f99805da` أظهرت 13 ملفاً توثيقياً/تقارير فقط، ahead 13 / behind 0.
+
+
+## Latest startup correction — AI-019 round-three review — 2026-12-09
+
+- Current operational main: `eaf514d98a35ae51e69c3882c90e7285f99805da`; main CI #48320914450 SUCCESS.
+- AI-019 / PR #127 remains Ali-owned and Draft/Open. Latest reviewed report-bearing HEAD: `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`; exact-head CI #48328641316 SUCCESS; Debug artifact #16296878991.
+- Salem independently reviewed the six-file PR diff. The latest settings snapshot/restore and SharedPreferences whitelist rollback changes appear present, but a new account-metadata rollback defect remains: accounts inserted by a failed restore are not removed when the pre-restore snapshot is reapplied.
+- Required correction is recorded in Issue #77 comment 7555470430. Ali must fix Full and Incremental rollback while preserving existing local credentials/session/path/active state, update the report, and run CI on the exact final report-bearing HEAD.
+- Decision remains CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. Do not merge PR #127 or start AI-020.
+- PR #135 is Salem's docs/team-onboarding branch; its previous exact-head CI #48329470463 succeeded on HEAD 9d4875505a8a2c2004ef96fd400b8f21c2d2b040. A documentation refresh is being added, so that CI must be rerun on the resulting exact HEAD before merge.
+- No real-device, live SAF-provider, or live OpenList QA is claimed. Prompt 17 remains NOT STARTED.
