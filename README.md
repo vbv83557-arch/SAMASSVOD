@@ -97,3 +97,8 @@ app/build/outputs/apk/debug/app-debug.apk
 ## تحديث سير التنفيذ — 2026-12-07
 
 حالة Prompts 0–17 التفصيلية وقائمة PRs المفتوحة موثقة في [سجل التنفيذ](PROJECT_EXECUTION_STATUS.md) و[خارطة الطريق](docs/PROJECT_ROADMAP_AR.md). لا يعني دمج جزء برمجي اكتمال Prompt بكامل شروطه؛ QA الجهاز الحقيقي وOpenList/SAF الحي مؤجل إلى Prompt 17. بعد انتهاء تكليفات علي الحالية يبدأ تلقائياً طابور [AI-017 إلى AI-026](docs/ALI_AUTONOMOUS_TASK_QUEUE_AR.md) دون انتظار موافقة سالم لبدء كل مهمة تالية، مع بقاء CI والمراجعة وبوابات الدمج إلزامية.
+
+
+## أحدث حالة تنفيذ — 2026-12-09
+
+آخر main: `6860614ff9e7e2fda201aa5d4310609c935e4375`. CI بعد الدمج [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) ناجح في Lint وUnit/Robolectric وDebug وSigned Release APK. راجع [تقرير التسليم الحالي](docs/STATUS_HANDOFF_2026-12-09_AR.md) و[سجل التنفيذ](PROJECT_EXECUTION_STATUS.md). AI-017 test slice مدمج؛ AI-018 ما زال يحتاج تعديلات ولا يعد Prompt 6 مغلقاً. QA الجهاز وSAF/OpenList الحي مؤجل إلى Prompt 17.
