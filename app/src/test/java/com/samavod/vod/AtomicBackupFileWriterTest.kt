@@ -39,7 +39,7 @@ class AtomicBackupFileWriterTest {
                 AtomicBackupFileWriter.write(
                     destination,
                     "new-backup-payload".toByteArray(Charsets.UTF_8)
-                ) { temporary ->
+                , openOutput = { temporary ->
                     object : BackupOutput {
                         private val output = java.io.FileOutputStream(temporary)
                         override fun write(bytes: ByteArray) {
@@ -49,7 +49,7 @@ class AtomicBackupFileWriterTest {
                         override fun sync() = output.fd.sync()
                         override fun close() = output.close()
                     }
-                }
+                })
             }
 
             assertTrue(failure.message.orEmpty().contains("No space left"))
@@ -66,7 +66,7 @@ class AtomicBackupFileWriterTest {
         try {
             val destination = File(directory, "scheduled.json")
             assertThrows(IOException::class.java) {
-                AtomicBackupFileWriter.write(destination, byteArrayOf(1, 2, 3)) { temporary ->
+                AtomicBackupFileWriter.write(destination, byteArrayOf(1, 2, 3), openOutput = { temporary ->
                     object : BackupOutput {
                         private val output = java.io.FileOutputStream(temporary)
                         override fun write(bytes: ByteArray) {
@@ -76,7 +76,7 @@ class AtomicBackupFileWriterTest {
                         override fun sync() = output.fd.sync()
                         override fun close() = output.close()
                     }
-                }
+                })
             }
 
             assertFalse(destination.exists())
