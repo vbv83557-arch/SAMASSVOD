@@ -85,4 +85,48 @@ class OfflineIndexFreshnessDatabaseTest {
             db.close()
         }
     }
+
+    @Test
+    fun clearingOneAccountIndexDoesNotDeleteAnotherAccountOrScanHistory() {
+        val db = ScanDatabase(context)
+        try {
+            val accountA = "https://a.example"
+            val accountB = "https://b.example"
+            val first = db.beginScan(accountA, "FULL")
+            db.finishScan(first, 1, "Completed")
+            val second = db.beginScan(accountB, "FULL")
+            db.finishScan(second, 1, "Completed")
+            db.saveRemoteInventory(accountA, listOf(FileItem("a.mkv", "/a.mkv", false, 10, "2026-01-01")))
+            db.saveRemoteInventory(accountB, listOf(FileItem("b.mkv", "/b.mkv", false, 20, "2026-01-01")))
+
+            db.clearRemoteIndex(accountA)
+
+            assertTrue(db.remoteInventory(accountA).isEmpty())
+            assertTrue(db.remoteInventory(accountB).single().path == "/b.mkv")
+            assertTrue(db.lastSuccessfulIndexedScan(accountA) == null)
+            assertTrue(db.lastSuccessfulIndexedScan(accountB) != null)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun repeatedReindexKeepsLatestSuccessfulSnapshotAndExcludesTemporaryRefresh() {
+        val db = ScanDatabase(context)
+        try {
+            val first = db.beginScan("https://a.example", "FULL")
+            db.finishScan(first, 1, "Completed")
+            val initial = db.lastSuccessfulIndexedScan("https://a.example")
+            val temporary = db.beginScan("https://a.example", "TEMP")
+            db.finishScan(temporary, 99, "Completed")
+            val second = db.beginScan("https://a.example", "UPDATE")
+            db.finishScan(second, 2, "Completed")
+
+            assertTrue(db.lastSuccessfulIndexedScan("https://a.example")!!.first >= initial!!.first)
+            assertTrue(db.lastSuccessfulIndexedScan("https://a.example")!!.second == 2)
+            assertTrue(db.lastIndexedScan("https://a.example").orEmpty().startsWith("UPDATE|"))
+        } finally {
+            db.close()
+        }
+    }
 }

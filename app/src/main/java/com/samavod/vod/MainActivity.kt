@@ -2354,7 +2354,7 @@ class MainActivity:Activity(){
             val isConnected=if(profile.baseUrl!=activeUrl)null else when(connectionState){ConnectionState.CONNECTED->true;ConnectionState.OFFLINE,ConnectionState.ERROR->false;else->null}
             val state=OfflineIndexFreshnessPolicy.resolve(db.remoteCount(profile.baseUrl),latestStatus,successful,isConnected)
             val stateLabel=when(state){
-                OfflineIndexState.EMPTY->if(ar)"فارغ • لم تتم مزامنة الفهرس" else "Empty • no successful index"
+                OfflineIndexState.EMPTY->if(ar)"فارغ • لا توجد عناصر مفهرسة" else "Empty • no indexed entries"
                 OfflineIndexState.INDEXING->if(ar)"جارٍ فهرسة البيانات" else "Indexing"
                 OfflineIndexState.UP_TO_DATE->if(ar)"آخر فحص مكتمل" else "Up to date • latest scan completed"
                 OfflineIndexState.OUTDATED->if(ar)"قديم • تم الاحتفاظ بآخر فهرس ناجح" else "Outdated • previous index retained"
@@ -2373,6 +2373,7 @@ class MainActivity:Activity(){
                 if(attemptTime!=null&&attemptTime>0L)stateCard.addView(UiKit.text(this,"${if(ar)"آخر محاولة" else "Latest attempt"}: ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(attemptTime))} • ${latestStatus.orEmpty()}",10f,Ds.muted()))
             }
             if(state in setOf(OfflineIndexState.OUTDATED,OfflineIndexState.SYNC_FAILED,OfflineIndexState.OFFLINE))stateCard.addView(UiKit.text(this,if(ar)"تنبيه: نتائج البحث تعكس آخر فهرس محفوظ وقد لا تطابق الحالة الحالية للخادم." else "Warning: search results reflect the saved index and may not match the current server state.",11f,Ds.BRAND))
+            if(state!=OfflineIndexState.INDEXING)stateCard.addView(UiKit.button(this,if(ar)"حذف الفهرس المحلي" else "Delete local index"){themedDialog(AlertDialog.Builder(this).setMessage(if(ar)"حذف البيانات الوصفية وسجل فحوصات الفهرس لهذا الحساب؟" else "Delete this account's indexed metadata and scan history?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"حذف" else "Delete"){_,_->db.clearRemoteIndex(profile.baseUrl);renderSection()}).show()})
             addCard(p,stateCard)
         }
         p.addView(UiKit.text(this,if(ar)"نتائج البحث محصورة بالبيانات التي تمت مزامنتها؛ قد لا تعكس أحدث حالة للخادم." else "Search is limited to synchronized metadata and may not reflect the latest server state.",11f,Ds.muted()))
