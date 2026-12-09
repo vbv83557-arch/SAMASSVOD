@@ -315,13 +315,62 @@ class BackupRestoreIntegrityTest {
                 JSONObject().put("ruleId", 42L).put("operationId", 88L)
                     .put("itemPath", "/new.mkv").put("status", "Completed"),
             ))
+            .put("recentFiles", org.json.JSONArray().put(
+                JSONObject().put("account", "https://list.example").put("path", "/recent/new.mkv")
+                    .put("opened", 123L).put("label", "New label").put("kind", "video"),
+            ))
 
-        db.replaceBackupCollections(incoming, setOf("saved"))
+        db.replaceBackupCollections(incoming, setOf("saved", "paths"))
 
         assertEquals(42L, db.automationRules().single().id)
         assertTrue(db.automationRuleItemResults(77L).isEmpty())
         assertEquals(42L, db.automationRuleItemResults(88L).single().ruleId)
         assertEquals("/new.mkv", db.automationRuleItemResults(88L).single().itemPath)
+        assertEquals("New label", db.recentFileEntries().single().label)
+        assertEquals("video", db.recentFileEntries().single().kind)
+    }
+
+    @Test
+    fun failedIncrementalSavedRestoreRollsBackPreviousRulesAndItemResults() {
+        val db = ScanDatabase(context)
+        database = db
+        db.writableDatabase.insertOrThrow(
+            "automation_rules",
+            null,
+            ContentValues().apply {
+                put("id", 11L);put("name", "Existing rule");put("extension", "mp4")
+                put("target_path", "/existing");put("move", 0);put("created", 1L)
+            },
+        )
+        db.recordAutomationRuleItemResult(11L, 77L, "/existing.mp4", "Completed", "")
+        db.writableDatabase.execSQL(
+            """
+            CREATE TRIGGER fail_incremental_rule_restore
+            BEFORE INSERT ON automation_rules
+            WHEN NEW.name = 'explode'
+            BEGIN
+                SELECT RAISE(ABORT, 'injected incremental saved restore failure');
+            END
+            """.trimIndent(),
+        )
+        val incoming = JSONObject()
+            .put("automationRules", org.json.JSONArray().put(
+                JSONObject().put("id", 42L).put("name", "explode")
+                    .put("extension", "mkv").put("target", "/new"),
+            ))
+            .put("automationRuleItemResults", org.json.JSONArray().put(
+                JSONObject().put("ruleId", 42L).put("operationId", 88L)
+                    .put("itemPath", "/new.mkv").put("status", "Completed"),
+            ))
+
+        assertThrows(Exception::class.java) {
+            db.replaceBackupCollections(incoming, setOf("saved"))
+        }
+
+        assertEquals(11L, db.automationRules().single().id)
+        assertEquals("Existing rule", db.automationRules().single().name)
+        assertEquals("/existing.mp4", db.automationRuleItemResults(77L).single().itemPath)
+        assertTrue(db.automationRuleItemResults(88L).isEmpty())
     }
 
     @Test
