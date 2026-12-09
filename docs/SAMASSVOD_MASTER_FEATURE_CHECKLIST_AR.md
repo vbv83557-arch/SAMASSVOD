@@ -269,3 +269,15 @@
 - [ ] **169** مراجعة وتسوية AI-009/PR #91 على current main واختبارات Favorites/Recent UI المطلوبة.
 - [ ] **170** مراجعة وتسوية AI-011/PR #99 على current main مع نقل التقرير إلى docs/ai-reports/ali.
 - [ ] **171** تنفيذ Prompt 17 على جهاز حقيقي وخادم اختبار: SAF، OpenList، ترقية/استعادة، RTL، Debug/Release install/update، وسلامة البيانات.
+
+
+
+## متابعة قائمة التحقق — 2026-12-09 (مراجعة مستقلة)
+
+- [ ] **172** اختبار combined-state لنتيجة local scan تجمع cancelled + traversal error + unreadableCount، بالعربية والإنجليزية، مع إثبات أولوية ERROR.
+- [ ] **173** تعديل SAF traversal لمنع فتح Cursors متداخلة عند النزول إلى المجلدات الفرعية، مع streaming للملفات واختبار عمق/cancellation.
+- [ ] **174** مراجعة جميع إدخالات SQLite في Full/Incremental restore والتحقق من فشل الإدخال دون إسقاط صفوف بصمت، مع احترام تعارضات IGNORE المتوقعة.
+- [ ] **175** fault-injection test لمسار restore غير مغطى حالياً، والتحقق من rollback وعدم نجاح استعادة جزئية.
+- [ ] **176** اختبار rollback لإعدادات التطبيق وincremental baseline عند فشل restore.
+- [ ] **177** CI ناجح على exact final HEAD لـ AI-018 بعد إضافة الاختبارات والإصلاحات.
+- [ ] **178** CI ناجح على exact final HEAD لـ AI-019 بعد إغلاق ملاحظات الاستعادة ومراجعتها.
