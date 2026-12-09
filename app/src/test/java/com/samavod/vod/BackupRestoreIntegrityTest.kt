@@ -65,6 +65,74 @@ class BackupRestoreIntegrityTest {
         assertEquals(16, manifest.getJSONObject("compatibility").getInt("maxReaderSchemaVersion"))
     }
 
+
+    @Test
+    fun backupExcludingCurrentReaderVersionIsRejectedBeforeMutation() {
+        val db = ScanDatabase(context)
+        database = db
+        db.put("keep.mp4", "content://media/keep", 10L, "video/mp4", 1L, "keep")
+        val incompatible = JSONObject(BackupManager(db, context).export())
+            .put(
+                "compatibility",
+                JSONObject().put("minReaderSchemaVersion", 1).put("maxReaderSchemaVersion", 15),
+            )
+        replaceChecksum(incompatible)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupManager(db, context).restore(incompatible.toString(2))
+        }
+
+        assertEquals(listOf("content://media/keep"), db.items().map { it.uri })
+    }
+
+    @Test
+    fun incrementalRestoreRoundTripPreservesAutomationRuleIdsAndItemResults() {
+        val db = ScanDatabase(context)
+        database = db
+        fun insertRule(id: Long, name: String, extension: String, target: String) {
+            db.writableDatabase.insertOrThrow(
+                "automation_rules",
+                null,
+                ContentValues().apply {
+                    put("id", id)
+                    put("name", name)
+                    put("extension", extension)
+                    put("target_path", target)
+                    put("move", 0)
+                    put("created", 1L)
+                },
+            )
+        }
+
+        insertRule(11L, "Base rule", "mp4", "/base")
+        db.recordAutomationRuleItemResult(11L, 77L, "/base.mp4", "Completed", "")
+        val manager = BackupManager(db, context)
+        val baseline = manager.export()
+        manager.rememberFullBaseline(baseline)
+
+        db.writableDatabase.delete("automation_rule_item_results", null, null)
+        db.writableDatabase.delete("automation_rules", null, null)
+        insertRule(42L, "Updated rule", "mkv", "/updated")
+        db.recordAutomationRuleItemResult(42L, 88L, "/updated.mkv", "Completed", "")
+        db.addRecentFile("https://list.example", "/recent/new.mkv", "Custom recent label", "video")
+        val delta = manager.exportIncremental(0L)
+
+        db.writableDatabase.delete("automation_rule_item_results", null, null)
+        db.writableDatabase.delete("automation_rules", null, null)
+        db.clearRecentHistory()
+        insertRule(11L, "Base rule", "mp4", "/base")
+        db.recordAutomationRuleItemResult(11L, 77L, "/base.mp4", "Completed", "")
+
+        manager.restore(delta)
+
+        assertEquals(42L, db.automationRules().single().id)
+        assertTrue(db.automationRuleItemResults(77L).isEmpty())
+        assertEquals(42L, db.automationRuleItemResults(88L).single().ruleId)
+        assertEquals("/updated.mkv", db.automationRuleItemResults(88L).single().itemPath)
+        assertEquals("Custom recent label", db.recentFileEntries().single().label)
+        assertEquals("video", db.recentFileEntries().single().kind)
+    }
+
     @Test
     fun backupRequiringNewerReaderIsRejectedBeforeMutation() {
         val db = ScanDatabase(context)
