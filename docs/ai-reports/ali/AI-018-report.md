@@ -3,9 +3,9 @@
 **المنفذ:** علي  
 **الحالة:** SUBMITTED  
 **الفرع:** `ai/ali/prompt-6-scan-backup-reliability`  
-**Base:** `e55083a6ecc9b779c1acdd81cc367c14a1578be3`  
-**PR:** قيد الإنشاء عند إعداد هذه النسخة  
-**Commit:** يحدّث بعد إنشاء PR  
+**Base:** `23380e158b9a79eb0f985449b402299584dfb9a0`  
+**PR:** [#124](https://github.com/vbv83557-arch/SAMASSVOD/pull/124)  
+**Implementation commit:** `c33a2118c6ca590604f2e473456b808f22a276e3` (merge of latest main into isolated task branch)  
 **النطاق:** تغطية deterministic لمسارات Scan & Backup دون اختبار SAF/OpenList حي.
 
 ## ما فُحص قبل التنفيذ
@@ -33,7 +33,7 @@
 - `app/src/test/java/com/samavod/vod/ScanEngineReliabilityTest.kt`
 - `docs/ai-reports/ali/AI-018-report.md`
 
-وتتضمن قاعدة الفرع أيضاً ملفات atomic backup/checkpoint المسجلة في PR #121 السابق.
+وتتضمن قاعدة الفرع ملفات atomic backup/checkpoint التي نُقلت من التنفيذ السابق لنفس AI-018؛ أُغلق PR #121 كنسخة superseded لصالح PR #124.
 
 ## الاختبارات والنتائج
 
@@ -41,7 +41,7 @@
 - `AtomicBackupFileWriterTest`: 3 حالات موجودة في قاعدة الفرع؛ يلزم تشغيل CI على HEAD النهائي.
 - `RemoteScanCheckpointRecoveryTest`: 3 حالات موجودة في قاعدة الفرع؛ يلزم تشغيل CI على HEAD النهائي.
 - CI السابق لـ PR #121 على HEAD `6ec3e51b9f755f1b76a2de1a4def161b0dcf0966` فشل قبل بدء أي steps؛ jobs بلا logs صالحة (`BlobNotFound`). لا أعدّه فشل كود أو نجاحاً.
-- CI على HEAD هذا التقرير: Pending / NOT_RUN حتى إنشاء PR وتشغيله.
+- CI على HEAD `c33a2118c6ca590604f2e473456b808f22a276e3`: Pending / NOT_RUN عند تحديث التقرير؛ لم أعتبر المهمة مكتملة.
 - لم أنفذ `assembleDebug` أو Android Lint محلياً لعدم توفر checkout/بيئة Gradle ضمن أدوات هذه الجلسة.
 
 ## المراجعة الذاتية والقيود
