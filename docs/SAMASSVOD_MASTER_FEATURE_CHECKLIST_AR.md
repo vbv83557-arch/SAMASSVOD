@@ -305,3 +305,25 @@
 - [ ] **191** fault injection بعد تطبيق settings يثبت rollback فعلياً لـ SharedPreferences وbaseline وDB.
 - [ ] **192** CI ناجح على exact final AI-019 report-bearing HEAD بعد مزامنة main وإغلاق findings.
 - [ ] **193** مراجعة سالم المستقلة وقبول/دمج AI-019؛ لا يبدأ AI-020 قبلها.
+
+
+## متابعة إضافية لقبول AI-019 — 2026-12-09
+
+- [ ] 194 — Full backup/restore يغطي جميع تفضيلات SettingsRepository غير السرية، بما فيها ThemeMode وlanguage وhigh contrast وgrid/sort وfile visibility وoperation notifications، مع اختبارات round-trip وlegacy.
+- [ ] 195 — SharedPreferences rollback يعيد حالة مفاتيح whitelist بدقة، ويحذف أي مفتاح لم يكن موجوداً في pre-restore snapshot؛ fault-injection test بعد تطبيق settings.
+- [ ] 196 — تحديث تقرير AI-019 ونجاح CI على exact final report-bearing HEAD ثم مراجعة سالم المستقلة وقبول/دمج PR #127.
+
+
+## متابعة findings تدقيقي خالد — 2026-12-09
+
+- [ ] 197 — إزالة تصادم SecureStore tokenKey بين URL accounts مختلفة مع migration آمنة واختبار Java hash collision.
+- [ ] 198 — معالجة legacy plaintext sources.token في migration، وإثبات عدم بقاء token نصي في DB المرقاة.
+- [ ] 199 — منع تخزين raw HTTP error bodies في AppLog واختبار تنقية JSON access_token/refresh_token.
+- [ ] 200 — اعتماد Android Auto Backup/data extraction policy واختبار السلوك الفعلي على Android مدعوم.
+- [ ] 201 — تصنيف HTTP 429 و5xx ومعالجة Retry-After/backoff بأمان واختبارات.
+- [ ] 202 — تعريب Activity/diagnostics entries/filters/Copy Toast واختبار ar/en.
+- [ ] 203 — تعريب جميع bulk rename field hints واختبار ar/en.
+- [ ] 204 — إضافة contentDescription وظيفية مترجمة لأزرار القائمة وحالة الاتصال وإغلاق SideDrawer واختبار وصول.
+- [ ] 205 — إزالة الإصدار الثابت 3.0 من About heading وربطه بإصدار التطبيق الحالي.
+- [ ] 206 — اختبار اتجاه الإدخال المختلط وTalkBack/font scale على جهاز Android حقيقي ضمن QA Prompt 17.
+\n\n## تحديث توزيع المسؤولية — 2026-12-09\n\n- Prompt 0/7/9/12/13: طابور خالد KH-003..KH-007؛ جميعها غير معتمدة حتى تسليم PR ومراجعة سالم.\n- Prompt 10/11/14/15/16: طابور سعود SD-001..SD-005؛ جميعها غير معتمدة حتى تسليم PR ومراجعة سالم.\n- Prompt 8: علي مالك AI-019/#127، CHANGES_REQUIRED؛ لا يتداخل معه أي مساعد آخر.\n- Prompt 17: لم يبدأ؛ QA الحقيقي يبقى NOT_RUN.\n
