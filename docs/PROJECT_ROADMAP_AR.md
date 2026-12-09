@@ -342,3 +342,13 @@
 - راجع سالم traversal iterative واختبار عمق 1,200/cancellation والحالة المركبة بالعربية والإنجليزية، واختبارات atomic write/promotion وScheduledBackupService؛ الكود اجتاز مراجعة هذه الملاحظات.
 - المتبقي: تحديث تقرير AI-018 بالـ SHA وCI/artifact ثم CI جديد على exact report-bearing HEAD. لا يُغلق AI-018 ولا Prompt 6 بالكامل قبل ذلك؛ QA الجهاز وSAF provider/OpenList الحي مؤجل إلى Prompt 17.
 - AI-019/#127 يبقى CHANGES_REQUIRED/PAUSED حتى إغلاق AI-018؛ ما زالت مسارات restore insert وrollback settings/baseline تحتاج معالجة.
+
+
+
+## تحديث خارطة الطريق — 2026-12-09 (بعد PR #128)
+
+- main الحالي `7912ac24c87f084a723353a4fd11c0f4c5e85a50`; PR #126/#128 مدمجان بعد نجاح CI على exact PR HEAD.
+- AI-018 / Prompt 6: كود scan/backup reliability اجتاز مراجعة سالم وCI على HEAD `5a3176f...`; لا يزال التقرير النهائي وCI على report-bearing HEAD شرطاً قبل ACCEPTED. QA SAF الحقيقي وOpenList والهاتف مؤجل إلى Prompt 17.
+- AI-019 / Prompt 8: PAUSED / CHANGES_REQUIRED بسبب account metadata, incremental rule IDs/results, recent_files metadata, insert failures, appVersion/compatibility, encryption/password, وrollback after settings. لا يعتبر Prompt 8 مكتملًا.
+- #91/#99 ينتظران مزامنة current main بعد إغلاق AI-018؛ لا force-push/rebase/cherry-pick.
+- #122/#113/#83/#71 تبقى مفتوحة حتى تسوية كل المحتوى التاريخي؛ نسختا خطة Prompt 17 من #113/#83 محفوظتان في main.
