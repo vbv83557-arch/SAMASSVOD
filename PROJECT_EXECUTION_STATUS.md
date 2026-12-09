@@ -522,3 +522,12 @@
 - PR #132/#133 مدمجان كتقارير تدقيق فقط؛ لا إصلاحات تطبيق. خالد WAITING_FOR_ASSIGNMENT.
 - PR #134 هو توثيق سالم فقط؛ آخر head قبل هذا التحديث a30c06fb290efe7bd4f6c5b5a7b4aa5c61d70a10، وCI #48324609799 كان قيد التنفيذ عند تسجيل هذه النقطة. لا يعتمد أو يدمج قبل نتيجة CI على exact final HEAD.
 \n\n## تحديث فريق التنفيذ والتكليفات — 2026-12-09\n\n- main الحالي `eaf514d98a35ae51e69c3882c90e7285f99805da`؛ CI #48320914450 SUCCESS.\n- علي يملك AI-019/#127 على HEAD `7b4392130d92eabaa3a28fa312f5526093b4516a`؛ CI #48309836708 SUCCESS، لكن الحالة CHANGES_REQUIRED بسبب settings snapshot/restore وSharedPreferences rollback. لا دمج ولا AI-020.\n- خالد أُسندت إليه KH-003..KH-007 (Prompts 0,7,9,12,13) كتسلسل مهام صعبة؛ أولها تدقيق Prompt 0 وخطة الملفات.\n- سعود أُسندت إليه SD-001..SD-005 (Prompts 10,11,14,15,16)؛ أولها تحليل Prompt 10 وخطة الاختبارات.\n- PR #134 توثيقي؛ CI #48324979964 SUCCESS على exact HEAD db0598a2a6e6fb93e392c62fa51870350529cea0؛ تتم إضافة ملحق الفريق إليه.\n- لا تنفيذ لPrompt 9+ قبل استيفاء بوابات المراحل السابقة. Prompt 17 وQA الهاتف/SAF/OpenList الحي NOT_RUN. التفاصيل في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md` وIssue #77.\n
+
+## تصحيح حالة AI-019 بعد تسليم علي — 2026-12-09
+
+- علي دمج main `eaf514d98a35ae51e69c3882c90e7285f99805da` في فرع AI-019 بعملية merge عادية، وأصبح الفرع 0 commits behind.
+- كود الإصلاحات المقدم: `da88643d838bd012293d77c75aba5576666973ed`.
+- التغييرات المبلغ عنها: استكمال whitelist غير السرية من SettingsRepository في backup/restore، التطبيع عبر SettingsPolicy، إزالة مفاتيح whitelist غير الموجودة في snapshot لضمان rollback دقيق، واختبارات round-trip وfault injection بعد تطبيق settings تشمل DB/baseline/SharedPreferences.
+- CI #48327961797 على exact HEAD أعلاه كان IN_PROGRESS عند تحديث هذه اللقطة؛ Unit/Robolectric وDebug APK لم تكن قد بدأت. لا تسجل PASS قبل إعادة الفحص.
+- الحالة SUBMITTED / UNDER_PRIMARY_REVIEW مبدئياً، وليست ACCEPTED. سالم يعيد مراجعة diff والاختبارات بعد اكتمال CI. لا merge ولا AI-020 حتى قرار القبول النهائي.
+- لا يغيّر ذلك طابور سعود وخالد: التحليل وخطط الاختبار مسموحة، والتنفيذ البرمجي يظل تابعاً لترتيب Prompts وتثبيت ملكية الملفات.
