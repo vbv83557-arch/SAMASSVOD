@@ -553,3 +553,59 @@
 - المطلوب: استعادة حالة whitelist بدقة، مع fault injection يثبت إزالة المفتاح الجديد وعدم المساس بمفاتيح أخرى.
 
 - PR #127 exact report-bearing HEAD عند المراجعة: 7b4392130d92eabaa3a28fa312f5526093b4516a؛ CI #48309836708 SUCCESS. قرار سالم مسجل في PR comment 7553378671 وIssue #77 comment 7553416178.
+
+
+## نتائج تدقيقي KH-001 وKH-002 بعد مراجعة سالم — 2026-12-09
+
+### Security / Account isolation
+
+#### SEC-001 — تصادم SecureStore key بين حسابات مختلفة (High)
+- الدليل: AccountRepository وScanDatabase يبنيان tokenKey من String.hashCode() للـ URL؛ URLان مختلفان متصادمان يستخدمان مفتاح vault نفسه.
+- الأثر: استبدال token حساب بآخر وإمكانية إرسال credential إلى endpoint غير المقصود.
+- المطلوب: مفتاح per-account ثابت وفريد أو SHA-256 للـ normalized URL، مع migration/compatibility وخطة عدم فقد tokens واختبار تصادم.
+- الحالة: OPEN؛ لا إصلاح في KH-001 PR.
+
+#### SEC-002 — بقاء legacy plaintext sources.token (High)
+- الدليل: العمود وواجهات saveSource/sources باقية، ولا يمسح onUpgrade القيم القديمة.
+- الأثر: قواعد البيانات المرقاة قد تحتفظ برموز وصول نصية.
+- المطلوب: migration آمنة لنقل token إلى Keystore أو مسحه مع طلب إعادة الإدخال، ثم منع القراءة/الكتابة النصية واختبار ترقية قاعدة قديمة.
+- الحالة: OPEN؛ يلزم قرار الحفاظ على tokens القديمة قبل التنفيذ.
+
+#### SEC-003 — تسجيل HTTP error bodies بعد تنقية غير مكتملة (Medium)
+- الدليل: Connection يضمّن body في exception، OpenListApi يسجل exception، وAppLog redaction لا يغطي كل JSON quoted keys.
+- المطلوب: عدم حفظ raw remote body؛ سجل status/category/correlation ID فقط، واختبارات access_token/refresh_token وbody عشوائي.
+- الحالة: OPEN.
+
+#### SEC-004 — Android Backup policy غير محددة صراحة (Medium Risk)
+- الدليل: Manifest لا يحدد allowBackup أو dataExtractionRules/fullBackupContent. exact platform backup inclusion لم يختبر.
+- المطلوب: قرار threat model وقواعد استثناء vault/database/log/cache مع اختبار platform وشرح إعادة إدخال token بعد restore إن كانت هذه السياسة.
+- الحالة: OPEN / RISK، لا تعتبر تسريباً مثبتاً.
+
+#### SEC-005 — تصنيف 429/5xx وRetry-After (Low)
+- الدليل: account classifier يحول status غير 401/403 إلى NETWORK؛ لا Retry-After في account check.
+- المطلوب: تصنيف rate-limited/server-error منفصل مع backoff محدود وآمن واختبارات.
+- الحالة: OPEN.
+
+### Localization / Accessibility
+
+#### LOC-001 — Activity/diagnostics نصوص إنجليزية في واجهة العربية (Medium)
+- الدليل: entries وCopied وفلاتر Error/Warning/Operation/Connection ثابتة بالإنجليزية.
+- المطلوب: مفاتيح ترجمة واختبار عربي/إنجليزي.
+- الحالة: OPEN.
+
+#### LOC-002 — Bulk rename hints غير مترجمة (Medium)
+- الدليل: Prefix/Suffix/Find/Replace with/Starting number تظهر في نموذج إعادة التسمية الجماعية.
+- المطلوب: ترجمة كل hint في ar/en واختبار نموذج.
+- الحالة: OPEN.
+
+#### A11Y-001 — عناصر أيقونية بلا contentDescription وظيفي (Medium)
+- الدليل: menu glyph، connection status control، وSideDrawer close glyph.
+- المطلوب: أوصاف وظيفية مترجمة واختبارات accessibility، ثم TalkBack device QA.
+- الحالة: OPEN.
+
+#### LOC-003 — About heading يعرض الإصدار 3.0 (Low)
+- الدليل: Tr.about مستخدم كعنوان البطاقة ويعرض 3.0 بينما app versionName 3.3.
+- المطلوب: إزالة رقم ثابت من العنوان أو ربطه بقيمة PackageInfo.
+- الحالة: OPEN.
+
+- تقريري KH-001 وKH-002 مقبولان كأعمال تدقيق فقط ومندمجان في PR #132/#133. المخاطر غير المثبتة الخاصة باتجاه الإدخال وتغطية النصوص لا تصنف عيوباً مؤكدة حتى اختبارها.
