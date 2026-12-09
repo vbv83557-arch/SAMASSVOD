@@ -46,7 +46,7 @@
 - `AtomicBackupFileWriterTest`: 3 حالات موجودة في قاعدة الفرع؛ يلزم تشغيل CI على HEAD النهائي.
 - `RemoteScanCheckpointRecoveryTest`: 3 حالات موجودة في قاعدة الفرع؛ يلزم تشغيل CI على HEAD النهائي.
 - CI السابق لـ PR #121 على HEAD `6ec3e51b9f755f1b76a2de1a4def161b0dcf0966` فشل قبل بدء أي steps؛ jobs بلا logs صالحة (`BlobNotFound`). لا أعدّه فشل كود أو نجاحاً.
-- CI run [48257716546](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48257716546) بدأ فعلياً على HEAD `0378aa5bd0df5650c658018ffe21bf680017ea94`؛ job Unit tests and debug APK كان in_progress، وSigned Release skipped. لا أعتبره نجاحاً قبل اكتماله على HEAD النهائي.
+- CI run [48257716546](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48257716546) بدأ على HEAD `0378aa5bd0df5650c658018ffe21bf680017ea94`، ثم أُلغي قبل تنفيذ Android Lint أو Unit/Robolectric أو Debug APK؛ لا توجد نتيجة اختبار صالحة. التشغيل التالي [48257826024](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48257826024) على HEAD التقرير انتهى cancelled دون jobs. Signed Release skipped في PR workflow. CI الأخضر على exact HEAD ما زال BLOCKED / NOT_VERIFIED.
 - لم أنفذ `assembleDebug` أو Android Lint محلياً لعدم توفر checkout/بيئة Gradle ضمن أدوات هذه الجلسة.
 
 ## المراجعة الذاتية والقيود
