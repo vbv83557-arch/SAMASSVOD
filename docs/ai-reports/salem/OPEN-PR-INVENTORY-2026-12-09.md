@@ -48,3 +48,13 @@ Main CI: #48320914450 SUCCESS
 - PR #127 (Ali AI-019): current HEAD `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`; exact-head CI #48331712846 SUCCESS. Salem rechecked BackupManager, ScanDatabase and BackupRestoreIntegrityTest and confirmed account metadata rollback finding remains unfixed. PR comment #7556074993 and Issue #77 comment #7556076015 record the correction request. CHANGES_REQUIRED; no merge/AI-020.
 - Team: Saud paused temporarily; Khaled now owns ten execution tasks KH-003..KH-012 after transfer of SD-001..SD-005. Official mapping/order in `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`; Saud's SD-001 analysis preserved at Issue #77 comment #7555637859.
 - PR #134 remains preserved as an older overlapping Draft; do not delete or merge it. Reconcile after #135 acceptance.
+
+
+## Current refresh — team reassignment and exact PR status — 2026-12-09
+
+- Current main: `eaf514d98a35ae51e69c3882c90e7285f99805da`; main CI #48320914450 SUCCESS.
+- PR #135: `ai/salem/team-onboarding-saud-khaled`, HEAD `c63de7d9c5cfb716974ed610743953181dae6ae7`, 47 ahead / 0 behind, 15 documentation/report paths only. Exact-head CI #48336466035 IN_PROGRESS (Android Lint was running at last check). Draft/Open; no merge until exact-head success and final diff review.
+- PR #127: Ali-owned AI-019, HEAD `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`, CI #48331712846 SUCCESS, Debug artifact #16299711682. Still CHANGES_REQUIRED: failed Full/Incremental restore can leave newly inserted account metadata rows; correction and tests are required on same branch/PR. No AI-020 or merge.
+- PR #134: older overlapping Salem documentation Draft; preserve, do not merge until unique content is reconciled with #135.
+- PR #91 and #99: unique test slices, old branches/CI; preserve and reconcile with current main before any merge. PR #71/#83/#113/#122 are historical documentation branches; preserve until unique content has been compared and retained.
+- Saud is PAUSED. Khaled owns KH-003..KH-012; KH-003 is the only active task and begins with analysis/test plan only. No new KH implementation branch is accepted before Salem confirms file ownership.
