@@ -433,6 +433,54 @@ class BackupRestoreIntegrityTest {
     }
 
     @Test
+    fun encryptedBackupRoundTripRestoresSnapshotWithoutExposingPlaintext() {
+        val source = ScanDatabase(context)
+        database = source
+        source.put("private-name.mp4", "content://media/private-item", 2048L, "video/mp4", 10L, "private-hash")
+        val manager = BackupManager(source, context)
+        val encrypted = manager.exportEncrypted("correct-horse-battery-staple")
+        assertTrue(BackupEncryption.isEncrypted(encrypted))
+        assertFalse(encrypted.contains("content://media/private-item"))
+        assertFalse(encrypted.contains("private-name.mp4"))
+
+        source.close()
+        database = null
+        context.deleteDatabase("samavod.db")
+        val restored = ScanDatabase(context)
+        database = restored
+
+        val summary = BackupManager(restored, context)
+            .restoreEncrypted(encrypted, "correct-horse-battery-staple")
+
+        assertFalse(summary.incremental)
+        assertEquals("content://media/private-item", restored.items().single().uri)
+        assertEquals("private-hash", restored.items().single().hash)
+    }
+
+    @Test
+    fun wrongPasswordAndTamperedCiphertextAreRejectedBeforeMutation() {
+        val db = ScanDatabase(context)
+        database = db
+        db.put("keep.mp4", "content://media/keep", 10L, "video/mp4", 1L, "keep")
+        val manager = BackupManager(db, context)
+        val encrypted = manager.exportEncrypted("correct-horse-battery-staple")
+
+        assertThrows(IllegalArgumentException::class.java) {
+            manager.restoreEncrypted(encrypted, "incorrect-password")
+        }
+        assertEquals(listOf("content://media/keep"), db.items().map { it.uri })
+
+        val envelope = JSONObject(encrypted)
+        val ciphertext = java.util.Base64.getDecoder().decode(envelope.getString("ciphertext"))
+        ciphertext[0] = (ciphertext[0].toInt() xor 1).toByte()
+        envelope.put("ciphertext", java.util.Base64.getEncoder().encodeToString(ciphertext))
+        assertThrows(IllegalArgumentException::class.java) {
+            manager.restoreEncrypted(envelope.toString(2), "correct-horse-battery-staple")
+        }
+        assertEquals(listOf("content://media/keep"), db.items().map { it.uri })
+    }
+
+    @Test
     fun checksumMismatchIsRejectedBeforeExistingLibraryChanges() {
         val db = ScanDatabase(context)
         database = db
