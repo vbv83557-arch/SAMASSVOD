@@ -388,3 +388,24 @@
 2. سالم يراجع exact final diff/CI ويفصل قبول AI-018 عن قبول Prompt 6 كاملاً.
 3. تسوية #91 و#99 على current main مع الحفاظ على الملكية التاريخية للفروع.
 4. تحديث ودمج توثيق current-main ثم إغلاق نسخ التوثيق المتقادمة بعد التأكد من عدم وجود محتوى فريد غير منقول.
+
+
+
+## متابعة المراجعة المستقلة — 2026-12-09 (الحالة بعد إعادة الفحص)
+
+هذه اللقطة هي المرجع الأحدث بعد إعادة قراءة الفروع وPRs وCI على GitHub:
+
+- **main:** آخر commit مؤكد ما زال `6860614ff9e7e2fda201aa5d4310609c935e4375`. CI main [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) — SUCCESS في Android Lint وUnit/Robolectric وDebug APK وSigned Release APK.
+- **AI-018 / PR #124:** Draft/Open، HEAD `4a5c71b6fdf2d14dbe1f2b8ae33e2b93d63b74c3`، base main أعلاه. CI [48269240991](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48269240991) — SUCCESS على هذا HEAD، لكنه لا يحتوي الاختبار المركب المطلوب. `LocalScanResultPresenterTest` ما زال يختبر error/cancelled/unreadableCount بصورة منفصلة ولا يجمع `cancelled=true + error="Provider failed" + unreadableCount=2`. كذلك `ScanEngine.walk()` يستدعي traversal للمجلد الابن داخل callback بينما Cursor الأب مفتوح؛ يلزم traversal iterative أو تأجيل معالجة المجلدات الفرعية حتى إغلاق Cursor الأب، مع الحفاظ على streaming للملفات واختبار عمق/cancellation. الحالة: CHANGES_REQUIRED.
+- **AI-019 / PR #127:** Draft/Open، HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`. CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) — SUCCESS على exact HEAD؛ Android Lint وUnit/Robolectric وDebug APK/artifact upload نجحت، وSigned Release skipped في pull_request. لا يعني ذلك قبول المهمة: لا تزال عمليات `insertWithOnConflict` في `replaceBackupCollections()` و`restoreSnapshot()` غير مفحوصة في مجموعات منها favorites/recent/remote_inventory/automation_rule_item_results/fingerprints. يلزم تمييز تعارضات IGNORE المتوقعة عن فشل الكتابة الحقيقي، وإضافة fault-injection tests لمسارات غير مغطاة، واختبار rollback لإعدادات التطبيق وincremental baseline. الحالة: CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW.
+- **PR #91 و#99:** ما زالا على base أقدم `37cc5d06b3c53fda67fa376aaf438b93b57763ed`، وتقارير CI الحالية قديمة بالنسبة إلى main. لا تُغلق أو تحذف؛ يلزم تحديثهما إلى main بعد استقرار الأعمال ذات الأولوية ومراجعة التغييرات الفريدة.
+- **PR #126:** هذا التحديث التوثيقي ما زال مفتوحاً؛ يجب انتظار CI على HEAD النهائي بعد هذا التحديث قبل طلب الدمج.
+- **PR #122/#113/#83/#71:** تبقى محفوظة حتى مقارنة محتواها الفريد وتسوية التوثيق؛ لا تغلق لمجرد تباعد الفروع.
+- **Prompt 17:** لم يبدأ. هاتف فعلي وSAF provider حي وOpenList live والترقية/الاستعادة على جهاز فعلي تبقى DEFERRED / NOT_RUN.
+
+### ترتيب الإغلاق
+
+1. علي يصلح AI-018 أولاً ويقدم combined-state test واختبار traversal لا يفتح Cursors متداخلة، ثم CI على exact final HEAD.
+2. بعد ذلك يعاد تفعيل AI-019 لإغلاق جميع مسارات insert الفاشلة واختبارات rollback/settings/baseline، ثم CI على exact final HEAD.
+3. سالم يعيد المراجعة المستقلة لكل diff ونتيجة CI؛ لا قبول أو دمج اعتماداً على CI وحده.
+4. بعد استقرار ذلك، تتم تسوية PR #91/#99 والوثائق القديمة مع الحفاظ على الاختبارات والتقارير والتاريخ.
