@@ -268,3 +268,11 @@
 - **قاعدة البيانات:** schema version 20 وجدول `automation_rule_item_results` مع دعم backup/restore.
 - **CI main:** run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success في Unit Tests وDebug APK وSigned Release APK.
 - **حدود QA:** لا توجد UI instrumentation أو QA جهاز/SAF/OpenList حي لهذه الوظائف بعد. هذه تظل بنود Prompt 17 ولا تُحسب منجزة بسبب CI.
+
+
+## تحديث تدقيق الالتزام — 2026-12-09
+
+- **Prompt 2 / AI-017:** مدمج جزء اختبارات العرض للحالات الفارغة/الكبيرة و401/403 في PR #125. لا يعد ذلك إغلاقاً كاملاً للبرومبت؛ تبقى بقية حالات pagination وrequest lifecycle وQA الحي.
+- **Prompt 6 / AI-018:** PARTIAL / CHANGES_REQUIRED. PR #124 لا يزال Draft. CI سجل 309 tests / 2 failures في AtomicBackupFileWriterTest. لا اعتماد قبل إصلاح الفشل وربط partial UI واختبارات streaming/backup integration المطلوبة.
+- **CI main:** run 48263147169 على `6860614ff9e7e2fda201aa5d4310609c935e4375` — success في Android Lint وUnit/Robolectric وDebug APK وSigned Release APK.
+- **حدود التحقق:** لم يتم اختبار SAF حقيقي أو OpenList live أو هاتف فعلي؛ جميعها DEFERRED إلى Prompt 17.
