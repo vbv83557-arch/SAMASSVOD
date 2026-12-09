@@ -281,3 +281,13 @@
 - [ ] **176** اختبار rollback لإعدادات التطبيق وincremental baseline عند فشل restore.
 - [ ] **177** CI ناجح على exact final HEAD لـ AI-018 بعد إضافة الاختبارات والإصلاحات.
 - [ ] **178** CI ناجح على exact final HEAD لـ AI-019 بعد إغلاق ملاحظات الاستعادة ومراجعتها.
+
+
+
+## متابعة قبول AI-018 — 2026-12-09
+
+- [x] **179** إضافة اختبار combined-state بالعربية والإنجليزية لنتيجة scan تجمع cancellation وtraversal error وunreadableCount (HEAD `5a3176f...`).
+- [x] **180** تحويل SAF traversal إلى iterative ومنع تداخل Cursors، مع اختبار عمق 1,200 مستوى وcancellation.
+- [x] **181** إثبات CI Lint/Unit-Robolectric/Debug APK على exact code HEAD `5a3176f...` (run [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997)).
+- [ ] **182** تحديث تقرير AI-018 بالـ SHA وCI/artifact ثم نجاح CI على exact report-bearing HEAD.
+- [ ] **183** قبول ودمج AI-018 بعد مراجعة التقرير وCI النهائي؛ لا يعني ذلك إغلاق Prompt 6 أو QA Prompt 17.
