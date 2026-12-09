@@ -5,8 +5,8 @@
 **الفرع:** `ai/ali/prompt-6-scan-backup-reliability`  
 **Base الحالي:** `6860614ff9e7e2fda201aa5d4310609c935e4375`  
 **PR:** [#124](https://github.com/vbv83557-arch/SAMASSVOD/pull/124)  
-**HEAD المسلّم لهذه الجولة:** `5e7f3cd5a576723cfdef55ee4b9901e33a434cc5`  
-**CI:** run [48267070528](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48267070528) — بدأ على exact HEAD أعلاه؛ النتيجة النهائية لم تكن متاحة عند تحديث التقرير.
+**Implementation HEAD الذي اجتاز CI:** `281131f3edb1b0250947a5969c201552326ec1b5`  
+**CI:** run [48267986970](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48267986970), attempt 2 — SUCCESS على exact implementation HEAD أعلاه. Android Lint وUnit/Robolectric وDebug APK ورفع artifact نجحت.
 
 ## ما فُحص قبل التنفيذ
 
@@ -49,8 +49,8 @@
 - `ScheduledBackupServiceTest`: حالتان تتحققان من عدم التسجيل عند فشل الكتابة ومن ترتيب validate → promote → record عند النجاح.
 - `RemoteScanCheckpointRecoveryTest`: ثلاث حالات DB-level؛ ليست end-to-end.
 - CI run `48257988072` على HEAD السابق نفذ Android Lint بنجاح، لكن Unit Tests فشلت في اختبارين من 309 بسبب seam الحقن غير الفعال؛ تم تعديل seam والاختبارات استجابة لملاحظة سالم.
-- CI run `48267070528` بدأ على exact HEAD `5e7f3cd5a576723cfdef55ee4b9901e33a434cc5`. عند تحديث التقرير كان in progress؛ لا توجد نتيجة نجاح نهائية مسجلة بعد.
-- لم أشغّل Gradle محلياً؛ الاعتماد على CI فقط في هذه الجولة.
+- CI run `48267324235` أُلغي أثناء Android Lint بعد تحديث التقرير، ولم يصل إلى Unit Tests. المحاولة الأولى من run `48267986970` أُلغيت أثناء Android Lint أيضاً؛ أعدت تشغيل job نفسه (attempt 2) دون تغيير الكود.
+- CI attempt 2 على HEAD `281131f3edb1b0250947a5969c201552326ec1b5`: Android Lint SUCCESS؛ `gradle testDebugUnitTest assembleDebug --continue --stacktrace` SUCCESS؛ artifact upload SUCCESS (artifact ID `16265514414`). Signed Release skipped في PR workflow. لم أشغّل Gradle محلياً؛ الاعتماد على CI.
 - لا اختبار هاتف حقيقي أو SAF حي أو OpenList حي؛ جميعها مؤجلة إلى Prompt 17.
 
 ## المراجعة الذاتية والمخاطر
