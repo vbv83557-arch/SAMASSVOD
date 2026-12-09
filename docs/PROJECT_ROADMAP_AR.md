@@ -425,3 +425,15 @@
 - KH-009 Prompt 11، KH-010 Prompt 14، KH-011 Prompt 15، KH-012 Prompt 16. KH-012 لا يغير الكود قبل دمج AI-019 وموافقة سالم على نطاق الملفات.
 - AI-019/#127 ما زال CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW؛ CI #48331712846 SUCCESS على أحدث HEAD المعروف `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`، لكن finding account metadata rollback يحتاج مراجعة سالم مستقلة قبل القبول. AI-020 محجوب.
 - Prompt 17 لم يبدأ؛ جميع QA الهاتف/SAF/OpenList الحي والتوقيع/التثبيت/الترقية النهائي DEFERRED / NOT_RUN.
+
+
+## تحديث حاكم بعد نقل مهام سعود إلى خالد — 2026-12-09
+
+- main المرجعي الحالي: `eaf514d98a35ae51e69c3882c90e7285f99805da`؛ main CI #48320914450 SUCCESS.
+- سعود PAUSED مؤقتاً؛ لا commits/PRs أو مهام جديدة حتى إعادة تفعيل صريحة. آثاره السابقة محفوظة.
+- خالد يملك KH-003..KH-012 (عشر مهام) بالتسلسل: KH-003 P0 → KH-004 P7 → KH-005 P9 → KH-008 P10 → KH-009 P11 → KH-006 P12 → KH-007 P13 → KH-010 P14 → KH-011 P15 → KH-012 P16. المهمة النشطة الوحيدة الآن KH-003: تحليل Prompt 0 وخطة الملفات/الاختبارات، دون refactor أو تعديل كود قبل موافقة سالم.
+- علي يملك AI-019 / PR #127 فقط؛ HEAD `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`; CI #48331712846 SUCCESS، لكن finding rollback للحسابات الجديدة بعد فشل Full/Incremental restore ما زال مفتوحاً. الحالة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW؛ لا AI-020 ولا دمج.
+- PR #135 توثيق الفريق فقط، HEAD `c63de7d9c5cfb716974ed610743953181dae6ae7`, 15 ملف توثيق/تقارير، 47 ahead / 0 behind main؛ exact-head CI #48336466035 IN_PROGRESS (Android Lint). يبقى Draft/Open حتى نجاح CI ومراجعة سالم.
+- PR #134 أقدم ومتداخل ومحفوظ؛ لا دمج أو حذف. PR #91 و#99 اختبارات فريدة قديمة تحتاج مزامنة main وCI جديد ومراجعة مستقلة؛ لا تُحذف. PRs التوثيق التاريخية #71/#83/#113/#122 تحفظ حتى مقارنة المحتوى الفريد.
+- Prompt 17 لم يبدأ؛ Android instrumentation/emulator، جهاز حقيقي، SAF provider حي، OpenList live، المشغل الفعلي، الترقية/الاستعادة على جهاز مثبت وRelease signing/install QA: DEFERRED / NOT_RUN.
+- مسؤولية سالم الحالية: قيادة المراجعة والقبول، إغلاق AI-019 gate، مراجعة/إنهاء PR #135، تدقيق PRs الفريدة القديمة وتحديث التوثيق/سجل المشاكل. لا يكتب سالم في فرع علي أو خالد.
