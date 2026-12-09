@@ -1,96 +1,151 @@
 # AI-019 — تقرير Prompt 8: سلامة النسخ والاستعادة والتوافق
 
 **المنفذ:** علي  
-**الحالة:** SUBMITTED — إصلاح CI مضاف؛ التحقق النهائي من CI على HEAD الأحدث قيد الانتظار ومراجعة سالم مطلوبة.  
+**الحالة:** SUBMITTED — CI ناجح على HEAD البرمجي المحدد أدناه؛ PR مفتوح Draft لمراجعة سالم المستقلة.  
+**المهمة:** AI-019 / Prompt 8 — Backup & Restore Integrity  
 **الفرع:** `ai/ali/prompt-8-backup-restore-integrity`  
-**Base:** `main` عند `6860614ff9e7e2fda201aa5d4310609c935e4375`  
-**PR:** [#127](https://github.com/vbv83557-arch/SAMASSVOD/pull/127) (Draft / Open)  
-**آخر Commit إنتاجي:** `f8827de19b145fc7cd2ba8bed79e976f21a7a19c`  
-**CI بعد إصلاح السبب:** [Run #48274142972](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48274142972) — قيد التنفيذ عند تحديث التقرير.
+**Base:** `main` عند `a239aa3371ba0298b01244200ac54d28776bd190`  
+**Merge commit لمزامنة main:** `f6e4854a1adeda9e0d588341621dd79cb2eaacf6`  
+**آخر HEAD برمجي اجتاز CI:** `6e11d2a860e431f0d765f63259e5e4f18e1c4c62`  
+**PR:** [#127](https://github.com/vbv83557-arch/SAMASSVOD/pull/127) — Draft / Open  
+**CI:** [Run #48308756849](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48308756849) — SUCCESS على exact HEAD البرمجي أعلاه.
 
 ## 1. المهمة وPrompt
 
 - **رقم المهمة:** AI-019
-- **Prompt:** 8 — Backup & Restore integrity.
-- **الهدف:** تقوية التحقق من سلامة ملفات النسخ الاحتياطي، توافق الإصدارات القديمة، وصحة التراجع عند فشل الاستعادة.
+- **Prompt:** 8 — Backup & Restore Integrity.
+- **الهدف:** ضمان رفض النسخ التالفة أو غير المتوافقة، وعدم قبول استعادة جزئية بصمت، والحفاظ على اتساق البيانات عند فشل الاستعادة أو ترقية baseline، ودعم نسخة محمية بكلمة مرور.
 
 ## 2. ما فُحص قبل التنفيذ
 
-- آخر `main` الموثق: `6860614ff9e7e2fda201aa5d4310609c935e4375`.
-- `docs/ALI_AUTONOMOUS_TASK_QUEUE_AR.md` و`docs/AI_WORK_ASSIGNMENTS.md`، Prompt 8 وسجل Prompts 0–17.
-- `BackupManager.kt`, `ScanDatabase.kt`, واختبارات `BackupManagerRegressionTest` و`BackupManagerIncrementalTest`.
-- الفروع وPRs المفتوحة. PR #124 (AI-018) وPR #126 التابع لسالم لم يتم تعديلهما، ولم يتم تعديل أي ملف من نطاقهما.
-- راجعت مسار format/schemaVersion/checksum/recordCounts، واستبدال snapshot، وrollback، واستبعاد account access tokens من التصدير.
+- قرأت آخر حالة من `docs/ALI_AUTONOMOUS_TASK_QUEUE_AR.md` و`docs/AI_WORK_ASSIGNMENTS.md` وتعليمات Prompt 8.
+- راجعت التعليقات السابقة على PR #127 وملاحظات سالم التي تطلب fail-fast لكل إدخالات الاستعادة، وتمييز تعارض `CONFLICT_IGNORE` المقصود عن فشل الإدخال الحقيقي، واختبارات fault-injection وrollback.
+- تحققت من `main` الحالي `a239aa3371ba0298b01244200ac54d28776bd190` ومن نجاح CI بعد دمج PR #131: [#48302932457](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48302932457) — SUCCESS على SHA نفسه.
+- فحصت PRs والفروع المفتوحة لتجنب نطاق سالم. لم أعدّل `main` أو فرع سالم أو ملفات PR #129/#130/#131.
+- دمجت `main` إلى فرع المهمة بعملية merge عادية، دون rebase أو force-push، في commit `f6e4854a1adeda9e0d588341621dd79cb2eaacf6`. تحقق المقارنة أن الفرع ليس behind عن base الحالي.
 
-## 3. المشاكل المكتشفة
+## 3. المشاكل التي عولجت
 
-### المشكلة الأولى — فشل اختبار التراجع في CI
+1. بعض إدخالات SQLite في مسارات الاستعادة كانت قد تعيد `-1` من دون exception، ما يسمح للمعاملة بالنجاح مع فقد صفوف.
+2. مسار incremental restore لم يكن يضمن استبدال جميع بيانات المجموعات المختارة؛ ومن ذلك نتائج قواعد الأتمتة وسجل النشاط.
+3. كان استيراد الحسابات يحتاج إلى تحديث metadata للحساب الموجود مع الحفاظ على بيانات الجلسة المحلية، وعدم خفض الحماية أو تفعيل حساب جديد من ملف النسخة.
+4. كان مسار Recent Files يحتاج إلى حفظ `label` و`kind`، لا المسار ووقت الفتح فقط.
+5. كان يلزم اختبار rollback بعد تطبيق الإعدادات وفشل ترقية baseline، في مساري Full وIncremental.
+6. لم يكن هناك تنسيق تصدير مشفر بكلمة مرور مع تحقق من صحة كلمة المرور وسلامة ciphertext.
 
-- CI السابق [#48272436333](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48272436333) اكتمل بـ **309 tests, 1 failure**.
-- Android Lint نجح، لكن الاختبار `failedFullRestoreRollsBackLocalFavoritesAndRulesTogether` فشل عند السطر 220.
-- تقرير Gradle التفصيلي أثبت: `expected java.lang.IllegalStateException to be thrown, but nothing was thrown`.
-- سبب الفشل: مسار `restoreSnapshot` كان يستخدم `SQLiteDatabase.insert()` لإدخال صفوف النسخة. هذه الدالة قد تعيد `-1` عند فشل الإدخال بدلاً من رمي استثناء؛ لذلك لم يصل فشل إدخال قاعدة الأتمتة المحقون بالـ trigger إلى طبقة الاستعادة، ولم يبدأ rollback كما يتوقع الاختبار.
+## 4. ما أُنجز
 
-### المشكلة الثانية — احتمال قبول استعادة جزئية بصمت
+### 4.1 إدخالات الاستعادة والمعاملات
 
-- ليست مجرد مشكلة في الاختبار؛ استخدام `insert()` داخل معاملة الاستعادة يسمح بإخفاء فشل إدخال صفوف من مجموعات النسخة، وقد ينتج عنه استيراد ناقص يبدو ناجحاً.
-- هذا يهدد اتساق بيانات النسخة الاحتياطية، خصوصاً القواعد وسجلات المسح وسجلات النشاط والأوامر وسير العمل.
+- أضفت مسار `insertRestoreRow` الذي يفحص rowId ويرمي exception عند فشل الإدخال، مع السماح الصريح بسياسات `CONFLICT_REPLACE` حيث يلزم.
+- استخدمت `insertOrThrow` للصفوف المطلوبة في saved commands وautomation rules وautomation item results وbatch workflows وscan runs وactivity.
+- أضفت التحقق من إدخال media وremote inventory، بما في ذلك مسار incremental remote inventory.
+- في `sources`، يظل `CONFLICT_IGNORE` مسموحاً لتعارض URL المقصود فقط؛ بعد `-1` يتحقق الكود من وجود الصف فعلاً، وإلا يرمي exception.
+- يتحقق تحديث metadata للحساب الموجود من تحديث صف واحد، وإلا تفشل الاستعادة.
+- استبدال بيانات activity في incremental restore أصبح يحذف اللقطات القديمة قبل إدخال snapshot الوارد.
 
-### حدود إضافية لم يثبتها التنفيذ الحالي
+### 4.2 قواعد الأتمتة وبيانات Recent
 
-- لم يثبت الفحص وجود دعم تشفير أرشيف النسخ أو كلمة مرور؛ لذلك لا أدعي دعم أو اختبار هذه الميزات.
-- اختبار legacy هو payload version 1 مبسط مولّد من export الحالي بعد إزالة الحقول الأحدث، وليس ملفاً تاريخياً أصلياً من إصدار منشور.
-- الاختبارات الآلية لا تغني عن اختبار ترقية واستعادة على جهاز Android حقيقي أو SAF أو OpenList حي؛ هذه تبقى ضمن Prompt 17.
+- يحفظ incremental restore معرّفات automation rule الأصلية.
+- يحذف نتائج القواعد القديمة قبل استيراد نتائج النسخة الجديدة، حتى لا تبقى نتائج stale.
+- فشل إدخال أي نتيجة ضمن المجموعة يعيد transaction القواعد والنتائج السابقة بالكامل.
+- يُصدّر ويُستورد Recent Files مع `label` و`kind` ووقت الفتح؛ وتوجد قيم افتراضية للنسخ الأقدم التي لا تحتوي الحقول.
 
-## 4. ما أُنجز والإصلاح
+### 4.3 سلامة الحسابات والجلسات
 
-أضيف ملف Robolectric جديد يضم ستة اختبارات:
+- يصدّر metadata غير السرية للحساب: الاسم والرابط والخطة وحالة الحماية.
+- لا يصدّر `active` ولا token أو بيانات اعتماد.
+- الحساب الموجود يحتفظ بحالة active المحلية وtoken وpath وsynced؛ وتُحدّث حقول metadata فقط.
+- لا تُخفض قيمة الحماية الموجودة: الحماية الحالية أو الواردة أو المشتقة من AccountSafety تبقى فعالة.
+- الحساب الجديد الذي يُنشأ من النسخة يكون inactive وبلا token؛ لا يحدث تفعيل ضمني.
 
-1. `futureFormatVersionIsRejectedBeforeExistingLibraryChanges` — رفض schema مستقبلي حتى مع checksum صحيح، مع حماية البيانات الحالية.
-2. `truncatedBackupIsRejectedWithoutMutatingExistingLibrary` — رفض JSON المبتور قبل تعديل الفهرس.
-3. `checksumMismatchIsRejectedBeforeExistingLibraryChanges` — رفض بيانات تم العبث بها دون SHA-256 مطابق.
-4. `legacyVersionOneBackupWithoutNewerManifestFieldsRemainsReadable` — التوافق مع payload قديم يفتقد حقول manifest الأحدث.
-5. `fullRestoreRoundTripPreservesFavoritesRulesIndexAndMetadata` — التحقق من استعادة الفهرس وhash والمخزون البعيد والحسابات دون credentials والمفضلة والمسارات الحديثة وقواعد التنظيم ونتائجها وfingerprints وscan runs وإعدادات العرض المسموح بها.
-6. `failedFullRestoreRollsBackLocalFavoritesAndRulesTogether` — حقن فشل SQLite والتحقق من عودة الملفات والمفضلة وقواعد التنظيم إلى الحالة السابقة.
+### 4.4 Manifest والتوافق
 
-**الإصلاح الإنتاجي بعد فشل CI:**
-- استبدلت `insert()` بـ `insertOrThrow()` في مساري استعادة البيانات:
-  - `replaceBackupCollections`
-  - `restoreSnapshot`
-- شمل ذلك صفوف saved batch commands وautomation rules وbatch workflows وscan runs وactivity.
-- أصبح فشل إدخال أي صف ضمن هذه المسارات مرئياً للمعاملة؛ وبذلك يمكن لمسار الاستعادة التقاطه وتنفيذ rollback بدلاً من قبول استعادة جزئية بصمت.
-- لم أغيّر database schema أو migrations.
+- أضيف `appVersion` وحقول `compatibility` إلى Full وIncremental manifests.
+- يرفض preview schema الأحدث أو `minReaderSchemaVersion` الذي يتطلب قارئاً أحدث.
+- تبقى النسخ القديمة التي لا تحتوي حقول التوافق مقروءة وفق defaults المتوافقة.
+
+### 4.5 التشفير بكلمة مرور
+
+- أضيف `BackupEncryption.kt` لتشفير ملفات Full backup المحمولة باستخدام:
+  - AES-256-GCM مع 128-bit authentication tag.
+  - PBKDF2-HMAC-SHA256 بعدد 210,000 iteration.
+  - Salt عشوائي 16-byte وnonce عشوائي 12-byte.
+  - مصادقة manifest fields عبر GCM AAD.
+- لا يُخزّن password أو derived key في الملف أو SharedPreferences.
+- أضيفت واجهة إنشاء نسخة مشفرة مع تأكيد كلمة المرور، وواجهة فتح نسخة مشفرة تطلب كلمة المرور قبل المعاينة والاستعادة.
+- كلمة المرور لا تُستعاد إذا فُقدت؛ هذا موضح للمستخدم في الواجهة.
+- بقي تصدير JSON العادي متاحاً، وأضيف تنبيه واضح بأنه غير مشفر؛ خيار النسخة المحمية مخصص للملفات المحمولة الحساسة.
+
+### 4.6 rollback وbaseline
+
+- أصبح حفظ الإعدادات في restore متزامناً عبر `commit()`؛ فشل حفظها يطلق exception بدلاً من استمرار الاستعادة.
+- أضيف seam لحقن فشل baseline writer في الاختبارات.
+- اختبارات Full وIncremental تثبت أن فشل ترقية baseline بعد تطبيق الإعدادات يعيد بيانات المكتبة والإعدادات وملف baseline السابق.
+- يستمر استخدام `AtomicBackupFileWriter` للترقية الذرية؛ لم أضف fallback يكتب مباشرة إلى الملف النهائي.
 
 ## 5. الملفات المتغيرة
 
-1. `app/src/test/java/com/samavod/vod/BackupRestoreIntegrityTest.kt` — ستة اختبارات جديدة.
-2. `app/src/main/java/com/samavod/vod/ScanDatabase.kt` — جعل فشل إدخال صفوف الاستعادة يرمي استثناءً في مساري الاستعادة.
-3. `docs/ai-reports/ali/AI-019-report.md` — التقرير الحالي.
+1. `app/src/main/java/com/samavod/vod/BackupEncryption.kt` — تشفير وفك تشفير النسخ المحمولة.
+2. `app/src/main/java/com/samavod/vod/BackupManager.kt` — manifest، compatibility، APIs للتشفير، rollback/settings.
+3. `app/src/main/java/com/samavod/vod/MainActivity.kt` — إنشاء النسخة المشفرة وطلب كلمة المرور عند الاستعادة والتنبيه بشأن JSON العادي.
+4. `app/src/main/java/com/samavod/vod/ScanDatabase.kt` — fail-fast، account/session metadata، recent files، automation results، activity replacement.
+5. `app/src/test/java/com/samavod/vod/BackupRestoreIntegrityTest.kt` — 18 اختبار Robolectric جديداً.
+6. `docs/ai-reports/ali/AI-019-report.md` — هذا التقرير.
 
-## 6. الاختبارات ونتائجها
+لم تتغير database schema أو migrations أو إعدادات التوقيع.
 
-- **CI القديم:** Android Lint SUCCESS؛ Unit tests FAILED بسبب اختبار rollback واحد؛ 309 tests completed / 1 failed. تم تنزيل artifact وقراءة تقرير Gradle HTML للتحقق من نص الاستثناء، وليس الاعتماد على تخمين من stack trace.
-- **بعد الإصلاح:** CI [#48274381397](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48274381397) اكتمل بنجاح على HEAD `7ee8f76d759fcd9d4918635aed2e7ebe859c4753` المطابق لرأس PR وقت التحقق. Android Lint وUnit/Robolectric وDebug APK build ورفع التقارير كلها SUCCESS. هذا يؤكد نجاح الاختبار الذي كان يفشل سابقاً ضمن مجموعة الاختبارات على هذا الـ HEAD.
-- **تشغيل محلي:** لم أشغّل Gradle محلياً، ولا أدعي ذلك.
-- **Signed Release:** skipped في حدث pull_request، وليس دليلاً على نجاح توقيع Release.
-- **جهاز حقيقي / SAF / OpenList حي:** لم يتم اختبارها.
+## 6. الاختبارات ونتائج CI
 
-## 7. رابط الفرع وPR وCommit
+### اختبارات AI-019 الجديدة (18)
+
+- رفض schema مستقبلي وreader compatibility غير مدعوم.
+- وجود appVersion وcompatibility في manifest.
+- رفض JSON المبتور وchecksum غير المطابق دون تعديل المكتبة.
+- توافق legacy version 1 دون حقول manifest الجديدة.
+- Full restore round-trip للبيانات وmetadata.
+- تحديث حساب موجود مع الحفاظ على token/path/synced/session.
+- عدم خفض الحماية وعدم تفعيل حساب جديد.
+- الحفاظ على rule IDs واستبدال item results وRecent Files وactivity في incremental restore.
+- حقن فشل إدخال remote inventory وautomation rules وautomation item results والتحقق من rollback.
+- rollback لبيانات المكتبة والإعدادات وbaseline عند فشل ترقية baseline في Full وIncremental.
+- encrypted backup round-trip، ورفض كلمة مرور خاطئة أو ciphertext معدل قبل تعديل البيانات.
+
+### CI على HEAD البرمجي النهائي
+
+- **Run:** [48308756849](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48308756849)
+- **Exact HEAD:** `6e11d2a860e431f0d765f63259e5e4f18e1c4c62`
+- Android scope guard: SUCCESS
+- Android Lint: SUCCESS
+- Unit tests + Robolectric + Debug APK: SUCCESS
+- Artifact upload: SUCCESS
+- Signed Release APK: SKIPPED لأن الحدث pull_request، وليس نجاحاً لتوقيع Release.
+- **Artifact ID:** `16287497343`
+- **Artifact size:** 3,852,060 bytes
+- **Artifact SHA-256:** `cfedbf4ec2dd6f4da5badb50f8999a2314ea005320912f2f6acccf8581ccc605`
+
+ظهر فشل CI سابق [#48307810847](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48307810847) بسبب فاصل Kotlin مفقود في `onActivityResult`. حُدد السبب من سجل Gradle وأُصلح قبل HEAD النهائي؛ CI #48308756849 اجتاز Lint والاختبارات والبناء على HEAD النهائي.
+
+- لم أشغّل Gradle محلياً؛ النجاح المعلن أعلاه من GitHub Actions فقط.
+- لم أختبر هاتف Android حقيقياً أو SAF حياً أو OpenList حياً.
+
+## 7. الفرع وPR والـ commits
 
 - الفرع: [ai/ali/prompt-8-backup-restore-integrity](https://github.com/vbv83557-arch/SAMASSVOD/tree/ai/ali/prompt-8-backup-restore-integrity)
-- PR: [#127](https://github.com/vbv83557-arch/SAMASSVOD/pull/127)
-- Commit إصلاح الإنتاج: [f8827de19b145fc7cd2ba8bed79e976f21a7a19c](https://github.com/vbv83557-arch/SAMASSVOD/commit/f8827de19b145fc7cd2ba8bed79e976f21a7a19c)
-- HEAD الذي نجح عليه CI: [7ee8f76d759fcd9d4918635aed2e7ebe859c4753](https://github.com/vbv83557-arch/SAMASSVOD/commit/7ee8f76d759fcd9d4918635aed2e7ebe859c4753)
-- CI الناجح: [#48274381397](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48274381397). تحديث التقرير الحالي سيولد commit وCI جديدين؛ يجب انتظار ذلك الـ CI للتحقق من أحدث HEAD.
+- PR: [#127](https://github.com/vbv83557-arch/SAMASSVOD/pull/127) — Draft / Open، لم يُدمج.
+- Merge commit لمزامنة main: `f6e4854a1adeda9e0d588341621dd79cb2eaacf6`.
+- آخر HEAD برمجي اجتاز CI: `6e11d2a860e431f0d765f63259e5e4f18e1c4c62`.
+- CI النهائي: [#48308756849](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48308756849).
 
 ## 8. المخاطر والمتبقي
 
-- تأكد نجاح اختبار trigger والتراجع ضمن CI #48274381397 على HEAD `7ee8f76d759fcd9d4918635aed2e7ebe859c4753`. تحديث التقرير ينتج HEAD أحدث ويتطلب تحقق CI جديد.
-- تحويل إدخالات مجموعات الاستعادة إلى `insertOrThrow` يجعل أخطاء الكتابة مرئية، لكنه لا يمثل تغطية لكل فشل محتمل في كل طبقات التخزين.
-- التشفير/كلمة المرور غير مثبتين ولم تتم إضافتهما.
-- اختبار Android الحقيقي وSAF وOpenList الحي ما زال متبقياً.
-- لا تعديل على `main`، ولا دمج أو اعتماد PR، ولا حذف فروع أو تقارير تاريخية، ولا تعديل لملفات سالم.
+- ملفات JSON العادية ما زالت غير مشفرة؛ أضيف تحذير واضح وخيار Full backup مشفر. التشفير بكلمة مرور لا يغطي incremental exports حالياً.
+- النسخ الداخلية المجدولة وملف baseline المحلي يظلان ضمن التخزين الخاص بالتطبيق بصيغتهما الداخلية الحالية؛ لم أغيّر تصميم التخزين المحلي/Keystore في هذه المهمة.
+- كلمة مرور النسخة المشفرة لا يمكن استعادتها عند فقدانها.
+- لا يوجد اختبار جهاز حقيقي أو SAF/OpenList حي.
+- Signed Release غير منفذ في حدث pull_request.
+- PR لا يزال بحاجة إلى مراجعة سالم واعتماده ودمجه؛ لم أدمجه بنفسي.
 
 ## 9. الخطوة التالية
 
-CI #48274381397 نجح على HEAD `7ee8f76d759fcd9d4918635aed2e7ebe859c4753`. بعد حفظ هذا التحديث، أتحقق من CI الناتج على HEAD الجديد؛ ثم أرسل حالة التسليم النهائية إلى Issue #77 وأترك PR مفتوحاً لمراجعة سالم المستقلة. لا أبدأ AI-020 قبل إغلاق AI-019 وفق الطابور.
+مراجعة سالم المستقلة لـ PR #127، وتقرير ما إذا كانت حدود التشفير للنسخ الداخلية وIncremental exports تحتاج إلى تكليف متابعة. أبقي PR مفتوحاً Draft ولا أبدأ AI-020 قبل إغلاق AI-019 وفق الطابور.
