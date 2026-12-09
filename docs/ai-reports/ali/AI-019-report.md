@@ -8,7 +8,7 @@
 **Merge commit لمزامنة main:** `323abeddc5a748a11d9b617663d139eed1556e5e`  
 **آخر HEAD اجتاز CI:** `5b1bb204ce10c98bf94873c74036947c235ed717`  
 **PR:** [#127](https://github.com/vbv83557-arch/SAMASSVOD/pull/127) — Draft / Open  
-**CI:** [Run #48345306768](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48345306768) — SUCCESS على exact report-bearing HEAD `5b1bb204ce10c98bf94873c74036947c235ed717`.
+**CI:** [Run #48345306768](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48345306768) — SUCCESS على exact code HEAD `5b1bb204ce10c98bf94873c74036947c235ed717`؛ commit التقرير اللاحق توثيقي فقط ولا يغير كود التطبيق.
 
 ## 1. المهمة وPrompt
 
