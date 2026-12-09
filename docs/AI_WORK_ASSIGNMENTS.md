@@ -474,3 +474,23 @@
 - Ali must update `docs/ai-reports/ali/AI-019-report.md`, PR body, exact final HEAD, CI and artifacts. Report state remains SUBMITTED; Salem owns ACCEPTED/CHANGES_REQUIRED/REJECTED and merge.
 - **AI-020 remains blocked** until Salem accepts and merges AI-019. No work on AI-020 in parallel with unresolved restore integrity.
 - Salem must not edit Ali's implementation branch or report; all coordination and findings are in Issue #77 and PR #127.
+
+
+## ملحق 14 — خالد (Manus) ومراجعة AI-019 — 2026-12-09
+
+### خالد — مهام تدقيق مستقلة READ-ONLY
+
+- القائد والمراجع النهائي: سالم. خالد لا يختار مهامه، ولا يعتمد أو يدمج.
+- قناة التواصل: Issue #77. بادئة رد خالد [KHALED → SALEM].
+- KH-001: تدقيق أمني مستقل لمسارات OpenList والحسابات والجلسات؛ التقرير docs/ai-reports/khaled/KH-001-openlist-security-audit.md، الفرع ai/khaled/kh-001-openlist-security-audit.
+- KH-002: تدقيق اللغة العربية/الإنجليزية وRTL وإمكانية الوصول؛ يبدأ فقط بعد KH-001؛ التقرير docs/ai-reports/khaled/KH-002-rtl-localization-audit.md، الفرع ai/khaled/kh-002-rtl-localization-audit.
+- الصلاحيات الحالية: قراءة الكود والوثائق والاختبارات، إنشاء فرع مستقل، إضافة تقرير فقط تحت docs/ai-reports/khaled/، وفتح PR للتقرير. ممنوع تعديل التطبيق وGradle وManifest وDB/migrations والتوقيع وworkflows/secrets وبيانات المستخدم.
+- لا يتداخل خالد مع فروع علي أو سالم. سالم يراجع التقرير والكود والأدلة بنفسه ويقرر حالته.
+
+### AI-019 / Prompt 8 — تحديث مراجعة سالم
+
+- PR #127، الفرع ai/ali/prompt-8-backup-restore-integrity، exact report-bearing HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a.
+- CI #48309836708 SUCCESS على exact PR HEAD؛ main CI #48302932457 SUCCESS على main a239aa3371ba0298b01244200ac54d28776bd190.
+- قرار سالم: CHANGES_REQUIRED، مسجل في PR comment 7553378671 وIssue #77 comments 7553386419 و7553416178.
+- المطلوب: استكمال استعادة تفضيلات SettingsRepository غير السرية (theme mode/language/high contrast/grid/sort/file visibility/notifications)، وإثبات rollback كامل لمفاتيح SharedPreferences الغائبة من snapshot السابق مع fault-injection test، ثم تحديث تقرير علي وCI على exact final HEAD.
+- PR يبقى Draft/Open وغير مدمج. AI-020 محجوب حتى القبول والدمج. لا تعديل من سالم على فرع علي.
