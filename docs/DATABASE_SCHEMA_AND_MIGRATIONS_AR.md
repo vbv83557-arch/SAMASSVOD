@@ -131,3 +131,15 @@ ScanDatabase.kt هو المرجع الوحيد لتعريف الجداول وا�
 - تصدير saved snapshot يتضمن نتائج العناصر، والاستعادة تعيدها بعد استبدال القواعد؛ اختبار `backupAndRestorePreserveAdvancedAutomationRuleSettings` يغطي ذلك.
 - لا توجد تغييرات على applicationId أو إصدار التطبيق أو إعدادات التوقيع.
 - المرجع النهائي لتعريف SQL والترحيل هو `ScanDatabase.kt`، واختبارات `ScanDatabaseMigrationTest.kt`.
+
+
+
+## تصحيح مرجع المخطط — 2026-12-09
+
+الإشارات السابقة إلى schema 19 أو 20 تصف لقطات تاريخية. قيمة SQLiteOpenHelper في main الحالي هي **21**.
+
+- Migration 20→21 تنفذ upgradeRecentFiles(db).
+- تنشئ recent_files إن لم يكن موجوداً، ثم تضيف label TEXT NOT NULL DEFAULT '' وkind TEXT NOT NULL DEFAULT 'file' عند غيابهما.
+- ScanDatabase.kt واختبارات ScanDatabaseMigrationTest هي المرجع النهائي.
+- مرجع الحالة: e55083a6ecc9b779c1acdd81cc367c14a1578be3.
+- لا توجد migration جديدة في تحديث التوثيق.

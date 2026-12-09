@@ -299,3 +299,13 @@
 - AI-006 instrumentation/emulator وOpenList live/SAF/device QA تبقى DEFERRED / NOT_RUN إلى Prompt 17؛ لا تشغلها مبكراً.
 - بعد إنهاء تكليفات علي الحالية AI-009/010/011، يبدأ طابور AI-017 إلى AI-026 بالتتابع وفق [خطة المهام العشر](ALI_AUTONOMOUS_TASK_QUEUE_AR.md)، دون انتظار موافقة سالم لبدء المهمة التالية بعد اكتمال المهمة الحالية وبوابات CI الذاتية.
 - Prompt 17 لا يبدأ قبل إغلاق Prompts 0–16 وتوثيق الأدلة.
+
+
+
+## تحديث خط الأساس — 2026-12-09
+
+- آخر main عند e55083a6ecc9b779c1acdd81cc367c14a1578be3؛ SQLite schema version 21.
+- PR #117 مدمج؛ CI على commitه نجح في Lint/Unit Tests/Debug APK. PR #120 و#121 مفتوحان Draft وغير مدمجين.
+- أحدث CI على main (#48016686369) وعلى #120 (#48017602156) و#121 (#48019226981) فشل قبل تنفيذ أي steps؛ لا تصف ذلك بفشل Gradle أو compile.
+- يجب إغلاق مراجعة AI-017 وAI-018 وفق سجل الحالة، ثم إكمال Prompts المتبقية وPrompt 17 الميداني. نجاح Robolectric لا يغني عن جهاز فعلي أو OpenList حي.
+- الميزات المستقبلية في FUTURE_PRODUCT_FEATURES_SPEC_AR.md تبقى مواصفات مؤجلة.

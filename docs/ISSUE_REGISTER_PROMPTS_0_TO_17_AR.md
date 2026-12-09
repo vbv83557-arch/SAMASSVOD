@@ -459,3 +459,12 @@
 - PR #94 لا يُغلق قبل حل Kotlin compilation error السابق ونجاح CI على commit الإصلاح.
 - AI-006 = DEFERRED / NOT_RUN. اختبارات الجهاز الحقيقي وOpenList live وSAF مؤجلة عمداً إلى Prompt 17.
 - راجع [AI_AUTONOMOUS_TASK_QUEUE_AR.md](ALI_AUTONOMOUS_TASK_QUEUE_AR.md) للتكليفات العشرة المتتابعة بعد AI-009/010/011.
+
+
+
+## تحديث حالة AI-017 وAI-018 — 2026-12-09
+
+- AI-017 / PR #120: Draft/Open، HEAD fc5f2372d6675b75bbb0b93f7567d2549e9079d5. يغطي 4 اختبارات presentation: empty directory، حدود large directory لأحجام 50/100/200، loaded/total بالعربية والإنجليزية، والتمييز بين 401 و403. CI run 48017602156 ومحاولة الإعادة فشلا قبل أي steps؛ لا توجد نتيجة Gradle.
+- AI-018 / PR #121: Draft/Open، HEAD 6ec3e51b9f755f1b76a2de1a4def161b0dcf0966. يضيف atomic backup writer واختبارات كتابة/checkpoint. CI run 48019226981 فشل قبل أي steps؛ لا توجد نتيجة Gradle.
+- فجوات AI-018 المتبقية: SAF permission denial وpartial content read مع إظهار النتيجة الجزئية؛ استئناف RemoteLibraryScanner end-to-end؛ تكامل ScheduledBackupService مع حالات الفشل؛ واختبار فشل promotion/rename مع بقاء النسخة السابقة.
+- لا تسجل هذه PRs كمنجزة في main حتى CI صالح ومراجعة ودمج. لا يوجد دليل QA ميداني أو OpenList حي.
