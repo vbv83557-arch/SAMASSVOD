@@ -12,7 +12,7 @@
 | معرفة ما تبقى من أعمال ومشكلات | [سجل المشكلات الموحد](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md) |
 | متابعة الخطة وترتيب العمل | [خارطة الطريق](PROJECT_ROADMAP_AR.md) |
 | مراجعة المطابقة للمواصفات | [تدقيق المطابقة الشامل](FULL_PROMPT_COMPLIANCE_AUDIT_AR.md) |
-| متابعة التقدم التفصيلي وسجل الأيام | [PR #62 — القائمة الرئيسية وسجل العمل الشخصي](https://github.com/SACM871/SAMASSVOD/pull/62)؛ الملفان موجودان في طلب سحب مفتوح، وليسا ضمن main بعد |
+| متابعة التقدم التفصيلي وسجل الأيام | [سجل التنفيذ](../PROJECT_EXECUTION_STATUS.md) و[سجل العمل الشخصي](SAMASSVOD_PERSONAL_WORK_LOG_AR.md) و[تقرير التسليم](STATUS_HANDOFF_2026-12-09_AR.md) |
 
 ## التوثيق التقني
 
@@ -80,3 +80,11 @@
 - [خارطة الطريق](PROJECT_ROADMAP_AR.md)
 - [سجل المشاكل](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)
 - [قائمة QA الجهاز الحقيقي](ANDROID_DEVICE_QA_CHECKLIST_AR.md)
+
+
+
+## متابعة AI-018 — 2026-12-09
+
+- PR #124 HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS.
+- اجتاز الكود مراجعة سالم على traversal iterative وcombined-state وatomic backup/ScheduledBackupService tests؛ ينتظر تحديث التقرير وCI النهائي على exact report-bearing HEAD.
+- راجع سجل التنفيذ وسجل المشاكل لتفاصيل AI-019 المتوقف وملاحظات الاستعادة.
