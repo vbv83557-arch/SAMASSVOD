@@ -260,9 +260,9 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
     fun updateScanTelemetry(id:Long,requests:Int,foldersSkipped:Int,requestsAvoided:Int,retries:Int){writableDatabase.update("scan_runs",ContentValues().apply{put("requests_made",requests);put("folders_skipped",foldersSkipped);put("requests_avoided",requestsAvoided);put("retry_count",retries)},"id=?",arrayOf(id.toString()))}
     fun totalRemoteSize(account:String):Long=readableDatabase.rawQuery("SELECT COALESCE(SUM(size),0) FROM remote_inventory WHERE account_url=? AND is_dir=0",arrayOf(account)).use{if(it.moveToFirst())it.getLong(0)else 0L}
     /** Replace only user collections explicitly selected for backup restore; account credentials remain untouched. */
-    private fun restoreAccountMetadata(db:SQLiteDatabase,item:JSONObject){
+    private fun restoreAccountMetadata(db:SQLiteDatabase,item:JSONObject):Long?{
         val url=item.optString("url").trimEnd('/')
-        if(!url.startsWith("http"))return
+        if(!url.startsWith("http"))return null
         val name=item.optString("name",url)
         val exists=db.rawQuery("SELECT protected FROM sources WHERE url=? LIMIT 1",arrayOf(url)).use{cursor->if(cursor.moveToFirst())cursor.getInt(0)!=0 else false}
         val values=ContentValues().apply{
@@ -275,27 +275,65 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
             if(db.update("sources",values,"url=?",arrayOf(url))!=1)throw IllegalStateException("Failed to update account metadata for $url")
             val stillExists=db.rawQuery("SELECT 1 FROM sources WHERE url=? LIMIT 1",arrayOf(url)).use{it.moveToFirst()}
             if(!stillExists)throw IllegalStateException("Failed to restore account metadata for $url")
-        }else{
-            val inserted=db.insertWithOnConflict("sources",null,ContentValues(values).apply{
-                put("url",url);put("token","");put("path","/");put("synced",0);put("active",0)
-            },SQLiteDatabase.CONFLICT_IGNORE)
-            if(inserted==-1L){
-                val conflictExists=db.rawQuery("SELECT 1 FROM sources WHERE url=? LIMIT 1",arrayOf(url)).use{it.moveToFirst()}
-                if(!conflictExists)throw IllegalStateException("Failed to restore account metadata for $url")
-            }
+            return null
         }
+        val inserted=db.insertWithOnConflict("sources",null,ContentValues(values).apply{
+            put("url",url);put("token","");put("path","/");put("synced",0);put("active",0)
+        },SQLiteDatabase.CONFLICT_IGNORE)
+        if(inserted==-1L){
+            val conflictExists=db.rawQuery("SELECT 1 FROM sources WHERE url=? LIMIT 1",arrayOf(url)).use{it.moveToFirst()}
+            if(!conflictExists)throw IllegalStateException("Failed to restore account metadata for $url")
+            return null
+        }
+        return inserted
+    }
+    /**
+     * Restores account metadata after a failed restore without replacing local credentials or session state.
+     * Only rows inserted by the failed restore are eligible for removal.
+     */
+    fun rollbackRestoredAccounts(snapshot:JSONObject,insertedAccountIds:Set<Long>){
+        val db=writableDatabase
+        db.beginTransaction()
+        try{
+            insertedAccountIds.forEach{id->
+                db.delete(
+                    "sources",
+                    "id=? AND COALESCE(token,'')='' AND COALESCE(path,'/')='/' AND COALESCE(synced,0)=0 AND COALESCE(active,0)=0",
+                    arrayOf(id.toString()),
+                )
+            }
+            val rows=snapshot.optJSONArray("accounts")?:JSONArray()
+            for(i in 0 until rows.length()){
+                val item=rows.optJSONObject(i)?:continue
+                val url=item.optString("url").trimEnd('/')
+                if(!url.startsWith("http"))continue
+                val exists=db.rawQuery("SELECT 1 FROM sources WHERE url=? LIMIT 1",arrayOf(url)).use{it.moveToFirst()}
+                if(exists){
+                    val values=ContentValues().apply{
+                        put("account_name",item.optString("name",url))
+                        put("tier",item.optString("tier","FULL"))
+                        put("protected",if(item.optBoolean("protected")||AccountSafety.isCompleted(item.optString("name",url)))1 else 0)
+                    }
+                    if(db.update("sources",values,"url=?",arrayOf(url))!=1){
+                        throw IllegalStateException("Failed to roll back previous account metadata for $url")
+                    }
+                }
+            }
+            db.setTransactionSuccessful()
+        }finally{db.endTransaction()}
     }
     private fun insertRestoreRow(db:SQLiteDatabase,table:String,values:ContentValues,conflict:Int=SQLiteDatabase.CONFLICT_ABORT){
         if(db.insertWithOnConflict(table,null,values,conflict)==-1L)throw IllegalStateException("Failed to restore row in $table")
     }
     /** Replace only user collections explicitly selected for backup restore; account credentials remain untouched. */
-    fun replaceBackupCollections(root:JSONObject,groups:Set<String>){
+    fun replaceBackupCollections(root:JSONObject,groups:Set<String>):Set<Long>{
         val db=writableDatabase
+        val insertedAccountIds=linkedSetOf<Long>()
         db.beginTransaction()
         try{
             if("accounts" in groups){
                 val rows=root.optJSONArray("accounts")?:JSONArray()
-                for(i in 0 until rows.length())rows.optJSONObject(i)?.let{restoreAccountMetadata(db,it)}
+                for(i in 0 until rows.length())rows.optJSONObject(i)?.let{item->restoreAccountMetadata(db,item)?.let{insertedAccountIds.add(it)}}
             }
             if("favorites" in groups){
                 db.delete("favorites",null,null)
@@ -423,6 +461,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
                 }
             }
             db.setTransactionSuccessful()
+            return insertedAccountIds
         }finally{db.endTransaction()}
     }
     fun scanTelemetry(runId:Long):String?=readableDatabase.rawQuery("SELECT requests_made,folders_skipped,requests_avoided,retry_count,status,error,started,finished,item_count FROM scan_runs WHERE id=?",arrayOf(runId.toString())).use{if(it.moveToFirst())listOf(it.getInt(0),it.getInt(1),it.getInt(2),it.getInt(3),it.getString(4),it.getString(5),it.getLong(6),it.getLong(7),it.getInt(8)).joinToString("|")else null}
@@ -457,9 +496,25 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
     fun lastSuccessfulIndexedScan(account:String):Pair<Long,Int>?=readableDatabase.rawQuery("SELECT finished,item_count FROM scan_runs WHERE account_url=? AND mode!='TEMP' AND status='Completed' ORDER BY id DESC LIMIT 1",arrayOf(account)).use{if(it.moveToFirst())it.getLong(0) to it.getInt(1) else null}
     fun exportSnapshot():JSONObject{val root=JSONObject().put("format","samavod-library-backup").put("version",1).put("createdAt",System.currentTimeMillis());val local=JSONArray();items().forEach{local.put(JSONObject().put("name",it.name).put("uri",it.uri).put("size",it.size).put("mime",it.mime).put("modified",it.modified).put("hash",it.hash))};root.put("localFiles",local);val accountRows=JSONArray();accounts().forEach{accountRows.put(JSONObject().put("name",it.name).put("url",it.baseUrl).put("tier",it.tier).put("protected",it.protected))};root.put("accounts",accountRows);val cloud=JSONArray();readableDatabase.rawQuery("SELECT DISTINCT account_url FROM remote_inventory",null).use{while(it.moveToNext()){val account=it.getString(0);val files=JSONArray();remoteInventory(account).forEach{item->files.put(JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("hash",item.hash?:""))};cloud.put(JSONObject().put("accountUrl",account).put("files",files))}};root.put("remoteInventories",cloud);val fav=JSONArray();favoriteEntries().forEach{fav.put(JSONObject().put("account",it.account).put("path",it.path).put("label",it.label).put("kind",it.kind))};root.put("favorites",fav);val recentRows=JSONArray();recent().forEach{(account,path,opened)->recentRows.put(JSONObject().put("account",account).put("path",path).put("opened",opened))};root.put("recent",recentRows);val recentFilesArray=JSONArray();recentFileEntries().forEach{item->recentFilesArray.put(JSONObject().put("account",item.account).put("path",item.path).put("opened",item.opened).put("label",item.label).put("kind",item.kind))};root.put("recentFiles",recentFilesArray);val commands=JSONArray();batchCommands().forEach{commands.put(JSONObject().put("name",it.name).put("mode",it.mode).put("first",it.first).put("second",it.second))};root.put("savedBatchCommands",commands);val rules=JSONArray();automationRules().forEach{rules.put(JSONObject().put("id",it.id).put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("target",it.targetPath).put("move",it.move).put("enabled",it.enabled).put("priority",it.priority).put("minSizeBytes",it.minSizeBytes).put("maxSizeBytes",it.maxSizeBytes).put("modifiedBeforeMillis",it.modifiedBeforeMillis).put("modifiedAfterMillis",it.modifiedAfterMillis).put("pathPrefix",it.pathPrefix).put("accountUrl",it.accountUrl).put("lastRunAtMillis",it.lastRunAtMillis).put("lastResult",it.lastResult))};root.put("automationRules",rules);val itemResults=JSONArray();readableDatabase.rawQuery("SELECT rule_id,operation_id,item_path,status,error,updated_at FROM automation_rule_item_results ORDER BY id",null).use{while(it.moveToNext()){itemResults.put(JSONObject().put("ruleId",it.getLong(0)).put("operationId",it.getLong(1)).put("itemPath",it.getString(2)).put("status",it.getString(3)).put("error",it.getString(4)).put("updatedAt",it.getLong(5)))}};root.put("automationRuleItemResults",itemResults);val workflows=JSONArray();workflows().forEach{workflows.put(JSONObject().put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("renameMode",it.renameMode).put("first",it.first).put("second",it.second).put("action",it.action).put("target",it.targetPath))};root.put("batchWorkflows",workflows);root.put("activity",activitySnapshot());return root}
     /** Exact replacement for selected non-secret data groups, wrapped in one SQLite transaction. */
-    fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>){val db=writableDatabase;db.beginTransaction();try{if("device" in groups)db.delete("media",null,null);if("cloud" in groups)db.delete("remote_inventory",null,null);if("favorites" in groups)db.delete("favorites",null,null);if("paths" in groups){db.delete("recent_locations",null,null);db.delete("recent_files",null,null)};if("saved" in groups){db.delete("saved_batch_commands",null,null);db.delete("automation_rules",null,null);db.delete("batch_workflows",null,null);db.delete("automation_rule_item_results",null,null)};if("scan" in groups){db.delete("scan_runs",null,null);db.delete("inventory_fingerprints",null,null)};if("activity" in groups)db.delete("operations",null,null);restoreSnapshot(root,groups);db.setTransactionSuccessful()}finally{db.endTransaction()}}
-    fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf("device","accounts","cloud","favorites","paths","saved","scan")){
+    fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{
         val db=writableDatabase
+        db.beginTransaction()
+        try{
+            if("device" in groups)db.delete("media",null,null)
+            if("cloud" in groups)db.delete("remote_inventory",null,null)
+            if("favorites" in groups)db.delete("favorites",null,null)
+            if("paths" in groups){db.delete("recent_locations",null,null);db.delete("recent_files",null,null)}
+            if("saved" in groups){db.delete("saved_batch_commands",null,null);db.delete("automation_rules",null,null);db.delete("batch_workflows",null,null);db.delete("automation_rule_item_results",null,null)}
+            if("scan" in groups){db.delete("scan_runs",null,null);db.delete("inventory_fingerprints",null,null)}
+            if("activity" in groups)db.delete("operations",null,null)
+            val insertedAccountIds=restoreSnapshot(root,groups)
+            db.setTransactionSuccessful()
+            return insertedAccountIds
+        }finally{db.endTransaction()}
+    }
+    fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf("device","accounts","cloud","favorites","paths","saved","scan")):Set<Long>{
+        val db=writableDatabase
+        val insertedAccountIds=linkedSetOf<Long>()
         fun included(group:String)=group in groups
         db.beginTransaction()
         try {
@@ -469,7 +524,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
             }
             if(included("accounts")){
                 val rows=root.optJSONArray("accounts")?:JSONArray()
-                for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;restoreAccountMetadata(db,item)}
+                for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;restoreAccountMetadata(db,item)?.let{insertedAccountIds.add(it)}}
             }
             if(included("cloud")){
                 val inventories=root.optJSONArray("remoteInventories")?:JSONArray()
@@ -508,6 +563,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
                 val runs=root.optJSONArray("scanRuns")?:JSONArray();for(i in 0 until runs.length()){val item=runs.optJSONObject(i)?:continue;val account=item.optString("account");val mode=item.optString("mode");if(account.isBlank()||mode.isBlank())continue;db.insertOrThrow("scan_runs",null,ContentValues().apply{put("account_url",account);put("mode",mode);put("started",item.optLong("started"));put("finished",item.optLong("finished"));put("item_count",item.optInt("items"));put("status",item.optString("status","Completed"));put("error",item.optString("error"));put("added_count",item.optInt("added"));put("modified_count",item.optInt("modified"));put("deleted_count",item.optInt("deleted"))})}
             }
             db.setTransactionSuccessful()
+            return insertedAccountIds
         } finally { db.endTransaction() }
     }
     private fun mimeForName(name:String):String=when(name.substringAfterLast('.',"").lowercase()){"mkv","mp4","avi","mov","wmv","flv","webm","m4v","ts","mpg","mpeg"->"video/*";"srt","ass","ssa","vtt","sub"->"text/*";"mp3","aac","flac","wav","m4a"->"audio/*";else->"application/octet-stream"}

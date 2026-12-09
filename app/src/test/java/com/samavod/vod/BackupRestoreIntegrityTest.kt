@@ -741,6 +741,110 @@ class BackupRestoreIntegrityTest {
         assertEquals(previousBaseline, java.io.File(context.filesDir, "samavod-incremental-baseline.json").readText())
     }
 
+
+    @Test
+    fun failedFullRestoreRemovesBackupAddedAccountAndPreservesExistingLocalSession() {
+        val db = ScanDatabase(context)
+        database = db
+        val localUrl = "https://local.example"
+        val importedUrl = "https://imported.example"
+        db.saveSource(localUrl, "local-token", "/private-library")
+        db.setAccount(localUrl, "Local account", "FULL", false)
+        db.activateAccount(localUrl)
+        db.writableDatabase.execSQL("UPDATE sources SET synced=1 WHERE url=?", arrayOf(localUrl))
+        val previousLocalState = sourceState(db, localUrl)
+
+        val incoming = JSONObject(BackupManager(db, context).export())
+        val accounts = incoming.getJSONArray("accounts")
+        for (i in 0 until accounts.length()) {
+            val account = accounts.getJSONObject(i)
+            if (account.optString("url") == localUrl) {
+                account.put("name", "Backup account name")
+                account.put("tier", "LIMITED")
+                account.put("protected", true)
+            }
+        }
+        accounts.put(
+            JSONObject()
+                .put("name", "Imported account")
+                .put("url", importedUrl)
+                .put("tier", "FULL")
+                .put("protected", false),
+        )
+        incoming.getJSONObject("recordCounts").put("accounts", accounts.length())
+        replaceChecksum(incoming)
+
+        val failing = BackupManager(db, context) { file, bytes ->
+            if (String(bytes, Charsets.UTF_8).contains(importedUrl)) {
+                throw java.io.IOException("injected failure after account metadata restore")
+            }
+            AtomicBackupFileWriter.write(file, bytes)
+        }
+
+        assertThrows(IllegalStateException::class.java) {
+            failing.restore(incoming.toString(2))
+        }
+
+        assertTrue("Backup-created account must be removed on rollback", db.accounts().none { it.baseUrl == importedUrl })
+        assertEquals(previousLocalState, sourceState(db, localUrl))
+    }
+
+    @Test
+    fun failedIncrementalRestoreRemovesBackupAddedAccountAndPreservesExistingLocalSession() {
+        val db = ScanDatabase(context)
+        database = db
+        val localUrl = "https://local.example"
+        val importedUrl = "https://incremental-imported.example"
+        db.saveSource(localUrl, "local-token", "/private-library")
+        db.setAccount(localUrl, "Local account", "FULL", false)
+        db.activateAccount(localUrl)
+        db.writableDatabase.execSQL("UPDATE sources SET synced=1 WHERE url=?", arrayOf(localUrl))
+
+        val manager = BackupManager(db, context)
+        val base = manager.export()
+        manager.rememberFullBaseline(base)
+        db.setAccount(localUrl, "Backup account name", "LIMITED", true)
+        db.saveSource(importedUrl, "incoming-token")
+        db.setAccount(importedUrl, "Imported account", "FULL", false)
+        val delta = manager.exportIncremental(0L)
+
+        db.removeAccount(importedUrl)
+        db.setAccount(localUrl, "Local account", "FULL", false)
+        val previousLocalState = sourceState(db, localUrl)
+
+        val failing = BackupManager(db, context) { file, bytes ->
+            if (String(bytes, Charsets.UTF_8).contains(importedUrl)) {
+                throw java.io.IOException("injected incremental failure after account metadata restore")
+            }
+            AtomicBackupFileWriter.write(file, bytes)
+        }
+
+        assertThrows(IllegalStateException::class.java) {
+            failing.restore(delta)
+        }
+
+        assertTrue("Incremental backup-created account must be removed on rollback", db.accounts().none { it.baseUrl == importedUrl })
+        assertEquals(previousLocalState, sourceState(db, localUrl))
+        assertEquals(base, java.io.File(context.filesDir, "samavod-incremental-baseline.json").readText())
+    }
+
+    private fun sourceState(db: ScanDatabase, url: String): List<String> =
+        db.readableDatabase.rawQuery(
+            "SELECT token,path,synced,active,protected,account_name,tier FROM sources WHERE url=?",
+            arrayOf(url),
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return@use emptyList()
+            listOf(
+                cursor.getString(0).orEmpty(),
+                cursor.getString(1).orEmpty(),
+                cursor.getInt(2).toString(),
+                cursor.getInt(3).toString(),
+                cursor.getInt(4).toString(),
+                cursor.getString(5).orEmpty(),
+                cursor.getString(6).orEmpty(),
+            )
+        }
+
     private fun replaceChecksum(json: JSONObject) {
         json.remove("sha256")
         json.put("sha256", sha256(json.toString(2)))

@@ -50,21 +50,95 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
     /** Promote the successfully saved delta to the next chain point. */
     fun advanceBaselineAfterIncremental(raw:String){preview(raw);val delta=JSONObject(raw);val old=loadBaseline()?:throw IllegalStateException("Baseline missing");require(delta.optString("baseBackupId")==old.optString("backupId")){"Incremental base changed before save"};val full=JSONObject(export());full.put("backupId",delta.optString("backupId"));full.remove("sha256");full.put("sha256",sha256(full.toString(2)));rememberFullBaseline(full.toString(2))}
     private fun applyIncremental(raw:String,groups:Set<String>):BackupSummary{
-        val delta=JSONObject(raw);val baseline=loadBaseline()?:throw IllegalStateException("Full baseline is missing. Restore the base Full Backup first.")
+        val delta=JSONObject(raw)
+        val baseline=loadBaseline()?:throw IllegalStateException("Full baseline is missing. Restore the base Full Backup first.")
         require(delta.optString("baseBackupId")==baseline.optString("backupId")){"Incremental chain mismatch: expected base ${baseline.optString("backupId")}, got ${delta.optString("baseBackupId")}"}
         require(matchesBaselineState(baseline,JSONObject(export()))){"Current library does not match this incremental base. Restore the matching Full/previous delta chain first."}
-        val safety=export();val oldBaseline=baseline.toString(2);val d=delta.optJSONObject("delta")?:throw IllegalStateException("Incremental payload is missing")
+        val safety=export()
+        val oldBaseline=baseline.toString(2)
+        val d=delta.optJSONObject("delta")?:throw IllegalStateException("Incremental payload is missing")
+        var insertedAccountIds=emptySet<Long>()
         try{
-            if("device" in groups){val deletes=d.optJSONArray("localDeletes")?:JSONArray();for(i in 0 until deletes.length())db.remove(deletes.optString(i));val up=d.optJSONArray("localUpserts")?:JSONArray();for(i in 0 until up.length()){val item=up.optJSONObject(i)?:continue;val uri=item.optString("uri");if(uri.isNotBlank())db.put(item.optString("name"),uri,item.optLong("size"),item.optString("mime","application/octet-stream"),item.optLong("modified"),item.optString("hash"))}}
-            if("cloud" in groups){val deletes=d.optJSONArray("remoteDeletes")?:JSONArray();for(i in 0 until deletes.length()){val item=deletes.optJSONObject(i)?:continue;db.removeRemoteInventory(item.optString("accountUrl"),item.optString("path"))};val up=d.optJSONArray("remoteUpserts")?:JSONArray();for(i in 0 until up.length()){val group=up.optJSONObject(i)?:continue;val account=group.optString("accountUrl");val rows=group.optJSONArray("files")?:JSONArray();val items=mutableListOf<FileItem>();for(j in 0 until rows.length()){val item=rows.optJSONObject(j)?:continue;items+=FileItem(item.optString("name"),item.optString("path"),item.optBoolean("directory"),item.optLong("size"),item.optString("modified"),hash=item.optString("hash"))};if(account.isNotBlank())db.saveRemoteInventory(account,items)}}
-            val metadata=delta.optJSONObject("metadata")?:JSONObject();db.replaceBackupCollections(metadata,groups);if("settings" in groups)restoreSettings(metadata.toString());advanceBaselineAfterIncremental(raw);return preview(raw)
-        }catch(failure:Exception){try{db.restoreSnapshotReplacing(JSONObject(safety),groups);if("settings" in groups)restoreSettings(safety);rememberFullBaseline(oldBaseline)}catch(rollback:Exception){failure.addSuppressed(rollback)};throw IllegalStateException("Incremental restore failed; rollback was attempted from the Pre-Restore snapshot.",failure)}
+            if("device" in groups){
+                val deletes=d.optJSONArray("localDeletes")?:JSONArray()
+                for(i in 0 until deletes.length())db.remove(deletes.optString(i))
+                val up=d.optJSONArray("localUpserts")?:JSONArray()
+                for(i in 0 until up.length()){
+                    val item=up.optJSONObject(i)?:continue
+                    val uri=item.optString("uri")
+                    if(uri.isNotBlank())db.put(item.optString("name"),uri,item.optLong("size"),item.optString("mime","application/octet-stream"),item.optLong("modified"),item.optString("hash"))
+                }
+            }
+            if("cloud" in groups){
+                val deletes=d.optJSONArray("remoteDeletes")?:JSONArray()
+                for(i in 0 until deletes.length()){
+                    val item=deletes.optJSONObject(i)?:continue
+                    db.removeRemoteInventory(item.optString("accountUrl"),item.optString("path"))
+                }
+                val up=d.optJSONArray("remoteUpserts")?:JSONArray()
+                for(i in 0 until up.length()){
+                    val group=up.optJSONObject(i)?:continue
+                    val account=group.optString("accountUrl")
+                    val rows=group.optJSONArray("files")?:JSONArray()
+                    val items=mutableListOf<FileItem>()
+                    for(j in 0 until rows.length()){
+                        val item=rows.optJSONObject(j)?:continue
+                        items+=FileItem(item.optString("name"),item.optString("path"),item.optBoolean("directory"),item.optLong("size"),item.optString("modified"),hash=item.optString("hash"))
+                    }
+                    if(account.isNotBlank())db.saveRemoteInventory(account,items)
+                }
+            }
+            val metadata=delta.optJSONObject("metadata")?:JSONObject()
+            insertedAccountIds=db.replaceBackupCollections(metadata,groups)
+            if("settings" in groups)restoreSettings(metadata.toString())
+            advanceBaselineAfterIncremental(raw)
+            return preview(raw)
+        }catch(failure:Exception){
+            try{db.restoreSnapshotReplacing(JSONObject(safety),groups)}catch(rollback:Exception){failure.addSuppressed(rollback)}
+            if("accounts" in groups){
+                try{db.rollbackRestoredAccounts(JSONObject(safety),insertedAccountIds)}catch(rollback:Exception){failure.addSuppressed(rollback)}
+            }
+            if("settings" in groups){
+                try{restoreSettings(safety)}catch(rollback:Exception){failure.addSuppressed(rollback)}
+            }
+            try{rememberFullBaseline(oldBaseline)}catch(rollback:Exception){failure.addSuppressed(rollback)}
+            throw IllegalStateException("Incremental restore failed; rollback was attempted from the Pre-Restore snapshot.",failure)
+        }
     }
     fun preview(raw:String):BackupSummary{require(raw.length<=40_000_000){"Backup is too large"};val json=JSONObject(raw);val fmt=json.optString("format");require(fmt=="samavod-library-backup"||fmt=="samavod-library-backup-incremental"){"This is not a SAMAVOD backup"};require(json.optInt("schemaVersion",1)<=16){"Backup was created by a newer app version"};val compatibility=json.optJSONObject("compatibility");require(compatibility==null||compatibility.optInt("minReaderSchemaVersion",1)<=16){"Backup requires a newer reader version"};val expected=json.optString("sha256").takeIf{it.isNotBlank()};val valid=if(expected==null)null else {json.remove("sha256");expected.equals(sha256(json.toString(2)),true)};require(valid!=false){"Backup integrity check failed"};val local=json.optJSONArray("localFiles")?:JSONArray();val clouds=json.optJSONArray("remoteInventories")?:JSONArray();val cloudCount=(0 until clouds.length()).sumOf{clouds.optJSONObject(it)?.optJSONArray("files")?.length()?:0};if(fmt=="samavod-library-backup"){json.optJSONObject("recordCounts")?.let{counts->require(counts.optInt("deviceFiles",local.length())==local.length()&&counts.optInt("accounts",json.optJSONArray("accounts")?.length()?:0)==(json.optJSONArray("accounts")?.length()?:0)&&counts.optInt("remoteEntries",cloudCount)==cloudCount&&counts.optInt("favorites",json.optJSONArray("favorites")?.length()?:0)==(json.optJSONArray("favorites")?.length()?:0)&&counts.optInt("recentPaths",json.optJSONArray("recent")?.length()?:0)==(json.optJSONArray("recent")?.length()?:0)&&counts.optInt("recentFiles",json.optJSONArray("recentFiles")?.length()?:0)==(json.optJSONArray("recentFiles")?.length()?:0)&&counts.optInt("scanRuns",json.optJSONArray("scanRuns")?.length()?:0)==(json.optJSONArray("scanRuns")?.length()?:0)&&counts.optInt("fingerprints",json.optJSONArray("fingerprints")?.length()?:0)==(json.optJSONArray("fingerprints")?.length()?:0)&&counts.optInt("activity",json.optJSONArray("activity")?.length()?:0)==(json.optJSONArray("activity")?.length()?:0)){"Backup record counts do not match the manifest"}}};val incremental=fmt=="samavod-library-backup-incremental";if(incremental){require(expected!=null&&json.optString("baseBackupId").isNotBlank()){"Incremental backup must include SHA-256 and Base Backup ID"};require(json.optJSONObject("recordCounts")!=null){"Incremental manifest is missing"};val d=json.optJSONObject("delta")?:throw IllegalArgumentException("Incremental payload is missing");val lu=d.optJSONArray("localUpserts")?:JSONArray();val ld=d.optJSONArray("localDeletes")?:JSONArray();val ru=d.optJSONArray("remoteUpserts")?:JSONArray();val rd=d.optJSONArray("remoteDeletes")?:JSONArray();val remoteUpsertCount=(0 until ru.length()).sumOf{ru.optJSONObject(it)?.optJSONArray("files")?.length()?:0};json.optJSONObject("recordCounts")?.let{counts->require(counts.optInt("localUpserts",lu.length())==lu.length()&&counts.optInt("localDeletes",ld.length())==ld.length()&&counts.optInt("remoteUpserts",remoteUpsertCount)==remoteUpsertCount&&counts.optInt("remoteDeletes",rd.length())==rd.length()){"Incremental record counts do not match manifest"}};val folderCount=(0 until ru.length()).sumOf{i->val rows=ru.optJSONObject(i)?.optJSONArray("files")?:JSONArray();(0 until rows.length()).count{rows.optJSONObject(it)?.optBoolean("directory")==true}};val meta=json.optJSONObject("metadata")?:JSONObject();return BackupSummary(lu.length()+ld.length(),remoteUpsertCount+rd.length(),meta.optJSONArray("accounts")?.length()?:0,folderCount,json.optLong("createdAt"),valid,true)};val folders=(0 until clouds.length()).sumOf{c->val rows=clouds.optJSONObject(c)?.optJSONArray("files")?:JSONArray();(0 until rows.length()).count{rows.optJSONObject(it)?.optBoolean("directory")==true}};return BackupSummary(local.length(),cloudCount,json.optJSONArray("accounts")?.length()?:0,folders,json.optLong("createdAt"),valid,false)}
     fun restore(raw:String,groups:Set<String> = setOf("device","accounts","cloud","favorites","paths","saved","scan","activity","settings")):BackupSummary{
-        val summary=preview(raw);require(db.resumableScan()==null){"Pause or cancel the active scan before restoring a backup."};val safety=export();val priorBaseline=loadBaseline()?.toString(2);context?.let{app->val bytes=safety.toByteArray(Charsets.UTF_8);val file=java.io.File(app.filesDir,"samavod-pre-restore-${System.currentTimeMillis()}.json");FileOutputStream(file).use{it.write(bytes);it.fd.sync()};val saved=JSONObject(safety);db.recordBackup(saved.optString("backupId",java.util.UUID.randomUUID().toString()),saved.optLong("createdAt",System.currentTimeMillis()),bytes.size.toLong(),saved.optString("sha256"),file.absolutePath,"PreRestore")}
-        if(summary.incremental){require(groups.containsAll(setOf("device","cloud","accounts","favorites","paths","saved","scan","activity","settings"))){"Incremental restore requires selecting all inventory and metadata groups together; use a Full Backup for selective restore."};return applyIncremental(raw,groups)}
-        try{db.restoreSnapshotReplacing(JSONObject(raw),groups);if("settings" in groups)restoreSettings(raw);if(groups.containsAll(setOf("device","accounts","cloud","favorites","paths","saved","scan","activity","settings")))rememberFullBaseline(raw);return summary}catch(failure:Exception){try{db.restoreSnapshotReplacing(JSONObject(safety),groups);if("settings" in groups)restoreSettings(safety)}catch(rollback:Exception){failure.addSuppressed(rollback)};try{if(priorBaseline!=null)rememberFullBaseline(priorBaseline)else clearBaseline()}catch(baselineRollback:Exception){failure.addSuppressed(baselineRollback)};throw IllegalStateException("Restore failed; rollback to the Pre-Restore snapshot was attempted.",failure)}
+        val summary=preview(raw)
+        require(db.resumableScan()==null){"Pause or cancel the active scan before restoring a backup."}
+        val safety=export()
+        val priorBaseline=loadBaseline()?.toString(2)
+        context?.let{app->
+            val bytes=safety.toByteArray(Charsets.UTF_8)
+            val file=java.io.File(app.filesDir,"samavod-pre-restore-${System.currentTimeMillis()}.json")
+            FileOutputStream(file).use{it.write(bytes);it.fd.sync()}
+            val saved=JSONObject(safety)
+            db.recordBackup(saved.optString("backupId",java.util.UUID.randomUUID().toString()),saved.optLong("createdAt",System.currentTimeMillis()),bytes.size.toLong(),saved.optString("sha256"),file.absolutePath,"PreRestore")
+        }
+        if(summary.incremental){
+            require(groups.containsAll(setOf("device","cloud","accounts","favorites","paths","saved","scan","activity","settings"))){"Incremental restore requires selecting all inventory and metadata groups together; use a Full Backup for selective restore."}
+            return applyIncremental(raw,groups)
+        }
+        var insertedAccountIds=emptySet<Long>()
+        try{
+            insertedAccountIds=db.restoreSnapshotReplacing(JSONObject(raw),groups)
+            if("settings" in groups)restoreSettings(raw)
+            if(groups.containsAll(setOf("device","accounts","cloud","favorites","paths","saved","scan","activity","settings")))rememberFullBaseline(raw)
+            return summary
+        }catch(failure:Exception){
+            try{db.restoreSnapshotReplacing(JSONObject(safety),groups)}catch(rollback:Exception){failure.addSuppressed(rollback)}
+            if("accounts" in groups){
+                try{db.rollbackRestoredAccounts(JSONObject(safety),insertedAccountIds)}catch(rollback:Exception){failure.addSuppressed(rollback)}
+            }
+            if("settings" in groups){
+                try{restoreSettings(safety)}catch(rollback:Exception){failure.addSuppressed(rollback)}
+            }
+            try{if(priorBaseline!=null)rememberFullBaseline(priorBaseline)else clearBaseline()}catch(rollback:Exception){failure.addSuppressed(rollback)}
+            throw IllegalStateException("Restore failed; rollback to the Pre-Restore snapshot was attempted.",failure)
+        }
     }
     private fun appVersion():String=context?.let{app->runCatching{app.packageManager.getPackageInfo(app.packageName,0).versionName}.getOrNull()}?: "unknown"
     private fun settingsSnapshot():JSONObject{
