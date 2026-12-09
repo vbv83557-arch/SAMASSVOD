@@ -333,3 +333,12 @@
 - #91/#99 ما زالا على base قديم، ويجب reconciliation بعد استقرار AI-018/019، مع المحافظة على اختبارات DB وUI والتقارير.
 - PRs التوثيق #122/#113/#83/#71 لا تغلق قبل مقارنة ودمج محتواها الفريد في لقطة current-main واحدة.
 - لا يبدأ Prompt 17 قبل إغلاق Prompts 0–16. اختبارات الجهاز وSAF/OpenList الحية تبقى DEFERRED / NOT_RUN حتى تنفيذها فعلياً.
+
+
+
+## متابعة AI-018 — 2026-12-09 (بعد إصلاح cursor lifecycle)
+
+- AI-018 / PR #124 HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD، Artifact `16269384443`.
+- راجع سالم traversal iterative واختبار عمق 1,200/cancellation والحالة المركبة بالعربية والإنجليزية، واختبارات atomic write/promotion وScheduledBackupService؛ الكود اجتاز مراجعة هذه الملاحظات.
+- المتبقي: تحديث تقرير AI-018 بالـ SHA وCI/artifact ثم CI جديد على exact report-bearing HEAD. لا يُغلق AI-018 ولا Prompt 6 بالكامل قبل ذلك؛ QA الجهاز وSAF provider/OpenList الحي مؤجل إلى Prompt 17.
+- AI-019/#127 يبقى CHANGES_REQUIRED/PAUSED حتى إغلاق AI-018؛ ما زالت مسارات restore insert وrollback settings/baseline تحتاج معالجة.
