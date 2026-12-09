@@ -494,3 +494,22 @@
 - KH-001 security backlog: تصادم SecureStore tokenKey بسبب String.hashCode (High)، legacy plaintext sources.token (High)، HTTP error-body logging/redaction (Medium)، Android backup policy (Medium Risk)، 429/5xx classifier/backoff (Low).
 - KH-002 localization/accessibility backlog: Activity logs English strings (Medium)، bulk rename hints (Medium)، missing contentDescription (Medium)، stale About version heading (Low). Input-direction and localization-coverage observations remain risks pending device/automated verification.
 - لا يوجد اختبار جهاز أو TalkBack أو OpenList حي أو Android Backup فعلي في هذه المراجعات.
+
+
+## جرد PRs المفتوحة بعد مراجعة جميع الفروع — 2026-12-09
+
+**main:** eaf514d98a35ae51e69c3882c90e7285f99805da؛ main CI #48320914450 SUCCESS.
+
+| PR | النطاق | حالة الفرع مقابل main | آخر CI على HEAD المذكور | القرار الحالي |
+|---|---|---|---|---|
+| #71 | توثيق تاريخي Prompt 12 | 22 ahead / 39 behind؛ base قديم | #47683598648 SUCCESS على HEAD قديم | محفوظ؛ لا دمج قبل مقارنة المحتوى التاريخي |
+| #83 | خطة Prompts 0–16 / Prompt 17 | 14 ahead / 28 behind | #47822999597 SUCCESS على HEAD قديم | محفوظ؛ لا دمج تلقائي |
+| #91 | DB tests للمفضلة/الحديث + تقرير AI-009 | 8 ahead / 19 behind | #48015001850 FAILURE؛ job بلا step summaries، فلا يمكن نسبته لفشل اختبار/compile | فريد ومفيد؛ يحتاج current-main merge وCI جديد ومراجعة تغطية Prompt 14 |
+| #99 | Dashboard/More UI tests + تقرير تاريخي | 20 ahead / 19 behind | #48014995198 FAILURE؛ job بلا step summaries، فلا يمكن نسبته لفشل اختبار/compile | محفوظ؛ يحتاج current-main merge وCI جديد ومراجعة diff كاملة |
+| #113 | مزامنة توثيق التنفيذ وسجل المشاكل | 13 ahead / 19 behind | #48008246866 SUCCESS على HEAD قديم | محفوظ؛ لا دمج بسبب تقادم base وتداخل التوثيق |
+| #122 | مزامنة handoff/status docs | 1 ahead / 12 behind | #48245237386 FAILURE؛ job بلا step summaries | محفوظ؛ يلزم مقارنة التغييرات الفريدة مع تحديثات التوثيق الحالية |
+| #127 | AI-019 / Prompt 8 | 31 ahead / 4 behind | #48309836708 SUCCESS على exact report-bearing HEAD | CHANGES_REQUIRED؛ إصلاحات علي مطلوبة، لا دمج |
+| #134 | تحديث تعليمات وتقارير سالم | 23 ahead / 4 behind قبل آخر تحديث توثيقي | #48322191752 كان IN_PROGRESS قبل آخر commit | Draft؛ ينتظر CI على exact final HEAD ومراجعة diff |
+
+- PR #132 و#133 أُدمجا كتقارير تدقيق فقط؛ PR #124 و#131 مدمجان كما في سجل الحالة.
+- لم تُحذف أي فروع أو تقارير تاريخية. لا تعني mergeable=true أن PR آمن للدمج؛ يجب مزامنة base ومراجعة diff وCI على الرأس النهائي.
