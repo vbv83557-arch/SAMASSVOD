@@ -539,3 +539,15 @@
 - طلب سالم من علي إعادة CI كاملاً على exact HEAD أو رأس نهائي جديد. لا يُسجل AI-019 PASS أو ACCEPTED، ولا merge ولا AI-020 حتى نجاح CI ومراجعة سالم المستقلة.
 - سعود وخالد يستمران في التحليل وخطط الاختبار؛ أي تنفيذ كود يبقى مشروطاً بترتيب Prompts وتحديد ملكية الملفات. لا يلمس أي منهما ملفات AI-019.
 - PR #135 / فريق سعود وخالد: HEAD `78ad45ae510aba446c708ef8627b299d30d7173b`، CI #48329136359 IN_PROGRESS عند آخر تحقق؛ المقارنة مع main `eaf514d98a35ae51e69c3882c90e7285f99805da` أظهرت 13 ملفاً توثيقياً/تقارير فقط، ahead 13 / behind 0.
+
+
+## مراجعة سالم المستقلة — تحديث AI-019 / 2026-12-09 (الجولة الثالثة)
+
+- أحدث main وقت المراجعة: `eaf514d98a35ae51e69c3882c90e7285f99805da`؛ main CI #48320914450 SUCCESS.
+- PR #127 / AI-019 / Prompt 8، مالكه علي، report-bearing HEAD: `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`.
+- exact-head CI #48328641316 SUCCESS، وDebug artifact #16296878991. نجاح CI لا يثبت سلامة rollback وحده.
+- راجع سالم diff الملفات الستة واختبارات الإعدادات؛ إصلاح SettingsRepository round-trip وSharedPreferences whitelist rollback يبدو موجوداً في HEAD الحالي.
+- Finding جديد: rollback لا يزيل account metadata rows التي أضافها restore الفاشل؛ restoreAccountMetadata يضيف حساباً جديداً inactive/tokenless، بينما restoreSnapshotReplacing يعيد upsert للحسابات السابقة دون حذف الحساب المضاف. ينطبق الخطر على Full وIncremental restore.
+- القرار: CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. التكليف التصحيحي لعلي في Issue #77 comment 7555470430. يجب اختبار rollback للحسابات في Full وIncremental مع الحفاظ على token/path/synced/active للحسابات السابقة.
+- لا merge ولا AI-020 حتى إصلاح finding ومراجعة سالم للـ exact final report-bearing HEAD ونجاح CI.
+- لا اختبار جهاز فعلي أو SAF/OpenList حي؛ Prompt 17 لم يبدأ.
