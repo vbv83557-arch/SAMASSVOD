@@ -147,7 +147,7 @@
 
 ## 6. ثوابت SAMASSVOD التي يجب على الطرفين حمايتها
 
-يجب الالتزام بالوثيقة المرجعية الكاملة `docs/SAMASSVOD_NATIVE_ANDROID_PROMPTS_AR.md`، وبالأخص:
+يجب الالتزام بالوثيقة المرجعية الكاملة `docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md`، وبالأخص:
 
 - لا تعديل مباشر على `main`.
 - الحفاظ على `applicationId = com.samavod.vod` و`namespace` وإعدادات الإصدار، ولا تغييرها إلا لضرورة فنية موثقة ومراجعة واختبارات توافق.
