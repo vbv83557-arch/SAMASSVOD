@@ -165,3 +165,14 @@
 - لا توجد fault-injection tests للحساب الإضافي في كلا المسارين. التفاصيل في PR #127 comment 7556074993 وIssue #77 comment 7556076015.
 - الحالة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. لا merge ولا AI-020 حتى التصحيح ومراجعة exact final report-bearing HEAD.
 - سعود PAUSED مؤقتاً؛ خالد استلم عشر مهام KH-003..KH-012؛ المرجع `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`.
+
+
+## 14. نقطة تسليم محدثة — 2026-12-09 (بعد تثبيت نقل المهام)
+
+- main: `eaf514d98a35ae51e69c3882c90e7285f99805da`; CI #48320914450 SUCCESS.
+- سعود PAUSED مؤقتاً بقرار المالك؛ لا عمل أو commits أو PRs جديدة. لا تحذف أو تعدل أي فرع أو تقرير أو تعليق سابق له.
+- خالد استلم عشر مهام KH-003..KH-012؛ مصفوفة المهام ومعاييرها في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`. الترتيب: KH-003 → KH-004 → KH-005 → KH-008 → KH-009 → KH-006 → KH-007 → KH-010 → KH-011 → KH-012. المهمة النشطة KH-003 تحليل وخطة فقط؛ لا تعديل كود قبل موافقة سالم.
+- علي: AI-019/#127 فقط؛ HEAD `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`, CI #48331712846 SUCCESS. سالم أكد بقاء rollback defect للحسابات الجديدة؛ الحالة CHANGES_REQUIRED؛ لا merge ولا AI-020.
+- سالم: PR #135 لتوثيق الفريق على HEAD `c63de7d9c5cfb716974ed610743953181dae6ae7`; exact-head CI #48336466035 IN_PROGRESS عند آخر تحقق. 15 ملف توثيق/تقارير فقط، 47 ahead / 0 behind main. Draft حتى نجاح CI ومراجعة diff النهائية.
+- PR #134 محفوظ كمسودة أقدم متداخلة. #91/#99 اختبارات فريدة تتطلب مزامنة current main وCI/review؛ #71/#83/#113/#122 تحفظ حتى تسوية المحتوى الفريد.
+- Prompt 17 لم يبدأ؛ QA الجهاز الحقيقي وSAF/OpenList live والتثبيت/الترقية/التوقيع النهائي كلها NOT_RUN/DEFERRED.
