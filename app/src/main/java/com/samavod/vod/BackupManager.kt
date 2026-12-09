@@ -9,6 +9,17 @@ data class BackupSummary(val localFiles:Int,val cloudFiles:Int,val accounts:Int,
 
 class BackupManager(private val db:ScanDatabase,private val context:Context?=null,private val baselineWriter:(java.io.File,ByteArray)->java.io.File={file,bytes->AtomicBackupFileWriter.write(file,bytes)}){
     fun export():String{val json=db.exportSnapshot().put("schemaVersion",16).put("appVersion",appVersion()).put("compatibility",JSONObject().put("minReaderSchemaVersion",1).put("maxReaderSchemaVersion",16)).put("backupId",java.util.UUID.randomUUID().toString()).put("scanRuns",db.scanRunSnapshot()).put("fingerprints",db.fingerprintSnapshot()).put("activity",db.activitySnapshot()).put("appSettings",settingsSnapshot());val cloud=json.optJSONArray("remoteInventories")?:JSONArray();val remoteCount=(0 until cloud.length()).sumOf{cloud.optJSONObject(it)?.optJSONArray("files")?.length()?:0};json.put("recordCounts",JSONObject().put("deviceFiles",json.optJSONArray("localFiles")?.length()?:0).put("accounts",json.optJSONArray("accounts")?.length()?:0).put("remoteEntries",remoteCount).put("favorites",json.optJSONArray("favorites")?.length()?:0).put("recentPaths",json.optJSONArray("recent")?.length()?:0).put("recentFiles",json.optJSONArray("recentFiles")?.length()?:0).put("scanRuns",json.optJSONArray("scanRuns")?.length()?:0).put("fingerprints",json.optJSONArray("fingerprints")?.length()?:0).put("activity",json.optJSONArray("activity")?.length()?:0));json.put("sha256",sha256(json.toString(2)));return json.toString(2)}
+    fun exportEncrypted(password:String):String=encryptBackup(export(),password)
+    fun encryptBackup(raw:String,password:String):String{
+        preview(raw)
+        return BackupEncryption.encrypt(raw,password,appVersion())
+    }
+    fun isEncryptedBackup(raw:String):Boolean=BackupEncryption.isEncrypted(raw)
+    fun decryptEncryptedBackup(raw:String,password:String):String=BackupEncryption.decrypt(raw,password)
+    fun previewEncrypted(raw:String,password:String):BackupSummary=preview(decryptEncryptedBackup(raw,password))
+    fun restoreEncrypted(raw:String,password:String,groups:Set<String> = setOf("device","accounts","cloud","favorites","paths","saved","scan","activity","settings")):BackupSummary=
+        restore(decryptEncryptedBackup(raw,password),groups)
+
     /** Creates a real inventory delta against the last persisted full/delta baseline. */
     fun exportIncremental(since:Long):String{
         val baseline=loadBaseline() ?: throw IllegalStateException("Create and save a Full Backup first; incremental backup requires a verified baseline.")
