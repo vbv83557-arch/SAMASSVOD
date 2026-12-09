@@ -5,9 +5,8 @@ import android.content.res.Configuration
 import java.util.Locale
 
 object LanguageManager {
-    private const val PREF = "samavod_settings"
-    fun current(c: Context) = c.getSharedPreferences(PREF, 0).getString("language", "ar") ?: "ar"
-    fun set(c: Context, code: String) { c.getSharedPreferences(PREF, 0).edit().putString("language", code).apply() }
+    fun current(c: Context) = SettingsRepository(c).read().language
+    fun set(c: Context, code: String) { SettingsRepository(c).setLanguage(code) }
     fun localized(c: Context): Context {
         val config = Configuration(c.resources.configuration)
         config.setLocale(Locale.forLanguageTag(current(c)))

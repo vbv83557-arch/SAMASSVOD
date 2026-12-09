@@ -1,7 +1,9 @@
 # تقرير المطابقة الشامل لمواصفات SAMASSVOD الأصلية
 
 **تاريخ التدقيق:** 2026-12-06 (تحديث بعد PR #72)  
-**المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
+**المستودع التشغيلي الحالي:** [vbv83557-arch/SAMASSVOD](https://github.com/vbv83557-arch/SAMASSVOD)
+
+> روابط المالك السابق في نتائج CI وPRs أدناه هي أدلة تاريخية لأحداث وقعت قبل انتقال التشغيل، ولا تستخدم للمهمات الجديدة.  
 **الفرع:** `main`  
 **مرجع الكود بعد آخر تكامل:** `2e6d7a9b6c32a5b89d7a0800206fce2c97336222` — دمج PR #72؛ راجع ملحق تحديث Prompt 12 في نهاية التقرير.  
 **مرجع المواصفات:** ملف المالك الأصلي «برومبتات SAMAVOD – بناء واختبار APK chatgpt.md» ونسخته الكاملة المعتمدة في `docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md`.
@@ -268,3 +270,60 @@
 - **قاعدة البيانات:** schema version 20 وجدول `automation_rule_item_results` مع دعم backup/restore.
 - **CI main:** run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success في Unit Tests وDebug APK وSigned Release APK.
 - **حدود QA:** لا توجد UI instrumentation أو QA جهاز/SAF/OpenList حي لهذه الوظائف بعد. هذه تظل بنود Prompt 17 ولا تُحسب منجزة بسبب CI.
+
+
+## تحديث تدقيق الالتزام — 2026-12-09
+
+- **Prompt 2 / AI-017:** مدمج جزء اختبارات العرض للحالات الفارغة/الكبيرة و401/403 في PR #125. لا يعد ذلك إغلاقاً كاملاً للبرومبت؛ تبقى بقية حالات pagination وrequest lifecycle وQA الحي.
+- **Prompt 6 / AI-018 — لقطة تاريخية:** عند كتابة هذا السطر كان CI على HEAD سابق قد سجل 309 tests / 2 failures، وكانت ملاحظات partial UI وSAF traversal مفتوحة. تم تجاوز هذه الحالة بإصلاحات لاحقة على HEAD `5a3176f891d877d41b329ded2714f867024cbff9` وCI `48278297997`؛ راجع قسم تحديث AI-018 أدناه للحالة الحالية. لا تستخدم هذه اللقطة التاريخية لتوصيف HEAD الحالي.
+- **CI main:** run 48263147169 على `6860614ff9e7e2fda201aa5d4310609c935e4375` — success في Android Lint وUnit/Robolectric وDebug APK وSigned Release APK.
+- **حدود التحقق:** لم يتم اختبار SAF حقيقي أو OpenList live أو هاتف فعلي؛ جميعها DEFERRED إلى Prompt 17.
+
+
+## تحديث تدقيق AI-018 بعد HEAD الجديد — 2026-12-09، 09:05 UTC
+
+- PR #124 HEAD 013744ac3a52dc4e021a04034f13963e9266d823 على main 6860614ff9e7e2fda201aa5d4310609c935e4375.
+- تحقق سالم من BackupOutput test seam واختبارات partial write وfailed promotion، ومن cursor streaming/cancellation في LocalScanSource.
+- CI 48266500079 cancelled أثناء Android Lint؛ لم تبدأ Unit/Robolectric، وبالتالي لا يوجد تحقق نهائي صالح.
+- لا تزال partial-result UI في MainActivity واختبارات الحالات الأربع واختبار ScheduledBackupService persistence order متبقية. PR #119 مغلق، فلا يمنع هذا الربط.
+- **لقطة 09:05 UTC تاريخية:** حالة AI-018 في هذا القسم سابقة لإصلاح traversal والاختبار المركب؛ راجع تحديث 10:18 UTC وما بعده أدناه.
+
+
+
+## تحديث تدقيق Prompt 6 / AI-018 — 2026-12-09
+
+- PR #124 HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS في Lint وUnit/Robolectric وDebug APK/artifact.
+- مراجعة سالم للكود تحققت من iterative SAF traversal وعدم تداخل Cursors، اختبار عمق 1,200/cancellation، partial-result presenter بالعربية والإنجليزية، combined-state error/cancelled/unreadableCount، atomic write failure/promotion، وترتيب ScheduledBackupService.
+- حالة AI-018: الكود اجتاز مراجعة هذه الملاحظات؛ ينتظر تحديث تقرير علي ثم CI جديد على exact report-bearing HEAD قبل ACCEPTED.
+- Prompt 6 لا يُعد مكتملاً بالكامل: QA مزود SAF الفعلي، OpenList الحي، الهاتف الحقيقي، والتحقق الميداني من مسارات التخزين تبقى DEFERRED / NOT_RUN إلى Prompt 17.
+
+
+
+## تصحيح ترتيب اللقطات — 2026-12-09، آخر مراجعة
+
+- السطر التاريخي الذي يذكر 309 tests / 2 failures لا يصف HEAD الحالي؛ الفشل كان على commit أقدم وعولج.
+- الحالة الحالية للـ code review في AI-018: تمت مراجعة الكود والاختبارات على `5a3176f891d877d41b329ded2714f867024cbff9`، وCI `48278297997` نجح على exact HEAD. ما زال قبول المهمة مشروطاً بتحديث تقرير علي بنتيجة CI/artifact ثم CI جديد على report-bearing HEAD النهائي.
+- لا يزال Prompt 6 PARTIAL حتى QA الهاتف وSAF provider الفعلي وOpenList live ضمن Prompt 17.
+
+
+
+## تدقيق Prompt 8 بعد مراجعة كود الاستعادة — 2026-12-09
+
+بمقارنة `BackupManager.kt` و`ScanDatabase.kt` مع Prompt 8 (بنود أنواع النسخ/manifest/الأمان/الاستعادة/الاختبارات):
+
+- **معلومات الحساب:** export يحفظ name/url/tier فقط؛ protected/active غير موجودين في manifest. يلزم توثيق قرار صريح وحفظ ما يلزم من metadata غير السرية، مع عدم تصدير token/session.
+- **معرفات القواعد:** Incremental collection replacement لا يحفظ IDs الأصلية لقواعد automation رغم أن item results تحمل ruleId.
+- **Recent files:** export/import لا يحفظ label/kind في جدول recent_files.
+- **فشل الإدخال:** عدة insertWithOnConflict نتائجها غير مفحوصة؛ قد لا يتحول rowId=-1 إلى exception، وبالتالي خطر restore ناقص دون rollback.
+- **Manifest:** version/schemaVersion موجودان، لكن appVersion ومعلومات compatibility غير موجودة.
+- **التشفير:** لم يظهر مسار encrypted backup أو password validation رغم وجود بند اختبار الملف المشفر وكلمة المرور الخاطئة في Prompt 8.
+- **Rollback:** يلزم fault injection بعد تطبيق settings، لا trigger يفشل قبلها فقط.
+- **حالة التنفيذ:** هذه findings موثقة في AI-019/#127، الذي يبقى PAUSED / CHANGES_REQUIRED. لا تعتبر Prompt 8 مكتملاً.
+
+## Audit status after AI-018 merge — 2026-12-09
+
+- AI-018 / PR #124 is ACCEPTED and merged at `69452b7cb7910d7f64a606de5212f37616b71c10`. Exact report-bearing HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS (Lint, Unit/Robolectric, Debug APK/artifact).
+- Main CI after the merge, [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401), SUCCESS including signed Release APK.
+- Prompt 6 remains PARTIAL for remote scanner/service end-to-end resume and real-device/live SAF/OpenList QA.
+- Prompt 8 remains PARTIAL. AI-019 / PR #127 is ACTIVE / CHANGES_REQUIRED; its findings and reactivation are recorded in Issue #77. Required coverage includes account metadata/token safety, automation rule IDs/results, recent_files metadata, fail-fast inserts, manifest compatibility, encrypted backup/wrong-password/tamper, and rollback after settings apply.
+- Reuse AI-018 AtomicBackupFileWriter. Do not treat a green CI run as acceptance of Prompt 8 or as evidence of live device/server QA.

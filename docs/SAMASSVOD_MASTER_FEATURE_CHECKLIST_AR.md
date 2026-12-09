@@ -1,8 +1,9 @@
 # SAMASSVOD — القائمة الرئيسية للميزات والمهام
 
-**المستودع:** https://github.com/SACM871/SAMASSVOD  
+**المستودع التشغيلي الحالي:** https://github.com/vbv83557-arch/SAMASSVOD  
+**قناة التنسيق:** https://github.com/vbv83557-arch/SAMASSVOD/issues/77  
 **المرجع الإلزامي:** SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md (Prompts 0–17)  
-**آخر تحديث:** 2026-12-06  
+**آخر تحديث لمرجع المستودع:** 2026-12-09  
 **الإصدار المستهدف في الخارطة الحالية:** 3.3 / versionCode 8  
 **قاعدة العلامات:** [x] مكتمل بدليل مناسب؛ [ ] لم يكتمل بعد أو لم يثبت؛ البنود الجزئية تُقسم إلى مهام أصغر. لا يعني وجود كود وحده أن اختبار الميزة اكتمل.
 
@@ -258,3 +259,49 @@
 - [x] **162** نجاح CI على main بعد PR #72، بما فيه Unit Tests وDebug APK وSigned Release APK (run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success).
 - [ ] **163** اختبار قواعد التنظيم والـ preview والـ conflicts والـ duplicate guard والـ cancel والنتائج الجزئية يدوياً على جهاز Android حقيقي (Prompt 17).
 - [ ] **164** اختبار عمليات القواعد عبر OpenList حي وSAF فعلي، والتحقق من الملفات الجزئية وسلامة المصدر بعد الإلغاء (Prompt 17).
+
+
+## تحديث قائمة التحقق — 2026-12-09
+
+- [x] **165** دمج اختبارات AI-017 presentation edge عبر PR #125 على current main بعد نجاح Lint وUnit/Robolectric وDebug APK.
+- [x] **166** نجاح CI على main بعد PR #125 (run 48263147169)، بما فيه Signed Release APK ورفع Debug/Release artifacts.
+- [ ] **167** استكمال Prompt 2: بقية pagination/request lifecycle، stale responses/cancellation، UI empty/error/unauthorized/large states، وQA حي.
+- [ ] **168** استكمال AI-018: partial scan UI، SAF streaming، atomic backup failure injection/promotion، ScheduledBackupService integration، remote scan resume end-to-end.
+- [ ] **169** مراجعة وتسوية AI-009/PR #91 على current main واختبارات Favorites/Recent UI المطلوبة.
+- [ ] **170** مراجعة وتسوية AI-011/PR #99 على current main مع نقل التقرير إلى docs/ai-reports/ali.
+- [ ] **171** تنفيذ Prompt 17 على جهاز حقيقي وخادم اختبار: SAF، OpenList، ترقية/استعادة، RTL، Debug/Release install/update، وسلامة البيانات.
+
+
+
+## متابعة قائمة التحقق — 2026-12-09 (مراجعة مستقلة)
+
+- [x] **172** اختبار combined-state لنتيجة local scan تجمع cancelled + traversal error + unreadableCount، بالعربية والإنجليزية، مع إثبات أولوية ERROR.
+- [x] **173** تعديل SAF traversal لمنع فتح Cursors متداخلة عند النزول إلى المجلدات الفرعية، مع streaming للملفات واختبار عمق/cancellation.
+- [ ] **174** مراجعة جميع إدخالات SQLite في Full/Incremental restore والتحقق من فشل الإدخال دون إسقاط صفوف بصمت، مع احترام تعارضات IGNORE المتوقعة.
+- [ ] **175** fault-injection test لمسار restore غير مغطى حالياً، والتحقق من rollback وعدم نجاح استعادة جزئية.
+- [ ] **176** اختبار rollback لإعدادات التطبيق وincremental baseline عند فشل restore.
+- [ ] **177** CI ناجح على exact final HEAD لـ AI-018 بعد إضافة الاختبارات والإصلاحات.
+- [ ] **178** CI ناجح على exact final HEAD لـ AI-019 بعد إغلاق ملاحظات الاستعادة ومراجعتها.
+
+
+
+## متابعة قبول AI-018 — 2026-12-09
+
+- [x] **179** إضافة اختبار combined-state بالعربية والإنجليزية لنتيجة scan تجمع cancellation وtraversal error وunreadableCount (HEAD `5a3176f...`).
+- [x] **180** تحويل SAF traversal إلى iterative ومنع تداخل Cursors، مع اختبار عمق 1,200 مستوى وcancellation.
+- [x] **181** إثبات CI Lint/Unit-Robolectric/Debug APK على exact code HEAD `5a3176f...` (run [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997)).
+- [x] **182** تحديث تقرير AI-018 بالـ SHA وCI/artifact ثم نجاح CI على exact report-bearing HEAD `b23b014...` (run [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712), artifact `16280083294`).
+- [x] **183** قبول ودمج AI-018 عبر PR #124 في main commit `69452b7...` بعد مراجعة التقرير وCI النهائي؛ لا يعني ذلك إغلاق Prompt 6 أو QA Prompt 17.
+
+## متابعة AI-019 بعد قبول AI-018 — 2026-12-09
+
+- [x] **184** دمج AI-018 / PR #124 ومراجعة CI على exact report-bearing HEAD؛ main CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS.
+- [ ] **185** Full restore account metadata round-trip مع تحديث الاسم/tier للحساب الموجود وحفظ token/session المحلي دون استعادة أسرار.
+- [ ] **186** Incremental restore يحافظ على automation rule IDs ويستبدل automation_rule_item_results دون stale/orphan rows، مع اختبار rollback.
+- [ ] **187** Full/Incremental export/import يحفظ recent_files.label وrecent_files.kind مع defaults آمنة للنسخ القديمة.
+- [ ] **188** تدقيق كل restore inserts، fail-fast عند فشل الإدخال مع فصل CONFLICT_IGNORE المتوقع، وإثبات عدم نجاح restore جزئي.
+- [ ] **189** manifest يتضمن appVersion/compatibility metadata ويرفض الإصدارات غير المدعومة قبل لمس بيانات المستخدم.
+- [ ] **190** encrypted backup round-trip وwrong-password/tampered-ciphertext tests بتشفير موثوق دون تخزين المفتاح داخل الملف.
+- [ ] **191** fault injection بعد تطبيق settings يثبت rollback فعلياً لـ SharedPreferences وbaseline وDB.
+- [ ] **192** CI ناجح على exact final AI-019 report-bearing HEAD بعد مزامنة main وإغلاق findings.
+- [ ] **193** مراجعة سالم المستقلة وقبول/دمج AI-019؛ لا يبدأ AI-020 قبلها.
