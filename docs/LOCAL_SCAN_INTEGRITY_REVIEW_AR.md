@@ -44,3 +44,12 @@
 - PR #72 دمج لاحقاً فوق main بعد PR #60 و#70؛ حافظ على منطق SAF وأكمل تكامل Prompt 12 دون إعادة كتابة آلية الفحص المحلي.
 - مرجع main بعد PR #72: `2e6d7a9b6c32a5b89d7a0800206fce2c97336222`.
 - الاختبار اليدوي لمزود SAF على جهاز فعلي لا يزال ضمن Prompt 17، ولا يُعتبر منجزاً من CI.
+
+
+## مراجعة AI-018 الحالية — 2026-12-09
+
+- PR #124 يعزل الوصول المحلي خلف LocalScanSource ويضيف حالات permission denial وpartial read وcancel، لكن AndroidLocalScanSource.children يجمع كل أبناء المجلد في buildList قبل معالجتهم؛ هذا تراجع محتمل في استهلاك الذاكرة عند المجلدات الكبيرة مقارنة باستهلاك Cursor تدريجياً. المطلوب streaming traversal مع إغلاق Cursor واحترام cancellation.
+- LocalScanResult يحتوي unreadableCount/isPartial، لكن MainActivity.startScan لا يعرض partial للمستخدم بعد. يلزم رسالة ar/en وعدد الملفات، واختبارات منفصلة success/error/cancelled/partial وحالة error مع unreadableCount.
+- CI run 48257988072 على PR #124 نفذ الاختبارات وفشل اختبارين من 309 في AtomicBackupFileWriterTest عند assertThrows؛ لا يعد نجاحاً أو فشل بنية تحتية.
+- اختبارات RemoteScanCheckpointRecovery الحالية DB-level فقط؛ لا تثبت استئناف RemoteLibraryScanner end-to-end.
+- لا يوجد دليل جهاز SAF فعلي أو OpenList live؛ لا تغير حالة QA إلى PASS قبل الاختبار الحي.
