@@ -500,3 +500,13 @@
 - يجب تحديد سياسة كل جدول: لا يُعامل CONFLICT_IGNORE المتوقع مثل فشل SQLite الحقيقي. أضف fault injection يثبت أن فشل الإدخال لا ينتج restore ناقصاً ولا نجاحاً ظاهرياً.
 - اختبار rollback الحالي يغطي local files/favorites/automation rules، لكنه لا يثبت استعادة app settings وincremental baseline بعد الفشل؛ أضف اختبارات مناسبة أو وثّق حدود النطاق بدليل مستقل.
 - الحالة: مفتوحة / CHANGES_REQUIRED. Signed Release skipped في pull_request ولا يُسجل نجاح توقيع.
+
+
+
+### تصحيح AI-018 — 2026-12-09 (HEAD 5a3176f)
+
+- أضاف علي اجتيازاً iterative للمجلدات باستخدام `ArrayDeque`؛ لا يبدأ استعلام المجلد التالي إلا بعد انتهاء `forEachChild` وإغلاق Cursor الحالي.
+- اختبارات جديدة: depth 1,200 مع قياس عدم تداخل Cursors، cancellation يمنع معالجة المجلدات المعلقة، combined-state test بالعربية والإنجليزية.
+- اختبارات النسخ تغطي partial write مع محاكاة `No space left on device`، فشل promotion، والحفاظ على النسخة السابقة؛ واختبارات ScheduledBackupService تثبت عدم تسجيل history قبل نجاح الكتابة/الترقية.
+- CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; artifact `16269384443`.
+- حالة الكود: اجتاز مراجعة سالم لهذه الملاحظات. يبقى تحديث تقرير AI-018 ثم CI على exact report-bearing HEAD قبل تسجيل AI-018 ACCEPTED.
