@@ -327,3 +327,9 @@
 - [ ] 205 — إزالة الإصدار الثابت 3.0 من About heading وربطه بإصدار التطبيق الحالي.
 - [ ] 206 — اختبار اتجاه الإدخال المختلط وTalkBack/font scale على جهاز Android حقيقي ضمن QA Prompt 17.
 \n\n## تحديث توزيع المسؤولية — 2026-12-09\n\n- Prompt 0/7/9/12/13: طابور خالد KH-003..KH-007؛ جميعها غير معتمدة حتى تسليم PR ومراجعة سالم.\n- Prompt 10/11/14/15/16: طابور سعود SD-001..SD-005؛ جميعها غير معتمدة حتى تسليم PR ومراجعة سالم.\n- Prompt 8: علي مالك AI-019/#127، CHANGES_REQUIRED؛ لا يتداخل معه أي مساعد آخر.\n- Prompt 17: لم يبدأ؛ QA الحقيقي يبقى NOT_RUN.\n
+
+## متابعة قبول AI-019 — مراجعة rollback للحسابات — 2026-12-09
+
+- [ ] 207 — Full restore failure يزيل الحسابات الجديدة التي أضافتها الاستعادة الفاشلة، ويعيد metadata للحسابات السابقة دون المساس بالـ token/session/path/synced/active المحلي.
+- [ ] 208 — Incremental restore failure يحقق rollback مماثلاً للحسابات، مع fault-injection tests لمساري Full وIncremental.
+- [ ] 209 — تحديث تقرير AI-019 وPR body ثم نجاح CI على exact final report-bearing HEAD، ومراجعة سالم المستقلة وقبول/دمج PR #127.
