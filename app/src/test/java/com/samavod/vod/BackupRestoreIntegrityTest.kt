@@ -267,7 +267,7 @@ class BackupRestoreIntegrityTest {
             "appSettings",
             "recordCounts",
             "sha256",
-        ).forEach(legacy::remove)
+        ).forEach { key -> legacy.remove(key) }
 
         source.close()
         database = null
@@ -276,7 +276,6 @@ class BackupRestoreIntegrityTest {
         val restored = ScanDatabase(context)
         database = restored
         val manager = BackupManager(restored, context)
-        assertEquals(1, manager.preview(legacy.toString(2)).let { 1 })
         assertEquals(null, manager.preview(legacy.toString(2)).checksumValid)
         manager.restore(legacy.toString(2))
 
