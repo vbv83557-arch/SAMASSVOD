@@ -454,3 +454,14 @@
 - AI-019 / #127: **PAUSED / CHANGES_REQUIRED** بقرار سالم. قاعدة الانتقال التلقائي العامة لا تلغي هذا الإيقاف المحدد. لا commits أو تعديل إضافي أو AI-020 حتى إعادة تفعيل صريحة من سالم بعد إغلاق AI-018.
 - نطاق findings المفتوحة في #127: account metadata replacement مع حفظ token المحلي، assertions على accounts round-trip، استبدال نتائج automation_rule_item_results في Incremental restore، fault injection بعد settings apply لإثبات rollback settings/baseline/DB، ومراجعة insert error handling.
 - سالم لا يعدل فرع علي أو تقاريره؛ كل طلبات التعديل موثقة في PR #127 وIssue #77.
+
+
+
+## مزامنة التكليفات بعد PR #126/#128 — 2026-12-09
+
+- main الحالي `7912ac24c87f084a723353a4fd11c0f4c5e85a50`.
+- PR #126/#128 مدمجان بعد CI أخضر على exact PR HEAD؛ لا run مستقل ظاهر على merge commit.
+- AI-018/#124 ما زال مالكه علي. الكود اجتاز مراجعة سالم على HEAD `5a3176f...` وCI `48278297997`; المتبقي تحديث تقرير AI-018 بالـ SHA/run/artifact ثم CI جديد على exact report-bearing HEAD.
+- AI-019/#127 متوقف بقرار سالم. لا commits أو انتقال إلى AI-020 حتى إعادة تفعيل صريحة بعد قبول AI-018.
+- findings AI-019: تحديث account_name/tier للحساب الموجود دون مس token، حفظ IDs لقواعد التنظيم في Incremental restore، استبدال automation_rule_item_results، حفظ recent_files label/kind، فحص نتائج insertWithOnConflict، appVersion/compatibility، encrypted backup/wrong password، rollback settings/baseline بعد فشل يحدث عقب تطبيق الإعدادات.
+- إصلاح atomic baseline writer موجود في AI-018؛ على AI-019 التحقق من التكامل والrollback بعد مزامنة main، لا إعادة كتابة نفس الحل.

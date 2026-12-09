@@ -443,3 +443,18 @@
 - **#91 و#99:** ما زالا PRs مفتوحة وفريدة؛ لا تغلقهما أو تعيد كتابة نطاقهما. يلزم التحقق من HEAD/CI ومزامنة current main بعد إغلاق AI-018.
 - **#122 و#113 و#83 و#71:** احتفظ بمحتواها الفريد وسجلاتها التاريخية. لا إغلاق قبل مقارنة نهائية مع ما سيدخل main عبر #126 والوثائق الأخرى.
 - **لا يوجد QA حي مثبت:** جهاز Android فعلي، SAF provider حقيقي، وOpenList live تبقى NOT_RUN حتى Prompt 17.
+
+
+
+## أحدث حالة موحدة بعد PR #128 — 2026-12-09
+
+- **آخر main:** `7912ac24c87f084a723353a4fd11c0f4c5e85a50`.
+- **PR #126:** مدمج بالـ commit `87abeadfe35472e189c89063164918445b4e5706`. CI [48284585936](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48284585936) نجح على exact PR HEAD `519dfc222f098b41a09bb33f6663209c25c48d87` (Lint/Unit-Robolectric/Debug APK/artifact). Signed Release skipped.
+- **PR #128:** مدمج بالـ commit أعلاه. CI [48286882357](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48286882357) نجح على exact PR HEAD `3007b601b2c7427fe80568c4d39223ca3b69fcda` (Lint/Unit-Robolectric/Debug APK/artifact). Signed Release skipped.
+- لا يوجد run مستقل ظاهر على merge commit `7912ac24...`؛ لا نسجل post-merge main CI PASS.
+- **AI-018/#124:** HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD. code review من سالم اجتاز الملاحظات الحالية. بقي تحديث تقرير علي بنتيجة CI/artifact ثم CI جديد على exact report-bearing HEAD. الحالة UNDER_PRIMARY_REVIEW، غير مقبول وغير مدمج.
+- **AI-019/#127:** HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`; PAUSED / CHANGES_REQUIRED. findings: account metadata replacement مع حفظ token، Incremental rule IDs/results، recent_files label/kind، insertWithOnConflict return-value failures، appVersion/compatibility، encrypted backup/wrong-password tests، rollback بعد settings apply. atomic baseline writer سيأتي من AI-018؛ لا تكرر تنفيذه.
+- **#91:** 8 ahead / 9 behind current main عند آخر compare؛ CI القديم [48015001850](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48015001850) FAILURE على HEAD قديم.
+- **#99:** 20 ahead / 9 behind current main؛ CI القديم [48014995198](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48014995198) FAILURE على HEAD قديم. كلا الاختبارين فريدان ولا يغلقان؛ يسوّيان بعد AI-018.
+- **#122/#113/#83/#71:** تبقى مفتوحة لحفظ التاريخ حتى المقارنة النهائية. #126 غطى مسارات #122، و#128 حفظ نسختي خطة #113/#83 منفصلتين.
+- QA الهاتف الحقيقي وSAF provider وOpenList live وexternal player وinstall/update تبقى NOT_RUN حتى Prompt 17.
