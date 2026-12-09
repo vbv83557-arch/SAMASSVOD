@@ -1,7 +1,7 @@
 # سجل مشاكل SAMASSVOD — Prompts 0 إلى 17
 
 **تاريخ الإنشاء:** 2026-12-06  
-**المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
+**المستودع:** [vbv83557-arch/SAMASSVOD](https://github.com/vbv83557-arch/SAMASSVOD)  
 **النطاق:** سجل موحّد للمشاكل والفجوات والاختبارات غير المثبتة المرتبطة بالمواصفات الكاملة في [SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md).
 
 > هذا الملف هو المرجع التشغيلي للمشاكل. ترتيب الإدراج حسب Prompt من 0 إلى 17، وليس ترتيب أولوية الإصلاح. يمكن إصلاح أي مشكلة بترتيب هندسي مختلف، لكن يجب تحديث هذا السجل بعد كل محاولة إصلاح: النتيجة، الدليل، وما بقي. لا تُحوّل مشكلة إلى «تم الحل» لمجرد وجود كود؛ يلزم دليل اختبار مناسب. وتظل اختبارات الهاتف الحقيقي وOpenList الحي الشاملة مؤجلة إلى Prompt 17 وفق توجيه المالك، مع تسجيل الاختبارات المبكرة التي أبلغ عنها المالك.
@@ -479,3 +479,24 @@
 - المتبقي: MainActivity partial result UI واختبار mapping للحالات الأربع + error مع unreadableCount، اختبار ScheduledBackupService لترتيب persistence، تقرير محدث، CI أخضر على exact final HEAD.
 - PR #119 مغلق؛ لا يستخدم كمانع لربط partial UI.
 - لا تغلق Prompt 6 أو AI-018 قبل استيفاء هذه العناصر ومراجعة سالم.
+
+
+
+---
+
+## تحديث سجل المشاكل — 2026-12-09 (مراجعة AI-018 وAI-019)
+
+### AI-018 / Prompt 6 — مفتوحة: combined-state وSAF cursor lifetime
+
+- PR #124 HEAD `4a5c71b6fdf2d14dbe1f2b8ae33e2b93d63b74c3`، CI [48269240991](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48269240991) SUCCESS على هذا الرأس.
+- اختبار Presenter الحالي يغطي حالات success وpartial وerror مع unreadableCount وcancelled بصورة منفصلة، لكنه لا يجمع `cancelled=true` و`error="Provider failed"` و`unreadableCount=2` في نتيجة واحدة؛ يجب اختبار أولوية ERROR ورسالة الخطأ والعدد باللغتين.
+- `ScanEngine.walk()` يستدعي traversal للابن من داخل callback الخاص بـ Cursor الأب؛ لذلك قد تبقى Cursors متداخلة على عمق الشجرة. المطلوب traversal iterative أو معالجة المجلدات الفرعية بعد إغلاق Cursor الأب، مع streaming للملفات واختبار deterministic للعمق والإلغاء.
+- الحالة: مفتوحة / CHANGES_REQUIRED. نجاح CI لا يغطي الاختبار أو سلوك SAF غير المختبر.
+
+### AI-019 / Prompt 8 — مفتوحة: فشل إدخال صامت وتغطية rollback
+
+- PR #127 HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`، CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS على exact HEAD.
+- التحويل الجزئي إلى `insertOrThrow` يحسن كشف فشل الكتابة، لكن توجد إدخالات `insertWithOnConflict` غير مفحوصة في `replaceBackupCollections()` و`restoreSnapshot()`، بما فيها favorites/recent/remote_inventory/automation_rule_item_results/fingerprints.
+- يجب تحديد سياسة كل جدول: لا يُعامل CONFLICT_IGNORE المتوقع مثل فشل SQLite الحقيقي. أضف fault injection يثبت أن فشل الإدخال لا ينتج restore ناقصاً ولا نجاحاً ظاهرياً.
+- اختبار rollback الحالي يغطي local files/favorites/automation rules، لكنه لا يثبت استعادة app settings وincremental baseline بعد الفشل؛ أضف اختبارات مناسبة أو وثّق حدود النطاق بدليل مستقل.
+- الحالة: مفتوحة / CHANGES_REQUIRED. Signed Release skipped في pull_request ولا يُسجل نجاح توقيع.
