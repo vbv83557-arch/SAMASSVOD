@@ -54,7 +54,7 @@ SUBMITTED
 - Tested: `git diff --check`.
 - Tested by code inspection: عزل الحسابات في `remote_inventory`، استبعاد `TEMP` عبر `lastIndexedScan`، حفظ آخر فهرس ناجح بعد فشل لاحق، وعدم عرض الحذف أثناء `INDEXING`.
 - Blocked: تشغيل Gradle محلياً؛ `gradlew` غير موجود ولا توجد أداة `gradle` نظامية في بيئة التنفيذ.
-- Required in CI: `:app:testDebugUnitTest`, `lintDebug`, و`assembleDebug` على exact final HEAD.
+- CI: run [48360051886](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48360051886) نجح على exact HEAD `3bdc74d632ab90ab11be3c498e9f1e6153bbd894`. نجح Android Lint، واختبارات الوحدة/Robolectric، وبناء Debug APK. Signed release skipped لأنه Draft PR.
 - Not Tested: جهاز Android فعلي، Instrumentation، مزود SAF حقيقي، أو خادم OpenList حي.
 
 ## Account and language coverage
