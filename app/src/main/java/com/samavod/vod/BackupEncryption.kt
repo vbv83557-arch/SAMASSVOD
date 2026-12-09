@@ -92,7 +92,7 @@ internal object BackupEncryption {
     private fun deriveKey(password: String, salt: ByteArray, iterations: Int): SecretKeySpec {
         val passwordChars = password.toCharArray()
         val spec = PBEKeySpec(passwordChars, salt, iterations, 256)
-        passwordChars.fill('\\u0000')
+        passwordChars.fill(0.toChar())
         return try {
             val key = SecretKeyFactory.getInstance(KDF).generateSecret(spec).encoded
             try { SecretKeySpec(key, "AES") } finally { key.fill(0) }
