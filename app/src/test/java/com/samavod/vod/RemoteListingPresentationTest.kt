@@ -29,6 +29,18 @@ class RemoteListingPresentationTest {
     }
 
     @Test
+    fun rateLimitAndServerErrorsRemainServerFailures() {
+        listOf(429, 500, 503).forEach { status ->
+            val result = RemoteListingFailurePresentationMapper.resolve(
+                OpenListApiException(status, "Request failed"),
+                arabic = false
+            )
+            assertEquals(ConnectionState.ERROR, result.state)
+            assertTrue(result.message.contains("server"))
+        }
+    }
+
+    @Test
     fun networkFailureRemainsOfflineRatherThanAuthenticationFailure() {
         val result = RemoteListingFailurePresentationMapper.resolve(UnknownHostException("host"), arabic = false)
         assertEquals(ConnectionState.OFFLINE, result.state)

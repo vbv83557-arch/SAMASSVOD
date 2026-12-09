@@ -110,3 +110,22 @@
 The production SideDrawer RTL work formerly tracked in PR #101 is superseded by current Salem PR #105, which tests the actual SideDrawer view with English/LTR device resources and explicitly sets layout and first-strong text direction on the popup ScrollView and content root. Current exact production HEAD: `aedb1097fe249f31d57de1c4dacfa969a2d04324`; CI run #607 is pending.
 
 The merged-manifest RTL capability and Help Center work formerly tracked in PR #92 are superseded by current-main integration PR #109, exact HEAD `b0bf48f22ce4bfd806506eff7ee21ca231f50f3e`; Android CI run #603 passed. Neither PR is merged. The Dashboard/More test code in this report remains test-only; no production source is included in PR #99.
+
+
+## Current-main reconciliation — 2026-12-09
+
+تم نقل هذا التقرير كما هو من المسار التاريخي `docs/ai-reports/secondary-chatgpt/AI-011-report.md` إلى المسار التشغيلي الحالي `docs/ai-reports/ali/AI-011-report.md`، مع إبقاء النص والتفاصيل التاريخية أعلاه دون حذف أو إعادة كتابة. المسار القديم لم يعد مستخدماً لتقارير علي الجديدة.
+
+### مزامنة PR #99
+
+- Current main عند المزامنة: `6dfe80a596744859dbf2abd08cd03e43a439f9fd`.
+- رأس فرع PR قبل المزامنة: `8e7814a16245537dc8d5c1de7515b813704040b9`.
+- تمت المزامنة بدمج main إلى الفرع الحالي عبر merge commit عادي؛ دون rebase أو force-push أو cherry-pick.
+- اختبار `DashboardMoreUiTest.kt` بقي محفوظاً من فرع المهمة دون تغيير.
+- لا توجد تغييرات إنتاج ضمن PR #99؛ إصلاح SideDrawer الإنتاجي مدمج مسبقاً في main ويظل خارج نطاق هذا PR.
+- ملفات PR بعد المصالحة: `app/src/test/java/com/samavod/vod/DashboardMoreUiTest.kt` و`docs/ai-reports/ali/AI-011-report.md`.
+- لا يشمل هذا النطاق Prompt 14 UI acceptance ولا QA جهاز فعلي أو OpenList/SAF حي.
+
+### حالة التحقق بعد المصالحة
+
+نتائج CI المذكورة في الأقسام التاريخية أعلاه تخص رؤوسها المحددة ولا تُعد إثباتاً على الرأس الجديد. يلزم تشغيل CI على الرأس المتزامن ثم تحديث هذا القسم بنتيجته الدقيقة قبل إعلان SUBMITTED النهائي.

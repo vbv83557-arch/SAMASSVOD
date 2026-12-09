@@ -38,8 +38,8 @@ class VodScannerTest {
     @Test fun separatesMoviesAndSubtitlesFromEpisodicVideos() {
         val report = VodScanner.analyze(listOf(
             item("Standalone Film.mkv", "/Movies/Standalone Film.mkv"),
-            item("Episode S01E01.mp4", "/Series/Season 1/Episode S01E01.mp4"),
-            item("Episode S01E01.srt", "/Series/Season 1/Episode S01E01.srt"),
+            item("Show S01E01.mp4", "/Series/Season 1/Show S01E01.mp4"),
+            item("Show S01E01.srt", "/Series/Season 1/Show S01E01.srt"),
             item("Season 1", "/Series/Season 1", directory = true)
         ))
 
@@ -49,4 +49,46 @@ class VodScannerTest {
         assertEquals(1, report.subtitles.size)
         assertEquals(1, report.series.size)
     }
+    @Test fun parsesArabicEpisodeLabelsWithArabicSeasonAndFinalMarker() {
+        // Supply a complete season so this test isolates Arabic digit/season parsing
+        // and final-marker detection instead of asserting that episodes 1..10 are absent.
+        val firstTen = listOf("١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "١٠")
+            .map { number ->
+                item(
+                    "الحلقة $number.mkv",
+                    "/مسلسلات/Show/الموسم ٢/الحلقة $number.mkv"
+                )
+            }
+        val report = VodScanner.analyze(firstTen + listOf(
+            item("الحلقة ١١.mkv", "/مسلسلات/Show/الموسم ٢/الحلقة ١١.mkv"),
+            item("الحلقة ١٢ الأخيرة.mkv", "/مسلسلات/Show/الموسم ٢/الحلقة ١٢ الأخيرة.mkv")
+        ))
+
+        val series = report.series.single()
+        assertEquals("Show", series.title)
+        val season = series.seasons.getValue(2)
+        assertEquals((1..12).toList(), season.map { it.episode })
+        assertEquals(false, season.first { it.episode == 11 }.isFinal)
+        assertEquals(true, season.first { it.episode == 12 }.isFinal)
+        assertEquals(12, series.expectedBySeason[2])
+        assertEquals(emptyList<Int>(), series.missingBySeason[2])
+        assertTrue(report.movies.isEmpty())
+        assertTrue(report.unclassifiedVideos.isEmpty())
+    }
+
+    @Test fun parsesArabicEpisodeWithoutSeasonAndSupportsEasternArabicIndicDigits() {
+        val report = VodScanner.analyze(listOf(
+            item("الحلقة ۱۲.mkv", "/Standalone/الحلقة ۱۲.mkv")
+        ))
+
+        val series = report.series.single()
+        assertEquals("Standalone", series.title)
+        assertEquals(1, series.unseasoned.size)
+        assertEquals(12, series.unseasoned.single().episode)
+        assertEquals(null, series.unseasoned.single().season)
+        assertEquals(false, series.unseasoned.single().isFinal)
+        assertTrue(report.movies.isEmpty())
+        assertTrue(report.unclassifiedVideos.isEmpty())
+    }
+
 }

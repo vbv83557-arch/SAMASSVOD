@@ -36,3 +36,11 @@
 - راجع PROJECT_EXECUTION_STATUS.md وسجل PRs التاريخي لمعرفة تفاصيل التطوير السابقة.
 - PRs المفتوحة لا تُدرج في سجل إصدار 3.3 حتى تدمج وتتحقق.
 
+
+
+
+## 2026-12-09 — Current-main verification
+
+- PR #125 merged the AI-017 File Manager presentation edge test slice; it does not close Prompt 2 in full.
+- main is at `6860614ff9e7e2fda201aa5d4310609c935e4375`; CI [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) passed Lint, Unit/Robolectric, Debug APK, and Signed Release APK.
+- AI-018 / PR #124 and AI-019 / PR #127 remain open and are not release entries. Do not describe their code as merged until reviewed and merged.

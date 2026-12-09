@@ -16,8 +16,23 @@ class SideDrawer(
 ) {
     private fun dp(v:Int)=UiKit.dp(context,v)
     fun view():View {
-        val scroll=ScrollView(context).apply{isFillViewport=true;setBackgroundColor(Ds.card())}
-        val content=LinearLayout(context).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(14),dp(16),dp(24))}
+        val direction = if (LanguageManager.rtl(context)) {
+            View.LAYOUT_DIRECTION_RTL
+        } else {
+            View.LAYOUT_DIRECTION_LTR
+        }
+        val scroll=ScrollView(context).apply {
+            isFillViewport=true
+            layoutDirection=direction
+            textDirection=View.TEXT_DIRECTION_FIRST_STRONG
+            setBackgroundColor(Ds.card())
+        }
+        val content=LinearLayout(context).apply {
+            orientation=LinearLayout.VERTICAL
+            layoutDirection=direction
+            textDirection=View.TEXT_DIRECTION_FIRST_STRONG
+            setPadding(dp(16),dp(14),dp(16),dp(24))
+        }
         val heading=LinearLayout(context).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
         heading.addView(UiKit.text(context,"▶  SAMAVOD",20f,Ds.BRAND,true),LinearLayout.LayoutParams(0,-2,1f))
         heading.addView(UiKit.button(context,"×",false){close()},LinearLayout.LayoutParams(dp(44),dp(42)))
@@ -41,6 +56,9 @@ class SideDrawer(
             val toggle=UiKit.button(context,"${if(LanguageManager.rtl(context))"⌄" else "⌄"}  $title",false){expanded[0]=!expanded[0];fill()}.apply{gravity=Gravity.START or Gravity.CENTER_VERTICAL;setTextColor(Ds.teal())}
             group.addView(toggle);group.addView(entries);fill();content.addView(group)
         }
-        scroll.addView(content);return scroll
+        scroll.addView(content)
+        content.layoutDirection = direction
+        scroll.layoutDirection = direction
+        return scroll
     }
 }
