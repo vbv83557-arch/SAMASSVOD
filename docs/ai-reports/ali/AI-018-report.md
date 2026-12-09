@@ -27,13 +27,18 @@
    - قراءة محتوى ناجحة وحساب SHA-256.
 4. احتفظت بتغييرات atomic backup writer واختباراته، والتحقق من scheduled backup قبل الحفظ، واختبارات استعادة remote scan checkpoint الموجودة في قاعدة الفرع. لم أغيّر ملفاتها في هذه الشريحة.
 
-## الملفات المتغيرة في هذه الشريحة
+## الملفات المتغيرة في PR #124
 
+- `app/src/main/java/com/samavod/vod/AtomicBackupFileWriter.kt`
+- `app/src/main/java/com/samavod/vod/BackupManager.kt`
 - `app/src/main/java/com/samavod/vod/ScanEngine.kt`
+- `app/src/main/java/com/samavod/vod/ScheduledBackupService.kt`
+- `app/src/test/java/com/samavod/vod/AtomicBackupFileWriterTest.kt`
+- `app/src/test/java/com/samavod/vod/RemoteScanCheckpointRecoveryTest.kt`
 - `app/src/test/java/com/samavod/vod/ScanEngineReliabilityTest.kt`
 - `docs/ai-reports/ali/AI-018-report.md`
 
-وتتضمن قاعدة الفرع ملفات atomic backup/checkpoint التي نُقلت من التنفيذ السابق لنفس AI-018؛ أُغلق PR #121 كنسخة superseded لصالح PR #124.
+أُغلق PR #121 كنسخة superseded لصالح PR #124. لم أُبقِ تقرير AI-018 جديداً تحت مسار secondary-chatgpt؛ تقرير AI-002 التاريخي وحده محفوظ ضمن مجلد ali وفق تحديث main.
 
 ## الاختبارات والنتائج
 
@@ -41,7 +46,7 @@
 - `AtomicBackupFileWriterTest`: 3 حالات موجودة في قاعدة الفرع؛ يلزم تشغيل CI على HEAD النهائي.
 - `RemoteScanCheckpointRecoveryTest`: 3 حالات موجودة في قاعدة الفرع؛ يلزم تشغيل CI على HEAD النهائي.
 - CI السابق لـ PR #121 على HEAD `6ec3e51b9f755f1b76a2de1a4def161b0dcf0966` فشل قبل بدء أي steps؛ jobs بلا logs صالحة (`BlobNotFound`). لا أعدّه فشل كود أو نجاحاً.
-- CI على HEAD `c33a2118c6ca590604f2e473456b808f22a276e3`: Pending / NOT_RUN عند تحديث التقرير؛ لم أعتبر المهمة مكتملة.
+- CI run [48257716546](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48257716546) بدأ فعلياً على HEAD `0378aa5bd0df5650c658018ffe21bf680017ea94`؛ job Unit tests and debug APK كان in_progress، وSigned Release skipped. لا أعتبره نجاحاً قبل اكتماله على HEAD النهائي.
 - لم أنفذ `assembleDebug` أو Android Lint محلياً لعدم توفر checkout/بيئة Gradle ضمن أدوات هذه الجلسة.
 
 ## المراجعة الذاتية والقيود
