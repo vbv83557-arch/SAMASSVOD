@@ -38,7 +38,8 @@ internal object BackupEncryption {
         val random = SecureRandom()
         val salt = ByteArray(SALT_BYTES).also(random::nextBytes)
         val nonce = ByteArray(NONCE_BYTES).also(random::nextBytes)
-        val aad = aad(VERSION, ITERATIONS)
+        val createdAt = System.currentTimeMillis()
+        val aad = aad(VERSION, ITERATIONS, appVersion, createdAt)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, deriveKey(password, salt, ITERATIONS), GCMParameterSpec(TAG_BITS, nonce))
         cipher.updateAAD(aad)
@@ -47,7 +48,7 @@ internal object BackupEncryption {
             .put("format", FORMAT)
             .put("version", VERSION)
             .put("appVersion", appVersion)
-            .put("createdAt", System.currentTimeMillis())
+            .put("createdAt", createdAt)
             .put("kdf", KDF)
             .put("iterations", ITERATIONS)
             .put("cipher", CIPHER)
@@ -77,7 +78,7 @@ internal object BackupEncryption {
             }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, deriveKey(password, salt, iterations), GCMParameterSpec(TAG_BITS, nonce))
-            cipher.updateAAD(aad(version, iterations))
+            cipher.updateAAD(aad(version, iterations, envelope.optString("appVersion"), envelope.optLong("createdAt")))
             return String(cipher.doFinal(encrypted), StandardCharsets.UTF_8)
         } catch (failure: AEADBadTagException) {
             throw IllegalArgumentException("Backup password is incorrect or the encrypted file was modified.", failure)
@@ -89,15 +90,17 @@ internal object BackupEncryption {
     }
 
     private fun deriveKey(password: String, salt: ByteArray, iterations: Int): SecretKeySpec {
-        val spec = PBEKeySpec(password.toCharArray(), salt, iterations, 256)
+        val passwordChars = password.toCharArray()
+        val spec = PBEKeySpec(passwordChars, salt, iterations, 256)
+        passwordChars.fill('\\u0000')
         return try {
             val key = SecretKeyFactory.getInstance(KDF).generateSecret(spec).encoded
-            SecretKeySpec(key, "AES")
+            try { SecretKeySpec(key, "AES") } finally { key.fill(0) }
         } finally {
             spec.clearPassword()
         }
     }
 
-    private fun aad(version: Int, iterations: Int): ByteArray =
-        "$FORMAT|$version|$KDF|$iterations|$CIPHER".toByteArray(StandardCharsets.UTF_8)
+    private fun aad(version: Int, iterations: Int, appVersion: String, createdAt: Long): ByteArray =
+        "$FORMAT|$version|$KDF|$iterations|$CIPHER|$appVersion|$createdAt".toByteArray(StandardCharsets.UTF_8)
 }
