@@ -116,3 +116,13 @@
   - `OrganizationRuleEngineTest`: حالة لا توجد نتائج مطابقة.
 - **CI main بعد الدمج:** [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success في Unit Tests وDebug APK وSigned Release APK.
 - CI لا يثبت سلوك dialogs وRTL وSAF providers أو OpenList حي؛ تبقى هذه ضمن UI/Device/Live OpenList QA في Prompt 17.
+
+
+
+## تحديث استراتيجية الاختبار بعد PR #125 — 2026-12-09
+
+- مرجع main: `6860614ff9e7e2fda201aa5d4310609c935e4375`.
+- PR #125 أضاف `RemoteListingPresentationEdgeTest.kt`، وهو test-only: empty directory، حدود large-directory، رسائل العدد ar/en، والتمييز بين 401/403.
+- CI main [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) SUCCESS، ويشمل Lint وUnit/Robolectric وDebug APK وSigned Release APK.
+- اختبارات AI-018 الجديدة في PR #124 ليست ضمن main؛ CI الخاص بها يثبت فقط exact PR HEAD ولا يحولها إلى تغطية مدمجة.
+- Unit/Robolectric لا يثبت SAF provider حقيقياً أو OpenList live أو UI على جهاز؛ تبقى هذه ضمن Prompt 17.
