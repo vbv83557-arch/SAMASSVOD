@@ -2420,6 +2420,7 @@ class MainActivity:Activity(){
         backup.addView(UiKit.text(this,if(ar)"النسخ الاحتياطي والاستعادة" else "Backup & restore",20f,Ds.ink(),true))
         space(backup,8)
         backup.addView(UiKit.text(this,if(ar)"يحفظ فهارس الفحص والمفضلة والمسارات والأوامر الجماعية. لا ينسخ ملفات الفيديو ولا كلمات مرور الحسابات؛ ستحتاج لإعادة إدخال رموز الدخول عند الاستعادة على جهاز جديد." else "Saves scan indexes, favorites, locations and saved workflows. It does not copy video files or account passwords; re-enter account tokens after restoring on a new device.",13f,Ds.muted()))
+        backup.addView(UiKit.text(this,if(ar)"تنبيه: ملف JSON العادي غير مشفر؛ استخدم خيار النسخة المحمية بكلمة مرور للنسخ المحمولة الحساسة." else "Standard JSON backups are not encrypted; use the password-protected option for sensitive portable copies.",12f,Ds.muted()))
         val autoBackup=Switch(this).apply{ text=if(ar)"إنشاء نسخة داخلية بعد نجاح الفحص الكامل" else "Create an app backup after a successful full scan";isChecked=getSharedPreferences("samavod_settings",0).getBoolean("auto_backup_after_full",false);setTextColor(Ds.ink());setOnCheckedChangeListener{_,checked->getSharedPreferences("samavod_settings",0).edit().putBoolean("auto_backup_after_full",checked).apply()} };backup.addView(autoBackup)
         backup.addView(UiKit.button(this,if(ar)"نسخ التطبيق والنسخ السابقة" else "View app and safety backups"){showInternalBackups()})
         backup.addView(UiKit.button(this,if(ar)"جدولة النسخ الاحتياطي" else "Set backup schedule"){chooseBackupSchedule()})
