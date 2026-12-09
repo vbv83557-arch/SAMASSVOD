@@ -1,23 +1,23 @@
 # تقرير AI-009 — Prompt 14: Favorites & Recent
 
-**الحالة:** SUBMITTED  
+**الحالة:** SUBMITTED — بانتظار مراجعة سالم المستقلة  
 **المنفذ:** علي  
-**المراجع:** سالم (مراجعة مستقلة مطلوبة)  
 **الفرع:** `ai/ali/prompt-14-favorites-recent`  
-**Pull Request:** [#91 — Test: verify favorites and recent history behavior](https://github.com/SACM871/SAMASSVOD/pull/91)  
-**Base main بعد المصالحة:** `37cc5d06b3c53fda67fa376aaf438b93b57763ed`  
-**رأس الفرع بعد دمج main:** `4f8189cf23a95de04849606204b89ddc472ebea0`
+**Pull Request:** [#91 — Test: verify favorites and recent history behavior](https://github.com/vbv83557-arch/SAMASSVOD/pull/91)  
+**Base main الحالي:** `6dfe80a596744859dbf2abd08cd03e43a439f9fd`  
+**رأس الكود الذي اجتاز CI:** `63711161f4f6355843c2a5fb51676bd602b9885c`  
+**Commit تحديث هذا التقرير:** سيظهر في سجل Git بعد إنشائه؛ رأس PR النهائي موثق في وصف PR وتعليق التنسيق.
 
-## ما فُحص
+## ما فُحص قبل التنفيذ
 
-- تمت مزامنة `main` وقراءة تعليمات الوكلاء والتكليفات والمواصفات وخارطة الطريق وسجل المشاكل وقائمة الميزات وحالة التنفيذ.
-- تبين أن التنفيذ الأساسي للمفضلة وسجل الملفات موجود بالفعل في `main` عبر PR #75 المدمج؛ لذلك لم أكرر بناء الميزة أو أعدّل كود التطبيق.
-- تمت مراجعة واجهة `favoritesScreen()` و`recentScreen()` وعمليات قاعدة البيانات ذات الصلة، بما فيها عزل الحسابات، إزالة العناصر، مسح السجل، وحالة المسارات البعيدة.
-- اختبارات ترحيل SQLite الحالية تغطي ترقية v20→v21 وإبقاء صفوف `recent_files` القديمة مع إضافة label/kind.
+- راجعت حالة PR #91 وتعليقات المراجعة السابقة وملفات الاختبار والتقرير ونطاق الملكية.
+- تحققت من دمج AI-019 / PR #127 في main عند `6dfe80a596744859dbf2abd08cd03e43a439f9fd`، ومن نجاح CI الرئيسي بعد الدمج.
+- راجعت مقارنة الفرع مع main الحالي بعد المصالحة: 9 commits ahead / 0 behind.
+- راجعت قائمة الملفات المتغيرة؛ النطاق محصور في ملف اختبار قاعدة البيانات وهذا التقرير.
 
-## ما نُفذ
+## ما أُنجز
 
-أضيف الملف:
+أضيف ملف الاختبار:
 
 - `app/src/test/java/com/samavod/vod/FavoritesRecentDatabaseTest.kt`
 
@@ -31,32 +31,46 @@
 7. إبقاء المسار البعيد القديم حتى يزيله المستخدم صراحة، دون تخمين مسار بديل.
 8. استمرار المفضلة والسجل بعد إغلاق قاعدة البيانات وإعادة فتحها.
 
-## الاختبارات وCI
+لم أكرر تنفيذ ميزة الإنتاج؛ كانت وظائف Favorites/Recent الأساسية موجودة مسبقاً في main. هذا PR يظل شريحة اختبارات قاعدة بيانات فقط، ولا يدّعي إكمال اختبارات قبول الواجهة.
 
-- CI بعد مصالحة main: [48003803022](https://github.com/SACM871/SAMASSVOD/actions/runs/48003803022) على exact HEAD `4f8189cf23a95de04849606204b89ddc472ebea0` — **SUCCESS**.
-- Android Lint: PASS.
-- `testDebugUnitTest`: **238 tests, 0 failures, 0 skipped**.
-- `FavoritesRecentDatabaseTest`: **8/8 PASS**.
-- `assembleDebug` ورفع artifact: PASS — artifact ID `16143240003` (3,721,571 bytes).
-- Signed Release APK: SKIPPED وفق إعداد PR workflow.
-- CI السابق [47834265182](https://github.com/SACM871/SAMASSVOD/actions/runs/47834265182) يبقى دليلاً تاريخياً على الرأس السابق فقط.
-- Android Lint: نجح.
-- `testDebugUnitTest`: نجح.
-- `assembleDebug`: نجح.
-- رفع Debug APK والتقارير: نجح.
-- Release APK: skipped حسب سياسة PR.
-- Artifact: `samavod-debug-b2460a78dd35a4aaccc4722fe7f34ee1dd48c879`، الحجم 3,700,031 bytes، ID `16067310585`.
-- عدد الاختبارات الإجمالي غير ظاهر في ملخص سجل CI المتاح؛ لذلك لم أضع رقماً غير موثق.
+## المزامنة مع main
+
+- تمت مزامنة فرع المهمة بدمج main إلى الفرع عبر merge commit عادي، دون rebase أو force-push أو cherry-pick.
+- Merge commit: `63711161f4f6355843c2a5fb51676bd602b9885c`.
+- Main عند المصالحة: `6dfe80a596744859dbf2abd08cd03e43a439f9fd`.
+- المقارنة الحالية: 9 commits ahead / 0 behind.
+- الملفات المتغيرة حصراً:
+  - `app/src/test/java/com/samavod/vod/FavoritesRecentDatabaseTest.kt`
+  - `docs/ai-reports/ali/AI-009-report.md`
+- لا توجد تغييرات إنتاج أو schema أو migration أو OpenList API ضمن diff.
+
+## الاختبارات وCI على رأس الكود الحالي
+
+- Workflow run: [48351925364](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48351925364).
+- Exact code HEAD: `63711161f4f6355843c2a5fb51676bd602b9885c`.
+- النتيجة: **SUCCESS**.
+- Android Lint: **PASS**.
+- Unit tests / Robolectric mirror وبناء Debug APK: **PASS**.
+- رفع Debug APK وتقارير الاختبار: **PASS**.
+- Artifact ID: `16309965287`.
+- Artifact name: `samavod-debug-23e4267f51fd3c2e7a0f1ea7847c7064892f2b02`.
+- الحجم: 3,856,340 bytes.
+- SHA-256: `8c9d242875ab7db4bf255013ecfb894d1da6403f9bd4143f530ea032785cd289`.
+- Signed Release APK: **SKIPPED** في PR workflow؛ لم أعتبره اختبار إصدار ناجحاً.
 
 ## المراجعة الذاتية والحدود
 
-- PR يضيف ملف اختبار واحداً فقط؛ لم يعدّل `main` أو schema أو ملفات سالم أو فروعه.
-- تمت مصالحة الفرع بدمج main الحالي في فرع المهمة عبر merge commit عادي (دون force-push/rebase/cherry-pick). المقارنة بعد المصالحة: **4 commits ahead / 0 behind**، والـ diff ما زال ملف الاختبار والتقرير فقط.
-- لم يتم تنفيذ Emulator/Instrumentation أو OpenList حي أو SAF أو اختبار جهاز فعلي؛ هذه الاختبارات مؤجلة وفق توجيه المالك إلى Prompt 17.
-- لم أعتبر اختبارات قاعدة البيانات بديلاً عن التحقق الحي من وجود المسارات على الخادم.
-- PR ما زال Draft/Open وغير مدمج، ومراجعة سالم المستقلة مطلوبة. لم أدمج PR ولم أغير main.
+- بقي PR محصوراً في اختبارات قاعدة البيانات والتقرير؛ لم أعدل ملفات سالم أو فروعه أو main.
+- لم يتم تنفيذ Emulator/Instrumentation أو OpenList حي أو SAF أو اختبار جهاز فعلي.
+- لا أدّعي اكتمال اختبار UI؛ حالات البحث والفرز وempty state وRTL وتفاعلات فتح/حذف العناصر تبقى خارج هذا النطاق وتُتابع في مسار الواجهة المخصص.
+- PR #91 يبقى Draft/Open وغير مدمج، ويحتاج مراجعة سالم المستقلة وقراره.
 
-## المتبقي
+## المخاطر والمتبقي
 
-- مراجعة سالم المستقلة وتحديد قرار القبول.
-- اختبار UI/OpenList/SAF والجهاز الفعلي ضمن QA النهائي.
+- الاختبارات الحالية تتحقق من طبقة SQLite فقط ولا تثبت صلاحية المسارات على خادم OpenList أو سلوك SAF/الجهاز.
+- Signed Release APK غير مشمول في تشغيل PR.
+- يلزم أن يراجع سالم exact report-bearing HEAD ونتيجة CI التي ستعمل بعد تحديث هذا التقرير.
+
+## الخطوة التالية
+
+إبقاء PR Draft/Open حتى مراجعة سالم المستقلة، ثم معالجة ملاحظاته إن وجدت دون توسيع النطاق إلى إنتاج أو UI مملوك لجهة أخرى.
