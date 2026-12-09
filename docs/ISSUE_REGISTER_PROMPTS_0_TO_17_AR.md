@@ -459,3 +459,13 @@
 - PR #94 لا يُغلق قبل حل Kotlin compilation error السابق ونجاح CI على commit الإصلاح.
 - AI-006 = DEFERRED / NOT_RUN. اختبارات الجهاز الحقيقي وOpenList live وSAF مؤجلة عمداً إلى Prompt 17.
 - راجع [AI_AUTONOMOUS_TASK_QUEUE_AR.md](ALI_AUTONOMOUS_TASK_QUEUE_AR.md) للتكليفات العشرة المتتابعة بعد AI-009/010/011.
+
+
+## تحديث سجل المشاكل — 2026-12-09 (الحالة بعد PR #125)
+
+- **AI-017 / Prompt 2:** PR #125 مدمج بعد نجاح CI على exact HEAD ثم نجاح CI على main. يغطي أربع مجموعات edge فقط؛ لا يغلق جميع فجوات Prompt 2.
+- **AI-018 / Prompt 6:** PR #124 غير مقبول. CI run 48257988072 سجل فشل اختبارين AtomicBackupFileWriterTest من 309؛ assertThrows لم يتلق IOException المحقون. مطلوب إصلاح test seam والكاتب، partial-result UI، streaming SAF، واختبارات backup service/promotion.
+- **AI-009 / Prompt 14:** PR #91 DB-only، مفتوح ومتباعد 8/8 عن main الحالي. لا توجد اختبارات UI للبحث/الفرز وفتح المسار المنقول/المحذوف؛ لا يغلق Prompt 14.
+- **AI-011 / Prompts 1 و5:** PR #99 UI tests مفتوح ومتباعد 20 ahead / 8 behind. latest CI 48014995198 لم يبدأ steps؛ لا يُحسب PASS أو code failure. يلزم تحديث base وتقرير Ali إلى docs/ai-reports/ali.
+- **Docs:** PR #122 و#113 و#71 و#83 متقادمة؛ لا دمج قبل تحديثها على current main ودمج تحديث واحد موحد.
+- لا توجد أدلة على QA جهاز حقيقي أو SAF provider حي أو OpenList live في هذه الشريحة؛ تظل كلها مؤجلة إلى Prompt 17.
