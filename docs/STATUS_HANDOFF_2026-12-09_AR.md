@@ -3,7 +3,9 @@
 **التاريخ:** 2026-12-09  
 **المستودع:** `vbv83557-arch/SAMASSVOD`  
 **آخر main:** `6860614ff9e7e2fda201aa5d4310609c935e4375`  
-**حالة CI main:** SUCCESS — [run 48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169)
+**حالة CI main وقت إعداد هذه اللقطة:** SUCCESS — [run 48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169)
+
+> المستودع التشغيلي الحالي هو `vbv83557-arch/SAMASSVOD`، وقناة التنسيق هي [Issue #77](https://github.com/vbv83557-arch/SAMASSVOD/issues/77). الروابط القديمة التي تشير إلى `SACM871/SAMASSVOD` محفوظة فقط لتوثيق أحداث تاريخية، ولا تستخدم للتكليفات أو الإجراءات الجديدة.
 
 ## 1. ما تم اعتماده ودمجه
 
