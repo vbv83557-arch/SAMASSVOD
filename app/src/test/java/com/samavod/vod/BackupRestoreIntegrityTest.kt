@@ -74,14 +74,15 @@ class BackupRestoreIntegrityTest {
         database = source
         source.put("poster.jpg", "content://media/poster", 2048L, "image/jpeg", 123L, "poster-hash")
         source.saveSource(account, "must-not-be-exported")
-        source.setAccount(account, "Primary", "FULL", false)
+        source.setAccount(account, "Primary", "FULL", true)
+        source.activateAccount(account)
         source.replaceRemoteInventory(
             account,
             listOf(FileItem("movie.mp4", "/Movies/movie.mp4", false, 4096L, "2026-12-01", hash = "cloud-hash")),
         )
         source.favorite(account, "/Movies", "Movies", "folder")
         source.addRecent(account, "/Movies")
-        source.addRecentFile(account, "/Movies/movie.mp4", "movie.mp4", "video")
+        source.addRecentFile(account, "/Movies/movie.mp4", "Custom movie label", "video")
 
         val ruleId = source.writableDatabase.insertOrThrow(
             "automation_rules",
@@ -138,6 +139,12 @@ class BackupRestoreIntegrityTest {
         assertEquals(listOf("/Movies"), restored.favoriteEntries().map { it.path })
         assertEquals(listOf("/Movies"), restored.recent().map { it.second })
         assertEquals(listOf("/Movies/movie.mp4"), restored.recentFiles().map { it.second })
+        assertEquals("Custom movie label", restored.recentFileEntries().single().label)
+        assertEquals("video", restored.recentFileEntries().single().kind)
+        assertEquals("Primary", restored.accounts().single().name)
+        assertEquals("FULL", restored.accounts().single().tier)
+        assertTrue(restored.accounts().single().protected)
+        assertTrue(restored.accounts().single().active)
         assertEquals(listOf("Keep movies"), restored.automationRules().map { it.name })
         assertEquals("Completed", restored.automationRuleItemResults(77L).single().status)
         assertEquals("/Movies/movie.mp4", restored.remoteInventory(account).single().path)
@@ -226,6 +233,177 @@ class BackupRestoreIntegrityTest {
         assertEquals(listOf("Existing rule"), db.automationRules().map { it.name })
     }
 
+
+    @Test
+    fun fullRestoreUpdatesAccountMetadataButPreservesLocalCredentialsAndSession() {
+        val account = "https://list.example"
+        val source = ScanDatabase(context)
+        database = source
+        source.saveSource(account, "backup-token-must-not-exist")
+        source.setAccount(account, "Backup Name", "FULL", true)
+        source.activateAccount(account)
+        val backup = BackupManager(source, context).export()
+        assertFalse(backup.contains("backup-token-must-not-exist"))
+        source.close()
+        database = null
+        context.deleteDatabase("samavod.db")
+
+        val target = ScanDatabase(context)
+        database = target
+        target.saveSource(account, "local-session-token", "/private-root")
+        target.setAccount(account, "Old Name", "BASIC", false)
+        target.writableDatabase.execSQL("UPDATE sources SET synced=1 WHERE url=?", arrayOf(account))
+        val restored = BackupManager(target, context)
+        restored.restore(backup)
+
+        assertEquals("local-session-token", target.sources().single().second)
+        assertEquals("Backup Name", target.accounts().single().name)
+        assertEquals("FULL", target.accounts().single().tier)
+        assertTrue(target.accounts().single().protected)
+        assertTrue(target.accounts().single().active)
+        target.readableDatabase.rawQuery("SELECT path,synced FROM sources WHERE url=?", arrayOf(account)).use {
+            assertTrue(it.moveToFirst())
+            assertEquals("/private-root", it.getString(0))
+            assertEquals(1, it.getInt(1))
+        }
+    }
+
+    @Test
+    fun incrementalSavedRestorePreservesRuleIdsAndReplacesStaleItemResults() {
+        val db = ScanDatabase(context)
+        database = db
+        val oldRule = ContentValues().apply {
+            put("id", 11L);put("name", "Old rule");put("extension", "mp4")
+            put("target_path", "/old");put("move", 0);put("created", 1L)
+        }
+        db.writableDatabase.insertOrThrow("automation_rules", null, oldRule)
+        db.recordAutomationRuleItemResult(11L, 77L, "/stale.mp4", "Old", "")
+        val incoming = JSONObject()
+            .put("automationRules", org.json.JSONArray().put(
+                JSONObject().put("id", 42L).put("name", "New rule")
+                    .put("extension", "mkv").put("contains", "").put("target", "/new")
+                    .put("move", false).put("enabled", true),
+            ))
+            .put("automationRuleItemResults", org.json.JSONArray().put(
+                JSONObject().put("ruleId", 42L).put("operationId", 88L)
+                    .put("itemPath", "/new.mkv").put("status", "Completed"),
+            ))
+
+        db.replaceBackupCollections(incoming, setOf("saved"))
+
+        assertEquals(42L, db.automationRules().single().id)
+        assertTrue(db.automationRuleItemResults(77L).isEmpty())
+        assertEquals(42L, db.automationRuleItemResults(88L).single().ruleId)
+        assertEquals("/new.mkv", db.automationRuleItemResults(88L).single().itemPath)
+    }
+
+    @Test
+    fun failedRemoteInventoryInsertRollsBackFullRestore() {
+        val db = ScanDatabase(context)
+        database = db
+        val account = "https://list.example"
+        db.replaceRemoteInventory(account, listOf(FileItem("old.mp4", "/old.mp4", false, 1L, "old")))
+        db.writableDatabase.execSQL(
+            """
+            CREATE TRIGGER fail_remote_restore
+            BEFORE INSERT ON remote_inventory
+            WHEN NEW.path = '/blocked.mp4'
+            BEGIN
+                SELECT RAISE(ABORT, 'injected remote inventory failure');
+            END
+            """.trimIndent(),
+        )
+        val incoming = JSONObject().put(
+            "remoteInventories",
+            org.json.JSONArray().put(
+                JSONObject().put("accountUrl", account).put(
+                    "files",
+                    org.json.JSONArray().put(
+                        JSONObject().put("name", "blocked.mp4").put("path", "/blocked.mp4")
+                            .put("directory", false).put("size", 2L).put("modified", "new"),
+                    ),
+                ),
+            ),
+        )
+
+        assertThrows(Exception::class.java) {
+            db.restoreSnapshotReplacing(incoming, setOf("cloud"))
+        }
+
+        assertEquals(listOf("/old.mp4"), db.remoteInventory(account).map { it.path })
+    }
+
+    @Test
+    fun fullRestoreFailureAfterSettingsRestoresPreferencesAndBaselineAtomically() {
+        val db = ScanDatabase(context)
+        database = db
+        db.put("old.mp4", "content://media/old", 1L, "video/mp4", 1L, "old")
+        context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE)
+            .edit().putBoolean("dark", true).putInt("page_size", 200).commit()
+        val normal = BackupManager(db, context)
+        val oldBaseline = normal.export()
+        normal.rememberFullBaseline(oldBaseline)
+
+        val incoming = JSONObject(oldBaseline)
+        incoming.getJSONArray("localFiles").put(
+            JSONObject().put("name", "new.mp4").put("uri", "content://media/new")
+                .put("size", 2L).put("mime", "video/mp4").put("modified", 2L).put("hash", "new"),
+        )
+        incoming.getJSONObject("appSettings").put("dark", false).put("page_size", 50)
+        incoming.getJSONObject("recordCounts").put("deviceFiles", incoming.getJSONArray("localFiles").length())
+        replaceChecksum(incoming)
+        val failing = BackupManager(db, context) { file, bytes ->
+            if (String(bytes, Charsets.UTF_8).contains("\"page_size\": 50")) {
+                throw java.io.IOException("injected baseline promotion failure")
+            }
+            AtomicBackupFileWriter.write(file, bytes)
+        }
+
+        assertThrows(IllegalStateException::class.java) {
+            failing.restore(incoming.toString(2))
+        }
+
+        assertEquals(listOf("content://media/old"), db.items().map { it.uri })
+        assertTrue(context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE).getBoolean("dark", false))
+        assertEquals(200, context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE).getInt("page_size", 0))
+        assertEquals(oldBaseline, java.io.File(context.filesDir, "samavod-incremental-baseline.json").readText())
+    }
+
+    @Test
+    fun incrementalRestoreFailureAfterSettingsRestoresPreferencesAndBaselineAtomically() {
+        val db = ScanDatabase(context)
+        database = db
+        db.put("base.mp4", "content://media/base", 1L, "video/mp4", 1L, "base")
+        context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE)
+            .edit().putBoolean("dark", true).putInt("page_size", 200).commit()
+        val normal = BackupManager(db, context)
+        val oldBaseline = normal.export()
+        normal.rememberFullBaseline(oldBaseline)
+
+        db.put("new.mp4", "content://media/new", 2L, "video/mp4", 2L, "new")
+        context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE)
+            .edit().putBoolean("dark", false).putInt("page_size", 50).commit()
+        val delta = normal.exportIncremental(0L)
+
+        db.remove("content://media/new")
+        context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE)
+            .edit().putBoolean("dark", true).putInt("page_size", 200).commit()
+        val failing = BackupManager(db, context) { file, bytes ->
+            if (String(bytes, Charsets.UTF_8).contains("\"page_size\": 50")) {
+                throw java.io.IOException("injected incremental baseline promotion failure")
+            }
+            AtomicBackupFileWriter.write(file, bytes)
+        }
+
+        assertThrows(IllegalStateException::class.java) {
+            failing.restore(delta)
+        }
+
+        assertEquals(listOf("content://media/base"), db.items().map { it.uri })
+        assertTrue(context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE).getBoolean("dark", false))
+        assertEquals(200, context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE).getInt("page_size", 0))
+        assertEquals(oldBaseline, java.io.File(context.filesDir, "samavod-incremental-baseline.json").readText())
+    }
 
     @Test
     fun checksumMismatchIsRejectedBeforeExistingLibraryChanges() {
