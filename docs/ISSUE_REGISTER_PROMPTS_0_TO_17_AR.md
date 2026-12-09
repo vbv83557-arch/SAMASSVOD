@@ -537,3 +537,19 @@
 - Required findings: account metadata update while preserving local token/session; automation rule ID/result integrity and exact replacement; recent_files label/kind round-trip; fail-fast insert results while respecting intended IGNORE conflicts; appVersion/compatibility metadata; encrypted backup/wrong-password/tamper tests; rollback after settings apply restoring SharedPreferences, baseline, and DB.
 - Reuse AtomicBackupFileWriter from AI-018; do not duplicate or regress it. No schema change without version bump, migration, and upgrade tests.
 - Main CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS. Ali must run CI on exact final PR #127 HEAD after syncing and fixes.
+
+
+## تحديث سجل المشاكل — مراجعة سالم لـ AI-019 — 2026-12-09
+
+### P8-SETTINGS-ROUNDTRIP-01 — تفضيلات التطبيق لا تدخل كلها في النسخة
+- الحالة: CHANGES_REQUIRED في PR #127.
+- SettingsRepository يحتوي theme_mode/language/high_contrast/file_grid_view/file_sort_order/file_sort_descending/show_file_size/show_file_modified/operation_notifications، بينما BackupManager snapshot/restore الحالي لا يغطي هذه المفاتيح.
+- الأثر: لا تستعاد بعض تفضيلات العرض واللغة والثيم والإشعارات عند Full restore.
+- المطلوب: إضافة المفاتيح غير السرية وتطبيعها عبر SettingsPolicy واختبارات round-trip وlegacy.
+
+### P8-SETTINGS-ROLLBACK-01 — rollback لا يزيل المفاتيح التي لم تكن موجودة
+- الحالة: CHANGES_REQUIRED في PR #127.
+- restoreSettings يكتب المفاتيح الموجودة فقط؛ عند فشل بعد تطبيق الإعدادات، قد تبقى قيمة أدخلتها النسخة الواردة إذا لم يكن المفتاح موجوداً في snapshot السابق.
+- المطلوب: استعادة حالة whitelist بدقة، مع fault injection يثبت إزالة المفتاح الجديد وعدم المساس بمفاتيح أخرى.
+
+- PR #127 exact report-bearing HEAD عند المراجعة: 7b4392130d92eabaa3a28fa312f5526093b4516a؛ CI #48309836708 SUCCESS. قرار سالم مسجل في PR comment 7553378671 وIssue #77 comment 7553416178.
