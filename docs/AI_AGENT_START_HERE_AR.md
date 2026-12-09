@@ -167,7 +167,7 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 
 ## Latest startup state — 2026-12-09 (authoritative)
 
-1. Current main: `69452b7cb7910d7f64a606de5212f37616b71c10`; CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS.
+1. Current main: `eaf514d98a35ae51e69c3882c90e7285f99805da`; CI [48320914450](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48320914450) SUCCESS.
 2. AI-018 / PR #124 is ACCEPTED and merged. Exact report-bearing HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS.
 3. AI-019 / PR #127 is Ali's active corrective task and remains `CHANGES_REQUIRED`. Current submitted report-bearing HEAD: `7b4392130d92eabaa3a28fa312f5526093b4516a`; exact-head CI #48309836708 SUCCESS. Salem's two required corrections are in PR #127 comment 7553378671 and Issue #77 comment 7553416178.
 4. Ali must update the same branch/PR `ai/ali/prompt-8-backup-restore-integrity`, preserve history, and merge current main `eaf514d98a35ae51e69c3882c90e7285f99805da` with a normal merge commit; no rebase/force-push.
