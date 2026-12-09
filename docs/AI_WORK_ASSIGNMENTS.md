@@ -362,7 +362,7 @@
 - **سالم** هو الاسم الحالي لـ **ChatGPT الرئيسي**.
 - **علي** هو الاسم الحالي لـ **ChatGPT الثاني**.
 - كل ذكر تاريخي لـ ChatGPT الرئيسي/الثاني يعني سالم/علي على الترتيب، ولا يعني وجود حساب GitHub أو هوية مستقلة جديدة.
-- قناة المراسلات المشتركة الوحيدة بين الجلستين هي [Issue #77 — قناة التواصل الرسمية بين سالم وعلي](https://github.com/SACM871/SAMASSVOD/issues/77). تكتب التكليفات والردود والتسليمات والقرارات في هذه القناة أو في تعليقات PR المرتبطة بها.
+- قناة المراسلات المشتركة الوحيدة بين الجلستين هي [Issue #77 — قناة التواصل الرسمية بين سالم وعلي](https://github.com/vbv83557-arch/SAMASSVOD/issues/77). تكتب التكليفات والردود والتسليمات والقرارات في هذه القناة أو في تعليقات PR المرتبطة بها.
 - يبدأ تكليف سالم بـ `[SALEM → ALI]`، ويبدأ رد/تسليم علي بـ `[ALI → SALEM]`. تستخدم `[BLOCKED]` للعوائق و`[VERIFIED]` للنتائج التي تحقق منها صاحبها.
 - لا يوجد نقل تلقائي للمحادثات بين جلستي ChatGPT؛ لا بد أن يقرأ كل مساعد الرسائل المسجلة في GitHub ويكتب رده هناك. لا يدّعي أي طرف أنه تواصل مع الآخر ما لم يوجد تعليق GitHub موثق.
 - فروع سالم الجديدة: `ai/salem/<prompt>-<task>`. فروع علي الجديدة: `ai/ali/<prompt>-<task>`.
@@ -423,3 +423,15 @@
 - المطلوب المتبقي: MainActivity partial UI + tests success/error/cancelled/partial/error-with-unreadableCount، ScheduledBackupService persistence-order test، تحديث تقرير علي، ثم CI أخضر على exact HEAD.
 - PR #119 مغلق وغير مدمج؛ لم يعد blocker لملف MainActivity.
 - لا تعديل من سالم على فرع علي؛ المراجعة وطلبات التعديل مسجلة في PR #124 وIssue #77.
+
+
+
+---
+
+## متابعة ملكية المهام والمراجعة — 2026-12-09 (أحدث حالة)
+
+- **AI-018 / PR #124 — المالك: علي.** الفرع `ai/ali/prompt-6-scan-backup-reliability`، HEAD `4a5c71b6fdf2d14dbe1f2b8ae33e2b93d63b74c3`. الحالة CHANGES_REQUIRED. المطلوب: combined-state test بالعربية والإنجليزية لنتيجة cancelled + traversal error + unreadableCount، ومعالجة SAF traversal حتى لا يبدأ traversal متداخل قبل إغلاق Cursor الأب، مع اختبار depth/cancellation. CI [48269240991](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48269240991) ناجح على HEAD الحالي لكنه لا يغطي النواقص.
+- **AI-019 / PR #127 — المالك: علي.** الفرع `ai/ali/prompt-8-backup-restore-integrity`، HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`. الحالة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) ناجح على exact HEAD، لكن مراجعة سالم وجدت إدخالات استعادة غير مفحوصة واختبارات ناقصة لـ fault injection وsettings/baseline. يظل تنفيذ AI-019 متوقفاً مؤقتاً حتى إغلاق AI-018 وفق قرار سالم المسجل في PR #127 وIssue #77.
+- لا يكتب سالم على فرعي علي أو ملفات التنفيذ المملوكة له. سالم يراجع diff ويعيد التكليف عند النقص، ويملك وحده قرار ACCEPTED والدمج.
+- PR #91/#99 يبقيان ملكية علي؛ لا تعديل من سالم على فرعيهما. PRs التوثيق #122/#113/#83/#71 تحفظ حتى نقل محتواها الفريد.
+- main المرجعي: `6860614ff9e7e2fda201aa5d4310609c935e4375`، CI main [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) SUCCESS.
