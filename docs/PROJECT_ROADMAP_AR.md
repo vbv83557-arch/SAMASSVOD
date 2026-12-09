@@ -381,3 +381,11 @@
 - لا تغلق هذه التقارير findings؛ تم تحديد backlog أمني وLocalization/Accessibility في سجل المشاكل. لا ينفذ علي أي بند جديد قبل إغلاق AI-019 ذي الأولوية.
 - خالد ينتظر تكليفاً جديداً ولا يبدأ مهاماً إضافية ذاتياً.
 - main الحالي eaf514d98a35ae51e69c3882c90e7285f99805da؛ CI #48320914450 كان IN_PROGRESS عند آخر تحقق.
+
+
+## أحدث حالة موحدة — 2026-12-09
+
+- Current main: eaf514d98a35ae51e69c3882c90e7285f99805da؛ CI #48320914450 SUCCESS.
+- AI-019 / Prompt 8 / PR #127 ما زال ACTIVE / CHANGES_REQUIRED بملكية علي؛ المطلوب فقط استكمال SettingsRepository snapshot/restore واختبار rollback الدقيق وفق Issue #77 comment 7553416178. لا يبدأ AI-020.
+- KH-001 وKH-002 اكتملتا كتقارير تدقيق فقط، وقبلهما سالم ودُمجتا في #132/#133؛ findings تبقى OPEN، وخالد ينتظر تكليفاً جديداً.
+- PR #134 تحديث توثيقي من سالم، ولا يتضمن تغييرات تطبيق؛ يظل Draft حتى CI على exact final HEAD ومراجعة diff.
