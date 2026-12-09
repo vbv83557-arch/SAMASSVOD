@@ -652,6 +652,95 @@ class BackupRestoreIntegrityTest {
         assertEquals(listOf("/Legacy"), restored.favoriteEntries().map { it.path })
     }
 
+    @Test
+    fun fullRestoreRoundTripPreservesAllSettingsRepositoryPreferences() {
+        val db = ScanDatabase(context)
+        database = db
+        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putBoolean("dark", false)
+            .putString("theme_mode", "system")
+            .putString("language", "en")
+            .putBoolean("high_contrast", true)
+            .putBoolean("file_grid_view", true)
+            .putString("file_sort_order", "size")
+            .putBoolean("file_sort_descending", true)
+            .putBoolean("show_file_size", false)
+            .putBoolean("show_file_modified", false)
+            .putBoolean("operation_notifications", true)
+            .putInt("page_size", 150)
+            .commit()
+
+        val raw = BackupManager(db, context).export()
+        val settings = JSONObject(raw).getJSONObject("appSettings")
+        listOf(
+            "theme_mode", "language", "high_contrast", "file_grid_view", "file_sort_order",
+            "file_sort_descending", "show_file_size", "show_file_modified", "operation_notifications",
+        ).forEach { key -> assertTrue("Backup must include $key", settings.has(key)) }
+
+        prefs.edit().clear().commit()
+        BackupManager(db, context).restore(raw)
+
+        val restored = SettingsRepository(context).read()
+        assertEquals(ThemeMode.SYSTEM, restored.themeMode)
+        assertEquals("en", restored.language)
+        assertTrue(restored.highContrast)
+        assertTrue(restored.gridView)
+        assertEquals("size", restored.sortOrder)
+        assertTrue(restored.sortDescending)
+        assertFalse(restored.showFileSize)
+        assertFalse(restored.showFileModified)
+        assertTrue(restored.operationNotifications)
+        assertEquals(150, restored.pageSize)
+    }
+
+    @Test
+    fun failedFullRestoreRemovesNewWhitelistKeysAndRestoresPreviousSettingsAndBaseline() {
+        val db = ScanDatabase(context)
+        database = db
+        db.put("keep.mp4", "content://media/keep", 10L, "video/mp4", 1L, "keep")
+        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("theme_mode", "light")
+            .putString("language", "ar")
+            .putString("file_sort_order", "name")
+            .putString("outside_backup_whitelist", "preserve-me")
+            .commit()
+        assertFalse(prefs.contains("file_grid_view"))
+
+        val normal = BackupManager(db, context)
+        val previousBaseline = normal.export()
+        normal.rememberFullBaseline(previousBaseline)
+        val incoming = JSONObject(normal.export())
+        incoming.getJSONObject("appSettings")
+            .put("theme_mode", "system")
+            .put("language", "en")
+            .put("file_grid_view", true)
+            .put("high_contrast", true)
+        replaceChecksum(incoming)
+
+        val failing = BackupManager(db, context) { file, bytes ->
+            val payload = String(bytes, Charsets.UTF_8)
+            if (payload.contains("\"file_grid_view\": true")) {
+                throw java.io.IOException("injected failure after restored settings were applied")
+            }
+            AtomicBackupFileWriter.write(file, bytes)
+        }
+
+        assertThrows(IllegalStateException::class.java) {
+            failing.restore(incoming.toString(2))
+        }
+
+        assertEquals("light", prefs.getString("theme_mode", null))
+        assertEquals("ar", prefs.getString("language", null))
+        assertFalse("Key absent before restore must be removed during rollback", prefs.contains("file_grid_view"))
+        assertFalse(prefs.getBoolean("high_contrast", false))
+        assertEquals("name", prefs.getString("file_sort_order", null))
+        assertEquals("preserve-me", prefs.getString("outside_backup_whitelist", null))
+        assertEquals(listOf("content://media/keep"), db.items().map { it.uri })
+        assertEquals(previousBaseline, java.io.File(context.filesDir, "samavod-incremental-baseline.json").readText())
+    }
+
     private fun replaceChecksum(json: JSONObject) {
         json.remove("sha256")
         json.put("sha256", sha256(json.toString(2)))

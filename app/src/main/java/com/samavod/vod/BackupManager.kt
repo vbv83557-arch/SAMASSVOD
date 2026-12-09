@@ -67,7 +67,56 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         try{db.restoreSnapshotReplacing(JSONObject(raw),groups);if("settings" in groups)restoreSettings(raw);if(groups.containsAll(setOf("device","accounts","cloud","favorites","paths","saved","scan","activity","settings")))rememberFullBaseline(raw);return summary}catch(failure:Exception){try{db.restoreSnapshotReplacing(JSONObject(safety),groups);if("settings" in groups)restoreSettings(safety)}catch(rollback:Exception){failure.addSuppressed(rollback)};try{if(priorBaseline!=null)rememberFullBaseline(priorBaseline)else clearBaseline()}catch(baselineRollback:Exception){failure.addSuppressed(baselineRollback)};throw IllegalStateException("Restore failed; rollback to the Pre-Restore snapshot was attempted.",failure)}
     }
     private fun appVersion():String=context?.let{app->runCatching{app.packageManager.getPackageInfo(app.packageName,0).versionName}.getOrNull()}?: "unknown"
-    private fun settingsSnapshot():JSONObject{val values=context?.getSharedPreferences("samavod_settings",0)?.all?:emptyMap();val keys=setOf("dark","text_scale","icon_scale","page_size","animations","auto_backup_after_full","scheduled_backup_interval");return JSONObject().apply{keys.forEach{key->values[key]?.let{put(key,it)}}}}
-    private fun restoreSettings(raw:String){val app=context?:return;val values=JSONObject(raw).optJSONObject("appSettings")?:return;val editor=app.getSharedPreferences("samavod_settings",0).edit();if(values.has("dark"))editor.putBoolean("dark",values.optBoolean("dark"));if(values.has("text_scale"))editor.putFloat("text_scale",values.optDouble("text_scale",1.0).toFloat().coerceIn(0.75f,1.5f));if(values.has("icon_scale"))editor.putFloat("icon_scale",values.optDouble("icon_scale",1.0).toFloat().coerceIn(0.75f,1.5f));if(values.has("page_size"))editor.putInt("page_size",values.optInt("page_size",100).coerceIn(50,200));if(values.has("animations"))editor.putBoolean("animations",values.optBoolean("animations",true));if(values.has("auto_backup_after_full"))editor.putBoolean("auto_backup_after_full",values.optBoolean("auto_backup_after_full"));if(values.has(BackupScheduler.PREF_INTERVAL)){val interval=values.optLong(BackupScheduler.PREF_INTERVAL).takeIf{it==BackupScheduler.DAILY||it==BackupScheduler.WEEKLY}?:0L;editor.putLong(BackupScheduler.PREF_INTERVAL,interval)};if(!editor.commit())throw IllegalStateException("Unable to persist restored application settings");BackupScheduler.ensure(app)}
+    private fun settingsSnapshot():JSONObject{
+        val values=context?.getSharedPreferences(SettingsRepository.PREFS_NAME,Context.MODE_PRIVATE)?.all?:emptyMap()
+        val keys=setOf(
+            "dark","theme_mode","language","text_scale","icon_scale","page_size","animations",
+            "high_contrast","file_grid_view","file_sort_order","file_sort_descending",
+            "show_file_size","show_file_modified","operation_notifications",
+            "auto_backup_after_full",BackupScheduler.PREF_INTERVAL,
+        )
+        return JSONObject().apply{keys.forEach{key->values[key]?.let{put(key,it)}}}
+    }
+    private fun restoreSettings(raw:String){
+        val app=context?:return
+        val values=JSONObject(raw).optJSONObject("appSettings")?:return
+        val prefs=app.getSharedPreferences(SettingsRepository.PREFS_NAME,Context.MODE_PRIVATE)
+        val editor=prefs.edit()
+        // Backups own only this explicit whitelist. Missing keys are removed so that
+        // legacy backups restore repository defaults and rollback is exact.
+        val keys=setOf(
+            "dark","theme_mode","language","text_scale","icon_scale","page_size","animations",
+            "high_contrast","file_grid_view","file_sort_order","file_sort_descending",
+            "show_file_size","show_file_modified","operation_notifications",
+            "auto_backup_after_full",BackupScheduler.PREF_INTERVAL,
+        )
+        keys.forEach{key->if(!values.has(key)||values.isNull(key))editor.remove(key)}
+        if(values.has("dark")&&!values.isNull("dark"))editor.putBoolean("dark",values.optBoolean("dark"))
+        if((values.has("theme_mode")&&!values.isNull("theme_mode"))||values.has("dark")){
+            editor.putString(
+                SettingsRepository.KEY_THEME_MODE,
+                ThemeMode.parse(values.optString("theme_mode",null),values.optBoolean("dark",true)).storedValue,
+            )
+        }
+        if(values.has("language")&&!values.isNull("language"))editor.putString(SettingsRepository.KEY_LANGUAGE,SettingsPolicy.language(values.optString("language")))
+        if(values.has("text_scale")&&!values.isNull("text_scale"))editor.putFloat(SettingsRepository.KEY_TEXT_SCALE,SettingsPolicy.textScale(values.optDouble("text_scale",1.0).toFloat()))
+        if(values.has("icon_scale")&&!values.isNull("icon_scale"))editor.putFloat(SettingsRepository.KEY_ICON_SCALE,SettingsPolicy.iconScale(values.optDouble("icon_scale",1.0).toFloat()))
+        if(values.has("page_size")&&!values.isNull("page_size"))editor.putInt(SettingsRepository.KEY_PAGE_SIZE,SettingsPolicy.pageSize(values.optInt("page_size",100)))
+        if(values.has("animations")&&!values.isNull("animations"))editor.putBoolean(SettingsRepository.KEY_ANIMATIONS,values.optBoolean("animations",true))
+        if(values.has("high_contrast")&&!values.isNull("high_contrast"))editor.putBoolean(SettingsRepository.KEY_HIGH_CONTRAST,values.optBoolean("high_contrast"))
+        if(values.has("file_grid_view")&&!values.isNull("file_grid_view"))editor.putBoolean(SettingsRepository.KEY_GRID_VIEW,values.optBoolean("file_grid_view"))
+        if(values.has("file_sort_order")&&!values.isNull("file_sort_order"))editor.putString(SettingsRepository.KEY_SORT_ORDER,SettingsPolicy.sortOrder(values.optString("file_sort_order")))
+        if(values.has("file_sort_descending")&&!values.isNull("file_sort_descending"))editor.putBoolean(SettingsRepository.KEY_SORT_DESCENDING,values.optBoolean("file_sort_descending"))
+        if(values.has("show_file_size")&&!values.isNull("show_file_size"))editor.putBoolean(SettingsRepository.KEY_SHOW_FILE_SIZE,values.optBoolean("show_file_size",true))
+        if(values.has("show_file_modified")&&!values.isNull("show_file_modified"))editor.putBoolean(SettingsRepository.KEY_SHOW_FILE_MODIFIED,values.optBoolean("show_file_modified",true))
+        if(values.has("operation_notifications")&&!values.isNull("operation_notifications"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATIONS,values.optBoolean("operation_notifications"))
+        if(values.has("auto_backup_after_full")&&!values.isNull("auto_backup_after_full"))editor.putBoolean("auto_backup_after_full",values.optBoolean("auto_backup_after_full"))
+        if(values.has(BackupScheduler.PREF_INTERVAL)&&!values.isNull(BackupScheduler.PREF_INTERVAL)){
+            val interval=values.optLong(BackupScheduler.PREF_INTERVAL).takeIf{it==BackupScheduler.DAILY||it==BackupScheduler.WEEKLY}?:0L
+            editor.putLong(BackupScheduler.PREF_INTERVAL,interval)
+        }
+        if(!editor.commit())throw IllegalStateException("Unable to persist restored application settings")
+        BackupScheduler.ensure(app)
+    }
     private fun sha256(value:String)=java.security.MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it)}
 }
