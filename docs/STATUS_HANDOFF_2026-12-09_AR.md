@@ -88,3 +88,13 @@
 1. علي يصلح AI-018 على فرعه الحالي ويقدم الاختبارات وCI على exact final HEAD.
 2. بعد إغلاق AI-018 يعاد تفعيل AI-019 لمعالجة بقية مسارات restore واختبارات rollback.
 3. سالم يعيد مراجعة diff وCI مستقلاً قبل أي اعتماد أو دمج.
+
+
+
+## 8. تحديث متابعة AI-018 — 2026-12-09
+
+- PR #124 HEAD `5a3176f891d877d41b329ded2714f867024cbff9`؛ CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD، Artifact ID `16269384443`.
+- تمت مراجعة الكود: iterative SAF traversal، اختبار 1,200 مستوى/cancellation، combined-state presenter بالعربية والإنجليزية، atomic backup failure/promotion، وScheduledBackupService ordering.
+- **قرار سالم:** الملاحظات البرمجية السابقة اجتازت المراجعة؛ لا يزال تحديث تقرير AI-018 ثم CI جديد على exact report-bearing HEAD شرطاً قبل ACCEPTED/merge.
+- AI-019/#127 لا يزال CHANGES_REQUIRED/PAUSED حتى إغلاق AI-018؛ لا تزال restore insert paths وrollback settings/baseline غير مكتملة.
+- PR #126 هذا الفرع التوثيقي يحتاج CI جديداً على أحدث HEAD بعد الإضافات الحالية.
