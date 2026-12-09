@@ -67,6 +67,6 @@ SUBMITTED
 ## Handoff
 
 - Related issue: Issue #77
-- Draft PR: سيُضاف بعد إنشاء الالتزام ورفع الفرع.
+- Draft PR: [#137](https://github.com/vbv83557-arch/SAMASSVOD/pull/137)
 - Decision owner: Salem
 - Delivery state: SUBMITTED فقط؛ لا قبول أو دمج ذاتي.
