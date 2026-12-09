@@ -19,7 +19,7 @@ data class LocalScanResult(
         get() = unreadableCount > 0 && !cancelled && error == null
 }
 
-internal data class LocalScanDocument(
+data class LocalScanDocument(
     val id: String,
     val name: String,
     val mime: String,
