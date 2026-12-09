@@ -71,7 +71,7 @@
 ## تحديثات تشغيلية — 2026-12-07
 
 - [حالة التنفيذ الحالية Prompts 0–17](../PROJECT_EXECUTION_STATUS.md)
-- [طابور مهام علي المتتابع AI-017 إلى AI-026](ALI_AUTONOMOUS_TASK_QUEUE_AR.md)
+- [طابور مهام علي التاريخي AI-017 إلى AI-026، مع تكليفات AI-027 وAI-028 الحالية](ALI_AUTONOMOUS_TASK_QUEUE_AR.md)
 - [سياسة توزيع العمل والاستمرار التلقائي](AI_WORK_ASSIGNMENTS.md)
 
 
