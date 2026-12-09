@@ -2,12 +2,14 @@
 
 ## الحالة
 
-SUBMITTED — تدقيق وخطة فقط. لم أعدّل كود التطبيق أو إعدادات البناء أو الاختبارات في هذه المهمة.
+SUBMITTED — نُفذ الفصل المحدود المعتمد واختباراته. لم أعدّل إعدادات البناء أو الاختبارات خارج النطاق المعتمد.
 
 ## المرجع الذي تمت مراجعته
 
-- Commit `a239aa3371ba0298b01244200ac54d28776bd190` من `origin/main`.
+- Baseline `main` قبل التنفيذ: `6dfe80a596744859dbf2abd08cd03e43a439f9fd`، وCI main رقم `48350627529` نجح.
+- Final implementation HEAD: `3eab96adef8138e308411dda6b7012e51c7aec66`.
 - الفرع: `ai/khaled/kh-003-prompt-0-foundation-audit`.
+- Draft PR: [#136](https://github.com/vbv83557-arch/SAMASSVOD/pull/136).
 - المشروع: Android Native باستخدام Kotlin وAndroid Views.
 - الهوية: `com.samavod.vod`، `minSdk 26`، `compileSdk/targetSdk 36`، `versionName 3.3`، `versionCode 8`.
 
@@ -68,6 +70,13 @@ SUBMITTED — تدقيق وخطة فقط. لم أعدّل كود التطبيق 
 
 لا أقترح تعديل `build.gradle.kts` أو `app/build.gradle.kts` أو قاعدة البيانات أو OpenList أو إعدادات التوقيع ضمن هذا الفصل.
 
+## التنفيذ المنجز ضمن النطاق المعتمد
+
+- أُنشئ `LogsScreen.kt` لبناء عرض السجلات فقط، مع إبقاء `logFilter` و`logQuery` و`AppLog` والتنقل مملوكة لـ`MainActivity`.
+- عُدلت `MainActivity.logs()` لتمرير المدخلات وcallbacks الخاصة بالبحث والفلاتر والنسخ والمشاركة والمسح.
+- أُضيف `LogsScreenTest.kt` لاختبار العرض، الفلاتر، البحث، الحالة الفارغة، callbacks، وRTL/LTR.
+- لم تُعدّل `LogEntryFilter.kt` أو إعدادات Gradle أو Manifest أو قاعدة البيانات أو OpenList أو التوقيع.
+
 ## الاختبارات المطلوبة
 
 ### قبل وبعد الفصل
@@ -90,8 +99,10 @@ SUBMITTED — تدقيق وخطة فقط. لم أعدّل كود التطبيق 
 - **Tested:** فحص Git والحالة، جرد ملفات المصدر والاختبارات، قراءة إعدادات Gradle وCI، وقراءة بنية `MainActivity`.
 - **Blocked:** تشغيل Lint محلياً بسبب غياب `gradlew` وGradle النظامية.
 - **Not Tested:** Android Instrumentation، Emulator/هاتف حقيقي، SAF provider حقيقي، وOpenList حي.
-- **Deferred:** أي تعديل كود أو refactor حتى موافقة سالم على الملفات والاختبارات.
+- **Deferred:** اختبار Instrumentation وEmulator والهاتف الحقيقي وSAF/OpenList الحي.
+- **CI Tested:** Android Lint وUnit/Robolectric وDebug APK على exact HEAD `3eab96adef8138e308411dda6b7012e51c7aec66` عبر [run 48353473803](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48353473803). Artifact Debug رقم `16310416198`.
+- **CI note:** Signed release skipped في PR كما هو متوقع؛ لم يُدّعَ اختبار Release في هذا PR.
 
 ## القرار المطلوب من سالم
 
-اعتماد أو رفض نطاق الفصل المقترح، وتثبيت الملفات والاختبارات المسموح بتعديلها. إلى حين ذلك، يبقى هذا التقرير تدقيقاً وخطة فقط ولا توجد تغييرات تطبيقية جاهزة للدمج.
+مراجعة diff التنفيذ ونتائج CI المستقلة. PR #136 يبقى Draft وحالة المهمة `SUBMITTED`؛ لا أعتبرها `ACCEPTED` ولا أدمجها.
