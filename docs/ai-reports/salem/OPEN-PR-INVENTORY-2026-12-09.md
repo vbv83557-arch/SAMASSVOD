@@ -1,0 +1,28 @@
+# Salem — Open PR and branch inventory
+
+Date: 2026-12-09
+Repository: vbv83557-arch/SAMASSVOD
+Current main: eaf514d98a35ae51e69c3882c90e7285f99805da
+Main CI: #48320914450 SUCCESS
+
+## Open PR inventory
+
+| PR | Head | Base at PR | Scope | Compare main...branch | Latest known exact-head CI | Decision |
+|---|---|---|---|---|---|---|
+| #71 | c3167c78cc95bbd960fdf2ce11508fff93bba8cb | 5ac84e77be64f5ea1dbf701a7fb4e031cda6eb5a | 8 documentation files | 22 ahead / 39 behind | #47683598648 SUCCESS (stale) | Preserve; historical docs need content reconciliation before any merge |
+| #83 | 33da670f9d2b03b79be4ccd33ed89c731aa4ed5d | 66889b2deef652128bfe326e567bee42e2ffbc18 | 4 documentation files | 14 ahead / 28 behind | #47822999597 SUCCESS (stale) | Preserve; do not merge automatically |
+| #91 | 00094e9c2d087d762efbc73c6b4f3fd96e328513 | 37cc5d06b3c53fda67fa376aaf438b93b57763ed | Favorites/Recent DB tests + AI-009 report | 8 ahead / 19 behind | #48015001850 FAILURE; no step summaries | Unique DB-test slice; needs current-main merge, fresh CI and remaining Prompt 14 coverage review |
+| #99 | 8e7814a16245537dc8d5c1de7515b813704040b9 | 37cc5d06b3c53fda67fa376aaf438b93b57763ed | Dashboard/More UI tests + historical secondary-chatgpt report | 20 ahead / 19 behind | #48014995198 FAILURE; no step summaries | Preserve; needs current-main merge and fresh CI; keep historical report path untouched |
+| #113 | cfef28eb99a11cc80555a3ebc8220e94e1d25635 | 37cc5d06b3c53fda67fa376aaf438b93b57763ed | 11 documentation files | 13 ahead / 19 behind | #48008246866 SUCCESS (stale) | Preserve; docs overlap requires reconciliation |
+| #122 | c9a5165bbfa628a48ffc5ac0127e7ddadc6fedc3 | e55083a6ecc9b779c1acdd81cc367c14a1578be3 | 13 documentation files | 1 ahead / 12 behind | #48245237386 FAILURE; no step summaries | Preserve; reconcile unique documentation with current status before merge |
+| #127 | 7b4392130d92eabaa3a28fa312f5526093b4516a | a239aa3371ba0298b01244200ac54d28776bd190 | AI-019 backup/restore code + tests + report | 31 ahead / 4 behind | #48309836708 SUCCESS | CHANGES_REQUIRED; Ali owns two settings/rollback fixes; no merge |
+| #134 | c6bf6c5948a94e561ddd98ef94f3c60f7186781f | a239aa3371ba0298b01244200ac54d28776bd190 | Salem operating docs and review reports | 23 ahead / 4 behind before latest doc commits | #48322191752 was IN_PROGRESS before latest doc commits | Draft; require exact final-head CI and diff review |
+
+## Guardrails
+
+- PR #132 (KH-001 report) and #133 (KH-002 report) were accepted as audit-only reports and merged. Their production findings remain open.
+- PR #124 and #131 are merged as recorded in the execution status.
+- No branch or historical report was deleted.
+- A green run on an old head is not evidence for current main compatibility. mergeable=true is not acceptance.
+- PR #91/#99 remain distinct test-only work; do not collapse or delete them. PR #71/#83/#113/#122 preserve historical documentation and require careful content reconciliation.
+- AI-019 / PR #127 remains the active Ali implementation priority. AI-020 and further remediation work remain blocked until Salem accepts and merges AI-019.
