@@ -55,6 +55,33 @@ class BackupRestoreIntegrityTest {
     }
 
     @Test
+    fun backupManifestDeclaresAppVersionAndReaderCompatibility() {
+        val db = ScanDatabase(context)
+        database = db
+        val manifest = JSONObject(BackupManager(db, context).export())
+
+        assertTrue(manifest.optString("appVersion").isNotBlank())
+        assertEquals(1, manifest.getJSONObject("compatibility").getInt("minReaderSchemaVersion"))
+        assertEquals(16, manifest.getJSONObject("compatibility").getInt("maxReaderSchemaVersion"))
+    }
+
+    @Test
+    fun backupRequiringNewerReaderIsRejectedBeforeMutation() {
+        val db = ScanDatabase(context)
+        database = db
+        db.put("keep.mp4", "content://media/keep", 10L, "video/mp4", 1L, "keep")
+        val incompatible = JSONObject(BackupManager(db, context).export())
+            .put("compatibility", JSONObject().put("minReaderSchemaVersion", 17))
+        replaceChecksum(incompatible)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupManager(db, context).restore(incompatible.toString(2))
+        }
+
+        assertEquals(listOf("content://media/keep"), db.items().map { it.uri })
+    }
+
+    @Test
     fun truncatedBackupIsRejectedWithoutMutatingExistingLibrary() {
         val db = ScanDatabase(context)
         database = db
