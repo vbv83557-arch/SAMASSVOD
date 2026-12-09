@@ -398,6 +398,49 @@ class BackupRestoreIntegrityTest {
     }
 
     @Test
+    fun failedIncrementalItemResultInsertRestoresOldRulesAndResults() {
+        val db = ScanDatabase(context)
+        database = db
+        db.writableDatabase.insertOrThrow(
+            "automation_rules",
+            null,
+            ContentValues().apply {
+                put("id", 11L);put("name", "Existing rule");put("extension", "mp4")
+                put("target_path", "/existing");put("move", 0);put("created", 1L)
+            },
+        )
+        db.recordAutomationRuleItemResult(11L, 77L, "/existing.mp4", "Completed", "")
+        db.writableDatabase.execSQL(
+            """
+            CREATE TRIGGER fail_incremental_item_result
+            BEFORE INSERT ON automation_rule_item_results
+            WHEN NEW.item_path = '/blocked.mkv'
+            BEGIN
+                SELECT RAISE(ABORT, 'injected item result failure');
+            END
+            """.trimIndent(),
+        )
+        val incoming = JSONObject()
+            .put("automationRules", org.json.JSONArray().put(
+                JSONObject().put("id", 42L).put("name", "New rule")
+                    .put("extension", "mkv").put("target", "/new"),
+            ))
+            .put("automationRuleItemResults", org.json.JSONArray().put(
+                JSONObject().put("ruleId", 42L).put("operationId", 88L)
+                    .put("itemPath", "/blocked.mkv").put("status", "Completed"),
+            ))
+
+        assertThrows(Exception::class.java) {
+            db.replaceBackupCollections(incoming, setOf("saved"))
+        }
+
+        assertEquals(11L, db.automationRules().single().id)
+        assertEquals("Existing rule", db.automationRules().single().name)
+        assertEquals("/existing.mp4", db.automationRuleItemResults(77L).single().itemPath)
+        assertTrue(db.automationRuleItemResults(88L).isEmpty())
+    }
+
+    @Test
     fun failedRemoteInventoryInsertRollsBackFullRestore() {
         val db = ScanDatabase(context)
         database = db
