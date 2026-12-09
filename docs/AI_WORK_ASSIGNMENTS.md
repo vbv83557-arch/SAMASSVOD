@@ -549,3 +549,13 @@
 - PR #134 تحديث توثيقي فقط؛ CI #48324979964 SUCCESS على HEAD `db0598a2a6e6fb93e392c62fa51870350529cea0`. هذا الملحق يحدّث onboarding الفريق والتكليفات، ولا يغيّر التطبيق.
 - KH-001 وKH-002 تقارير تدقيق مقبولة ومندمجة كتقارير فقط؛ findings التطبيق لم تغلق تلقائياً.
 - Prompt 17 وQA الجهاز الحقيقي وSAF/OpenList live لم تبدأ؛ تبقى NOT_RUN حتى تنفيذها فعلياً.
+
+
+## تصحيح حالة AI-019 بعد تسليم علي — 2026-12-09
+
+- علي دمج main `eaf514d98a35ae51e69c3882c90e7285f99805da` في فرع AI-019 بعملية merge عادية، وأصبح الفرع 0 commits behind.
+- كود الإصلاحات المقدم: `da88643d838bd012293d77c75aba5576666973ed`.
+- التغييرات المبلغ عنها: استكمال whitelist غير السرية من SettingsRepository في backup/restore، التطبيع عبر SettingsPolicy، إزالة مفاتيح whitelist غير الموجودة في snapshot لضمان rollback دقيق، واختبارات round-trip وfault injection بعد تطبيق settings تشمل DB/baseline/SharedPreferences.
+- CI #48327961797 على exact HEAD أعلاه كان IN_PROGRESS عند تحديث هذه اللقطة؛ Unit/Robolectric وDebug APK لم تكن قد بدأت. لا تسجل PASS قبل إعادة الفحص.
+- الحالة SUBMITTED / UNDER_PRIMARY_REVIEW مبدئياً، وليست ACCEPTED. سالم يعيد مراجعة diff والاختبارات بعد اكتمال CI. لا merge ولا AI-020 حتى قرار القبول النهائي.
+- لا يغيّر ذلك طابور سعود وخالد: التحليل وخطط الاختبار مسموحة، والتنفيذ البرمجي يظل تابعاً لترتيب Prompts وتثبيت ملكية الملفات.
