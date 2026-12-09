@@ -5,8 +5,11 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import java.io.ByteArrayInputStream
 import java.io.InputStream
+import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -152,6 +155,118 @@ class ScanEngineReliabilityTest {
             assertEquals(0, result.unreadableCount)
             assertFalse(result.isPartial)
             assertTrue(db.items().single().hash.isNotBlank())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun deepDirectoryTraversalClosesEachCursorBeforeOpeningTheNext() {
+        val db = ScanDatabase(context)
+        try {
+            val activeCursors = AtomicInteger()
+            val overlappingCursors = AtomicBoolean(false)
+            val visitedDirectories = AtomicInteger()
+            val depthLimit = 1_200
+            val source = object : LocalScanSource {
+                override fun rootDocumentId(tree: Uri) = "dir0"
+
+                override fun forEachChild(
+                    tree: Uri,
+                    parent: String,
+                    isCancelled: () -> Boolean,
+                    consume: (LocalScanDocument) -> Unit
+                ) {
+                    if (activeCursors.incrementAndGet() != 1) overlappingCursors.set(true)
+                    try {
+                        visitedDirectories.incrementAndGet()
+                        val depth = parent.removePrefix("dir").toInt()
+                        if (depth < depthLimit) {
+                            consume(
+                                LocalScanDocument(
+                                    id = "dir${depth + 1}",
+                                    name = "folder-${depth + 1}",
+                                    mime = DocumentsContract.Document.MIME_TYPE_DIR,
+                                    size = 0,
+                                    modified = 0
+                                )
+                            )
+                        } else {
+                            consume(
+                                LocalScanDocument(
+                                    id = "leaf.mp4",
+                                    name = "leaf.mp4",
+                                    mime = "video/mp4",
+                                    size = 3,
+                                    modified = 1
+                                )
+                            )
+                        }
+                    } finally {
+                        activeCursors.decrementAndGet()
+                    }
+                }
+
+                override fun openInputStream(uri: Uri): InputStream =
+                    ByteArrayInputStream(byteArrayOf(1, 2, 3))
+            }
+
+            val result = runScan(ScanEngine(context, db, source))
+
+            assertEquals(1, result.count)
+            assertEquals(depthLimit + 1, visitedDirectories.get())
+            assertEquals(0, activeCursors.get())
+            assertFalse("a parent cursor remained open while a child was queried", overlappingCursors.get())
+            assertEquals("leaf.mp4", db.items().single().name)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun cancellationStopsQueuedDirectoryTraversal() {
+        val db = ScanDatabase(context)
+        try {
+            val visited = Collections.synchronizedList(mutableListOf<String>())
+            val source = object : LocalScanSource {
+                override fun rootDocumentId(tree: Uri) = "root"
+
+                override fun forEachChild(
+                    tree: Uri,
+                    parent: String,
+                    isCancelled: () -> Boolean,
+                    consume: (LocalScanDocument) -> Unit
+                ) {
+                    if (isCancelled()) return
+                    visited.add(parent)
+                    when (parent) {
+                        "root" -> {
+                            consume(LocalScanDocument("first", "first", DocumentsContract.Document.MIME_TYPE_DIR, 0, 0))
+                            consume(LocalScanDocument("second", "second", DocumentsContract.Document.MIME_TYPE_DIR, 0, 0))
+                        }
+                        "second" -> consume(LocalScanDocument("leaf.mp4", "leaf.mp4", "video/mp4", 3, 1))
+                        "first" -> consume(LocalScanDocument("should-not-appear.mp4", "should-not-appear.mp4", "video/mp4", 3, 1))
+                    }
+                }
+
+                override fun openInputStream(uri: Uri): InputStream =
+                    ByteArrayInputStream(byteArrayOf(1, 2, 3))
+            }
+            val engine = ScanEngine(context, db, source)
+            val latch = CountDownLatch(1)
+            var result: LocalScanResult? = null
+
+            engine.scan(Uri.parse("content://test/tree/root"), { count, _ ->
+                if (count == 1) engine.cancel()
+            }) {
+                result = it
+                latch.countDown()
+            }
+
+            assertTrue("scan callback timed out", latch.await(5, TimeUnit.SECONDS))
+            assertTrue(requireNotNull(result).cancelled)
+            assertEquals(listOf("root", "second"), visited.toList())
+            assertEquals(listOf("leaf.mp4"), db.items().map { it.name })
         } finally {
             db.close()
         }
