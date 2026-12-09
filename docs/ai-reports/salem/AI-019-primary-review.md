@@ -60,3 +60,14 @@ restoreSettings() يكتب القيم الموجودة في appSettings فقط �
 ## 6. حدود التحقق
 
 لم أنفذ Gradle محلياً، ولم أختبر جهاز Android حقيقياً أو SAF provider حياً أو OpenList حياً. الدليل الحالي هو GitHub Actions وقراءة الكود والاختبارات على الفرع فقط. Prompt 17 ما زال مؤجلاً.
+
+
+## 7. الجولة الثالثة — account metadata rollback finding — 2026-12-09
+
+- أحدث report-bearing HEAD تمت مراجعته: `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`.
+- exact-head CI #48328641316: SUCCESS. Debug artifact #16296878991.
+- إصلاحات SettingsRepository snapshot/restore وSharedPreferences whitelist rollback تبدو مغطاة في الكود والاختبارات الجديدة.
+- Finding: `restoreAccountMetadata()` يدرج صف حساب جديد عند عدم وجود URL محلياً. عند فشل الاستعادة لاحقاً، `restoreSnapshotReplacing(safety, groups)` يعيد إدراج/تحديث الحسابات الموجودة في safety snapshot لكنه لا يحذف الحساب الجديد الذي أضافته النسخة الواردة. هذا يترك metadata إضافية بعد Full أو Incremental rollback.
+- المطلوب: rollback دقيق لمجموعة الحسابات، حذف الحسابات المضافة خلال العملية الفاشلة فقط، والحفاظ على token/path/synced/active/session للحسابات المحلية السابقة. أضيفوا fault-injection tests لكلا المسارين.
+- التكليف: Issue #77 comment 7555470430. الحالة: CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW؛ لا merge ولا AI-020.
+- لم أنفذ Gradle محلياً أو اختبار جهاز/SAF/OpenList حي. CI المذكور من GitHub Actions.
