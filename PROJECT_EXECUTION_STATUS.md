@@ -478,7 +478,7 @@
 - CI #48309836708 SUCCESS على exact HEAD، artifact 16288766108 (3,848,354 bytes؛ SHA-256 a65a858cbcc2a3f7bbc488a014df4a923cdb293ae9dab7d8e4b3faf71d2c5331). Signed Release skipped on pull_request.
 - قرار سالم: CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. Findings في PR comment 7553378671: (1) backup/restore لا يشمل جميع تفضيلات SettingsRepository؛ (2) rollback لا يزيل مفتاح whitelist أضافته النسخة إذا لم يكن موجوداً في snapshot السابق.
 - التكليف التصحيحي لعلي على نفس الفرع/PR في Issue #77 comment 7553416178. لا يبدأ AI-020 قبل القبول والدمج.
-- خالد (Manus) مكلف KH-001 الأمن ثم KH-002 اللغة/RTL READ-ONLY؛ لا يوجد حالياً فرع أو PR تسليم لخالد عند هذا التحديث.
+- خالد (Manus) سلّم KH-001 الأمن في PR #132 وKH-002 اللغة/RTL في PR #133 كتقارير READ-ONLY؛ قبل سالم التقريرين ودُمجا. انظر التحديث اللاحق في هذا الملف.
 - PR #91 و#99 والطلبات التوثيقية القديمة تبقى محفوظة ولا تُحذف؛ تراجع بعد AI-019 وفق ترتيب الخطة.
 - Prompt 17 ما زال NOT STARTED؛ اختبار الهاتف وSAF/OpenList الحي لم ينفذ.
 
