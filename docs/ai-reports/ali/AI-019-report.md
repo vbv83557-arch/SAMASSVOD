@@ -1,14 +1,14 @@
 # AI-019 — تقرير Prompt 8: سلامة النسخ والاستعادة والتوافق
 
 **المنفذ:** علي  
-**الحالة:** SUBMITTED — إصلاحات مراجعة سالم للجولة الثالثة مكتملة؛ آخر HEAD برمجي 8fc8a6f890d6f3995c53eeddadc257673b9467a5 اجتاز CI، والـ PR ما زال Draft/Open بانتظار المراجعة المستقلة.  
+**الحالة:** SUBMITTED — إصلاحات الجولة الثالثة مكتملة؛ HEAD `5b1bb204ce10c98bf94873c74036947c235ed717` اجتاز CI بنجاح، والـ PR ما زال Draft/Open بانتظار مراجعة سالم المستقلة.  
 **المهمة:** AI-019 / Prompt 8 — Backup & Restore Integrity  
 **الفرع:** `ai/ali/prompt-8-backup-restore-integrity`  
 **Base:** `main` عند `eaf514d98a35ae51e69c3882c90e7285f99805da`  
 **Merge commit لمزامنة main:** `323abeddc5a748a11d9b617663d139eed1556e5e`  
-**آخر HEAD برمجي اجتاز CI:** `8fc8a6f890d6f3995c53eeddadc257673b9467a5`  
+**آخر HEAD اجتاز CI:** `5b1bb204ce10c98bf94873c74036947c235ed717`  
 **PR:** [#127](https://github.com/vbv83557-arch/SAMASSVOD/pull/127) — Draft / Open  
-**CI:** [Run #48343745216](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48343745216) — SUCCESS على exact code HEAD 8fc8a6f890d6f3995c53eeddadc257673b9467a5؛ فحص التقرير النهائي بعد هذا التحديث موثق في أحدث checks على PR #127.
+**CI:** [Run #48345306768](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48345306768) — SUCCESS على exact report-bearing HEAD `5b1bb204ce10c98bf94873c74036947c235ed717`.
 
 ## 1. المهمة وPrompt
 
@@ -216,18 +216,18 @@
 
 ### CI وArtifacts على آخر HEAD برمجي
 
-- **[VERIFIED]** HEAD: 8fc8a6f890d6f3995c53eeddadc257673b9467a5.
-- GitHub Actions [Run #48343745216](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48343745216): **SUCCESS**.
+- **[VERIFIED]** HEAD: `5b1bb204ce10c98bf94873c74036947c235ed717`.
+- GitHub Actions [Run #48345306768](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48345306768): **SUCCESS** على SHA أعلاه.
 - Android scope guard: SUCCESS.
 - Android Lint: SUCCESS.
 - Unit tests + Robolectric + Debug APK: SUCCESS.
 - نتيجة الاختبارات: **347 tests, 0 failures, 0 skipped**.
 - ضمنها BackupRestoreIntegrityTest: **24 tests, 0 failures, 0 skipped**.
-- Artifact ID: 16302914887.
-- Artifact name: samavod-debug-b1aab470b82eb4c9e7de709028d2c12b869f0c5d.
-- Artifact size: 3,854,600 bytes.
-- Artifact ZIP SHA-256: cbb284d27c91d7f2c4fb389a9ab7464109593859c9bd468aadaae03b7906d03e.
-- Debug APK SHA-256: 13c37c4bb9d52f788255face5ed393cbf092b859ab15a952b0ae916c15b6aab2.
+- Artifact ID: `16305767418`.
+- Artifact name: `samavod-debug-50bb7107c9384f8d115ef360b16c480a33b8c8bb`.
+- Artifact size: `3,852,621 bytes`.
+- Artifact ZIP SHA-256: `daca6eb78a380c8decf80b94ec8bcb21620e3ae2cdca2cdbdda373d59670d49b`.
+- Debug APK SHA-256: لم أستخرج digest منفصلاً للـ APK من هذا التشغيل؛ المتاح والمتحقق هو SHA-256 لأرشيف artifact أعلاه.
 - Signed Release APK: SKIPPED في حدث pull_request؛ لا أصفه بأنه build أو signing ناجح.
 - CI سابق [#48342208899](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48342208899) كشف أن fault-injection tests الجديدة لم تُفعّل بسبب الاعتماد على مطابقة URL داخل JSON. عُدّل الاختبار لاستخدام marker نصي ثابت، ثم اجتاز HEAD أعلاه كامل الاختبارات.
 
@@ -237,5 +237,5 @@
 - لم أختبر هاتف Android حقيقياً أو SAF provider حياً أو OpenList live.
 - لم تتغير database schema أو migrations.
 - PR #127 ما زال Draft/Open وغير مدمج؛ لم أطلب اعتماد التقرير نيابة عن سالم ولم أدمج PR.
-- بعد commit هذا التقرير، يجب اعتماد نتيجة CI الخاصة بـ report-bearing HEAD من checks على PR #127؛ رابط التشغيل النهائي سيُضاف إلى PR body وIssue #77 دون تعديل التقرير مرة أخرى.
+- تم التحقق من run #48345306768 على exact HEAD الذي يحتوي التقرير الحالي؛ تفاصيل النتيجة والـ artifact أعلاه. PR #127 يبقى Draft/Open وغير مدمج، والقرار النهائي لسالم.
 
