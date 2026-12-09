@@ -263,3 +263,4 @@
 - Re-read the current main operational docs and verified main CI #48320914450 SUCCESS on eaf514d98a35ae51e69c3882c90e7285f99805da.
 - Verified PR #134 CI #48323138696 SUCCESS on exact snapshot HEAD f5daba6a5b4af93ade36426329c3d7decac844e4. This is documentation-only CI; signed release was skipped as expected for pull_request.
 - Refreshed AI_AGENT_START_HERE to remove obsolete AI-019 SHA/base instructions and point to the current corrective assignment. AI-019 remains Ali-owned and CHANGES_REQUIRED; no work was taken over from Ali.
+\n\n## سجل توزيع الفريق — 2026-12-09\n\n- سالم ضم سعود وفعّل خالد كمنفذين مستقلين، مع إبقاء علي مالك AI-019.\n- سجل التكليفات التفصيلي KH-003..KH-007 وSD-001..SD-005 في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md` وIssue #77 comment 7554808200.\n- لم يُنفذ كود بواسطة سعود أو خالد بمجرد إنشاء التكليف؛ البداية المسموحة هي التحليل وخطة الاختبارات وإعلان الملفات.\n
