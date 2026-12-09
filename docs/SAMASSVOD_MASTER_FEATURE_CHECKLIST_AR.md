@@ -258,3 +258,14 @@
 - [x] **162** نجاح CI على main بعد PR #72، بما فيه Unit Tests وDebug APK وSigned Release APK (run [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success).
 - [ ] **163** اختبار قواعد التنظيم والـ preview والـ conflicts والـ duplicate guard والـ cancel والنتائج الجزئية يدوياً على جهاز Android حقيقي (Prompt 17).
 - [ ] **164** اختبار عمليات القواعد عبر OpenList حي وSAF فعلي، والتحقق من الملفات الجزئية وسلامة المصدر بعد الإلغاء (Prompt 17).
+
+
+## تحديث قائمة التحقق — 2026-12-09
+
+- [x] **165** دمج اختبارات AI-017 presentation edge عبر PR #125 على current main بعد نجاح Lint وUnit/Robolectric وDebug APK.
+- [x] **166** نجاح CI على main بعد PR #125 (run 48263147169)، بما فيه Signed Release APK ورفع Debug/Release artifacts.
+- [ ] **167** استكمال Prompt 2: بقية pagination/request lifecycle، stale responses/cancellation، UI empty/error/unauthorized/large states، وQA حي.
+- [ ] **168** استكمال AI-018: partial scan UI، SAF streaming، atomic backup failure injection/promotion، ScheduledBackupService integration، remote scan resume end-to-end.
+- [ ] **169** مراجعة وتسوية AI-009/PR #91 على current main واختبارات Favorites/Recent UI المطلوبة.
+- [ ] **170** مراجعة وتسوية AI-011/PR #99 على current main مع نقل التقرير إلى docs/ai-reports/ali.
+- [ ] **171** تنفيذ Prompt 17 على جهاز حقيقي وخادم اختبار: SAF، OpenList، ترقية/استعادة، RTL، Debug/Release install/update، وسلامة البيانات.
