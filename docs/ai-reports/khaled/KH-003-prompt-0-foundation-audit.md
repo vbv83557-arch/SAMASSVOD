@@ -100,7 +100,7 @@ SUBMITTED — نُفذ الفصل المحدود المعتمد واختبارا
 - **Blocked:** تشغيل Lint محلياً بسبب غياب `gradlew` وGradle النظامية.
 - **Not Tested:** Android Instrumentation، Emulator/هاتف حقيقي، SAF provider حقيقي، وOpenList حي.
 - **Deferred:** اختبار Instrumentation وEmulator والهاتف الحقيقي وSAF/OpenList الحي.
-- **CI Tested:** Android Lint وUnit/Robolectric وDebug APK على exact HEAD `3eab96adef8138e308411dda6b7012e51c7aec66` عبر [run 48353473803](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48353473803). Artifact Debug رقم `16310416198`.
+- **CI Tested:** Android Lint وUnit/Robolectric وDebug APK على exact HEAD `3eab96adef8138e308411dda6b7012e51c7aec66` عبر [run 48354352063](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48354352063) بعد إعادة التشغيل الناجحة. Artifact Debug النهائي رقم `16310841196`.
 - **CI note:** Signed release skipped في PR كما هو متوقع؛ لم يُدّعَ اختبار Release في هذا PR.
 
 ## القرار المطلوب من سالم
