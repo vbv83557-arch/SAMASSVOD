@@ -250,3 +250,17 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - Decision remains CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. Do not merge PR #127 or start AI-020.
 - PR #135 is Salem's docs/team-onboarding branch; its previous exact-head CI #48329470463 succeeded on HEAD 9d4875505a8a2c2004ef96fd400b8f21c2d2b040. A documentation refresh is being added, so that CI must be rerun on the resulting exact HEAD before merge.
 - No real-device, live SAF-provider, or live OpenList QA is claimed. Prompt 17 remains NOT STARTED.
+
+
+## نقطة بدء حاكمة — بعد إعادة توزيع سعود إلى خالد — 2026-12-09
+
+هذا القسم هو أحدث نقطة تشغيل ويعلو على أي وصف تاريخي سابق في هذا الملف:
+
+1. المستودع `vbv83557-arch/SAMASSVOD`؛ main المرجعي `eaf514d98a35ae51e69c3882c90e7285f99805da`؛ main CI #48320914450 SUCCESS.
+2. سعود PAUSED مؤقتاً؛ لا SD task أو commit أو PR جديد حتى إعادة تفعيل صريحة. احتفظ بفروعه وتقاريره وتحليلاته وتعليقاته دون حذف أو نقل.
+3. خالد يملك عشر مهام تنفيذية KH-003..KH-012 بعد نقل SD-001..SD-005 إلى KH-008..KH-012. ابدأ KH-003 فقط بتحليل Prompt 0 وخطة الملفات/الاختبارات، دون كود قبل موافقة سالم. اقرأ `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`.
+4. ترتيب خالد حسب Prompt: KH-003 → KH-004 → KH-005 → KH-008 → KH-009 → KH-006 → KH-007 → KH-010 → KH-011 → KH-012.
+5. تحليل سعود SD-001 محفوظ في Issue #77 comment 7555637859. KH-008 لا يعيد worker/generation guard المدمج في PR #93؛ يركز على reconciliation وfilter matrix والحالات الناقصة.
+6. علي يملك AI-019 / PR #127 فقط. أحدث HEAD `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`; exact-head CI #48331712846 SUCCESS. مع ذلك، finding rollback للحسابات الجديدة ما زال CHANGES_REQUIRED حسب PR comment 7556074993 وIssue #77 comment 7556076015. لا merge ولا AI-020.
+7. سالم يواصل مراجعة AI-019 وقيادة التكامل والتوثيق. PR #135 يوثق إعادة توزيع الفريق؛ أحدث HEAD قبل هذا الملحق `a70ba61af1849b76e969dab2f4bdbcd3f1050119` وCI #48335842185 قيد التنفيذ؛ تحقق من أحدث run على exact HEAD قبل أي merge.
+8. لا اختبار جهاز حقيقي أو SAF provider حي أو OpenList live مدعى. Prompt 17 لم يبدأ.
