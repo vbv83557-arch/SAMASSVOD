@@ -49,3 +49,17 @@
 - Prompt 17 لم يبدأ.
 - هاتف حقيقي، SAF provider حي، OpenList live، اختبار ترقية/استعادة على جهاز، وتحقق release install/update: DEFERRED / NOT_RUN.
 - لا يوجد ادعاء بأن التطبيق اكتمل أو أن كل Prompts 0–16 مغلقة بالكامل.
+
+
+## 6. أحدث ملحق حالة — 2026-12-09، 09:05 UTC
+
+هذه اللقطة أحدث من بيانات AI-018 في القسم 2 أعلاه:
+
+- main الحالي: 6860614ff9e7e2fda201aa5d4310609c935e4375؛ CI main 48263147169 SUCCESS.
+- PR #124 / AI-018: HEAD 013744ac3a52dc4e021a04034f13963e9266d823 على base current main نفسه؛ Draft/Open، CHANGES_REQUIRED.
+- تم في HEAD الجديد: BackupOutput injection seam، اختبارات partial write، اختبار failed promotion، وSAF cursor streaming/cancellation.
+- CI 48266500079 cancelled أثناء Android Lint؛ Unit tests لم تبدأ. لا PASS ولا code failure.
+- ما زال مطلوباً: ربط isPartial/unreadableCount بواجهة MainActivity بالعربية والإنجليزية؛ اختبار حالات success/error/cancelled/partial وerror مع unreadableCount؛ اختبار ScheduledBackupService لترتيب كتابة الملف/التحقق ثم تسجيل DB؛ تحديث تقرير علي؛ ثم CI أخضر على exact final HEAD.
+- PR #119 مغلق وغير مدمج، فلا يوجد تعارض PR نشط يمنع MainActivity.
+- PR #126 (هذا التوثيق) CI 48265242116 نجح في Lint وUnit/Robolectric وDebug APK ورفع artifact؛ Signed Release skipped. يجب إعادة CI بعد تحديث هذه اللقطة.
+- PR #91 و#99 ما زالا على base 37cc5d06... وغير قابلين للدمج حالياً؛ يلزم reconciliation على current main.
