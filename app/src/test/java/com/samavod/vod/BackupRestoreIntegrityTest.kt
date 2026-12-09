@@ -2,7 +2,6 @@ package com.samavod.vod
 
 import android.content.ContentValues
 import android.content.Context
-import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
