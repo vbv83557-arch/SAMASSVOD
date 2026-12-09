@@ -126,3 +126,11 @@
 - CI main [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) SUCCESS، ويشمل Lint وUnit/Robolectric وDebug APK وSigned Release APK.
 - اختبارات AI-018 الجديدة في PR #124 ليست ضمن main؛ CI الخاص بها يثبت فقط exact PR HEAD ولا يحولها إلى تغطية مدمجة.
 - Unit/Robolectric لا يثبت SAF provider حقيقياً أو OpenList live أو UI على جهاز؛ تبقى هذه ضمن Prompt 17.
+
+
+
+### تصحيح عدد ملفات الاختبار — 2026-12-09
+
+- رقم 66 ملف اختبار Kotlin يعود إلى لقطة ما قبل دمج PR #125.
+- أضاف PR #125 ملف `RemoteListingPresentationEdgeTest.kt` إلى main؛ لذلك يصبح العدد 67 ملفاً تحت `app/src/test` في لقطة main عند `6860614ff9e7e2fda201aa5d4310609c935e4375`، بافتراض عدم وجود ملفات اختبار أخرى مضافة بين اللقطتين.
+- لا تدخل ملفات اختبارات PR #124 أو #127 في هذا العدد لأنها ما زالت على فروع مفتوحة ولم تُدمج في main.
