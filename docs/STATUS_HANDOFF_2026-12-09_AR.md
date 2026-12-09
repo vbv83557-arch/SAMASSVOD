@@ -131,3 +131,18 @@
 - AI-019 / PR #127 is ACTIVE / CHANGES_REQUIRED. Ali must merge current main into the existing branch without rebase/force-push, then address the full findings recorded in Issue #77.
 - Prompt 6 and Prompt 8 remain PARTIAL until their remaining code/spec and live QA gates are satisfied. Prompt 17 has NOT STARTED.
 - No real-device, live SAF-provider, or live OpenList test is claimed.
+
+
+## 11. تحديث تسليم حاكم — بعد مراجعة سالم الثالثة — 2026-12-09
+
+هذه الإضافة أحدث من جميع نقاط الحالة السابقة في هذا الملف، وتُقرأ باعتبارها نقطة التسليم التشغيلية الحالية.
+
+- المستودع: `vbv83557-arch/SAMASSVOD`؛ `main` الحالي `eaf514d98a35ae51e69c3882c90e7285f99805da`؛ main CI #48320914450 SUCCESS.
+- AI-019 / PR #127 / Prompt 8: المالك علي؛ الفرع `ai/ali/prompt-8-backup-restore-integrity`؛ latest reviewed HEAD `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`؛ exact-head CI #48328641316 SUCCESS؛ Debug artifact #16296878991.
+- سالم راجع diff الملفات الستة والاختبارات. إصلاحات إعدادات SettingsRepository وSharedPreferences whitelist rollback تبدو موجودة، لكن ظهر finding جديد: account metadata rows التي يضيفها restore الفاشل لا تُحذف عند rollback. ينطبق على Full وIncremental restore.
+- القرار: CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. التكليف لعلي في Issue #77 comment 7555470430. يجب إضافة fault-injection tests لكلا المسارين، وحذف الحسابات الجديدة التي أضافتها العملية الفاشلة فقط، مع الحفاظ على token/path/synced/active/session للحسابات المحلية السابقة. لا دمج ولا AI-020.
+- PR #135 (توثيق فريق سعود وخالد) على الفرع `ai/salem/team-onboarding-saud-khaled`؛ آخر HEAD قبل تحديث هذا الملف: `17bacfe24867a061853a94fc7a82af2be4304d83`؛ CI #48332449441 كان IN_PROGRESS عند آخر تحقق. يجب إعادة فحص exact-head CI بعد آخر تحديث توثيقي قبل أي دمج.
+- PR #134 أقدم ومتداخل؛ محفوظ Draft ولا يدمج. لا تحذف فروعاً أو تقارير تاريخية.
+- خالد: طابور KH-003..KH-007 حسب Issue #77؛ سعود: SD-001..SD-005. كل منهما يعلن نطاق الملفات وخطة الاختبارات قبل التنفيذ؛ لا يتداخلان مع AI-019. علي لا يبدأ AI-020.
+- تقارير علي في `docs/ai-reports/ali/`، تقارير سالم في `docs/ai-reports/salem/`، تقارير خالد في `docs/ai-reports/khaled/`، وتقارير سعود في `docs/ai-reports/saud/`.
+- Prompt 17 لم يبدأ. لا اختبار هاتف فعلي أو SAF provider حي أو OpenList live QA مدعى في هذه المراجعة.
