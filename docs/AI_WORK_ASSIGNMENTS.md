@@ -443,3 +443,12 @@
 - **AI-018 / PR #124:** HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD، Artifact `16269384443`. سالم راجع traversal iterative واختبار depth/cancellation والـ combined-state وatomic backup/ScheduledBackupService tests. الكود اجتاز هذه المراجعة؛ بقي تحديث تقرير AI-018 بالـ SHA/run/artifact ثم CI على exact report-bearing HEAD. لا يزال SUBMITTED / UNDER_PRIMARY_REVIEW حتى إغلاق هذا الشرط.
 - **AI-019 / PR #127:** لا يبدأ تنفيذ إضافي حتى إغلاق AI-018. يبقى HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544` وCI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS، لكن الحالة CHANGES_REQUIRED بسبب restore inserts غير المفحوصة واختبارات fault injection وrollback settings/baseline.
 - **PR #126:** HEAD `f146875717d91e694ff6239e155d3b84abcf9fe1`، CI [48278613728](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278613728) SUCCESS قبل أحدث ملحق حالة؛ بعد تحديث هذا الفرع يجب انتظار CI على HEAD الجديد.
+
+
+
+## الحالة التشغيلية النافذة بعد مراجعة AI-018 — 2026-12-09
+
+- AI-018 / #124: الكود اجتاز المراجعة على `5a3176f891d877d41b329ded2714f867024cbff9` وCI `48278297997` ناجح على exact HEAD. بقي تحديث تقرير علي بنتيجة CI/artifact ثم CI على exact report-bearing HEAD قبل قرار ACCEPTED.
+- AI-019 / #127: **PAUSED / CHANGES_REQUIRED** بقرار سالم. قاعدة الانتقال التلقائي العامة لا تلغي هذا الإيقاف المحدد. لا commits أو تعديل إضافي أو AI-020 حتى إعادة تفعيل صريحة من سالم بعد إغلاق AI-018.
+- نطاق findings المفتوحة في #127: account metadata replacement مع حفظ token المحلي، assertions على accounts round-trip، استبدال نتائج automation_rule_item_results في Incremental restore، fault injection بعد settings apply لإثبات rollback settings/baseline/DB، ومراجعة insert error handling.
+- سالم لا يعدل فرع علي أو تقاريره؛ كل طلبات التعديل موثقة في PR #127 وIssue #77.
