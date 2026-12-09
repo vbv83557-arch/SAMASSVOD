@@ -207,3 +207,13 @@
 - راجعت ScanDatabase واختبارات BackupRestoreIntegrity في #127: CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS على exact HEAD، لكن توجد إدخالات restore غير مفحوصة واختبارات rollback settings/baseline غير كافية. سجلت CHANGES_REQUIRED.
 - لم أعدّل أي ملف إنتاجي أو فرع مملوك لعلي، ولم أدمج أو أغلق أي PR.
 - الوقت الفعلي ومدة التركيز غير مسجلين؛ لا تحتسب أوقات انتظار CI كمدة عمل.
+
+
+
+## سجل مراجعة سالم — 2026-12-09 (AI-018 HEAD 5a3176f)
+
+- راجعت `ScanEngine.walk()` بعد تحويله إلى iterative traversal؛ لا يستعلم عن مجلد فرعي قبل إغلاق Cursor الحالي.
+- راجعت اختبارات العمق 1,200 مستوى وعدم تداخل Cursors، وإلغاء traversal للمجلدات المعلقة، والحالة المركبة لـ LocalScanResult بالعربية والإنجليزية.
+- راجعت AtomicBackupFileWriter وScheduledBackupService tests: partial write/No space/promotion failure تحفظ النسخة السابقة، ولا يسجل backup history قبل نجاح الترقية.
+- CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; Debug artifact ID `16269384443`.
+- لم أدمج بعد؛ طلبت من علي تحديث AI-018 report ثم CI جديد على exact report-bearing HEAD. الوقت الفعلي غير مسجل.
