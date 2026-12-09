@@ -109,3 +109,15 @@
 - **Docs/#126:** HEAD `d38281b28053a0b2429c2c844ac1eb4762363a9c`; CI `48283579735` IN_PROGRESS في آخر فحص. لا دمج قبل اكتماله ومراجعة الوثائق.
 - **#91/#99** مفتوحان وفريدان؛ ينتظران تسوية base/CI بعد إغلاق AI-018.
 - لم يحدث اختبار جهاز أو SAF حي أو OpenList حي في هذه الجولة.
+
+
+
+## 10. أحدث نقطة تسليم — 2026-12-09
+
+- main = `7912ac24c87f084a723353a4fd11c0f4c5e85a50`.
+- PR #126 و#128 مدمجان. CI #126 [48284585936](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48284585936) وCI #128 [48286882357](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48286882357) نجحا على exact PR HEAD لكل منهما. لا يوجد CI مستقل ظاهر على merge commit main.
+- AI-018/#124: HEAD `5a3176f...`; CI #48278297997 SUCCESS؛ مراجعة الكود ناجحة مبدئياً، ينتظر تحديث تقرير علي ثم CI على exact report-bearing HEAD قبل ACCEPTED.
+- AI-019/#127: PAUSED / CHANGES_REQUIRED. تفاصيل findings في Issue #77 وPR #127؛ لا commits حتى إعادة تفعيل سالم.
+- #91/#99: فروع فريدة لكنها 9 commits behind main وCI السابق فشل؛ تسوية بعد AI-018.
+- #122/#113/#83/#71: محفوظة ومفتوحة حتى مقارنة المحتوى التاريخي؛ تم حفظ خطة #113 وأرشيف #83 في main.
+- لا ادعاء باختبار هاتف أو SAF حي أو OpenList حي.
