@@ -40,3 +40,11 @@ Main CI: #48320914450 SUCCESS
 - PR #127 current reviewed HEAD: `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`; exact-head CI #48328641316 SUCCESS; Debug artifact #16296878991. Decision CHANGES_REQUIRED due to account metadata rows introduced by a failed Full/Incremental restore surviving rollback. Ali owns the same branch/PR; correction is recorded in Issue #77 comment 7555470430.
 - PR #135 current HEAD before this documentation refresh: `9d4875505a8a2c2004ef96fd400b8f21c2d2b040`; exact-head CI #48329470463 SUCCESS. This PR is docs/team-onboarding only and its current branch is based on main. New status corrections are being appended; rerun CI on the final updated HEAD before merge.
 - PR #134 remains an older overlapping draft and is preserved; do not merge it. No historical branches or reports are deleted.
+
+
+## Refresh — team reassignment and latest AI-019 review — 2026-12-09
+
+- PR #135 (Salem team/task documentation): HEAD `a70ba61af1849b76e969dab2f4bdbcd3f1050119`, base main `eaf514d98a35ae51e69c3882c90e7285f99805da`, 40 commits ahead / 0 behind, 15 documentation/report paths only. Exact-head CI #48335842185 was IN_PROGRESS at last check. Keep Draft/Open until success and final diff review.
+- PR #127 (Ali AI-019): current HEAD `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`; exact-head CI #48331712846 SUCCESS. Salem rechecked BackupManager, ScanDatabase and BackupRestoreIntegrityTest and confirmed account metadata rollback finding remains unfixed. PR comment #7556074993 and Issue #77 comment #7556076015 record the correction request. CHANGES_REQUIRED; no merge/AI-020.
+- Team: Saud paused temporarily; Khaled now owns ten execution tasks KH-003..KH-012 after transfer of SD-001..SD-005. Official mapping/order in `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`; Saud's SD-001 analysis preserved at Issue #77 comment #7555637859.
+- PR #134 remains preserved as an older overlapping Draft; do not delete or merge it. Reconcile after #135 acceptance.
