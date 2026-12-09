@@ -63,3 +63,28 @@
 - PR #119 مغلق وغير مدمج، فلا يوجد تعارض PR نشط يمنع MainActivity.
 - PR #126 (هذا التوثيق) CI 48265242116 نجح في Lint وUnit/Robolectric وDebug APK ورفع artifact؛ Signed Release skipped. يجب إعادة CI بعد تحديث هذه اللقطة.
 - PR #91 و#99 ما زالا على base 37cc5d06... وغير قابلين للدمج حالياً؛ يلزم reconciliation على current main.
+
+
+
+## 7. أحدث مراجعة مستقلة — 2026-12-09
+
+**main:** `6860614ff9e7e2fda201aa5d4310609c935e4375`; CI main [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) SUCCESS.
+
+| PR | HEAD | CI على HEAD | قرار سالم |
+|---|---|---|---|
+| #124 / AI-018 | `4a5c71b6fdf2d14dbe1f2b8ae33e2b93d63b74c3` | [48269240991](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48269240991) SUCCESS | CHANGES_REQUIRED: combined-state test وSAF cursor nesting |
+| #127 / AI-019 | `01bff4c0b0d5b4296fa4e59916e68ba5b2067544` | [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS | CHANGES_REQUIRED: unchecked restore inserts وfault injection وrollback settings/baseline |
+| #126 / docs | `e2d9034e09b2a92834f200949761216761bf2df6` قبل هذا التحديث | [48267550388](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48267550388) SUCCESS على HEAD القديم فقط | يحتاج CI جديد بعد تحديث هذا الفرع |
+
+### ملاحظات المراجعة
+
+- في #124، اختبار Presenter الحالي يغطي الحالات منفصلة فقط؛ لا يوجد اختبار يجمع cancellation + traversal error + unreadableCount. كما أن `ScanEngine.walk()` يستدعي walk للابن داخل callback قبل إغلاق Cursor الأب. المطلوب traversal iterative/غير متداخل مع اختبار depth/cancellation.
+- في #127، `insertOrThrow` أضيف لبعض الإدخالات، لكن `insertWithOnConflict` ما زال مستخدماً دون التحقق من نتيجة الكتابة في عدة جداول ضمن Full/Incremental restore. يجب عدم إسقاط صفوف بصمت، مع الحفاظ على سياسة التعارض المتوقعة. اختبارات rollback الحالية لا تثبت settings وincremental baseline.
+- #91/#99 لا تزال فروعها على base قديم؛ لا إغلاق أو حذف. PRs التوثيق القديمة #122/#113/#83/#71 تبقى محفوظة حتى نقل المحتوى الفريد.
+- Prompt 17 لم يبدأ؛ لا يوجد اختبار جهاز حقيقي أو SAF provider حي أو OpenList live ضمن هذه الجولة.
+
+### الخطوة التالية
+
+1. علي يصلح AI-018 على فرعه الحالي ويقدم الاختبارات وCI على exact final HEAD.
+2. بعد إغلاق AI-018 يعاد تفعيل AI-019 لمعالجة بقية مسارات restore واختبارات rollback.
+3. سالم يعيد مراجعة diff وCI مستقلاً قبل أي اعتماد أو دمج.
