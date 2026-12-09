@@ -337,16 +337,16 @@
 
 ## متابعة ملكية التنفيذ — 2026-12-09
 
-- [x] **209** قرار المالك بإيقاف سعود مؤقتاً وتجميد التكليفات الجديدة دون حذف فروعه أو تقاريره أو تحليلاته.
-- [x] **210** نقل ملكية نطاق SD-001..SD-005 إلى خالد تحت KH-008..KH-012 وتحديث مصفوفة الفريق.
-- [ ] **211** إكمال KH-003 إلى KH-012 بالتتابع حسب Prompt gates، مع تقارير منفصلة في `docs/ai-reports/khaled/` ومراجعة سالم لكل تسليم.
-- [ ] **212** KH-008: إغلاق Analytics reconciliation/filter matrix وفق تحليل سعود المحفوظ، دون تكرار worker/generation guard المدمج في PR #93.
-- [ ] **213** KH-009: إغلاق فجوات UI/state في Account Comparison واختبار unknown/offline/expired/401/403 وعدم اكتمال الفهرس.
-- [ ] **214** KH-010: استكمال Favorites & Recent حسب المواصفات مع DB/UI tests وعزل الحسابات.
-- [ ] **215** KH-011: استكمال Help Center بالعربية والإنجليزية مع RTL/LTR والبحث وإمكانية الوصول.
-- [ ] **216** KH-012: استكمال Settings matrix والاستمرارية والتطبيع والاختبارات بعد دمج AI-019 وموافقة سالم.
+- [x] **210** قرار المالك بإيقاف سعود مؤقتاً وتجميد التكليفات الجديدة دون حذف فروعه أو تقاريره أو تحليلاته.
+- [x] **211** نقل ملكية نطاق SD-001..SD-005 إلى خالد تحت KH-008..KH-012 وتحديث مصفوفة الفريق.
+- [ ] **212** إكمال KH-003 إلى KH-012 بالتتابع حسب Prompt gates، مع تقارير منفصلة في `docs/ai-reports/khaled/` ومراجعة سالم لكل تسليم.
+- [ ] **213** KH-008: إغلاق Analytics reconciliation/filter matrix وفق تحليل سعود المحفوظ، دون تكرار worker/generation guard المدمج في PR #93.
+- [ ] **214** KH-009: إغلاق فجوات UI/state في Account Comparison واختبار unknown/offline/expired/401/403 وعدم اكتمال الفهرس.
+- [ ] **215** KH-010: استكمال Favorites & Recent حسب المواصفات مع DB/UI tests وعزل الحسابات.
+- [ ] **216** KH-011: استكمال Help Center بالعربية والإنجليزية مع RTL/LTR والبحث وإمكانية الوصول.
+- [ ] **217** KH-012: استكمال Settings matrix والاستمرارية والتطبيع والاختبارات بعد دمج AI-019 وموافقة سالم.
 
 
 ## متابعة الجولة الثالثة لـ AI-019 — 2026-12-09
 
-- [ ] **217** Full وIncremental restore rollback يزيلان account metadata rows التي أضافتها الاستعادة الفاشلة فقط، مع الحفاظ على token/path/synced/active/protection/session للحسابات المحلية السابقة، وإضافة fault-injection tests لكلا المسارين.
+- [ ] **218** Full وIncremental restore rollback يزيلان account metadata rows التي أضافتها الاستعادة الفاشلة فقط، مع الحفاظ على token/path/synced/active/protection/session للحسابات المحلية السابقة، وإضافة fault-injection tests لكلا المسارين.
