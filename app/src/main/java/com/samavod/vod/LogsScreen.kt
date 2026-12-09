@@ -37,6 +37,7 @@ class LogsScreen(private val context: Context) {
         )
         val search = EditText(context).apply {
             hint = if (ar) "ابحث في السجل" else "Search logs"
+            layoutDirection = if (ar) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             setSingleLine()
             setText(query)
             setSelection(text.length)
