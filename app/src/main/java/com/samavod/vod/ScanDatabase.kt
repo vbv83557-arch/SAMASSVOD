@@ -14,6 +14,16 @@ data class AutomationRuleItemResult(val ruleId:Long,val operationId:Long,val ite
 data class InventoryDiff(val added:Int=0,val modified:Int=0,val deleted:Int=0)
 data class RemoteScanPageCursor(val activePath:String,val nextPage:Int,val total:Int,val firstPageFingerprint:String)
 data class ResumableScan(val id:Long,val account:String,val mode:String,val root:String,val activePath:String,val status:String,val count:Int)
+data class AccountRestoreState(
+    val url:String,
+    val token:String?,
+    val path:String?,
+    val synced:Int,
+    val accountName:String,
+    val tier:String,
+    val protected:Int,
+    val active:Int,
+)
 
 class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
     override fun onCreate(db: SQLiteDatabase) {
@@ -130,7 +140,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
     }
     @Synchronized fun put(name:String, uri:String, size:Long, mime:String, modified:Long, hash:String, scannedAt:Long=System.currentTimeMillis()) {
         val v=ContentValues().apply { put("name",name); put("uri",uri); put("size",size); put("mime",mime); put("modified",modified); put("hash",hash); put("scanned",scannedAt) }
-        writableDatabase.insertWithOnConflict("media",null,v,SQLiteDatabase.CONFLICT_REPLACE)
+        if(writableDatabase.insertWithOnConflict("media",null,v,SQLiteDatabase.CONFLICT_REPLACE)==-1L)throw IllegalStateException("Failed to restore or persist media row")
     }
 
     /** Remove stale cache rows only beneath the selected SAF tree after a complete scan. */
@@ -242,7 +252,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
     fun updateWorkflow(workflow:SavedWorkflow){writableDatabase.update("batch_workflows",ContentValues().apply{put("name",workflow.name);put("extension",workflow.extension);put("contains_text",workflow.containsText);put("rename_mode",workflow.renameMode);put("first_arg",workflow.first);put("second_arg",workflow.second);put("action",workflow.action);put("target_path",workflow.targetPath)},"id=?",arrayOf(workflow.id.toString()))}
     fun workflows():List<SavedWorkflow>{val out=mutableListOf<SavedWorkflow>();readableDatabase.rawQuery("SELECT id,name,extension,contains_text,rename_mode,first_arg,second_arg,action,target_path FROM batch_workflows ORDER BY name COLLATE NOCASE",null).use{while(it.moveToNext())out+=SavedWorkflow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getInt(4),it.getString(5),it.getString(6),it.getString(7),it.getString(8))};return out}
     fun removeWorkflow(id:Long){writableDatabase.delete("batch_workflows","id=?",arrayOf(id.toString()))}
-    fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.beginTransaction();try{items.forEach{item->db.insertWithOnConflict("remote_inventory",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)};db.setTransactionSuccessful()}finally{db.endTransaction()}}
+    fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.beginTransaction();try{items.forEach{item->if(db.insertWithOnConflict("remote_inventory",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)==-1L)throw IllegalStateException("Failed to restore remote inventory row: ${item.path}")};db.setTransactionSuccessful()}finally{db.endTransaction()}}
     fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.beginTransaction();try{db.delete("remote_inventory","account_url=?",arrayOf(account));items.forEach{item->db.insertWithOnConflict("remote_inventory",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)};db.setTransactionSuccessful()}finally{db.endTransaction()}}
     /** Commit only a fully fetched inventory. A failed or cancelled scan never touches the live index. */
     @Synchronized fun commitRemoteScan(account:String,items:List<FileItem>,replace:Boolean,folderFingerprints:Map<String,String> = emptyMap()):InventoryDiff{val db=writableDatabase;val before=remoteInventory(account).associateBy{it.path};val seen=items.mapTo(HashSet()){it.path};var changed=0;var added=0;var deleted=0;db.beginTransaction();try{db.delete("scan_stage","account_url=?",arrayOf(account));val now=System.currentTimeMillis();items.forEach{item->val fp=inventoryFingerprint(item);val old=before[item.path];if(old==null)added++ else if(inventoryFingerprint(old)!=fp)changed++;val v=ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",now)};db.insertWithOnConflict("scan_stage",null,v,SQLiteDatabase.CONFLICT_REPLACE)};deleted=if(replace)before.keys.count{it !in seen} else 0;if(replace)db.delete("remote_inventory","account_url=?",arrayOf(account));db.execSQL("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned) SELECT account_url,path,name,is_dir,size,modified,mime,hash,scanned FROM scan_stage WHERE account_url=?",arrayOf(account));db.delete("inventory_fingerprints","account_url=?",arrayOf(account));items.forEach{item->db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("fingerprint",inventoryFingerprint(item));put("algorithm","SAMAVOD-META-SHA256-v1");put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};folderFingerprints.forEach{(path,fingerprint)->db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path","folder:$path");put("fingerprint",fingerprint);put("algorithm","SAMAVOD-FOLDER-META-SHA256-v1");put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};db.delete("scan_stage","account_url=?",arrayOf(account));db.setTransactionSuccessful()}finally{db.endTransaction()};return InventoryDiff(added,changed,deleted)}
@@ -260,14 +270,234 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
     fun updateScanTelemetry(id:Long,requests:Int,foldersSkipped:Int,requestsAvoided:Int,retries:Int){writableDatabase.update("scan_runs",ContentValues().apply{put("requests_made",requests);put("folders_skipped",foldersSkipped);put("requests_avoided",requestsAvoided);put("retry_count",retries)},"id=?",arrayOf(id.toString()))}
     fun totalRemoteSize(account:String):Long=readableDatabase.rawQuery("SELECT COALESCE(SUM(size),0) FROM remote_inventory WHERE account_url=? AND is_dir=0",arrayOf(account)).use{if(it.moveToFirst())it.getLong(0)else 0L}
     /** Replace only user collections explicitly selected for backup restore; account credentials remain untouched. */
-    fun replaceBackupCollections(root:JSONObject,groups:Set<String>){val db=writableDatabase;db.beginTransaction();try{
-        if("accounts" in groups){val rows=root.optJSONArray("accounts")?:JSONArray();for(i in 0 until rows.length()){val x=rows.optJSONObject(i)?:continue;val url=x.optString("url").trimEnd('/');if(!url.startsWith("http"))continue;val values=ContentValues().apply{put("account_name",x.optString("name",url));put("tier",x.optString("tier","FULL"))};if(db.update("sources",values,"url=?",arrayOf(url))==0)db.insertWithOnConflict("sources",null,ContentValues(values).apply{put("url",url);put("token","");put("path","/");put("synced",0);put("protected",0);put("active",0)},SQLiteDatabase.CONFLICT_IGNORE)}}
-        if("favorites" in groups){db.delete("favorites",null,null);val rows=root.optJSONArray("favorites")?:JSONArray();for(i in 0 until rows.length()){val x=rows.optJSONObject(i)?:continue;db.insertWithOnConflict("favorites",null,ContentValues().apply{put("account_url",x.optString("account"));put("path",x.optString("path"));put("label",x.optString("label"));put("kind",x.optString("kind","folder"))},SQLiteDatabase.CONFLICT_REPLACE)}}
-        if("paths" in groups){db.delete("recent_locations",null,null);db.delete("recent_files",null,null);val rows=root.optJSONArray("recent")?:JSONArray();for(i in 0 until rows.length()){val x=rows.optJSONObject(i)?:continue;db.insertWithOnConflict("recent_locations",null,ContentValues().apply{put("account_url",x.optString("account"));put("path",x.optString("path"));put("opened",x.optLong("opened",System.currentTimeMillis()))},SQLiteDatabase.CONFLICT_REPLACE)};val files=root.optJSONArray("recentFiles")?:JSONArray();for(i in 0 until files.length()){val x=files.optJSONObject(i)?:continue;db.insertWithOnConflict("recent_files",null,ContentValues().apply{put("account_url",x.optString("account"));put("path",x.optString("path"));put("opened",x.optLong("opened",System.currentTimeMillis()))},SQLiteDatabase.CONFLICT_REPLACE)}}
-        if("saved" in groups){db.delete("saved_batch_commands",null,null);db.delete("automation_rules",null,null);db.delete("batch_workflows",null,null);val commands=root.optJSONArray("savedBatchCommands")?:JSONArray();for(i in 0 until commands.length()){val x=commands.optJSONObject(i)?:continue;db.insert("saved_batch_commands",null,ContentValues().apply{put("name",x.optString("name"));put("mode",x.optInt("mode"));put("first_arg",x.optString("first"));put("second_arg",x.optString("second"));put("created",System.currentTimeMillis())})};val rules=root.optJSONArray("automationRules")?:JSONArray();for(i in 0 until rules.length()){val x=rules.optJSONObject(i)?:continue;db.insert("automation_rules",null,ContentValues().apply{put("name",x.optString("name"));put("extension",x.optString("extension"));put("contains_text",x.optString("contains"));put("target_path",x.optString("target"));put("move",if(x.optBoolean("move"))1 else 0);put("created",System.currentTimeMillis());put("enabled",if(x.optBoolean("enabled",true))1 else 0);put("priority",x.optInt("priority",0));if(x.has("minSizeBytes")&&!x.isNull("minSizeBytes"))put("min_size_bytes",x.optLong("minSizeBytes"));if(x.has("maxSizeBytes")&&!x.isNull("maxSizeBytes"))put("max_size_bytes",x.optLong("maxSizeBytes"));if(x.has("modifiedBeforeMillis")&&!x.isNull("modifiedBeforeMillis"))put("modified_before",x.optLong("modifiedBeforeMillis"));if(x.has("modifiedAfterMillis")&&!x.isNull("modifiedAfterMillis"))put("modified_after",x.optLong("modifiedAfterMillis"));put("path_prefix",x.optString("pathPrefix"));put("account_url",x.optString("accountUrl"));if(x.has("lastRunAtMillis")&&!x.isNull("lastRunAtMillis"))put("last_run_at",x.optLong("lastRunAtMillis"));put("last_result",x.optString("lastResult"))})};val itemResults=root.optJSONArray("automationRuleItemResults")?:JSONArray();for(i in 0 until itemResults.length()){val item=itemResults.optJSONObject(i)?:continue;val ruleId=item.optLong("ruleId");val operationId=item.optLong("operationId");val itemPath=item.optString("itemPath");if(ruleId<=0||operationId<=0||itemPath.isBlank())continue;db.insertWithOnConflict("automation_rule_item_results",null,ContentValues().apply{put("rule_id",ruleId);put("operation_id",operationId);put("item_path",itemPath);put("status",item.optString("status"));put("error",item.optString("error"));put("updated_at",item.optLong("updatedAt",System.currentTimeMillis()))},SQLiteDatabase.CONFLICT_REPLACE)};val workflows=root.optJSONArray("batchWorkflows")?:JSONArray();for(i in 0 until workflows.length()){val x=workflows.optJSONObject(i)?:continue;db.insert("batch_workflows",null,ContentValues().apply{put("name",x.optString("name"));put("extension",x.optString("extension"));put("contains_text",x.optString("contains"));put("rename_mode",x.optInt("renameMode",-1));put("first_arg",x.optString("first"));put("second_arg",x.optString("second"));put("action",x.optString("action","NONE"));put("target_path",x.optString("target"));put("created",System.currentTimeMillis())})}}
-        if("scan" in groups){db.delete("scan_runs",null,null);db.delete("inventory_fingerprints",null,null);val fingerprints=root.optJSONArray("fingerprints")?:JSONArray();for(i in 0 until fingerprints.length()){val x=fingerprints.optJSONObject(i)?:continue;val account=x.optString("account");val path=x.optString("path");val fp=x.optString("fingerprint");if(account.isBlank()||path.isBlank()||fp.isBlank())continue;db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path",path);put("fingerprint",fp);put("algorithm",x.optString("algorithm","SAMAVOD-META-SHA256-v1"));put("created",x.optLong("created",System.currentTimeMillis()))},SQLiteDatabase.CONFLICT_REPLACE)};val runs=root.optJSONArray("scanRuns")?:JSONArray();for(i in 0 until runs.length()){val x=runs.optJSONObject(i)?:continue;val account=x.optString("account");val mode=x.optString("mode");if(account.isBlank()||mode.isBlank())continue;db.insert("scan_runs",null,ContentValues().apply{put("account_url",account);put("mode",mode);put("started",x.optLong("started"));put("finished",x.optLong("finished"));put("item_count",x.optInt("items"));put("status",x.optString("status","Completed"));put("error",x.optString("error"));put("added_count",x.optInt("added"));put("modified_count",x.optInt("modified"));put("deleted_count",x.optInt("deleted"));put("requests_made",x.optInt("requestsMade"));put("folders_skipped",x.optInt("foldersSkipped"));put("requests_avoided",x.optInt("requestsAvoided"));put("retry_count",x.optInt("retries"))})}}
-        if("activity" in groups){db.delete("operations",null,null);val rows=root.optJSONArray("activity")?:JSONArray();for(i in 0 until rows.length()){val x=rows.optJSONObject(i)?:continue;db.insert("operations",null,ContentValues().apply{put("action",x.optString("action"));put("detail",x.optString("detail"));put("time",x.optLong("time",System.currentTimeMillis()))})}}
-        db.setTransactionSuccessful()}finally{db.endTransaction()}}
+    private fun restoreAccountMetadata(db:SQLiteDatabase,item:JSONObject):Long?{
+        val url=item.optString("url").trimEnd('/')
+        if(!url.startsWith("http"))return null
+        val name=item.optString("name",url)
+        val exists=db.rawQuery("SELECT protected FROM sources WHERE url=? LIMIT 1",arrayOf(url)).use{cursor->if(cursor.moveToFirst())cursor.getInt(0)!=0 else false}
+        val values=ContentValues().apply{
+            put("account_name",name)
+            put("tier",item.optString("tier","FULL"))
+            put("protected",if(exists||item.optBoolean("protected")||AccountSafety.isCompleted(name))1 else 0)
+        }
+        val accountExists=db.rawQuery("SELECT 1 FROM sources WHERE url=? LIMIT 1",arrayOf(url)).use{it.moveToFirst()}
+        if(accountExists){
+            if(db.update("sources",values,"url=?",arrayOf(url))!=1)throw IllegalStateException("Failed to update account metadata for $url")
+            val stillExists=db.rawQuery("SELECT 1 FROM sources WHERE url=? LIMIT 1",arrayOf(url)).use{it.moveToFirst()}
+            if(!stillExists)throw IllegalStateException("Failed to restore account metadata for $url")
+            return null
+        }
+        val inserted=db.insertWithOnConflict("sources",null,ContentValues(values).apply{
+            put("url",url);put("token","");put("path","/");put("synced",0);put("active",0)
+        },SQLiteDatabase.CONFLICT_IGNORE)
+        if(inserted==-1L){
+            val conflictExists=db.rawQuery("SELECT 1 FROM sources WHERE url=? LIMIT 1",arrayOf(url)).use{it.moveToFirst()}
+            if(!conflictExists)throw IllegalStateException("Failed to restore account metadata for $url")
+            return null
+        }
+        return inserted
+    }
+    /** Captures every local source field in memory only; credentials never enter a backup file. */
+    fun accountRestoreSnapshot():List<AccountRestoreState>{
+        val snapshot=mutableListOf<AccountRestoreState>()
+        readableDatabase.rawQuery(
+            "SELECT url,token,path,synced,account_name,tier,protected,active FROM sources ORDER BY id",
+            null,
+        ).use{cursor->
+            while(cursor.moveToNext()){
+                snapshot+=AccountRestoreState(
+                    url=cursor.getString(0),
+                    token=cursor.getString(1),
+                    path=cursor.getString(2),
+                    synced=cursor.getInt(3),
+                    accountName=cursor.getString(4).orEmpty(),
+                    tier=cursor.getString(5).orEmpty(),
+                    protected=cursor.getInt(6),
+                    active=cursor.getInt(7),
+                )
+            }
+        }
+        return snapshot
+    }
+    /**
+     * Rolls back account rows created by this restore and restores the exact pre-restore
+     * local source fields. The in-memory snapshot is never serialized or exported.
+     */
+    fun rollbackRestoredAccounts(snapshot:List<AccountRestoreState>,insertedAccountIds:Set<Long>){
+        val db=writableDatabase
+        db.beginTransaction()
+        try{
+            insertedAccountIds.forEach{id->
+                db.delete(
+                    "sources",
+                    "id=? AND COALESCE(token,'')='' AND COALESCE(path,'/')='/' AND COALESCE(synced,0)=0 AND COALESCE(active,0)=0",
+                    arrayOf(id.toString()),
+                )
+            }
+            snapshot.forEach{account->
+                val exists=db.rawQuery("SELECT 1 FROM sources WHERE url=? LIMIT 1",arrayOf(account.url)).use{it.moveToFirst()}
+                if(exists){
+                    val values=ContentValues().apply{
+                        if(account.token==null)putNull("token") else put("token",account.token)
+                        if(account.path==null)putNull("path") else put("path",account.path)
+                        put("synced",account.synced)
+                        put("account_name",account.accountName)
+                        put("tier",account.tier)
+                        put("protected",account.protected)
+                        put("active",account.active)
+                    }
+                    if(db.update("sources",values,"url=?",arrayOf(account.url))!=1){
+                        throw IllegalStateException("Failed to restore local account state for ${account.url}")
+                    }
+                }else{
+                    throw IllegalStateException("Pre-restore account disappeared during rollback: ${account.url}")
+                }
+            }
+            db.setTransactionSuccessful()
+        }finally{db.endTransaction()}
+    }
+    private fun insertRestoreRow(db:SQLiteDatabase,table:String,values:ContentValues,conflict:Int=SQLiteDatabase.CONFLICT_ABORT){
+        if(db.insertWithOnConflict(table,null,values,conflict)==-1L)throw IllegalStateException("Failed to restore row in $table")
+    }
+    /** Replace only user collections explicitly selected for backup restore; account credentials remain untouched. */
+    fun replaceBackupCollections(root:JSONObject,groups:Set<String>):Set<Long>{
+        val db=writableDatabase
+        val insertedAccountIds=linkedSetOf<Long>()
+        db.beginTransaction()
+        try{
+            if("accounts" in groups){
+                val rows=root.optJSONArray("accounts")?:JSONArray()
+                for(i in 0 until rows.length())rows.optJSONObject(i)?.let{item->restoreAccountMetadata(db,item)?.let{insertedAccountIds.add(it)}}
+            }
+            if("favorites" in groups){
+                db.delete("favorites",null,null)
+                val rows=root.optJSONArray("favorites")?:JSONArray()
+                for(i in 0 until rows.length()){
+                    val x=rows.optJSONObject(i)?:continue
+                    insertRestoreRow(db,"favorites",ContentValues().apply{
+                        put("account_url",x.optString("account"));put("path",x.optString("path"))
+                        put("label",x.optString("label"));put("kind",x.optString("kind","folder"))
+                    },SQLiteDatabase.CONFLICT_REPLACE)
+                }
+            }
+            if("paths" in groups){
+                db.delete("recent_locations",null,null);db.delete("recent_files",null,null)
+                val rows=root.optJSONArray("recent")?:JSONArray()
+                for(i in 0 until rows.length()){
+                    val x=rows.optJSONObject(i)?:continue
+                    insertRestoreRow(db,"recent_locations",ContentValues().apply{
+                        put("account_url",x.optString("account"));put("path",x.optString("path"))
+                        put("opened",x.optLong("opened",System.currentTimeMillis()))
+                    },SQLiteDatabase.CONFLICT_REPLACE)
+                }
+                val files=root.optJSONArray("recentFiles")?:JSONArray()
+                for(i in 0 until files.length()){
+                    val x=files.optJSONObject(i)?:continue
+                    val filePath=x.optString("path")
+                    insertRestoreRow(db,"recent_files",ContentValues().apply{
+                        put("account_url",x.optString("account"));put("path",filePath)
+                        put("opened",x.optLong("opened",System.currentTimeMillis()))
+                        put("label",x.optString("label",filePath.substringAfterLast('/')))
+                        put("kind",x.optString("kind","file"))
+                    },SQLiteDatabase.CONFLICT_REPLACE)
+                }
+            }
+            if("saved" in groups){
+                db.delete("saved_batch_commands",null,null);db.delete("automation_rules",null,null)
+                db.delete("batch_workflows",null,null);db.delete("automation_rule_item_results",null,null)
+                val commands=root.optJSONArray("savedBatchCommands")?:JSONArray()
+                for(i in 0 until commands.length()){
+                    val x=commands.optJSONObject(i)?:continue
+                    db.insertOrThrow("saved_batch_commands",null,ContentValues().apply{
+                        put("name",x.optString("name"));put("mode",x.optInt("mode"))
+                        put("first_arg",x.optString("first"));put("second_arg",x.optString("second"))
+                        put("created",System.currentTimeMillis())
+                    })
+                }
+                val rules=root.optJSONArray("automationRules")?:JSONArray()
+                for(i in 0 until rules.length()){
+                    val x=rules.optJSONObject(i)?:continue
+                    db.insertOrThrow("automation_rules",null,ContentValues().apply{
+                        if(x.has("id"))put("id",x.optLong("id"))
+                        put("name",x.optString("name"));put("extension",x.optString("extension"))
+                        put("contains_text",x.optString("contains"));put("target_path",x.optString("target"))
+                        put("move",if(x.optBoolean("move"))1 else 0);put("created",System.currentTimeMillis())
+                        put("enabled",if(x.optBoolean("enabled",true))1 else 0);put("priority",x.optInt("priority",0))
+                        if(x.has("minSizeBytes")&&!x.isNull("minSizeBytes"))put("min_size_bytes",x.optLong("minSizeBytes"))
+                        if(x.has("maxSizeBytes")&&!x.isNull("maxSizeBytes"))put("max_size_bytes",x.optLong("maxSizeBytes"))
+                        if(x.has("modifiedBeforeMillis")&&!x.isNull("modifiedBeforeMillis"))put("modified_before",x.optLong("modifiedBeforeMillis"))
+                        if(x.has("modifiedAfterMillis")&&!x.isNull("modifiedAfterMillis"))put("modified_after",x.optLong("modifiedAfterMillis"))
+                        put("path_prefix",x.optString("pathPrefix"));put("account_url",x.optString("accountUrl"))
+                        if(x.has("lastRunAtMillis")&&!x.isNull("lastRunAtMillis"))put("last_run_at",x.optLong("lastRunAtMillis"))
+                        put("last_result",x.optString("lastResult"))
+                    })
+                }
+                val itemResults=root.optJSONArray("automationRuleItemResults")?:JSONArray()
+                for(i in 0 until itemResults.length()){
+                    val item=itemResults.optJSONObject(i)?:continue
+                    val ruleId=item.optLong("ruleId");val operationId=item.optLong("operationId")
+                    val itemPath=item.optString("itemPath")
+                    require(ruleId>0L&&operationId>0L&&itemPath.isNotBlank()){ "Invalid automation rule item result in backup" }
+                    db.insertOrThrow("automation_rule_item_results",null,ContentValues().apply{
+                        put("rule_id",ruleId);put("operation_id",operationId);put("item_path",itemPath)
+                        put("status",item.optString("status"));put("error",item.optString("error"))
+                        put("updated_at",item.optLong("updatedAt",System.currentTimeMillis()))
+                    })
+                }
+                val workflows=root.optJSONArray("batchWorkflows")?:JSONArray()
+                for(i in 0 until workflows.length()){
+                    val x=workflows.optJSONObject(i)?:continue
+                    db.insertOrThrow("batch_workflows",null,ContentValues().apply{
+                        put("name",x.optString("name"));put("extension",x.optString("extension"))
+                        put("contains_text",x.optString("contains"));put("rename_mode",x.optInt("renameMode",-1))
+                        put("first_arg",x.optString("first"));put("second_arg",x.optString("second"))
+                        put("action",x.optString("action","NONE"));put("target_path",x.optString("target"))
+                        put("created",System.currentTimeMillis())
+                    })
+                }
+            }
+            if("scan" in groups){
+                db.delete("scan_runs",null,null);db.delete("inventory_fingerprints",null,null)
+                val fingerprints=root.optJSONArray("fingerprints")?:JSONArray()
+                for(i in 0 until fingerprints.length()){
+                    val x=fingerprints.optJSONObject(i)?:continue
+                    val account=x.optString("account");val path=x.optString("path");val fp=x.optString("fingerprint")
+                    require(account.isNotBlank()&&path.isNotBlank()&&fp.isNotBlank()){ "Invalid inventory fingerprint in backup" }
+                    insertRestoreRow(db,"inventory_fingerprints",ContentValues().apply{
+                        put("account_url",account);put("path",path);put("fingerprint",fp)
+                        put("algorithm",x.optString("algorithm","SAMAVOD-META-SHA256-v1"))
+                        put("created",x.optLong("created",System.currentTimeMillis()))
+                    },SQLiteDatabase.CONFLICT_REPLACE)
+                }
+                val runs=root.optJSONArray("scanRuns")?:JSONArray()
+                for(i in 0 until runs.length()){
+                    val x=runs.optJSONObject(i)?:continue
+                    val account=x.optString("account");val mode=x.optString("mode")
+                    require(account.isNotBlank()&&mode.isNotBlank()){ "Invalid scan run in backup" }
+                    db.insertOrThrow("scan_runs",null,ContentValues().apply{
+                        put("account_url",account);put("mode",mode);put("started",x.optLong("started"))
+                        put("finished",x.optLong("finished"));put("item_count",x.optInt("items"))
+                        put("status",x.optString("status","Completed"));put("error",x.optString("error"))
+                        put("added_count",x.optInt("added"));put("modified_count",x.optInt("modified"))
+                        put("deleted_count",x.optInt("deleted"))
+                    })
+                }
+            }
+            if("activity" in groups){
+                db.delete("operations",null,null)
+                val rows=root.optJSONArray("activity")?:JSONArray()
+                for(i in 0 until rows.length()){
+                    val x=rows.optJSONObject(i)?:continue
+                    db.insertOrThrow("operations",null,ContentValues().apply{
+                        put("action",x.optString("action"));put("detail",x.optString("detail"))
+                        put("time",x.optLong("time",System.currentTimeMillis()))
+                    })
+                }
+            }
+            db.setTransactionSuccessful()
+            return insertedAccountIds
+        }finally{db.endTransaction()}
+    }
     fun scanTelemetry(runId:Long):String?=readableDatabase.rawQuery("SELECT requests_made,folders_skipped,requests_avoided,retry_count,status,error,started,finished,item_count FROM scan_runs WHERE id=?",arrayOf(runId.toString())).use{if(it.moveToFirst())listOf(it.getInt(0),it.getInt(1),it.getInt(2),it.getInt(3),it.getString(4),it.getString(5),it.getLong(6),it.getLong(7),it.getInt(8)).joinToString("|")else null}
     fun scanHistory(limit:Int=20):List<String>{val out=mutableListOf<String>();readableDatabase.rawQuery("SELECT account_url,mode,started,item_count,status,error,added_count,modified_count,deleted_count,requests_made,folders_skipped,requests_avoided,retry_count FROM scan_runs ORDER BY started DESC LIMIT ?",arrayOf(limit.coerceIn(1,100).toString())).use{while(it.moveToNext())out.add(listOf(it.getString(0),it.getString(1),it.getLong(2).toString(),it.getInt(3).toString(),it.getString(4),it.getString(5),it.getInt(6).toString(),it.getInt(7).toString(),it.getInt(8).toString(),it.getInt(9).toString(),it.getInt(10).toString(),it.getInt(11).toString(),it.getInt(12).toString()).joinToString("|"))};return out}
     fun scanRunSnapshot():JSONArray{val rows=JSONArray();readableDatabase.rawQuery("SELECT account_url,mode,started,finished,item_count,status,error,added_count,modified_count,deleted_count,requests_made,folders_skipped,requests_avoided,retry_count FROM scan_runs ORDER BY id",null).use{while(it.moveToNext())rows.put(JSONObject().put("account",it.getString(0)).put("mode",it.getString(1)).put("started",it.getLong(2)).put("finished",it.getLong(3)).put("items",it.getInt(4)).put("status",it.getString(5)).put("error",it.getString(6)).put("added",it.getInt(7)).put("modified",it.getInt(8)).put("deleted",it.getInt(9)).put("requestsMade",it.getInt(10)).put("foldersSkipped",it.getInt(11)).put("requestsAvoided",it.getInt(12)).put("retries",it.getInt(13)))};return rows}
@@ -298,11 +528,27 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
     fun hasSuccessfulIndexedScan(account:String):Boolean=readableDatabase.rawQuery("SELECT 1 FROM scan_runs WHERE account_url=? AND mode!='TEMP' AND status='Completed' LIMIT 1",arrayOf(account)).use{it.moveToFirst()}
     /** Returns the finished time and item count of the last successful non-temporary index scan. */
     fun lastSuccessfulIndexedScan(account:String):Pair<Long,Int>?=readableDatabase.rawQuery("SELECT finished,item_count FROM scan_runs WHERE account_url=? AND mode!='TEMP' AND status='Completed' ORDER BY id DESC LIMIT 1",arrayOf(account)).use{if(it.moveToFirst())it.getLong(0) to it.getInt(1) else null}
-    fun exportSnapshot():JSONObject{val root=JSONObject().put("format","samavod-library-backup").put("version",1).put("createdAt",System.currentTimeMillis());val local=JSONArray();items().forEach{local.put(JSONObject().put("name",it.name).put("uri",it.uri).put("size",it.size).put("mime",it.mime).put("modified",it.modified).put("hash",it.hash))};root.put("localFiles",local);val accountRows=JSONArray();accounts().forEach{accountRows.put(JSONObject().put("name",it.name).put("url",it.baseUrl).put("tier",it.tier))};root.put("accounts",accountRows);val cloud=JSONArray();readableDatabase.rawQuery("SELECT DISTINCT account_url FROM remote_inventory",null).use{while(it.moveToNext()){val account=it.getString(0);val files=JSONArray();remoteInventory(account).forEach{item->files.put(JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("hash",item.hash?:""))};cloud.put(JSONObject().put("accountUrl",account).put("files",files))}};root.put("remoteInventories",cloud);val fav=JSONArray();favoriteEntries().forEach{fav.put(JSONObject().put("account",it.account).put("path",it.path).put("label",it.label).put("kind",it.kind))};root.put("favorites",fav);val recentRows=JSONArray();recent().forEach{(account,path,opened)->recentRows.put(JSONObject().put("account",account).put("path",path).put("opened",opened))};root.put("recent",recentRows);val recentFilesArray=JSONArray();recentFiles().forEach{(account,path,opened)->recentFilesArray.put(JSONObject().put("account",account).put("path",path).put("opened",opened))};root.put("recentFiles",recentFilesArray);val commands=JSONArray();batchCommands().forEach{commands.put(JSONObject().put("name",it.name).put("mode",it.mode).put("first",it.first).put("second",it.second))};root.put("savedBatchCommands",commands);val rules=JSONArray();automationRules().forEach{rules.put(JSONObject().put("id",it.id).put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("target",it.targetPath).put("move",it.move).put("enabled",it.enabled).put("priority",it.priority).put("minSizeBytes",it.minSizeBytes).put("maxSizeBytes",it.maxSizeBytes).put("modifiedBeforeMillis",it.modifiedBeforeMillis).put("modifiedAfterMillis",it.modifiedAfterMillis).put("pathPrefix",it.pathPrefix).put("accountUrl",it.accountUrl).put("lastRunAtMillis",it.lastRunAtMillis).put("lastResult",it.lastResult))};root.put("automationRules",rules);val itemResults=JSONArray();readableDatabase.rawQuery("SELECT rule_id,operation_id,item_path,status,error,updated_at FROM automation_rule_item_results ORDER BY id",null).use{while(it.moveToNext()){itemResults.put(JSONObject().put("ruleId",it.getLong(0)).put("operationId",it.getLong(1)).put("itemPath",it.getString(2)).put("status",it.getString(3)).put("error",it.getString(4)).put("updatedAt",it.getLong(5)))}};root.put("automationRuleItemResults",itemResults);val workflows=JSONArray();workflows().forEach{workflows.put(JSONObject().put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("renameMode",it.renameMode).put("first",it.first).put("second",it.second).put("action",it.action).put("target",it.targetPath))};root.put("batchWorkflows",workflows);root.put("activity",activitySnapshot());return root}
+    fun exportSnapshot():JSONObject{val root=JSONObject().put("format","samavod-library-backup").put("version",1).put("createdAt",System.currentTimeMillis());val local=JSONArray();items().forEach{local.put(JSONObject().put("name",it.name).put("uri",it.uri).put("size",it.size).put("mime",it.mime).put("modified",it.modified).put("hash",it.hash))};root.put("localFiles",local);val accountRows=JSONArray();accounts().forEach{accountRows.put(JSONObject().put("name",it.name).put("url",it.baseUrl).put("tier",it.tier).put("protected",it.protected))};root.put("accounts",accountRows);val cloud=JSONArray();readableDatabase.rawQuery("SELECT DISTINCT account_url FROM remote_inventory",null).use{while(it.moveToNext()){val account=it.getString(0);val files=JSONArray();remoteInventory(account).forEach{item->files.put(JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("hash",item.hash?:""))};cloud.put(JSONObject().put("accountUrl",account).put("files",files))}};root.put("remoteInventories",cloud);val fav=JSONArray();favoriteEntries().forEach{fav.put(JSONObject().put("account",it.account).put("path",it.path).put("label",it.label).put("kind",it.kind))};root.put("favorites",fav);val recentRows=JSONArray();recent().forEach{(account,path,opened)->recentRows.put(JSONObject().put("account",account).put("path",path).put("opened",opened))};root.put("recent",recentRows);val recentFilesArray=JSONArray();recentFileEntries().forEach{item->recentFilesArray.put(JSONObject().put("account",item.account).put("path",item.path).put("opened",item.opened).put("label",item.label).put("kind",item.kind))};root.put("recentFiles",recentFilesArray);val commands=JSONArray();batchCommands().forEach{commands.put(JSONObject().put("name",it.name).put("mode",it.mode).put("first",it.first).put("second",it.second))};root.put("savedBatchCommands",commands);val rules=JSONArray();automationRules().forEach{rules.put(JSONObject().put("id",it.id).put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("target",it.targetPath).put("move",it.move).put("enabled",it.enabled).put("priority",it.priority).put("minSizeBytes",it.minSizeBytes).put("maxSizeBytes",it.maxSizeBytes).put("modifiedBeforeMillis",it.modifiedBeforeMillis).put("modifiedAfterMillis",it.modifiedAfterMillis).put("pathPrefix",it.pathPrefix).put("accountUrl",it.accountUrl).put("lastRunAtMillis",it.lastRunAtMillis).put("lastResult",it.lastResult))};root.put("automationRules",rules);val itemResults=JSONArray();readableDatabase.rawQuery("SELECT rule_id,operation_id,item_path,status,error,updated_at FROM automation_rule_item_results ORDER BY id",null).use{while(it.moveToNext()){itemResults.put(JSONObject().put("ruleId",it.getLong(0)).put("operationId",it.getLong(1)).put("itemPath",it.getString(2)).put("status",it.getString(3)).put("error",it.getString(4)).put("updatedAt",it.getLong(5)))}};root.put("automationRuleItemResults",itemResults);val workflows=JSONArray();workflows().forEach{workflows.put(JSONObject().put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("renameMode",it.renameMode).put("first",it.first).put("second",it.second).put("action",it.action).put("target",it.targetPath))};root.put("batchWorkflows",workflows);root.put("activity",activitySnapshot());return root}
     /** Exact replacement for selected non-secret data groups, wrapped in one SQLite transaction. */
-    fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>){val db=writableDatabase;db.beginTransaction();try{if("device" in groups)db.delete("media",null,null);if("cloud" in groups)db.delete("remote_inventory",null,null);if("favorites" in groups)db.delete("favorites",null,null);if("paths" in groups){db.delete("recent_locations",null,null);db.delete("recent_files",null,null)};if("saved" in groups){db.delete("saved_batch_commands",null,null);db.delete("automation_rules",null,null);db.delete("batch_workflows",null,null);db.delete("automation_rule_item_results",null,null)};if("scan" in groups){db.delete("scan_runs",null,null);db.delete("inventory_fingerprints",null,null)};if("activity" in groups)db.delete("operations",null,null);restoreSnapshot(root,groups);db.setTransactionSuccessful()}finally{db.endTransaction()}}
-    fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf("device","accounts","cloud","favorites","paths","saved","scan")){
+    fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{
         val db=writableDatabase
+        db.beginTransaction()
+        try{
+            if("device" in groups)db.delete("media",null,null)
+            if("cloud" in groups)db.delete("remote_inventory",null,null)
+            if("favorites" in groups)db.delete("favorites",null,null)
+            if("paths" in groups){db.delete("recent_locations",null,null);db.delete("recent_files",null,null)}
+            if("saved" in groups){db.delete("saved_batch_commands",null,null);db.delete("automation_rules",null,null);db.delete("batch_workflows",null,null);db.delete("automation_rule_item_results",null,null)}
+            if("scan" in groups){db.delete("scan_runs",null,null);db.delete("inventory_fingerprints",null,null)}
+            if("activity" in groups)db.delete("operations",null,null)
+            val insertedAccountIds=restoreSnapshot(root,groups)
+            db.setTransactionSuccessful()
+            return insertedAccountIds
+        }finally{db.endTransaction()}
+    }
+    fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf("device","accounts","cloud","favorites","paths","saved","scan")):Set<Long>{
+        val db=writableDatabase
+        val insertedAccountIds=linkedSetOf<Long>()
         fun included(group:String)=group in groups
         db.beginTransaction()
         try {
@@ -312,45 +558,46 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
             }
             if(included("accounts")){
                 val rows=root.optJSONArray("accounts")?:JSONArray()
-                for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;val url=item.optString("url").trimEnd('/');if(!url.startsWith("http"))continue;val name=item.optString("name",url);db.insertWithOnConflict("sources",null,ContentValues().apply{put("url",url);put("token","");put("path","/");put("synced",0);put("account_name",name);put("tier",item.optString("tier","FULL"));put("protected",if(item.optBoolean("protected"))1 else 0);put("active",if(item.optBoolean("active"))1 else 0)},SQLiteDatabase.CONFLICT_IGNORE)}
+                for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;restoreAccountMetadata(db,item)?.let{insertedAccountIds.add(it)}}
             }
             if(included("cloud")){
                 val inventories=root.optJSONArray("remoteInventories")?:JSONArray()
-                for(i in 0 until inventories.length()){val inv=inventories.optJSONObject(i)?:continue;val account=inv.optString("accountUrl");if(account.isBlank())continue;val rows=inv.optJSONArray("files")?:JSONArray();for(j in 0 until rows.length()){val item=rows.optJSONObject(j)?:continue;val path=item.optString("path");if(path.isBlank())continue;db.insertWithOnConflict("remote_inventory",null,ContentValues().apply{put("account_url",account);put("path",path);put("name",item.optString("name"));put("is_dir",if(item.optBoolean("directory"))1 else 0);put("size",item.optLong("size"));put("modified",item.optString("modified"));put("mime",mimeForName(item.optString("name")));put("hash",item.optString("hash"));put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)}}
+                for(i in 0 until inventories.length()){val inv=inventories.optJSONObject(i)?:continue;val account=inv.optString("accountUrl");if(account.isBlank())continue;val rows=inv.optJSONArray("files")?:JSONArray();for(j in 0 until rows.length()){val item=rows.optJSONObject(j)?:continue;val path=item.optString("path");if(path.isBlank())continue;insertRestoreRow(db,"remote_inventory",ContentValues().apply{put("account_url",account);put("path",path);put("name",item.optString("name"));put("is_dir",if(item.optBoolean("directory"))1 else 0);put("size",item.optLong("size"));put("modified",item.optString("modified"));put("mime",mimeForName(item.optString("name")));put("hash",item.optString("hash"));put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)}}
             }
-            if(included("favorites")){val rows=root.optJSONArray("favorites")?:JSONArray();for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;favorite(item.optString("account"),item.optString("path"),item.optString("label"),item.optString("kind","folder"))}}
+            if(included("favorites")){val rows=root.optJSONArray("favorites")?:JSONArray();for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;insertRestoreRow(db,"favorites",ContentValues().apply{put("account_url",item.optString("account"));put("path",item.optString("path"));put("label",item.optString("label"));put("kind",item.optString("kind","folder"))},SQLiteDatabase.CONFLICT_REPLACE)}}
             if(included("paths")){
-                val recentRows=root.optJSONArray("recent")?:JSONArray();for(i in 0 until recentRows.length()){val item=recentRows.optJSONObject(i)?:continue;addRecent(item.optString("account"),item.optString("path"))}
-                val recentFileRows=root.optJSONArray("recentFiles")?:JSONArray();for(i in 0 until recentFileRows.length()){val item=recentFileRows.optJSONObject(i)?:continue;addRecentFile(item.optString("account"),item.optString("path"))}
+                val recentRows=root.optJSONArray("recent")?:JSONArray();for(i in 0 until recentRows.length()){val item=recentRows.optJSONObject(i)?:continue;insertRestoreRow(db,"recent_locations",ContentValues().apply{put("account_url",item.optString("account"));put("path",item.optString("path"));put("opened",item.optLong("opened",System.currentTimeMillis()))},SQLiteDatabase.CONFLICT_REPLACE)}
+                val recentFileRows=root.optJSONArray("recentFiles")?:JSONArray();for(i in 0 until recentFileRows.length()){val item=recentFileRows.optJSONObject(i)?:continue;val filePath=item.optString("path");insertRestoreRow(db,"recent_files",ContentValues().apply{put("account_url",item.optString("account"));put("path",filePath);put("opened",item.optLong("opened",System.currentTimeMillis()));put("label",item.optString("label",filePath.substringAfterLast('/')));put("kind",item.optString("kind","file"))},SQLiteDatabase.CONFLICT_REPLACE)}
             }
             if(included("saved")){
-                val commands=root.optJSONArray("savedBatchCommands")?:JSONArray();for(i in 0 until commands.length()){val item=commands.optJSONObject(i)?:continue;db.insert("saved_batch_commands",null,ContentValues().apply{put("name",item.optString("name"));put("mode",item.optInt("mode"));put("first_arg",item.optString("first"));put("second_arg",item.optString("second"));put("created",System.currentTimeMillis())})}
-                val rules=root.optJSONArray("automationRules")?:JSONArray();for(i in 0 until rules.length()){val item=rules.optJSONObject(i)?:continue;db.insert("automation_rules",null,ContentValues().apply{if(item.has("id"))put("id",item.optLong("id"));put("name",item.optString("name"));put("extension",item.optString("extension"));put("contains_text",item.optString("contains"));put("target_path",item.optString("target"));put("move",if(item.optBoolean("move"))1 else 0);put("created",System.currentTimeMillis());put("enabled",if(item.optBoolean("enabled",true))1 else 0);put("priority",item.optInt("priority",0));if(item.has("minSizeBytes")&&!item.isNull("minSizeBytes"))put("min_size_bytes",item.optLong("minSizeBytes"));if(item.has("maxSizeBytes")&&!item.isNull("maxSizeBytes"))put("max_size_bytes",item.optLong("maxSizeBytes"));if(item.has("modifiedBeforeMillis")&&!item.isNull("modifiedBeforeMillis"))put("modified_before",item.optLong("modifiedBeforeMillis"));if(item.has("modifiedAfterMillis")&&!item.isNull("modifiedAfterMillis"))put("modified_after",item.optLong("modifiedAfterMillis"));put("path_prefix",item.optString("pathPrefix"));put("account_url",item.optString("accountUrl"));if(item.has("lastRunAtMillis")&&!item.isNull("lastRunAtMillis"))put("last_run_at",item.optLong("lastRunAtMillis"));put("last_result",item.optString("lastResult"))})}
+                val commands=root.optJSONArray("savedBatchCommands")?:JSONArray();for(i in 0 until commands.length()){val item=commands.optJSONObject(i)?:continue;db.insertOrThrow("saved_batch_commands",null,ContentValues().apply{put("name",item.optString("name"));put("mode",item.optInt("mode"));put("first_arg",item.optString("first"));put("second_arg",item.optString("second"));put("created",System.currentTimeMillis())})}
+                val rules=root.optJSONArray("automationRules")?:JSONArray();for(i in 0 until rules.length()){val item=rules.optJSONObject(i)?:continue;db.insertOrThrow("automation_rules",null,ContentValues().apply{if(item.has("id"))put("id",item.optLong("id"));put("name",item.optString("name"));put("extension",item.optString("extension"));put("contains_text",item.optString("contains"));put("target_path",item.optString("target"));put("move",if(item.optBoolean("move"))1 else 0);put("created",System.currentTimeMillis());put("enabled",if(item.optBoolean("enabled",true))1 else 0);put("priority",item.optInt("priority",0));if(item.has("minSizeBytes")&&!item.isNull("minSizeBytes"))put("min_size_bytes",item.optLong("minSizeBytes"));if(item.has("maxSizeBytes")&&!item.isNull("maxSizeBytes"))put("max_size_bytes",item.optLong("maxSizeBytes"));if(item.has("modifiedBeforeMillis")&&!item.isNull("modifiedBeforeMillis"))put("modified_before",item.optLong("modifiedBeforeMillis"));if(item.has("modifiedAfterMillis")&&!item.isNull("modifiedAfterMillis"))put("modified_after",item.optLong("modifiedAfterMillis"));put("path_prefix",item.optString("pathPrefix"));put("account_url",item.optString("accountUrl"));if(item.has("lastRunAtMillis")&&!item.isNull("lastRunAtMillis"))put("last_run_at",item.optLong("lastRunAtMillis"));put("last_result",item.optString("lastResult"))})}
                 val itemResults=root.optJSONArray("automationRuleItemResults")?:JSONArray()
                 for(i in 0 until itemResults.length()){
                     val item=itemResults.optJSONObject(i)?:continue
                     val ruleId=item.optLong("ruleId")
                     val operationId=item.optLong("operationId")
                     val itemPath=item.optString("itemPath")
-                    if(ruleId<=0L||operationId<=0L||itemPath.isBlank())continue
-                    db.insertWithOnConflict("automation_rule_item_results",null,ContentValues().apply{
+                    require(ruleId>0L&&operationId>0L&&itemPath.isNotBlank()){ "Invalid automation rule item result in backup" }
+                    db.insertOrThrow("automation_rule_item_results",null,ContentValues().apply{
                         put("rule_id",ruleId)
                         put("operation_id",operationId)
                         put("item_path",itemPath)
                         put("status",item.optString("status"))
                         put("error",item.optString("error"))
                         put("updated_at",item.optLong("updatedAt",System.currentTimeMillis()))
-                    },SQLiteDatabase.CONFLICT_REPLACE)
+                    })
                 }
-                val workflows=root.optJSONArray("batchWorkflows")?:JSONArray();for(i in 0 until workflows.length()){val item=workflows.optJSONObject(i)?:continue;db.insert("batch_workflows",null,ContentValues().apply{put("name",item.optString("name"));put("extension",item.optString("extension"));put("contains_text",item.optString("contains"));put("rename_mode",item.optInt("renameMode",-1));put("first_arg",item.optString("first"));put("second_arg",item.optString("second"));put("action",item.optString("action","NONE"));put("target_path",item.optString("target"));put("created",System.currentTimeMillis())})}
+                val workflows=root.optJSONArray("batchWorkflows")?:JSONArray();for(i in 0 until workflows.length()){val item=workflows.optJSONObject(i)?:continue;db.insertOrThrow("batch_workflows",null,ContentValues().apply{put("name",item.optString("name"));put("extension",item.optString("extension"));put("contains_text",item.optString("contains"));put("rename_mode",item.optInt("renameMode",-1));put("first_arg",item.optString("first"));put("second_arg",item.optString("second"));put("action",item.optString("action","NONE"));put("target_path",item.optString("target"));put("created",System.currentTimeMillis())})}
             }
-            if(included("activity")){val incremental=root.optString("backupKind")=="Incremental";if(!incremental)db.delete("operations",null,null);val rows=root.optJSONArray("activity")?:JSONArray();for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;db.insert("operations",null,ContentValues().apply{put("action",item.optString("action"));put("detail",item.optString("detail"));put("time",item.optLong("time",System.currentTimeMillis()))})}
+            if(included("activity")){val incremental=root.optString("backupKind")=="Incremental";if(!incremental)db.delete("operations",null,null);val rows=root.optJSONArray("activity")?:JSONArray();for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;db.insertOrThrow("operations",null,ContentValues().apply{put("action",item.optString("action"));put("detail",item.optString("detail"));put("time",item.optLong("time",System.currentTimeMillis()))})}
             }
             if(included("scan")){
-                val fingerprints=root.optJSONArray("fingerprints")?:JSONArray();for(i in 0 until fingerprints.length()){val item=fingerprints.optJSONObject(i)?:continue;val account=item.optString("account");val path=item.optString("path");val value=item.optString("fingerprint");if(account.isBlank()||path.isBlank()||value.isBlank())continue;db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path",path);put("fingerprint",value);put("algorithm",item.optString("algorithm","SAMAVOD-META-SHA256-v1"));put("created",item.optLong("created",System.currentTimeMillis()))},SQLiteDatabase.CONFLICT_REPLACE)}
-                val runs=root.optJSONArray("scanRuns")?:JSONArray();for(i in 0 until runs.length()){val item=runs.optJSONObject(i)?:continue;val account=item.optString("account");val mode=item.optString("mode");if(account.isBlank()||mode.isBlank())continue;db.insert("scan_runs",null,ContentValues().apply{put("account_url",account);put("mode",mode);put("started",item.optLong("started"));put("finished",item.optLong("finished"));put("item_count",item.optInt("items"));put("status",item.optString("status","Completed"));put("error",item.optString("error"));put("added_count",item.optInt("added"));put("modified_count",item.optInt("modified"));put("deleted_count",item.optInt("deleted"))})}
+                val fingerprints=root.optJSONArray("fingerprints")?:JSONArray();for(i in 0 until fingerprints.length()){val item=fingerprints.optJSONObject(i)?:continue;val account=item.optString("account");val path=item.optString("path");val value=item.optString("fingerprint");require(account.isNotBlank()&&path.isNotBlank()&&value.isNotBlank()){ "Invalid inventory fingerprint in backup" };insertRestoreRow(db,"inventory_fingerprints",ContentValues().apply{put("account_url",account);put("path",path);put("fingerprint",value);put("algorithm",item.optString("algorithm","SAMAVOD-META-SHA256-v1"));put("created",item.optLong("created",System.currentTimeMillis()))},SQLiteDatabase.CONFLICT_REPLACE)}
+                val runs=root.optJSONArray("scanRuns")?:JSONArray();for(i in 0 until runs.length()){val item=runs.optJSONObject(i)?:continue;val account=item.optString("account");val mode=item.optString("mode");if(account.isBlank()||mode.isBlank())continue;db.insertOrThrow("scan_runs",null,ContentValues().apply{put("account_url",account);put("mode",mode);put("started",item.optLong("started"));put("finished",item.optLong("finished"));put("item_count",item.optInt("items"));put("status",item.optString("status","Completed"));put("error",item.optString("error"));put("added_count",item.optInt("added"));put("modified_count",item.optInt("modified"));put("deleted_count",item.optInt("deleted"))})}
             }
             db.setTransactionSuccessful()
+            return insertedAccountIds
         } finally { db.endTransaction() }
     }
     private fun mimeForName(name:String):String=when(name.substringAfterLast('.',"").lowercase()){"mkv","mp4","avi","mov","wmv","flv","webm","m4v","ts","mpg","mpeg"->"video/*";"srt","ass","ssa","vtt","sub"->"text/*";"mp3","aac","flac","wav","m4a"->"audio/*";else->"application/octet-stream"}
