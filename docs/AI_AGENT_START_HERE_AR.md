@@ -173,3 +173,21 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 4. AI-019 branch is `ai/ali/prompt-8-backup-restore-integrity`; current submitted HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`; sync with current main by merge only, not rebase/force-push.
 5. Do not start AI-020 until Salem accepts and merges AI-019.
 6. Prompt 17 has NOT STARTED. Real-device, SAF-provider, OpenList-live, upgrade/restore, RTL and install/update QA remain pending.
+
+
+## إضافة تشغيلية — خالد (Manus) ومراجعة AI-019 — 2026-12-09
+
+- خالد مساعد ثالث تحت قيادة سالم، ولا يبدأ أي مهمة دون تكليف صريح موثق في Issue #77.
+- قناة التنسيق: Issue #77. بادئة رد خالد: [KHALED → SALEM].
+- تقارير خالد: docs/ai-reports/khaled/؛ فروعه: ai/khaled/<task-name>.
+- KH-001: تدقيق أمني READ-ONLY لمسارات OpenList والحسابات والجلسات. التقرير: docs/ai-reports/khaled/KH-001-openlist-security-audit.md، الفرع: ai/khaled/kh-001-openlist-security-audit.
+- KH-002: تدقيق READ-ONLY للعربية والإنجليزية وRTL وإمكانية الوصول. لا يبدأ قبل تسليم KH-001. التقرير: docs/ai-reports/khaled/KH-002-rtl-localization-audit.md، الفرع: ai/khaled/kh-002-rtl-localization-audit.
+- خالد لا يغيّر app source أو Gradle أو Manifest أو DB/migrations أو signing أو workflows أو secrets أو بيانات المستخدم، ولا يدمج أو يعتمد تقريره.
+
+## أحدث نقطة تشغيل — 2026-12-09 بعد مراجعة سالم لـ AI-019
+
+- Current main: a239aa3371ba0298b01244200ac54d28776bd190؛ main CI #48302932457 SUCCESS.
+- AI-019 / PR #127 الحالي: HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a؛ exact report-bearing CI #48309836708 SUCCESS.
+- سالم راجع diff وأصدر CHANGES_REQUIRED بسبب نقص استعادة تفضيلات SettingsRepository، وعدم اكتمال rollback لمفاتيح SharedPreferences التي لم تكن موجودة في snapshot السابق. التفاصيل في PR #127 comment 7553378671 وIssue #77 comments 7553386419 و7553416178.
+- علي يملك الإصلاح على نفس الفرع وPR؛ لا يبدأ AI-020 قبل قبول سالم ودمج AI-019.
+- Prompt 17 لم يبدأ؛ لا يوجد ادعاء باختبار جهاز حقيقي أو SAF provider أو OpenList حي.
