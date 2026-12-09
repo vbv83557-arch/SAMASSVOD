@@ -561,3 +561,11 @@
 - ترتيب خالد حسب Prompt: KH-003 → KH-004 → KH-005 → KH-008 → KH-009 → KH-006 → KH-007 → KH-010 → KH-011 → KH-012. لا تجاوز للبوابات، وKH-012 code مؤجل حتى دمج AI-019 وموافقة سالم.
 - علي ما زال يملك AI-019/#127 فقط؛ لا يبدأ AI-020 قبل قرار سالم. أحدث PR head عند هذا التحديث: `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`; exact-head CI #48331712846 SUCCESS. هذا لا يثبت إغلاق finding account rollback الذي سجله سالم في Issue #77 comment 7555470430؛ يلزم مراجعة الكود والاختبارات على هذا الرأس.
 - PR #135 توثيق إعادة توزيع الفريق: CI #48332788586 SUCCESS على HEAD السابق `bc4f94478b916f775a2683668587b57fbbde8f71`. تعديل نقل الملكية الحالي يولد HEAD جديداً ويحتاج CI جديداً على exact final HEAD.
+
+
+## إعادة فحص AI-019 على أحدث HEAD علي — 2026-12-09
+
+- أحدث PR #127 report-bearing HEAD: `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`; CI #48331712846 SUCCESS.
+- [VERIFIED] فحص سالم على هذا الرأس يؤكد أن finding الحسابات لم يُصلح: `restoreAccountMetadata()` ما زالت تضيف صفاً جديداً إلى `sources`، و`replaceBackupCollections()` لا تزيل الصفوف التي أضيفت أثناء العملية؛ Full وIncremental catch ما زالا يستدعيان `restoreSnapshotReplacing(safety, groups)` دون تنظيف الحسابات الجديدة.
+- لا توجد في `BackupRestoreIntegrityTest.kt` اختبارات fault injection لمساري Full وIncremental تثبت حذف الحساب الجديد بعد فشل الاستعادة. نهاية الملف الحالية تتضمن اختبارات rollback للإعدادات فقط.
+- سالم سجل الملاحظة في PR #127 comment 7556074993 وIssue #77 comment 7556076015. الحالة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW؛ لا merge ولا AI-020.
