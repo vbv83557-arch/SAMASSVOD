@@ -70,7 +70,7 @@
 ## 6. الاختبارات ونتائجها
 
 - **CI القديم:** Android Lint SUCCESS؛ Unit tests FAILED بسبب اختبار rollback واحد؛ 309 tests completed / 1 failed. تم تنزيل artifact وقراءة تقرير Gradle HTML للتحقق من نص الاستثناء، وليس الاعتماد على تخمين من stack trace.
-- **بعد الإصلاح:** لم تتوفر نتيجة نهائية بعد. CI [#48274142972](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48274142972) يعمل على commit `f8827de19b145fc7cd2ba8bed79e976f21a7a19c`; آخر حالة مرصودة كانت job قيد التنفيذ في إعداد Gradle، ولم تبدأ خطوات Lint أو Unit tests بعد.
+- **بعد الإصلاح:** CI [#48274381397](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48274381397) اكتمل بنجاح على HEAD `7ee8f76d759fcd9d4918635aed2e7ebe859c4753` المطابق لرأس PR وقت التحقق. Android Lint وUnit/Robolectric وDebug APK build ورفع التقارير كلها SUCCESS. هذا يؤكد نجاح الاختبار الذي كان يفشل سابقاً ضمن مجموعة الاختبارات على هذا الـ HEAD.
 - **تشغيل محلي:** لم أشغّل Gradle محلياً، ولا أدعي ذلك.
 - **Signed Release:** skipped في حدث pull_request، وليس دليلاً على نجاح توقيع Release.
 - **جهاز حقيقي / SAF / OpenList حي:** لم يتم اختبارها.
@@ -79,13 +79,13 @@
 
 - الفرع: [ai/ali/prompt-8-backup-restore-integrity](https://github.com/vbv83557-arch/SAMASSVOD/tree/ai/ali/prompt-8-backup-restore-integrity)
 - PR: [#127](https://github.com/vbv83557-arch/SAMASSVOD/pull/127)
-- آخر commit إصلاح إنتاجي: [f8827de19b145fc7cd2ba8bed79e976f21a7a19c](https://github.com/vbv83557-arch/SAMASSVOD/commit/f8827de19b145fc7cd2ba8bed79e976f21a7a19c)
-- Commit هذا التقرير: سيظهر في تاريخ الفرع بعد حفظه.
-- CI على آخر commit: قيد الانتظار/التنفيذ؛ يجب التحقق من HEAD المطابق قبل إعلان النجاح.
+- Commit إصلاح الإنتاج: [f8827de19b145fc7cd2ba8bed79e976f21a7a19c](https://github.com/vbv83557-arch/SAMASSVOD/commit/f8827de19b145fc7cd2ba8bed79e976f21a7a19c)
+- HEAD الذي نجح عليه CI: [7ee8f76d759fcd9d4918635aed2e7ebe859c4753](https://github.com/vbv83557-arch/SAMASSVOD/commit/7ee8f76d759fcd9d4918635aed2e7ebe859c4753)
+- CI الناجح: [#48274381397](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48274381397). تحديث التقرير الحالي سيولد commit وCI جديدين؛ يجب انتظار ذلك الـ CI للتحقق من أحدث HEAD.
 
 ## 8. المخاطر والمتبقي
 
-- يلزم تأكيد أن اختبار trigger أصبح يفشل الاستعادة كما هو متوقع، وأن rollback يحافظ على المجموعات السابقة، من خلال CI جديد مكتمل على آخر HEAD.
+- تأكد نجاح اختبار trigger والتراجع ضمن CI #48274381397 على HEAD `7ee8f76d759fcd9d4918635aed2e7ebe859c4753`. تحديث التقرير ينتج HEAD أحدث ويتطلب تحقق CI جديد.
 - تحويل إدخالات مجموعات الاستعادة إلى `insertOrThrow` يجعل أخطاء الكتابة مرئية، لكنه لا يمثل تغطية لكل فشل محتمل في كل طبقات التخزين.
 - التشفير/كلمة المرور غير مثبتين ولم تتم إضافتهما.
 - اختبار Android الحقيقي وSAF وOpenList الحي ما زال متبقياً.
@@ -93,4 +93,4 @@
 
 ## 9. الخطوة التالية
 
-انتظار CI على آخر HEAD بعد حفظ هذا التقرير. عند فشل أي خطوة، أقرأ تقريرها وأصلح السبب على الفرع نفسه ثم أعيد التحقق. عند نجاح Android Lint وUnit/Robolectric وDebug APK على HEAD المطابق، أحدث Issue #77 وأسلم PR إلى سالم للمراجعة المستقلة. لا أبدأ AI-020 قبل إغلاق AI-019 وفق الطابور.
+CI #48274381397 نجح على HEAD `7ee8f76d759fcd9d4918635aed2e7ebe859c4753`. بعد حفظ هذا التحديث، أتحقق من CI الناتج على HEAD الجديد؛ ثم أرسل حالة التسليم النهائية إلى Issue #77 وأترك PR مفتوحاً لمراجعة سالم المستقلة. لا أبدأ AI-020 قبل إغلاق AI-019 وفق الطابور.
