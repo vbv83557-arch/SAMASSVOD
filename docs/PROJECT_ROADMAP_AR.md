@@ -390,3 +390,12 @@
 - KH-001 وKH-002 اكتملتا كتقارير تدقيق فقط، وقبلهما سالم ودُمجتا في #132/#133؛ findings تبقى OPEN، وخالد ينتظر تكليفاً جديداً.
 - PR #134 تحديث توثيقي من سالم، ولا يتضمن تغييرات تطبيق؛ يظل Draft حتى CI على exact final HEAD ومراجعة diff.
 \n\n## تحديث خارطة الطريق — ضم سعود وتوسيع دور خالد (2026-12-09)\n\n- خالد: طابور KH-003..KH-007 على Prompts 0 و7 و9 و12 و13؛ يبدأ بتحليل الأساس الهندسي Prompt 0، ثم Offline Index، Movies/Series، Rules & Batch، Transfer integrity.\n- سعود: طابور SD-001..SD-005 على Prompts 10 و11 و14 و15 و16؛ يبدأ بتحليل Analytics ثم Account Comparison ثم Favorites/Recent ثم Help Center ثم Settings.\n- هذه تكليفات مخططة ومتسلسلة وليست تصريحاً بتجاوز ترتيب Prompts. التنفيذ البرمجي لأي مرحلة لاحقة ينتظر إغلاق الاعتماديات السابقة.\n- AI-019/Prompt 8 ما زال علي-owned وCHANGES_REQUIRED في PR #127؛ لا يبدأ AI-020 ولا Prompt 9+ implementation قبل إغلاق البوابة المناسبة.\n- راجع `docs/AI_TEAM_ROLES_AND_TASKS_AR.md` وIssue #77 للملفات والاختبارات ومعايير التسليم.\n
+
+## تصحيح حالة AI-019 بعد تسليم علي — 2026-12-09
+
+- علي دمج main `eaf514d98a35ae51e69c3882c90e7285f99805da` في فرع AI-019 بعملية merge عادية، وأصبح الفرع 0 commits behind.
+- كود الإصلاحات المقدم: `da88643d838bd012293d77c75aba5576666973ed`.
+- التغييرات المبلغ عنها: استكمال whitelist غير السرية من SettingsRepository في backup/restore، التطبيع عبر SettingsPolicy، إزالة مفاتيح whitelist غير الموجودة في snapshot لضمان rollback دقيق، واختبارات round-trip وfault injection بعد تطبيق settings تشمل DB/baseline/SharedPreferences.
+- CI #48327961797 على exact HEAD أعلاه كان IN_PROGRESS عند تحديث هذه اللقطة؛ Unit/Robolectric وDebug APK لم تكن قد بدأت. لا تسجل PASS قبل إعادة الفحص.
+- الحالة SUBMITTED / UNDER_PRIMARY_REVIEW مبدئياً، وليست ACCEPTED. سالم يعيد مراجعة diff والاختبارات بعد اكتمال CI. لا merge ولا AI-020 حتى قرار القبول النهائي.
+- لا يغيّر ذلك طابور سعود وخالد: التحليل وخطط الاختبار مسموحة، والتنفيذ البرمجي يظل تابعاً لترتيب Prompts وتثبيت ملكية الملفات.
