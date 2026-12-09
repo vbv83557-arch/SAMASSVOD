@@ -55,6 +55,7 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         require(delta.optString("baseBackupId")==baseline.optString("backupId")){"Incremental chain mismatch: expected base ${baseline.optString("backupId")}, got ${delta.optString("baseBackupId")}"}
         require(matchesBaselineState(baseline,JSONObject(export()))){"Current library does not match this incremental base. Restore the matching Full/previous delta chain first."}
         val safety=export()
+        val accountSafety=if("accounts" in groups)db.accountRestoreSnapshot() else emptyList()
         val oldBaseline=baseline.toString(2)
         val d=delta.optJSONObject("delta")?:throw IllegalStateException("Incremental payload is missing")
         var insertedAccountIds=emptySet<Long>()
@@ -96,7 +97,7 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         }catch(failure:Exception){
             try{db.restoreSnapshotReplacing(JSONObject(safety),groups)}catch(rollback:Exception){failure.addSuppressed(rollback)}
             if("accounts" in groups){
-                try{db.rollbackRestoredAccounts(JSONObject(safety),insertedAccountIds)}catch(rollback:Exception){failure.addSuppressed(rollback)}
+                try{db.rollbackRestoredAccounts(accountSafety,insertedAccountIds)}catch(rollback:Exception){failure.addSuppressed(rollback)}
             }
             if("settings" in groups){
                 try{restoreSettings(safety)}catch(rollback:Exception){failure.addSuppressed(rollback)}
@@ -110,6 +111,7 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         val summary=preview(raw)
         require(db.resumableScan()==null){"Pause or cancel the active scan before restoring a backup."}
         val safety=export()
+        val accountSafety=if("accounts" in groups)db.accountRestoreSnapshot() else emptyList()
         val priorBaseline=loadBaseline()?.toString(2)
         context?.let{app->
             val bytes=safety.toByteArray(Charsets.UTF_8)
@@ -131,7 +133,7 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         }catch(failure:Exception){
             try{db.restoreSnapshotReplacing(JSONObject(safety),groups)}catch(rollback:Exception){failure.addSuppressed(rollback)}
             if("accounts" in groups){
-                try{db.rollbackRestoredAccounts(JSONObject(safety),insertedAccountIds)}catch(rollback:Exception){failure.addSuppressed(rollback)}
+                try{db.rollbackRestoredAccounts(accountSafety,insertedAccountIds)}catch(rollback:Exception){failure.addSuppressed(rollback)}
             }
             if("settings" in groups){
                 try{restoreSettings(safety)}catch(rollback:Exception){failure.addSuppressed(rollback)}

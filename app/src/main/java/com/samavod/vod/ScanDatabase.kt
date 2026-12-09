@@ -14,6 +14,16 @@ data class AutomationRuleItemResult(val ruleId:Long,val operationId:Long,val ite
 data class InventoryDiff(val added:Int=0,val modified:Int=0,val deleted:Int=0)
 data class RemoteScanPageCursor(val activePath:String,val nextPage:Int,val total:Int,val firstPageFingerprint:String)
 data class ResumableScan(val id:Long,val account:String,val mode:String,val root:String,val activePath:String,val status:String,val count:Int)
+data class AccountRestoreState(
+    val url:String,
+    val token:String?,
+    val path:String?,
+    val synced:Int,
+    val accountName:String,
+    val tier:String,
+    val protected:Int,
+    val active:Int,
+)
 
 class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
     override fun onCreate(db: SQLiteDatabase) {
@@ -287,11 +297,33 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
         }
         return inserted
     }
+    /** Captures every local source field in memory only; credentials never enter a backup file. */
+    fun accountRestoreSnapshot():List<AccountRestoreState>{
+        val snapshot=mutableListOf<AccountRestoreState>()
+        readableDatabase.rawQuery(
+            "SELECT url,token,path,synced,account_name,tier,protected,active FROM sources ORDER BY id",
+            null,
+        ).use{cursor->
+            while(cursor.moveToNext()){
+                snapshot+=AccountRestoreState(
+                    url=cursor.getString(0),
+                    token=cursor.getString(1),
+                    path=cursor.getString(2),
+                    synced=cursor.getInt(3),
+                    accountName=cursor.getString(4).orEmpty(),
+                    tier=cursor.getString(5).orEmpty(),
+                    protected=cursor.getInt(6),
+                    active=cursor.getInt(7),
+                )
+            }
+        }
+        return snapshot
+    }
     /**
-     * Restores account metadata after a failed restore without replacing local credentials or session state.
-     * Only rows inserted by the failed restore are eligible for removal.
+     * Rolls back account rows created by this restore and restores the exact pre-restore
+     * local source fields. The in-memory snapshot is never serialized or exported.
      */
-    fun rollbackRestoredAccounts(snapshot:JSONObject,insertedAccountIds:Set<Long>){
+    fun rollbackRestoredAccounts(snapshot:List<AccountRestoreState>,insertedAccountIds:Set<Long>){
         val db=writableDatabase
         db.beginTransaction()
         try{
@@ -302,21 +334,23 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
                     arrayOf(id.toString()),
                 )
             }
-            val rows=snapshot.optJSONArray("accounts")?:JSONArray()
-            for(i in 0 until rows.length()){
-                val item=rows.optJSONObject(i)?:continue
-                val url=item.optString("url").trimEnd('/')
-                if(!url.startsWith("http"))continue
-                val exists=db.rawQuery("SELECT 1 FROM sources WHERE url=? LIMIT 1",arrayOf(url)).use{it.moveToFirst()}
+            snapshot.forEach{account->
+                val exists=db.rawQuery("SELECT 1 FROM sources WHERE url=? LIMIT 1",arrayOf(account.url)).use{it.moveToFirst()}
                 if(exists){
                     val values=ContentValues().apply{
-                        put("account_name",item.optString("name",url))
-                        put("tier",item.optString("tier","FULL"))
-                        put("protected",if(item.optBoolean("protected")||AccountSafety.isCompleted(item.optString("name",url)))1 else 0)
+                        if(account.token==null)putNull("token") else put("token",account.token)
+                        if(account.path==null)putNull("path") else put("path",account.path)
+                        put("synced",account.synced)
+                        put("account_name",account.accountName)
+                        put("tier",account.tier)
+                        put("protected",account.protected)
+                        put("active",account.active)
                     }
-                    if(db.update("sources",values,"url=?",arrayOf(url))!=1){
-                        throw IllegalStateException("Failed to roll back previous account metadata for $url")
+                    if(db.update("sources",values,"url=?",arrayOf(account.url))!=1){
+                        throw IllegalStateException("Failed to restore local account state for ${account.url}")
                     }
+                }else{
+                    throw IllegalStateException("Pre-restore account disappeared during rollback: ${account.url}")
                 }
             }
             db.setTransactionSuccessful()
