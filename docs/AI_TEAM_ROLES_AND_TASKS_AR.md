@@ -2,76 +2,79 @@
 
 **آخر تحديث:** 2026-12-09  
 **المستودع:** https://github.com/vbv83557-arch/SAMASSVOD  
-**main المرجعي وقت التكليف:** `eaf514d98a35ae51e69c3882c90e7285f99805da`  
-**قناة التنسيق:** https://github.com/vbv83557-arch/SAMASSVOD/issues/77 — comment 7554808200
+**main المرجعي:** `eaf514d98a35ae51e69c3882c90e7285f99805da`  
+**قناة التنسيق الرسمية:** https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 
-## الأدوار والمسارات
+## 1. الأدوار ومسارات التقارير
 
-| المساعد | الدور | مسار التقارير | نمط الفروع |
+| المساعد | الدور والحالة | مسار التقارير | نمط الفروع |
 |---|---|---|---|
 | سالم | قائد المشروع، توزيع المهام، المراجعة المستقلة، القبول والدمج النهائي | `docs/ai-reports/salem/` | `ai/salem/<prompt>-<task>` |
-| علي | منفذ مستقل؛ مالك AI-019/#127 حالياً | `docs/ai-reports/ali/` | `ai/ali/<prompt>-<task>` |
-| خالد (Manus) | منفذ مستقل للمهام الصعبة KH-003..KH-007 | `docs/ai-reports/khaled/` | `ai/khaled/<prompt>-<task>` |
-| سعود | منفذ مستقل SD-001..SD-005 | `docs/ai-reports/saud/` | `ai/saud/<prompt>-<task>` |
+| علي | منفذ مستقل؛ مالك AI-019 / Prompt 8 / PR #127 حالياً | `docs/ai-reports/ali/` | `ai/ali/<prompt>-<task>` |
+| خالد (Manus) | منفذ مستقل؛ استلم عشر مهام KH-003..KH-012 | `docs/ai-reports/khaled/` | `ai/khaled/<prompt>-<task>` |
+| سعود | متوقف مؤقتاً بناءً على قرار المالك؛ لا تكليفات أو تنفيذ جديد حتى إعادة التفعيل | `docs/ai-reports/saud/` محفوظ | `ai/saud/<prompt>-<task>` محفوظ |
 
-## مهام خالد
+**قواعد الهوية:** علي هو ChatGPT الثاني سابقاً وsecondary-chatgpt؛ كلها أسماء للمساعد نفسه. لا تُنشأ له هوية أو مسار تقارير مستقل إضافي. المسار القديم `docs/ai-reports/secondary-chatgpt/` متوقف.
 
-1. **KH-003 — Prompt 0 / Engineering foundation:** تدقيق معماري حديث وLint؛ تحديد فصل محدود لمكوّن واحد بعد موافقة سالم على الملفات، مع regression tests وعدم إعادة كتابة شاملة.
-2. **KH-004 — Prompt 7 / Offline Index:** freshness UI لكل حساب، lastIndexedScan، حالات Empty/Indexing/Up To Date/Outdated/Sync Failed/Offline، stale cache warning، واختبارات refresh/delete/reindex/TEMP/failure.
-3. **KH-005 — Prompt 9 / Movies & Series:** Grid وthumbnail/fallback، مواسم وحلقات وتفاصيلها، بحث/فرز، ملفات غير مصنفة وتوفر الملف؛ لا بيانات سينمائية مختلقة. Live playback QA مؤجل إلى Prompt 17.
-4. **KH-006 — Prompt 12 / Rules & Batch:** ربط الشروط بالواجهة، تعديل/تفعيل/تعطيل/أولوية/آخر نتيجة، معاينة جميع الصفحات، per-item outcomes، partial failure/cancel/retry/idempotence وpreflight.
-5. **KH-007 — Prompt 13 / Transfer integrity:** Rename/Copy/Paste/Move، preflight/conflict/cancel/resume/partial outcomes، حماية الحسابات والمسارات الدائرية، واختبارات عدم فقد المصدر/الوجهة.
+## 2. مهام خالد — عشر مهام
 
-## مهام سعود
+هذه المهام أصبحت جميعها تحت ملكية خالد. KH-001 وKH-002 تدقيقان سابقان مقبولان كتقارير فقط، ولا يدخلان ضمن العشر مهام التنفيذية الحالية. قبول التقرير لا يعني إصلاح جميع findings.
 
-1. **SD-001 — Prompt 10 / Analytics:** نقل filter/aggregation خارج UI thread، generation guard، مصالحة inventory/operation history، وحالات empty/partial/stale/multi-account مع اختبارات الفلاتر والرسوم.
-2. **SD-002 — Prompt 11 / Account Comparison:** سد فجوات UI/state tests فقط بعد إثباتها؛ unknown/N/A، offline/expired/permission_denied، 401/403، تحديث حساب معزول، وعدم مقارنة فهرس غير مكتمل. لا تكرر الأساس المدمج.
-3. **SD-003 — Prompt 14 / Favorites & Recent:** البحث/الفرز/الإزالة/منع التكرار/عزل الحسابات، ترتيب Recent والفتح والمسح وحالات العناصر المفقودة، مع DB/UI tests وحماية البيانات.
-4. **SD-004 — Prompt 15 / Help Center:** استكمال محتوى وخطوات الاستخدام وFAQ والتحذيرات بالعربية والإنجليزية، مطابقة الوظائف الحقيقية، RTL/LTR وإمكانية الوصول.
-5. **SD-005 — Prompt 16 / Settings:** مراجعة وتنفيذ مصفوفة الإعدادات: System/Dark/Light، اللغة، التباين، أحجام النص، العرض/الفرز، التنزيلات/cache/background/privacy/notifications، الاستمرارية والتطبيع والاختبارات. لا يبدأ تعديل الكود قبل دمج AI-019 وتثبيت الملفات مع سالم.
+| ID | Prompt | النطاق ومعيار العمل |
+|---|---:|---|
+| **KH-003** | 0 | تدقيق معماري حديث وAndroid Lint؛ تحديد فصل محدود لمكوّن واحد بعد موافقة سالم على الملفات، مع regression tests ودون إعادة كتابة شاملة. يبدأ بتحليل وخطة فقط. |
+| **KH-004** | 7 | Offline Index: freshness لكل حساب، lastIndexedScan، Empty/Indexing/Up To Date/Outdated/Sync Failed/Offline، stale-cache warning، واختبارات refresh/delete/reindex/TEMP/failure. |
+| **KH-005** | 9 | Movies & Series: Grid وthumbnail/fallback، المواسم والحلقات والتفاصيل، البحث والفرز، الملفات غير المصنفة وتوفر الملف؛ لا بيانات سينمائية مختلقة. Live playback QA مؤجل إلى Prompt 17. |
+| **KH-008** | 10 | Analytics — منقول من SD-001: مصالحة summary/records/inventory/operation history، مصفوفة الفلاتر والمؤشرات والرسوم، empty/partial/stale/multi-account، Long overflow وN/A. لا يُعاد تنفيذ worker/generation guard المدمج في PR #93. |
+| **KH-009** | 11 | Account Comparison — منقول من SD-002: سد فجوات UI/state tests فقط بعد إثباتها؛ unknown/N/A، offline/expired/permission_denied، 401/403، تحديث حساب معزول، ومنع مقارنة فهرس غير مكتمل. لا تكرر الأساس المدمج. |
+| **KH-006** | 12 | Rules & Batch: ربط الشروط بالواجهة، تعديل/تفعيل/تعطيل/أولوية/آخر نتيجة، معاينة كل الصفحات، per-item outcomes، partial failure/cancel/retry/idempotence وpreflight. |
+| **KH-007** | 13 | Transfer integrity: Rename/Copy/Paste/Move، preflight/conflict/cancel/resume/partial outcomes، حماية الحسابات والمسارات الدائرية، واختبارات عدم فقد المصدر/الوجهة. |
+| **KH-010** | 14 | Favorites & Recent — منقول من SD-003: البحث والفرز والإزالة ومنع التكرار وعزل الحسابات؛ ترتيب Recent والفتح والمسح وحالات العناصر المفقودة، مع DB/UI tests وحماية البيانات. |
+| **KH-011** | 15 | Help Center — منقول من SD-004: استكمال المحتوى وخطوات الاستخدام وFAQ والتحذيرات بالعربية والإنجليزية، مطابقة الوظائف الحقيقية، RTL/LTR وإمكانية الوصول. |
+| **KH-012** | 16 | Settings — منقول من SD-005: مصفوفة System/Dark/Light واللغة والتباين وأحجام النص والعرض/الفرز والتنزيلات/cache/background/privacy/notifications والاستمرارية والتطبيع والاختبارات. **ممنوع تعديل الكود قبل دمج AI-019 وتثبيت نطاق الملفات مع سالم.** |
 
-## ترتيب التنفيذ والبوابات
+### ترتيب التنفيذ حسب Prompts (وليس حسب رقم KH)
 
-- هذه المهام طابور متسلسل، وليست إذناً بتجاوز ترتيب Prompts. يمكن للمساعد إعداد تحليل وخطة اختبار مسبقاً؛ لا ينفذ الكود في Prompt لاحق قبل اجتياز المرحلة السابقة حسب خارطة الطريق.
-- علي وحده يملك AI-019 / Prompt 8 / PR #127. آخر HEAD المعروف `7b4392130d92eabaa3a28fa312f5526093b4516a` وCI #48309836708 SUCCESS، لكن سالم أصدر CHANGES_REQUIRED لملاحظتين: تغطية جميع مفاتيح SettingsRepository في backup snapshot/restore، وrollback يعيد SharedPreferences بدقة بما فيها إزالة المفاتيح التي لم تكن موجودة قبل الاستعادة. لا دمج ولا AI-020 قبل إصلاحهما ومراجعة سالم.
-- لا يلمس خالد أو سعود فرع علي أو ملفات AI-019. SD-005 مؤجل حتى دمج #127 لتجنب التداخل في settings snapshot/restore.
-- على كل مساعد نشر خطة الملفات والاختبارات في Issue #77 قبل أول تعديل. سالم يثبت ملكية الملفات إذا كان هناك احتمال تداخل. مهمة واحدة نشطة لكل مساعد؛ PR مستقل لكل مهمة.
-- لا تغيّر ثوابت الحزمة والتوقيع وقاعدة البيانات وOpenList/الجلسات وبيانات المستخدم إلا بتبرير ومراجعة واختبارات توافق. لا أسرار في GitHub.
-- لا تدّعِ اختبار هاتف حقيقي أو SAF/OpenList live؛ Prompt 17 فقط بعد إغلاق Prompts 0–16، وكل اختبار لم يحدث يسجل NOT_RUN.
+1. KH-003 — Prompt 0.
+2. KH-004 — Prompt 7.
+3. KH-005 — Prompt 9.
+4. KH-008 — Prompt 10.
+5. KH-009 — Prompt 11.
+6. KH-006 — Prompt 12.
+7. KH-007 — Prompt 13.
+8. KH-010 — Prompt 14.
+9. KH-011 — Prompt 15.
+10. KH-012 — Prompt 16.
 
-## أول تسليم مطلوب
+لا يبدأ خالد تنفيذ Prompt لاحق قبل إغلاق/اعتماد ما يسبقه حسب خارطة الطريق. يمكنه إجراء تحليل وخطة اختبار مسبقاً دون تعديل كود خارج المرحلة المصرح بها. لا يبدأ KH-012 أي تعديل متداخل مع AI-019 قبل دمج AI-019 وموافقة سالم على الملفات.
 
-- خالد يبدأ KH-003: تحليل Prompt 0، تقرير حديث عن البنية وLint وخطة ملفات/اختبارات. لا refactor قبل موافقة سالم على النطاق.
-- سعود يبدأ SD-001: تحليل Prompt 10، مراجعة filter/aggregation ومسارات البيانات، وخطة اختبارات الأداء والدقة. لا كود قبل إعلان الملفات وفحص تعارض MainActivity.
-- الردود في Issue #77: `[KHALED → SALEM]` و`[SAUD → SALEM]`. النتائج المتحقق منها تبدأ `[VERIFIED]` والعوائق `[BLOCKED]`.
+## 3. حالة سعود — إيقاف مؤقت
 
-## التسليم والاعتماد
+- أوقف المالك سعود مؤقتاً عن العمل. لا يبدأ SD-001..SD-005 ولا يفتح PR أو commits جديدة حتى إعادة تفعيل صريحة.
+- تم نقل نطاق SD-001..SD-005 إلى خالد تحت المعرفات الجديدة KH-008..KH-012.
+- لا تُحذف أو تُنقل أو تُعاد كتابة أي تقارير أو فروع أو تعليقات تاريخية لسعود.
+- تحليل سعود لـ SD-001 محفوظ في Issue #77 comment 7555637859، ويُستخدم كمدخل لخالد. أهم اكتشاف: worker وgeneration guard الأساسيان لـ Analytics مدمجان عبر PR #93؛ المطلوب المتبقي هو المصالحة والاختبارات الشاملة، لا إعادة كتابة التنفيذ.
+- عند إعادة تفعيل سعود مستقبلاً، يحدد سالم مهام جديدة غير متداخلة. لا يستأنف SD-001..SD-005 تلقائياً لأن ملكيتها انتقلت إلى خالد.
 
-كل تسليم: ID/Prompt، branch، PR، exact HEAD SHA، changed files، implementation summary، tests مع عدد pass/fail/skipped، exact-head CI، artifacts، ما لم يُختبر، والمخاطر. المساعد يعلن SUBMITTED فقط. سالم وحده يقرر UNDER_PRIMARY_REVIEW / ACCEPTED / CHANGES_REQUIRED / REJECTED ويملك الدمج النهائي.
+## 4. علي — AI-019 فقط
 
+- علي وحده يملك AI-019 / Prompt 8 / PR #127 وفرعه `ai/ali/prompt-8-backup-restore-integrity`.
+- الحالة تبقى CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW حتى إغلاق جميع findings ومراجعة سالم للـ diff والاختبارات وCI على exact final report-bearing HEAD.
+- آخر finding مسجل: rollback لا يزيل account metadata rows الجديدة التي أضافتها Full/Incremental restore فاشلة؛ المطلوب fault-injection tests لكلا المسارين مع الحفاظ على بيانات الحسابات المحلية السابقة. التكليف في Issue #77 comment 7555470430.
+- لا يبدأ AI-020 قبل قبول ودمج AI-019. لا يلمس خالد أي ملف أو فرع مملوك لعلي.
 
-## تصحيح حالة AI-019 بعد تسليم علي — 2026-12-09
+## 5. مسؤوليات سالم وبوابات الجودة
 
-- علي دمج main `eaf514d98a35ae51e69c3882c90e7285f99805da` في فرع AI-019 بعملية merge عادية، وأصبح الفرع 0 commits behind.
-- كود الإصلاحات المقدم: `da88643d838bd012293d77c75aba5576666973ed`.
-- التغييرات المبلغ عنها: استكمال whitelist غير السرية من SettingsRepository في backup/restore، التطبيع عبر SettingsPolicy، إزالة مفاتيح whitelist غير الموجودة في snapshot لضمان rollback دقيق، واختبارات round-trip وfault injection بعد تطبيق settings تشمل DB/baseline/SharedPreferences.
-- CI #48327961797 على exact HEAD أعلاه كان IN_PROGRESS عند تحديث هذه اللقطة؛ Unit/Robolectric وDebug APK لم تكن قد بدأت. لا تسجل PASS قبل إعادة الفحص.
-- الحالة SUBMITTED / UNDER_PRIMARY_REVIEW مبدئياً، وليست ACCEPTED. سالم يعيد مراجعة diff والاختبارات بعد اكتمال CI. لا merge ولا AI-020 حتى قرار القبول النهائي.
-- لا يغيّر ذلك طابور سعود وخالد: التحليل وخطط الاختبار مسموحة، والتنفيذ البرمجي يظل تابعاً لترتيب Prompts وتثبيت ملكية الملفات.
+- سالم يقود خارطة الطريق، يحدد المالك والملفات المسموحة، ويراجع جميع PRs بصورة مستقلة.
+- لا يعني نجاح CI قبول التغيير. يجب مراجعة diff كاملة والاختبارات ومخاطر فقد البيانات والأمان والتوافق.
+- لا دمج قبل نجاح CI على exact final HEAD، وتحديث التقرير والتوثيق عند الحاجة.
+- لا ادعاء باختبار هاتف فعلي أو SAF provider حي أو OpenList live قبل حدوث الاختبار فعلاً؛ هذه الاختبارات ضمن Prompt 17.
+- حافظ على applicationId/namespace والتوقيع والإصدار وقاعدة البيانات والترحيلات وبيانات المستخدم والجلسات وOpenList والعربية/الإنجليزية وRTL.
 
+## 6. صيغة التكليف والتسليم
 
-## تصحيح CI بعد تسليم AI-019 — 2026-12-09
-
-- علي سلّم الإصلاحات على HEAD `da88643d838bd012293d77c75aba5576666973ed` بعد دمج main؛ لكن CI #48327961797 انتهى `CANCELLED` أثناء Android Lint، ولم تبدأ Unit/Robolectric وDebug APK (SKIPPED).
-- طلب سالم من علي إعادة CI كاملاً على exact HEAD أو رأس نهائي جديد. لا يُسجل AI-019 PASS أو ACCEPTED، ولا merge ولا AI-020 حتى نجاح CI ومراجعة سالم المستقلة.
-- سعود وخالد يستمران في التحليل وخطط الاختبار؛ أي تنفيذ كود يبقى مشروطاً بترتيب Prompts وتحديد ملكية الملفات. لا يلمس أي منهما ملفات AI-019.
-- PR #135 / فريق سعود وخالد: HEAD `78ad45ae510aba446c708ef8627b299d30d7173b`، CI #48329136359 IN_PROGRESS عند آخر تحقق؛ المقارنة مع main `eaf514d98a35ae51e69c3882c90e7285f99805da` أظهرت 13 ملفاً توثيقياً/تقارير فقط، ahead 13 / behind 0.
-
-
-## أحدث قرار سالم — AI-019 / 2026-12-09
-
-- AI-019 / Prompt 8 / PR #127 ما زال مملوكاً لعلي وحده؛ لا يبدأ AI-020 حتى القبول والدمج.
-- آخر HEAD تمت مراجعته: `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`؛ CI #48328641316 SUCCESS؛ Debug artifact #16296878991.
-- قرار سالم: CHANGES_REQUIRED بسبب أن rollback لا يزيل account metadata rows الجديدة التي أضافتها استعادة Full/Incremental فاشلة. التكليف في Issue #77 comment 7555470430.
-- المطلوب من علي: fault-injection tests لكلا المسارين، إزالة الحسابات المضافة فقط، وحفظ بيانات token/path/synced/active/session للحسابات المحلية السابقة. لا دمج حتى مراجعة سالم للـ exact final HEAD وCI.
-- لا يلمس خالد أو سعود فرع علي أو ملفات AI-019. SD-005 يبقى مؤجلاً حتى إغلاق AI-019.
+- قناة التنسيق: Issue #77.
+- يبدأ تكليف خالد بـ `[SALEM → KHALED]`، ويرد خالد بـ `[KHALED → SALEM]`.
+- كل مهمة تتطلب: ID/Prompt، branch، PR، exact HEAD SHA، الملفات المتغيرة، ملخص التنفيذ، الاختبارات مع pass/fail/skipped، exact-head CI، artifacts، ما لم يختبر، والمخاطر.
+- حالة تقرير المنفذ SUBMITTED فقط. سالم وحده يقرر UNDER_PRIMARY_REVIEW / ACCEPTED / CHANGES_REQUIRED / REJECTED ويملك الدمج النهائي.
+- مهمة نشطة واحدة لكل مساعد، وPR مستقل لكل مهمة، ولا كتابة متزامنة على الملف نفسه.
