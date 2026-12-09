@@ -274,8 +274,8 @@
 
 ## متابعة قائمة التحقق — 2026-12-09 (مراجعة مستقلة)
 
-- [ ] **172** اختبار combined-state لنتيجة local scan تجمع cancelled + traversal error + unreadableCount، بالعربية والإنجليزية، مع إثبات أولوية ERROR.
-- [ ] **173** تعديل SAF traversal لمنع فتح Cursors متداخلة عند النزول إلى المجلدات الفرعية، مع streaming للملفات واختبار عمق/cancellation.
+- [x] **172** اختبار combined-state لنتيجة local scan تجمع cancelled + traversal error + unreadableCount، بالعربية والإنجليزية، مع إثبات أولوية ERROR.
+- [x] **173** تعديل SAF traversal لمنع فتح Cursors متداخلة عند النزول إلى المجلدات الفرعية، مع streaming للملفات واختبار عمق/cancellation.
 - [ ] **174** مراجعة جميع إدخالات SQLite في Full/Incremental restore والتحقق من فشل الإدخال دون إسقاط صفوف بصمت، مع احترام تعارضات IGNORE المتوقعة.
 - [ ] **175** fault-injection test لمسار restore غير مغطى حالياً، والتحقق من rollback وعدم نجاح استعادة جزئية.
 - [ ] **176** اختبار rollback لإعدادات التطبيق وincremental baseline عند فشل restore.
