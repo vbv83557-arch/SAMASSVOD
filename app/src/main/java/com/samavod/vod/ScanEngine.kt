@@ -32,7 +32,15 @@ data class LocalScanDocument(
 
 interface LocalScanSource {
     fun rootDocumentId(tree: Uri): String
-    fun children(tree: Uri, parent: String): List<LocalScanDocument>
+
+    /** Streams child metadata while the provider cursor is open; implementations must honor cancellation. */
+    fun forEachChild(
+        tree: Uri,
+        parent: String,
+        isCancelled: () -> Boolean,
+        consume: (LocalScanDocument) -> Unit
+    )
+
     fun openInputStream(uri: Uri): InputStream?
 }
 
@@ -41,7 +49,12 @@ private class AndroidLocalScanSource(context: Context) : LocalScanSource {
 
     override fun rootDocumentId(tree: Uri): String = DocumentsContract.getTreeDocumentId(tree)
 
-    override fun children(tree: Uri, parent: String): List<LocalScanDocument> {
+    override fun forEachChild(
+        tree: Uri,
+        parent: String,
+        isCancelled: () -> Boolean,
+        consume: (LocalScanDocument) -> Unit
+    ) {
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
         val projection = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -52,20 +65,18 @@ private class AndroidLocalScanSource(context: Context) : LocalScanSource {
         )
         val cursor = resolver.query(children, projection, null, null, null)
             ?: throw IllegalStateException("Unable to list local folder: $parent")
-        return cursor.use {
-            buildList {
-                while (it.moveToNext()) {
-                    val id = it.getString(0) ?: continue
-                    add(
-                        LocalScanDocument(
-                            id = id,
-                            name = it.getString(1) ?: "",
-                            mime = it.getString(2) ?: "application/octet-stream",
-                            size = it.getLong(3).coerceAtLeast(0),
-                            modified = it.getLong(4)
-                        )
+        cursor.use {
+            while (!isCancelled() && it.moveToNext()) {
+                val id = it.getString(0) ?: continue
+                consume(
+                    LocalScanDocument(
+                        id = id,
+                        name = it.getString(1) ?: "",
+                        mime = it.getString(2) ?: "application/octet-stream",
+                        size = it.getLong(3).coerceAtLeast(0),
+                        modified = it.getLong(4)
                     )
-                }
+                )
             }
         }
     }
@@ -175,8 +186,8 @@ class ScanEngine(
         consume: (String, Uri, String, Long, Long) -> Unit
     ) {
         if (cancelled.get()) return
-        source.children(tree, parent).forEach { document ->
-            if (cancelled.get()) return
+        source.forEachChild(tree, parent, { cancelled.get() }) { document ->
+            if (cancelled.get()) return@forEachChild
             if (document.isDirectory) {
                 walk(tree, document.id, consume)
             } else {
