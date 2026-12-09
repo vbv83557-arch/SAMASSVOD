@@ -1,10 +1,13 @@
 # خارطة طريق SAMAVOD التنفيذية
 
-**آخر تحديث:** 2026-12-06  
-**المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
+**آخر تحديث لمرجع المستودع:** 2026-12-09  
+**المستودع التشغيلي:** [vbv83557-arch/SAMASSVOD](https://github.com/vbv83557-arch/SAMASSVOD)  
+**قناة التنسيق:** [Issue #77](https://github.com/vbv83557-arch/SAMASSVOD/issues/77)  
 **الفرع الأساسي:** `main`  
-**آخر commit برمجي على main:** `2e6d7a9b6c32a5b89d7a0800206fce2c97336222` (PR #72؛ إكمال Prompt 12، بعد PR #60 و#70). **آخر commit توثيقي:** `d5e5769ae7fd80e810d29936e615a7a099efcf8e` (دمج PR #66؛ تحديث نموذج ChatGPT الرئيسي والثاني ومزامنة GitHub). CI الخاص بـ PR #66 [47678008658](https://github.com/SACM871/SAMASSVOD/actions/runs/47678008658) — success (Lint وUnit Tests وDebug APK؛ Signed Release skipped في PR). CI main بعد PR #66 [47678485131](https://github.com/SACM871/SAMASSVOD/actions/runs/47678485131) — success: Lint وUnit Tests وDebug APK وSigned Release APK.  
-**النسخة المستهدفة حالياً:** 3.3 — versionCode 8
+**آخر commit على main عند التحديث:** `7912ac24c87f084a723353a4fd11c0f4c5e85a50`؛ CI [48287767152](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48287767152) — SUCCESS.  
+**النسخة المستهدفة المسجلة في هذه الخارطة:** 3.3 — versionCode 8.
+
+> روابط `SACM871/SAMASSVOD` وبيانات commits/CI القديمة في بقية الخارطة تحفظ كسجل تاريخي للأحداث التي وقعت قبل توحيد المستودع التشغيلي. لا تستخدم تلك الروابط في تكليف أو إجراء جديد.
 
 > مواصفات المالك الكاملة للأقسام 0–17 موجودة في [برومبتات SAMAVOD الاحترافية — Native Android](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md). هذه الخارطة تصف ترتيب العمل الهندسي الآني وفق حالة الكود. اقرأ الوثيقتين وسجل الحالة قبل أي عمل. لا تبدأ أي قسم تالٍ دون إنهاء الحالي وتوثيق نتيجته ومراجعة الجودة؛ التفويض الحالي يسمح بالاستمرار والدمج الآمن دون طلب موافقة منفصلة.
 
