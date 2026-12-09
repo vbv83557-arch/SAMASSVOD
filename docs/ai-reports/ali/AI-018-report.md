@@ -5,6 +5,7 @@
 **الفرع:** `ai/ali/prompt-6-scan-backup-reliability`  
 **Base الحالي:** `6860614ff9e7e2fda201aa5d4310609c935e4375`  
 **PR:** [#124](https://github.com/vbv83557-arch/SAMASSVOD/pull/124)
+**Report-bearing HEAD before this evidence update:** `5a3176f891d877d41b329ded2714f867024cbff9`
 
 ## ما فُحص قبل التنفيذ
 
@@ -53,7 +54,7 @@
 - CI run [48257988072](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48257988072) على HEAD سابق: Lint نجح، لكن فشل اختباران من 309 بسبب seam الحقن غير الفعال؛ عولج ذلك.
 - CI run [48267986970](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48267986970), attempt 2، نجح على implementation HEAD `281131f3edb1b0250947a5969c201552326ec1b5`: Android Lint وUnit/Robolectric وDebug APK وartifact upload.
 - CI run [48269240991](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48269240991) نجح على HEAD `4a5c71b6fdf2d14dbe1f2b8ae33e2b93d63b74c3` قبل ملاحظات المراجعة الجديدة؛ لا يغطي اختبارات الحالة المركبة أو cursor lifecycle المضافة في هذه الجولة.
-- **CI على آخر commit بعد إصلاحات هذه الجولة:** سيُسجل بعد اكتمال التشغيل الذي أطلقه تحديث هذا التقرير؛ لا أصفه PASS قبل ظهور النتيجة على exact report-bearing HEAD.
+- **CI على exact HEAD `5a3176f891d877d41b329ded2714f867024cbff9`:** run [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) — **SUCCESS**. Android Lint: SUCCESS؛ Unit tests + Debug APK (Robolectric mirror): SUCCESS؛ artifact upload: SUCCESS. Artifact ID `16269384443`، الحجم 3,838,023 bytes، SHA-256 `8f7efff35d518b2de964c190e3f62b47c4c15443a68497ca83935a947b890772`. Signed Release APK: SKIPPED في pull_request. تحقق job steps وartifact metadata يربطان التشغيل بالفرع الحالي وexact SHA أعلاه.
 - Signed Release skipped في أحداث pull_request. لم أشغّل Gradle محلياً؛ لا أدعي ذلك.
 
 ## مراجعة ذاتية وحدود التحقق
@@ -71,4 +72,4 @@
 - **Branch:** `ai/ali/prompt-6-scan-backup-reliability`
 - **PR:** [#124](https://github.com/vbv83557-arch/SAMASSVOD/pull/124)
 - **Status:** SUBMITTED / Draft / Open؛ لا اعتماد أو دمج.
-- **الخطوة التالية:** انتظار CI على آخر commit ثم تسليم SHA ونتيجة CI لسالم في Issue #77. سالم وحده يراجع ويقرر القبول والدمج.
+- **الخطوة التالية:** تحديث التقرير بهذه الأدلة يغيّر report-bearing HEAD؛ يجب انتظار CI على commit التقرير الجديد قبل اعتبار شرط التسليم مستوفى. سالم وحده يراجع ويقرر القبول والدمج.
