@@ -337,8 +337,12 @@ class BackupRestoreIntegrityTest {
                 JSONObject().put("account", "https://list.example").put("path", "/recent/new.mkv")
                     .put("opened", 123L).put("label", "New label").put("kind", "video"),
             ))
+            .put("activity", org.json.JSONArray().put(
+                JSONObject().put("action", "NEW_ACTIVITY").put("detail", "restored").put("time", 123L),
+            ))
 
-        db.replaceBackupCollections(incoming, setOf("saved", "paths"))
+        db.operation("OLD_ACTIVITY", "stale")
+        db.replaceBackupCollections(incoming, setOf("saved", "paths", "activity"))
 
         assertEquals(42L, db.automationRules().single().id)
         assertTrue(db.automationRuleItemResults(77L).isEmpty())
@@ -346,6 +350,8 @@ class BackupRestoreIntegrityTest {
         assertEquals("/new.mkv", db.automationRuleItemResults(88L).single().itemPath)
         assertEquals("New label", db.recentFileEntries().single().label)
         assertEquals("video", db.recentFileEntries().single().kind)
+        assertEquals(1, db.activitySnapshot().length())
+        assertEquals("NEW_ACTIVITY", db.activitySnapshot().getJSONObject(0).getString("action"))
     }
 
     @Test
