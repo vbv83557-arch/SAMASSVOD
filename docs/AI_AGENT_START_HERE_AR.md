@@ -184,7 +184,7 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - KH-002: تدقيق العربية والإنجليزية وRTL وإمكانية الوصول الذي نُفذ بعد KH-001 وسُلّم في PR #133. التقرير: docs/ai-reports/khaled/KH-002-rtl-localization-audit.md.
 - في KH-001 وKH-002 اقتصر عمل خالد على التدقيق READ-ONLY والتقرير. أما KH-003..KH-012 فتُحدد صلاحيات التنفيذ والملفات في التكليف الحالي، ولا يلمس ملفات علي أو سالم أو النطاق غير المصرح به.
 
-## أحدث نقطة تشغيل — 2026-12-09 بعد مراجعة سالم لـ AI-019
+## لقطة تشغيل تاريخية — 2026-12-09 بعد مراجعة سالم لـ AI-019
 
 - Current main: a239aa3371ba0298b01244200ac54d28776bd190؛ main CI #48302932457 SUCCESS.
 - AI-019 / PR #127 الحالي: HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a؛ exact report-bearing CI #48309836708 SUCCESS.
@@ -193,7 +193,7 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - Prompt 17 لم يبدأ؛ لا يوجد ادعاء باختبار جهاز حقيقي أو SAF provider أو OpenList حي.
 
 
-## أحدث تحديث بعد قبول تدقيقي خالد — 2026-12-09
+## لقطة تاريخية بعد قبول تدقيقي خالد — 2026-12-09
 
 - KH-001 report accepted and merged via PR #132 at a91072028f9a6d779b0990797cff4a3912d5532b; exact PR CI #48318165864 SUCCESS.
 - KH-002 report accepted and merged via PR #133 at eaf514d98a35ae51e69c3882c90e7285f99805da; exact PR CI #48319113122 SUCCESS.
@@ -203,7 +203,7 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - AI-019 / PR #127 ما زال CHANGES_REQUIRED؛ لا يبدأ AI-020 قبل قبول سالم ودمج AI-019.
 
 
-## تصحيح نقطة التشغيل — 2026-12-09 (آخر تحقق)
+## لقطة تاريخية — تصحيح نقطة التشغيل — 2026-12-09
 
 - Current main: eaf514d98a35ae51e69c3882c90e7285f99805da؛ main CI #48320914450 SUCCESS.
 - AI-019 / PR #127 ما زال CHANGES_REQUIRED؛ HEAD المقدم 7b4392130d92eabaa3a28fa312f5526093b4516a وCI #48309836708 SUCCESS؛ ينتظر تنفيذ علي للتصحيحين المسجلين في Issue #77 comment 7553416178.
