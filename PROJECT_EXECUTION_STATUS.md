@@ -420,3 +420,15 @@
 - المراجعة البرمجية لهذه الملاحظات ناجحة مبدئياً. المتبقي لتسليم AI-018: تحديث تقرير علي بالـ SHA/run/artifact ثم CI جديد على exact report-bearing HEAD. لا ACCEPTED أو merge حتى هذا التحقق الأخير.
 - AI-019/#127 يبقى CHANGES_REQUIRED / PAUSED على HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`؛ CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS لكن مراجعة restore insert paths وrollback settings/baseline لم تُغلق.
 - PR #126 قبل هذا التحديث HEAD `f146875717d91e694ff6239e155d3b84abcf9fe1`، CI [48278613728](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278613728) SUCCESS. هذا التحديث سيولد HEAD جديداً ويحتاج CI جديداً.
+
+
+
+## أحدث متابعة سالم — 2026-12-09، بعد فحص PR #126
+
+- **main:** آخر base مؤكد للـ PRs النشطة `6860614ff9e7e2fda201aa5d4310609c935e4375`. لم يظهر main commit أحدث في بيانات PRs الحالية.
+- **AI-018 / #124:** HEAD `5a3176f891d877d41b329ded2714f867024cbff9`، CI `48278297997` SUCCESS على exact HEAD. راجع سالم الكود والاختبارات وأغلق ملاحظات combined-state وcursor lifecycle وatomic writer/ScheduledBackupService على مستوى الكود. المتبقي: تحديث تقرير علي بنتيجة CI/artifact ثم CI جديد على exact report-bearing HEAD. الحالة UNDER_PRIMARY_REVIEW، لا ACCEPTED.
+- **AI-019 / #127:** HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`؛ PAUSED / CHANGES_REQUIRED. أضيفت findings مستقلة: full restore يجب تحديث account_name/tier للحساب الموجود مع حفظ token المحلي، اختبار round-trip للـ account metadata، incremental restore يجب استبدال `automation_rule_item_results` دون stale rows، fault injection بعد تطبيق settings لإثبات rollback الفعلي لـ SharedPreferences وbaseline وDB، وفحص insert error paths. لا commits جديدة أو إعادة تفعيل قبل قرار سالم.
+- **توثيق سالم / #126:** HEAD `d38281b28053a0b2429c2c844ac1eb4762363a9c`؛ CI `48283579735` ما زال IN_PROGRESS عند آخر تحقق، وSigned Release skipped في pull_request. لا دمج حتى مراجعة diff ونجاح CI على exact HEAD.
+- **#91 و#99:** ما زالا PRs مفتوحة وفريدة؛ لا تغلقهما أو تعيد كتابة نطاقهما. يلزم التحقق من HEAD/CI ومزامنة current main بعد إغلاق AI-018.
+- **#122 و#113 و#83 و#71:** احتفظ بمحتواها الفريد وسجلاتها التاريخية. لا إغلاق قبل مقارنة نهائية مع ما سيدخل main عبر #126 والوثائق الأخرى.
+- **لا يوجد QA حي مثبت:** جهاز Android فعلي، SAF provider حقيقي، وOpenList live تبقى NOT_RUN حتى Prompt 17.
