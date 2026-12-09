@@ -16,7 +16,7 @@ Main CI: #48320914450 SUCCESS
 | #113 | cfef28eb99a11cc80555a3ebc8220e94e1d25635 | 37cc5d06b3c53fda67fa376aaf438b93b57763ed | 11 documentation files | 13 ahead / 19 behind | #48008246866 SUCCESS (stale) | Preserve; docs overlap requires reconciliation |
 | #122 | c9a5165bbfa628a48ffc5ac0127e7ddadc6fedc3 | e55083a6ecc9b779c1acdd81cc367c14a1578be3 | 13 documentation files | 1 ahead / 12 behind | #48245237386 FAILURE; no step summaries | Preserve; reconcile unique documentation with current status before merge |
 | #127 | 7b4392130d92eabaa3a28fa312f5526093b4516a | a239aa3371ba0298b01244200ac54d28776bd190 | AI-019 backup/restore code + tests + report | 31 ahead / 4 behind | #48309836708 SUCCESS | CHANGES_REQUIRED; Ali owns two settings/rollback fixes; no merge |
-| #134 | c6bf6c5948a94e561ddd98ef94f3c60f7186781f | a239aa3371ba0298b01244200ac54d28776bd190 | Salem operating docs and review reports | 23 ahead / 4 behind before latest doc commits | #48322191752 was IN_PROGRESS before latest doc commits | Draft; require exact final-head CI and diff review |
+| #134 | f5daba6a5b4af93ade36426329c3d7decac844e4 | a239aa3371ba0298b01244200ac54d28776bd190 | Salem operating docs and review reports | 26 ahead / 4 behind at snapshot | #48323138696 SUCCESS on exact snapshot HEAD | Draft; this inventory row is a historical snapshot; later docs-only corrections need fresh CI |
 
 ## Guardrails
 
