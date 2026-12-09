@@ -273,7 +273,7 @@
 ## تحديث تدقيق الالتزام — 2026-12-09
 
 - **Prompt 2 / AI-017:** مدمج جزء اختبارات العرض للحالات الفارغة/الكبيرة و401/403 في PR #125. لا يعد ذلك إغلاقاً كاملاً للبرومبت؛ تبقى بقية حالات pagination وrequest lifecycle وQA الحي.
-- **Prompt 6 / AI-018:** PARTIAL / CHANGES_REQUIRED. PR #124 لا يزال Draft. CI سجل 309 tests / 2 failures في AtomicBackupFileWriterTest. لا اعتماد قبل إصلاح الفشل وربط partial UI واختبارات streaming/backup integration المطلوبة.
+- **Prompt 6 / AI-018 — لقطة تاريخية:** عند كتابة هذا السطر كان CI على HEAD سابق قد سجل 309 tests / 2 failures، وكانت ملاحظات partial UI وSAF traversal مفتوحة. تم تجاوز هذه الحالة بإصلاحات لاحقة على HEAD `5a3176f891d877d41b329ded2714f867024cbff9` وCI `48278297997`؛ راجع قسم تحديث AI-018 أدناه للحالة الحالية. لا تستخدم هذه اللقطة التاريخية لتوصيف HEAD الحالي.
 - **CI main:** run 48263147169 على `6860614ff9e7e2fda201aa5d4310609c935e4375` — success في Android Lint وUnit/Robolectric وDebug APK وSigned Release APK.
 - **حدود التحقق:** لم يتم اختبار SAF حقيقي أو OpenList live أو هاتف فعلي؛ جميعها DEFERRED إلى Prompt 17.
 
@@ -284,7 +284,7 @@
 - تحقق سالم من BackupOutput test seam واختبارات partial write وfailed promotion، ومن cursor streaming/cancellation في LocalScanSource.
 - CI 48266500079 cancelled أثناء Android Lint؛ لم تبدأ Unit/Robolectric، وبالتالي لا يوجد تحقق نهائي صالح.
 - لا تزال partial-result UI في MainActivity واختبارات الحالات الأربع واختبار ScheduledBackupService persistence order متبقية. PR #119 مغلق، فلا يمنع هذا الربط.
-- AI-018 وPrompt 6 يظلان PARTIAL / CHANGES_REQUIRED.
+- **لقطة 09:05 UTC تاريخية:** حالة AI-018 في هذا القسم سابقة لإصلاح traversal والاختبار المركب؛ راجع تحديث 10:18 UTC وما بعده أدناه.
 
 
 
@@ -294,3 +294,11 @@
 - مراجعة سالم للكود تحققت من iterative SAF traversal وعدم تداخل Cursors، اختبار عمق 1,200/cancellation، partial-result presenter بالعربية والإنجليزية، combined-state error/cancelled/unreadableCount، atomic write failure/promotion، وترتيب ScheduledBackupService.
 - حالة AI-018: الكود اجتاز مراجعة هذه الملاحظات؛ ينتظر تحديث تقرير علي ثم CI جديد على exact report-bearing HEAD قبل ACCEPTED.
 - Prompt 6 لا يُعد مكتملاً بالكامل: QA مزود SAF الفعلي، OpenList الحي، الهاتف الحقيقي، والتحقق الميداني من مسارات التخزين تبقى DEFERRED / NOT_RUN إلى Prompt 17.
+
+
+
+## تصحيح ترتيب اللقطات — 2026-12-09، آخر مراجعة
+
+- السطر التاريخي الذي يذكر 309 tests / 2 failures لا يصف HEAD الحالي؛ الفشل كان على commit أقدم وعولج.
+- الحالة الحالية للـ code review في AI-018: تمت مراجعة الكود والاختبارات على `5a3176f891d877d41b329ded2714f867024cbff9`، وCI `48278297997` نجح على exact HEAD. ما زال قبول المهمة مشروطاً بتحديث تقرير علي بنتيجة CI/artifact ثم CI جديد على report-bearing HEAD النهائي.
+- لا يزال Prompt 6 PARTIAL حتى QA الهاتف وSAF provider الفعلي وOpenList live ضمن Prompt 17.
