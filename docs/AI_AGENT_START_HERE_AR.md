@@ -180,8 +180,8 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - خالد مساعد ثالث تحت قيادة سالم، ولا يبدأ أي مهمة دون تكليف صريح موثق في Issue #77.
 - قناة التنسيق: Issue #77. بادئة رد خالد: [KHALED → SALEM].
 - تقارير خالد: docs/ai-reports/khaled/؛ فروعه: ai/khaled/<task-name>.
-- KH-001: تدقيق أمني READ-ONLY لمسارات OpenList والحسابات والجلسات. التقرير: docs/ai-reports/khaled/KH-001-openlist-security-audit.md، الفرع: ai/khaled/kh-001-openlist-security-audit.
-- KH-002: تدقيق READ-ONLY للعربية والإنجليزية وRTL وإمكانية الوصول. لا يبدأ قبل تسليم KH-001. التقرير: docs/ai-reports/khaled/KH-002-rtl-localization-audit.md، الفرع: ai/khaled/kh-002-rtl-localization-audit.
+- KH-001: التدقيق الأمني READ-ONLY الذي نُفذ وسُلّم في PR #132. التقرير: docs/ai-reports/khaled/KH-001-openlist-security-audit.md.
+- KH-002: تدقيق العربية والإنجليزية وRTL وإمكانية الوصول الذي نُفذ بعد KH-001 وسُلّم في PR #133. التقرير: docs/ai-reports/khaled/KH-002-rtl-localization-audit.md.
 - خالد لا يغيّر app source أو Gradle أو Manifest أو DB/migrations أو signing أو workflows أو secrets أو بيانات المستخدم، ولا يدمج أو يعتمد تقريره.
 
 ## أحدث نقطة تشغيل — 2026-12-09 بعد مراجعة سالم لـ AI-019
