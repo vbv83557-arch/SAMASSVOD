@@ -469,3 +469,15 @@
 - **AI-019 / Prompt 8 / PR #127:** reactivated as **ACTIVE / CHANGES_REQUIRED** after AI-018 acceptance. Ali owns branch `ai/ali/prompt-8-backup-restore-integrity`, current submitted HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`, old base `6860614ff9e7e2fda201aa5d4310609c935e4375`. It is 9 commits ahead / 5 behind current main and must merge latest main after CI success; no rebase/force-push. Findings include account metadata/token preservation, automation rule IDs/results, recent_files label/kind, unchecked restore insert failures, manifest appVersion/compatibility, encrypted backup/wrong-password handling, and rollback after settings application.
 - PR #91 and #99 remain open, unique Ali-owned test work awaiting current-main reconciliation after higher-priority backup/restore work. Preserve both branches and reports.
 - Prompt 17 has **NOT STARTED**. No physical Android device, live SAF provider, live OpenList, upgrade/restore on a real device, or external-player QA is claimed.
+
+
+## تحديث الحالة بعد مراجعة سالم المستقلة لـ AI-019 — 2026-12-09
+
+- main: a239aa3371ba0298b01244200ac54d28776bd190؛ CI #48302932457 SUCCESS.
+- AI-019 / PR #127: Draft/Open، الفرع ai/ali/prompt-8-backup-restore-integrity، exact report-bearing HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a.
+- CI #48309836708 SUCCESS على exact HEAD، artifact 16288766108 (3,848,354 bytes؛ SHA-256 a65a858cbcc2a3f7bbc488a014df4a923cdb293ae9dab7d8e4b3faf71d2c5331). Signed Release skipped on pull_request.
+- قرار سالم: CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. Findings في PR comment 7553378671: (1) backup/restore لا يشمل جميع تفضيلات SettingsRepository؛ (2) rollback لا يزيل مفتاح whitelist أضافته النسخة إذا لم يكن موجوداً في snapshot السابق.
+- التكليف التصحيحي لعلي على نفس الفرع/PR في Issue #77 comment 7553416178. لا يبدأ AI-020 قبل القبول والدمج.
+- خالد (Manus) مكلف KH-001 الأمن ثم KH-002 اللغة/RTL READ-ONLY؛ لا يوجد حالياً فرع أو PR تسليم لخالد عند هذا التحديث.
+- PR #91 و#99 والطلبات التوثيقية القديمة تبقى محفوظة ولا تُحذف؛ تراجع بعد AI-019 وفق ترتيب الخطة.
+- Prompt 17 ما زال NOT STARTED؛ اختبار الهاتف وSAF/OpenList الحي لم ينفذ.
