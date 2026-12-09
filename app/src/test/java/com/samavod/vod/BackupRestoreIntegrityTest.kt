@@ -171,7 +171,7 @@ class BackupRestoreIntegrityTest {
         assertEquals("Primary", restored.accounts().single().name)
         assertEquals("FULL", restored.accounts().single().tier)
         assertTrue(restored.accounts().single().protected)
-        assertTrue(restored.accounts().single().active)
+        assertFalse(restored.accounts().single().active)
         assertEquals(listOf("Keep movies"), restored.automationRules().map { it.name })
         assertEquals("Completed", restored.automationRuleItemResults(77L).single().status)
         assertEquals("/Movies/movie.mp4", restored.remoteInventory(account).single().path)
@@ -279,6 +279,7 @@ class BackupRestoreIntegrityTest {
         database = target
         target.saveSource(account, "local-session-token", "/private-root")
         target.setAccount(account, "Old Name", "BASIC", false)
+        target.activateAccount(account)
         target.writableDatabase.execSQL("UPDATE sources SET synced=1 WHERE url=?", arrayOf(account))
         val restored = BackupManager(target, context)
         restored.restore(backup)
@@ -293,6 +294,23 @@ class BackupRestoreIntegrityTest {
             assertEquals("/private-root", it.getString(0))
             assertEquals(1, it.getInt(1))
         }
+    }
+
+    @Test
+    fun restoreNeverLowersExistingAccountProtection() {
+        val db = ScanDatabase(context)
+        database = db
+        val account = "https://protected.example"
+        db.saveSource(account, "local-token")
+        db.setAccount(account, "Protected account", "FULL", true)
+        val incoming = JSONObject(BackupManager(db, context).export())
+        incoming.getJSONArray("accounts").getJSONObject(0).put("protected", false)
+        replaceChecksum(incoming)
+
+        BackupManager(db, context).restore(incoming.toString(2))
+
+        assertTrue(db.accounts().single().protected)
+        assertEquals("local-token", db.sources().single().second)
     }
 
     @Test
