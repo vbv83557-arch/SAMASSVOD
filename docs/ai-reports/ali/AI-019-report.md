@@ -149,3 +149,26 @@
 ## 9. الخطوة التالية
 
 مراجعة سالم المستقلة لـ PR #127، وتقرير ما إذا كانت حدود التشفير للنسخ الداخلية وIncremental exports تحتاج إلى تكليف متابعة. أبقي PR مفتوحاً Draft ولا أبدأ AI-020 قبل إغلاق AI-019 وفق الطابور.
+
+ 
+## 10. استجابة مراجعة سالم — الجولة الثانية (2026-12-09)
+
+### مزامنة main
+- دمجت أحدث `main` عند `eaf514d98a35ae51e69c3882c90e7285f99805da` إلى فرع AI-019 بعملية merge عادية في `323abeddc5a748a11d9b617663d139eed1556e5e`.
+- تحقق compare بعد الدمج: `behind_by = 0` بالنسبة إلى main، دون rebase أو force-push.
+- بقي PR #127 والفرع الأصلي كما هما؛ لم أنشئ PR بديلاً ولم ألمس فروع سالم أو خالد.
+
+### إغلاق ملاحظات الجولة الثانية
+- أضيفت مفاتيح SettingsRepository غير السرية إلى Full/Incremental metadata: `theme_mode`, `language`, `high_contrast`, `file_grid_view`, `file_sort_order`, `file_sort_descending`, `show_file_size`, `show_file_modified`, `operation_notifications`.
+- بقيت مفاتيح التوافق السابقة: `dark`, `text_scale`, `icon_scale`, `page_size`, `animations`, `auto_backup_after_full`, و`scheduled_backup_interval`.
+- تطبّع القيم عبر `SettingsPolicy` و`ThemeMode.parse`، وتبقى النسخ القديمة التي لا تتضمن المفاتيح الجديدة قابلة للقراءة مع defaults المتوافقة.
+- أصبح الاسترجاع يحذف مفاتيح whitelist الغائبة عن النسخة، ولا يغيّر أي SharedPreferences خارج whitelist؛ وهذا يجعل استعادة snapshot السابق دقيقة عند rollback.
+- أضيف اختبار round-trip شامل لإعدادات ThemeMode.SYSTEM واللغة والتباين وGrid/Sort وإظهار الحجم/التاريخ وإشعارات العمليات.
+- أضيف fault-injection بعد تطبيق الإعدادات وقبل ترقية baseline؛ يتحقق الاختبار من استرجاع الإعدادات وDB وbaseline وحذف مفتاح whitelist لم يكن موجوداً قبل الاستعادة، مع الحفاظ على مفتاح خارج whitelist.
+
+### التحقق
+- Commit التغييرات البرمجية: `da88643d838bd012293d77c75aba5576666973ed`.
+- CI [48327961797](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48327961797) بدأ على exact code HEAD أعلاه. كان Android Lint قيد التنفيذ وقت كتابة هذا التحديث؛ لم أعتبره نجاحاً بعد.
+- سيُفحص CI مرة أخرى على exact report-bearing HEAD بعد حفظ هذا التحديث.
+- لم أشغّل Gradle محلياً؛ لا توجد بيئة Gradle محلية متاحة في هذه الجلسة. لم يُجر اختبار هاتف حقيقي أو SAF provider حي أو OpenList live.
+- لا يزال التقرير `SUBMITTED`، والقرار النهائي لسالم وحده.
