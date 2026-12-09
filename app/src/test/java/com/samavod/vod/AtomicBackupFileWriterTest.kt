@@ -6,7 +6,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.Files
 
@@ -41,11 +40,14 @@ class AtomicBackupFileWriterTest {
                     destination,
                     "new-backup-payload".toByteArray(Charsets.UTF_8)
                 ) { temporary ->
-                    object : FileOutputStream(temporary) {
-                        override fun write(bytes: ByteArray, offset: Int, length: Int) {
-                            super.write(bytes, offset, minOf(length, 4))
+                    object : BackupOutput {
+                        private val output = java.io.FileOutputStream(temporary)
+                        override fun write(bytes: ByteArray) {
+                            output.write(bytes, 0, minOf(bytes.size, 4))
                             throw IOException("No space left on device")
                         }
+                        override fun sync() = output.fd.sync()
+                        override fun close() = output.close()
                     }
                 }
             }
@@ -64,17 +66,44 @@ class AtomicBackupFileWriterTest {
         try {
             val destination = File(directory, "scheduled.json")
             assertThrows(IOException::class.java) {
-                AtomicBackupFileWriter.write(destination, byteArrayOf(1, 2, 3)) {
-                    object : FileOutputStream(it) {
-                        override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                AtomicBackupFileWriter.write(destination, byteArrayOf(1, 2, 3)) { temporary ->
+                    object : BackupOutput {
+                        private val output = java.io.FileOutputStream(temporary)
+                        override fun write(bytes: ByteArray) {
+                            output.write(bytes, 0, minOf(bytes.size, 1))
                             throw IOException("Injected interrupted write")
                         }
+                        override fun sync() = output.fd.sync()
+                        override fun close() = output.close()
                     }
                 }
             }
 
             assertFalse(destination.exists())
             assertTrue(directory.listFiles().orEmpty().isEmpty())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun failedPromotionPreservesPreviousBackupAndRemovesCompletedTemporaryFile() {
+        val directory = Files.createTempDirectory("samavod-backup-promotion").toFile()
+        try {
+            val destination = File(directory, "scheduled.json")
+            destination.writeText("previous-valid-backup")
+
+            val failure = assertThrows(IOException::class.java) {
+                AtomicBackupFileWriter.write(
+                    destination,
+                    "new-complete-backup".toByteArray(Charsets.UTF_8),
+                    promote = { _, _ -> false }
+                )
+            }
+
+            assertTrue(failure.message.orEmpty().contains("promote"))
+            assertEquals("previous-valid-backup", destination.readText())
+            assertTrue(directory.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
         } finally {
             directory.deleteRecursively()
         }
