@@ -368,3 +368,23 @@
 2. تسوية PR #91 و#99 على main الحالي دون تعديل فروع علي مباشرة أو حذف تاريخها.
 3. استبدال PRs التوثيق المتقادمة بتحديث current-main موحد، ثم إغلاق القديمة كـ superseded بعد الدمج.
 4. لا يبدأ Prompt 17 قبل إغلاق Prompts 0–16 ومعاييرها، مع إبقاء اختبارات الجهاز/الخادم الحية موثقة كمتبقية.
+
+
+## تصحيح الحالة بعد تحديث علي لـ AI-018 — 2026-12-09 (لقطة 09:05 UTC)
+
+هذا الملحق أحدث من لقطة 08:57 السابقة أعلاه، ويعلو عليها عند التعارض:
+
+- main لا يزال عند 6860614ff9e7e2fda201aa5d4310609c935e4375، وCI main 48263147169 SUCCESS.
+- PR #124 / AI-018: HEAD الحالي 013744ac3a52dc4e021a04034f13963e9266d823، والـ base هو main الحالي 6860614ff9e7e2fda201aa5d4310609c935e4375، الحالة Draft/Open وCHANGES_REQUIRED.
+- التقدم في HEAD الجديد: BackupOutput injection seam واختبارات partial write، اختبار فشل promotion، وSAF cursor streaming عبر forEachChild مع cancellation وclose.
+- CI على هذا HEAD، run 48266500079، انتهى cancelled أثناء Android Lint؛ Unit/Robolectric لم تبدأ. لا يصنف فشل كود ولا PASS.
+- ما زال مطلوباً: partial-result UI في MainActivity ar/en؛ اختبارات mapping لحالات success/error/cancelled/partial بما فيها error + unreadableCount؛ اختبار يثبت أن ScheduledBackupService لا يسجل backup قبل اكتمال التحقق والكتابة؛ تحديث تقرير علي برقم base/head/CI الحالي؛ ثم CI أخضر على exact final HEAD.
+- PR #119 مغلق وغير مدمج، لذلك لم يعد سبباً لتأجيل تعديل MainActivity.
+- PR #91 و#99 ما زالا على base قديم 37cc5d06b3c53fda67fa376aaf438b93b57763ed، والـ PR metadata يظهر mergeable=false؛ لم يتم اعتماد أو دمج أي منهما.
+- PR #126 توثيق فقط؛ CI 48265242116 SUCCESS في Android Lint وUnit/Robolectric وDebug APK/artifact upload، Signed Release skipped بسبب طبيعة PR التوثيقي. HEAD 841212c7751b63db49f84dcc18521fbb9f41999d؛ يحتاج إعادة تحديث هذه اللقطة ثم CI جديد قبل الدمج.
+
+### الإجراء التالي
+1. علي يكمل AI-018 على فرعه الحالي ويعيد CI.
+2. سالم يراجع exact final diff/CI ويفصل قبول AI-018 عن قبول Prompt 6 كاملاً.
+3. تسوية #91 و#99 على current main مع الحفاظ على الملكية التاريخية للفروع.
+4. تحديث ودمج توثيق current-main ثم إغلاق نسخ التوثيق المتقادمة بعد التأكد من عدم وجود محتوى فريد غير منقول.
