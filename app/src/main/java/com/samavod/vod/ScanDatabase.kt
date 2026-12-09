@@ -412,6 +412,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
                 }
             }
             if("activity" in groups){
+                db.delete("operations",null,null)
                 val rows=root.optJSONArray("activity")?:JSONArray()
                 for(i in 0 until rows.length()){
                     val x=rows.optJSONObject(i)?:continue
