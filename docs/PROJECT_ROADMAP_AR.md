@@ -406,3 +406,12 @@
 - آخر HEAD من علي `da88643d838bd012293d77c75aba5576666973ed`; CI #48327961797 انتهى CANCELLED عند Android Lint، ولم تبدأ Unit/Robolectric أو Debug APK. طلب سالم إعادة CI على exact final HEAD.
 - لا اعتماد أو دمج لـ AI-019 ولا بدء AI-020 قبل CI ناجح ومراجعة diff مستقلة.
 - PR #135 يوثق فريق سعود وخالد؛ تغييرات docs/reports فقط، وCI على HEAD الحالي قيد التنفيذ.
+
+
+## تحديث بوابة Prompt 8 بعد مراجعة سالم الثالثة — 2026-12-09
+
+- AI-019 / PR #127 لا يزال ACTIVE / CHANGES_REQUIRED ومالك التنفيذ علي.
+- إصلاحات إعدادات التطبيق وrollback لمفاتيح SharedPreferences موجودة في HEAD `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`؛ CI #48328641316 SUCCESS وartifact #16296878991.
+- ظهر finding إضافي: rollback لا يزيل الحسابات الجديدة التي أضافها Full/Incremental restore قبل حدوث الفشل. يلزم rollback دقيق لمجموعة الحسابات مع الحفاظ على بيانات الاعتماد والجلسات المحلية.
+- التصحيح في Issue #77 comment 7555470430. لا يبدأ AI-020 ولا ينتقل التنفيذ إلى المرحلة التالية قبل قبول ودمج AI-019.
+- Prompt 17 لم يبدأ؛ اختبارات الجهاز الحقيقي وSAF/OpenList الحي ما زالت NOT_RUN.
