@@ -164,3 +164,12 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - كل تكليف أو PR أو تقرير جديد يجب أن يستخدم روابط المالك الحالي ومسارات التقارير المعتمدة.
 - لا تستبدل الروابط القديمة في الأدلة التاريخية إذا كانت تشير إلى حدث وقع على المستودع السابق؛ أضف رابطاً حالياً فقط عندما يكون المقصود إجراءً تشغيلياً قائماً.
 - وجود الكود والبيانات في المستودع الحالي لا يثبت بمفرده أن نقل الملكية الرسمي تم عبر GitHub Transfer؛ لا تصف العملية بأنها Transfer إلا بدليل مستقل.
+
+## Latest startup state — 2026-12-09 (authoritative)
+
+1. Current main: `69452b7cb7910d7f64a606de5212f37616b71c10`; CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS.
+2. AI-018 / PR #124 is ACCEPTED and merged. Exact report-bearing HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS.
+3. AI-019 / PR #127 is the active Ali task. Read the reactivation task in Issue #77 comment 7550781849 and the detailed findings on PR #127 before touching the branch.
+4. AI-019 branch is `ai/ali/prompt-8-backup-restore-integrity`; current submitted HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`; sync with current main by merge only, not rebase/force-push.
+5. Do not start AI-020 until Salem accepts and merges AI-019.
+6. Prompt 17 has NOT STARTED. Real-device, SAF-provider, OpenList-live, upgrade/restore, RTL and install/update QA remain pending.

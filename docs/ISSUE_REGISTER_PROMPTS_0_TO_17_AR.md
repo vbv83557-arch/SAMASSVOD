@@ -524,3 +524,16 @@
 - اختبار rollback الحالي يفشل قبل تطبيق settings؛ يلزم fault injection بعد restoreSettings لإثبات رجوع SharedPreferences وbaseline وDB.
 - atomic baseline writer نفسه أُضيف في AI-018 عبر AtomicBackupFileWriter؛ بعد دمج #124 يتحقق AI-019 من rollback التكامل ولا يكرر التنفيذ.
 - لا تبدأ AI-019 حتى إعادة تفعيل سالم بعد قبول AI-018.
+
+## Latest issue status after AI-018 merge — 2026-12-09
+
+### AI-018 / Prompt 6 — ACCEPTED and merged
+- PR #124 merged at `69452b7cb7910d7f64a606de5212f37616b71c10`.
+- Exact report-bearing HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS; Debug artifact `16280083294`.
+- The code slice closes combined-state presentation, iterative SAF cursor lifecycle/deep traversal/cancellation, atomic backup write/promotion tests, and scheduled backup persistence ordering. It does not prove remote scanner/service end-to-end resume or real-device/live SAF/OpenList QA; Prompt 6 remains PARTIAL.
+
+### AI-019 / Prompt 8 — ACTIVE / CHANGES_REQUIRED
+- PR #127 branch `ai/ali/prompt-8-backup-restore-integrity`; submitted HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`; base is stale and must be merged with current main `69452b7cb7910d7f64a606de5212f37616b71c10`.
+- Required findings: account metadata update while preserving local token/session; automation rule ID/result integrity and exact replacement; recent_files label/kind round-trip; fail-fast insert results while respecting intended IGNORE conflicts; appVersion/compatibility metadata; encrypted backup/wrong-password/tamper tests; rollback after settings apply restoring SharedPreferences, baseline, and DB.
+- Reuse AtomicBackupFileWriter from AI-018; do not duplicate or regress it. No schema change without version bump, migration, and upgrade tests.
+- Main CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS. Ali must run CI on exact final PR #127 HEAD after syncing and fixes.

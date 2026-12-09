@@ -219,3 +219,12 @@
 - راجعت AtomicBackupFileWriter وScheduledBackupService tests: partial write/No space/promotion failure تحفظ النسخة السابقة، ولا يسجل backup history قبل نجاح الترقية.
 - CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; Debug artifact ID `16269384443`.
 - لم أدمج بعد؛ طلبت من علي تحديث AI-018 report ثم CI جديد على exact report-bearing HEAD. الوقت الفعلي غير مسجل.
+
+## 2026-12-09 — Salem integration and AI-019 reactivation
+
+- Reviewed and merged documentation PR #130 to standardize current repository owner references and Salem/Ali report paths.
+- Reviewed and merged documentation PR #129 to refresh task ownership, roadmap and Prompt 8 review findings.
+- Independently reviewed AI-018 / PR #124, verified exact report-bearing HEAD CI #48298139712 and artifact #16280083294, then accepted and merged it as commit `69452b7cb7910d7f64a606de5212f37616b71c10`.
+- Verified post-merge main CI #48300036401 SUCCESS, including Android Lint, Unit/Robolectric, Debug APK and signed Release APK/artifacts.
+- Reopened AI-019 / PR #127 with explicit findings and acceptance gates in Issue #77; Ali owns implementation and branch synchronization. AI-020 remains blocked until AI-019 acceptance.
+- No physical-device, live SAF provider, or live OpenList QA was performed or claimed.

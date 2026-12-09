@@ -465,3 +465,12 @@
 - AI-019/#127 متوقف بقرار سالم. لا commits أو انتقال إلى AI-020 حتى إعادة تفعيل صريحة بعد قبول AI-018.
 - findings AI-019: تحديث account_name/tier للحساب الموجود دون مس token، حفظ IDs لقواعد التنظيم في Incremental restore، استبدال automation_rule_item_results، حفظ recent_files label/kind، فحص نتائج insertWithOnConflict، appVersion/compatibility، encrypted backup/wrong password، rollback settings/baseline بعد فشل يحدث عقب تطبيق الإعدادات.
 - إصلاح atomic baseline writer موجود في AI-018؛ على AI-019 التحقق من التكامل والrollback بعد مزامنة main، لا إعادة كتابة نفس الحل.
+
+## Current ownership after AI-018 acceptance — 2026-12-09
+
+- **AI-018 / PR #124:** ACCEPTED and merged at `69452b7cb7910d7f64a606de5212f37616b71c10`. Exact report-bearing HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS; Debug artifact `16280083294`. Prompt 6 remains PARTIAL for remote scanner/service end-to-end resume and real-device/live SAF/OpenList QA.
+- **AI-019 / PR #127 — Ali ACTIVE / CHANGES_REQUIRED.** Branch `ai/ali/prompt-8-backup-restore-integrity`, current HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`, old base `6860614ff9e7e2fda201aa5d4310609c935e4375`. Latest main is `69452b7cb7910d7f64a606de5212f37616b71c10`; main CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS. Ali must merge main into the existing branch, preserve commit history, and avoid rebase/force-push.
+- AI-019 acceptance scope: full-restore account metadata while preserving local tokens/session; automation rule IDs and exact replacement of item results in incremental restore; recent_files label/kind; fail-fast restore inserts with explicit CONFLICT_IGNORE semantics; appVersion/compatibility manifest; encrypted backup and wrong-password/tamper tests per Prompt 8; post-settings fault injection proving SharedPreferences, baseline, and DB rollback. Reuse AI-018 AtomicBackupFileWriter; do not reimplement it.
+- Ali must update `docs/ai-reports/ali/AI-019-report.md`, PR body, exact final HEAD, CI and artifacts. Report state remains SUBMITTED; Salem owns ACCEPTED/CHANGES_REQUIRED/REJECTED and merge.
+- **AI-020 remains blocked** until Salem accepts and merges AI-019. No work on AI-020 in parallel with unresolved restore integrity.
+- Salem must not edit Ali's implementation branch or report; all coordination and findings are in Issue #77 and PR #127.
