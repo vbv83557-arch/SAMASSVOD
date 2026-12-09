@@ -53,3 +53,13 @@
 - CI run 48257988072 على PR #124 نفذ الاختبارات وفشل اختبارين من 309 في AtomicBackupFileWriterTest عند assertThrows؛ لا يعد نجاحاً أو فشل بنية تحتية.
 - اختبارات RemoteScanCheckpointRecovery الحالية DB-level فقط؛ لا تثبت استئناف RemoteLibraryScanner end-to-end.
 - لا يوجد دليل جهاز SAF فعلي أو OpenList live؛ لا تغير حالة QA إلى PASS قبل الاختبار الحي.
+
+
+## متابعة مراجعة AI-018 — 2026-12-09، 09:05 UTC
+
+- في HEAD الجديد 013744ac3a52dc4e021a04034f13963e9266d823، استبدل علي تجميع قائمة الأطفال بواجهة forEachChild التي تستهلك Cursor تدريجياً وتغلقه بـ use وتفحص cancellation أثناء iteration؛ ملاحظة الذاكرة السابقة معالجة في الكود.
+- أضاف BackupOutput seam واختبار فشل كتابة جزئية، واختبار فشل promotion مع الحفاظ على النسخة السابقة وإزالة temp.
+- ما زالت نتيجة isPartial/unreadableCount لا تصل إلى MainActivity؛ فرع startScan يعرض النجاح الكامل لكل نتيجة لا تحمل error/cancelled. يلزم إصلاح UI واختبار الحالات الأربع، بما فيها error مع unreadableCount.
+- لا يوجد اختبار ScheduledBackupService يثبت ترتيب التحقق/الكتابة قبل DB record.
+- CI 48266500079 cancelled أثناء lint ولم يبدأ Unit tests؛ لا يعتبر PASS أو code failure.
+- اختبارات RemoteScanCheckpointRecovery ما زالت DB-level ولا تثبت استئناف RemoteLibraryScanner end-to-end.
