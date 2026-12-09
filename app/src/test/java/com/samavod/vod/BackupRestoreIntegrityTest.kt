@@ -108,6 +108,7 @@ class BackupRestoreIntegrityTest {
         db.recordAutomationRuleItemResult(11L, 77L, "/base.mp4", "Completed", "")
         val manager = BackupManager(db, context)
         val baseline = manager.export()
+        val baselineResult = JSONObject(baseline).getJSONArray("automationRuleItemResults").getJSONObject(0)
         manager.rememberFullBaseline(baseline)
 
         db.writableDatabase.delete("automation_rule_item_results", null, null)
@@ -121,7 +122,18 @@ class BackupRestoreIntegrityTest {
         db.writableDatabase.delete("automation_rules", null, null)
         db.clearRecentHistory()
         insertRule(11L, "Base rule", "mp4", "/base")
-        db.recordAutomationRuleItemResult(11L, 77L, "/base.mp4", "Completed", "")
+        db.writableDatabase.insertOrThrow(
+            "automation_rule_item_results",
+            null,
+            ContentValues().apply {
+                put("rule_id", baselineResult.getLong("ruleId"))
+                put("operation_id", baselineResult.getLong("operationId"))
+                put("item_path", baselineResult.getString("itemPath"))
+                put("status", baselineResult.getString("status"))
+                put("error", baselineResult.getString("error"))
+                put("updated_at", baselineResult.getLong("updatedAt"))
+            },
+        )
 
         manager.restore(delta)
 
