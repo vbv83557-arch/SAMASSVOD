@@ -264,3 +264,11 @@
 - Verified PR #134 CI #48323138696 SUCCESS on exact snapshot HEAD f5daba6a5b4af93ade36426329c3d7decac844e4. This is documentation-only CI; signed release was skipped as expected for pull_request.
 - Refreshed AI_AGENT_START_HERE to remove obsolete AI-019 SHA/base instructions and point to the current corrective assignment. AI-019 remains Ali-owned and CHANGES_REQUIRED; no work was taken over from Ali.
 \n\n## سجل توزيع الفريق — 2026-12-09\n\n- سالم ضم سعود وفعّل خالد كمنفذين مستقلين، مع إبقاء علي مالك AI-019.\n- سجل التكليفات التفصيلي KH-003..KH-007 وSD-001..SD-005 في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md` وIssue #77 comment 7554808200.\n- لم يُنفذ كود بواسطة سعود أو خالد بمجرد إنشاء التكليف؛ البداية المسموحة هي التحليل وخطة الاختبارات وإعلان الملفات.\n
+
+## 2026-12-09 — Salem independent AI-019 round-three review
+
+- راجعت أحدث PR #127 على report-bearing HEAD `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`، بما في ذلك تغييرات BackupManager وScanDatabase وSettingsRepository واختبارات BackupRestoreIntegrityTest وتقرير علي.
+- تحققت من exact-head CI #48328641316 SUCCESS ومن Debug artifact #16296878991.
+- تحققت من وجود تغطية round-trip لإعدادات SettingsRepository وfault injection لإزالة مفاتيح SharedPreferences الجديدة عند rollback.
+- اكتشفت أن rollback لا يزيل account rows التي أضافها restore الفاشل؛ سجلت finding والتكليف لعلي في Issue #77 comment 7555470430.
+- الحالة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW؛ لم أدمج PR ولم أبدأ AI-020. لا اختبار جهاز أو SAF/OpenList حي.
