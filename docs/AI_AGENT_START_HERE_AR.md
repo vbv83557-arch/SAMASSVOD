@@ -169,8 +169,8 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 
 1. Current main: `69452b7cb7910d7f64a606de5212f37616b71c10`; CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS.
 2. AI-018 / PR #124 is ACCEPTED and merged. Exact report-bearing HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS.
-3. AI-019 / PR #127 is the active Ali task. Read the reactivation task in Issue #77 comment 7550781849 and the detailed findings on PR #127 before touching the branch.
-4. AI-019 branch is `ai/ali/prompt-8-backup-restore-integrity`; current submitted HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`; sync with current main by merge only, not rebase/force-push.
+3. AI-019 / PR #127 is Ali's active corrective task and remains `CHANGES_REQUIRED`. Current submitted report-bearing HEAD: `7b4392130d92eabaa3a28fa312f5526093b4516a`; exact-head CI #48309836708 SUCCESS. Salem's two required corrections are in PR #127 comment 7553378671 and Issue #77 comment 7553416178.
+4. Ali must update the same branch/PR `ai/ali/prompt-8-backup-restore-integrity`, preserve history, and merge current main `eaf514d98a35ae51e69c3882c90e7285f99805da` with a normal merge commit; no rebase/force-push.
 5. Do not start AI-020 until Salem accepts and merges AI-019.
 6. Prompt 17 has NOT STARTED. Real-device, SAF-provider, OpenList-live, upgrade/restore, RTL and install/update QA remain pending.
 
@@ -201,3 +201,11 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - خالد أنهى KH-001 وKH-002، ويتوقف بانتظار تكليف سالم التالي. لا يبدأ عملاً إضافياً من تلقاء نفسه.
 - Current main: eaf514d98a35ae51e69c3882c90e7285f99805da. Main CI #48320914450 كان IN_PROGRESS عند هذا التحديث؛ لا تسجل نجاحاً قبل إعادة فحصه.
 - AI-019 / PR #127 ما زال CHANGES_REQUIRED؛ لا يبدأ AI-020 قبل قبول سالم ودمج AI-019.
+
+
+## تصحيح نقطة التشغيل — 2026-12-09 (آخر تحقق)
+
+- Current main: eaf514d98a35ae51e69c3882c90e7285f99805da؛ main CI #48320914450 SUCCESS.
+- AI-019 / PR #127 ما زال CHANGES_REQUIRED؛ HEAD المقدم 7b4392130d92eabaa3a28fa312f5526093b4516a وCI #48309836708 SUCCESS؛ ينتظر تنفيذ علي للتصحيحين المسجلين في Issue #77 comment 7553416178.
+- PR #134 (توثيق سالم) HEAD قبل هذا التصحيح f5daba6a5b4af93ade36426329c3d7decac844e4؛ CI #48323138696 SUCCESS على ذلك الرأس. أي commit توثيقي جديد يحتاج CI جديد على exact HEAD النهائي.
+- KH-001/#132 وKH-002/#133 مقبولان ومدمجان كتقارير فقط؛ findings التطبيق مفتوحة. خالد WAITING_FOR_ASSIGNMENT.
