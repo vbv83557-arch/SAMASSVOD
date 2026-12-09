@@ -191,3 +191,13 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - سالم راجع diff وأصدر CHANGES_REQUIRED بسبب نقص استعادة تفضيلات SettingsRepository، وعدم اكتمال rollback لمفاتيح SharedPreferences التي لم تكن موجودة في snapshot السابق. التفاصيل في PR #127 comment 7553378671 وIssue #77 comments 7553386419 و7553416178.
 - علي يملك الإصلاح على نفس الفرع وPR؛ لا يبدأ AI-020 قبل قبول سالم ودمج AI-019.
 - Prompt 17 لم يبدأ؛ لا يوجد ادعاء باختبار جهاز حقيقي أو SAF provider أو OpenList حي.
+
+
+## أحدث تحديث بعد قبول تدقيقي خالد — 2026-12-09
+
+- KH-001 report accepted and merged via PR #132 at a91072028f9a6d779b0990797cff4a3912d5532b; exact PR CI #48318165864 SUCCESS.
+- KH-002 report accepted and merged via PR #133 at eaf514d98a35ae51e69c3882c90e7285f99805da; exact PR CI #48319113122 SUCCESS.
+- القبول يخص تقارير التدقيق فقط؛ لا يوجد إصلاح تطبيق ضمن PR #132 أو #133. الثغرات وملاحظات RTL/accessibility تبقى مفتوحة للتخطيط.
+- خالد أنهى KH-001 وKH-002، ويتوقف بانتظار تكليف سالم التالي. لا يبدأ عملاً إضافياً من تلقاء نفسه.
+- Current main: eaf514d98a35ae51e69c3882c90e7285f99805da. Main CI #48320914450 كان IN_PROGRESS عند هذا التحديث؛ لا تسجل نجاحاً قبل إعادة فحصه.
+- AI-019 / PR #127 ما زال CHANGES_REQUIRED؛ لا يبدأ AI-020 قبل قبول سالم ودمج AI-019.
