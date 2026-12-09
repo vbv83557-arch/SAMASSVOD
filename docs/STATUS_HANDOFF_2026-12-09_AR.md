@@ -156,3 +156,12 @@
 - ترتيب خالد حسب Prompts: KH-003 → KH-004 → KH-005 → KH-008 → KH-009 → KH-006 → KH-007 → KH-010 → KH-011 → KH-012. KH-012 لا يبدأ تعديل الكود قبل دمج AI-019 وموافقة سالم.
 - علي يملك AI-019/#127 وحده. أحدث HEAD معروف `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`؛ CI #48331712846 SUCCESS، لكن finding rollback للحسابات الجديدة بعد فشل Full/Incremental restore ما زال يحتاج مراجعة سالم على هذا الرأس. لا AI-020.
 - PR #135 الحالي يوثق هذا التوزيع؛ CI سابق #48332788586 SUCCESS على HEAD `bc4f94478b916f775a2683668587b57fbbde8f71`. تحديث الملكية ينتج HEAD جديداً، فيجب التحقق من CI الجديد قبل الدمج.
+
+
+## 13. أحدث مراجعة مستقلة لـ AI-019 — 2026-12-09
+
+- PR #127 latest report-bearing HEAD `a40ba8e799bbb2e031db9ec0ae06b9c716bef47f`; exact-head CI #48331712846 SUCCESS.
+- أعاد سالم فحص BackupManager وScanDatabase واختبارات BackupRestoreIntegrityTest على هذا الرأس. finding account metadata rollback لم يُصلح: Full/Incremental restore قد يتركان الحساب الذي أضافته النسخة الفاشلة داخل sources بعد rollback.
+- لا توجد fault-injection tests للحساب الإضافي في كلا المسارين. التفاصيل في PR #127 comment 7556074993 وIssue #77 comment 7556076015.
+- الحالة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. لا merge ولا AI-020 حتى التصحيح ومراجعة exact final report-bearing HEAD.
+- سعود PAUSED مؤقتاً؛ خالد استلم عشر مهام KH-003..KH-012؛ المرجع `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`.
