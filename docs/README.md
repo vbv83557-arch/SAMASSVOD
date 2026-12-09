@@ -12,6 +12,7 @@
 | معرفة ما تبقى من أعمال ومشكلات | [سجل المشكلات الموحد](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md) |
 | متابعة الخطة وترتيب العمل | [خارطة الطريق](PROJECT_ROADMAP_AR.md) |
 | مراجعة المطابقة للمواصفات | [تدقيق المطابقة الشامل](FULL_PROMPT_COMPLIANCE_AUDIT_AR.md) |
+| أرشيف خطة المهام التاريخية 2026-12-07 | [الخطة التاريخية من PR #83](ARCHIVE_PROMPT_0_16_TASK_PLAN_2026-12-07_AR.md) |
 | خطة إغلاق Prompts 0–16 قبل Prompt 17 | [خطة الإغلاق](PRE_PROMPT_17_REMAINING_WORK_PLAN_AR.md) |
 | متابعة التقدم التفصيلي وسجل الأيام | [سجل التنفيذ](../PROJECT_EXECUTION_STATUS.md) و[سجل العمل الشخصي](SAMASSVOD_PERSONAL_WORK_LOG_AR.md) و[تقرير التسليم](STATUS_HANDOFF_2026-12-09_AR.md) |
 
