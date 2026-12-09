@@ -494,3 +494,12 @@
 - قرار سالم: CHANGES_REQUIRED، مسجل في PR comment 7553378671 وIssue #77 comments 7553386419 و7553416178.
 - المطلوب: استكمال استعادة تفضيلات SettingsRepository غير السرية (theme mode/language/high contrast/grid/sort/file visibility/notifications)، وإثبات rollback كامل لمفاتيح SharedPreferences الغائبة من snapshot السابق مع fault-injection test، ثم تحديث تقرير علي وCI على exact final HEAD.
 - PR يبقى Draft/Open وغير مدمج. AI-020 محجوب حتى القبول والدمج. لا تعديل من سالم على فرع علي.
+
+
+## إغلاق مهام تدقيق خالد — 2026-12-09
+
+- KH-001 security audit: التقرير قُبل ودمج في PR #132، merge commit a91072028f9a6d779b0990797cff4a3912d5532b، exact PR CI #48318165864 SUCCESS.
+- KH-002 Arabic/English/RTL/accessibility audit: التقرير قُبل ودمج في PR #133، merge commit eaf514d98a35ae51e69c3882c90e7285f99805da، exact PR CI #48319113122 SUCCESS.
+- القبول خاص بجودة التقرير والتدقيق، ولا يعني إصلاح findings أو إغلاقها. لم يتغير أي ملف تطبيق أو اختبار في هذين PRs.
+- خالد مكتمل المهام الحالية ويجب أن يتوقف وينتظر تكليفاً جديداً من سالم. لا ينفذ إصلاحات أو يفتح PR جديداً من تلقاء نفسه.
+- findings الأمنية واللغة/الوصول أضيفت إلى سجل المشاكل أدناه؛ لا يُسند تنفيذها لعلي قبل إغلاق AI-019 / Prompt 8.
