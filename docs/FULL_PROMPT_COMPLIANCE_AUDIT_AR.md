@@ -302,3 +302,18 @@
 - السطر التاريخي الذي يذكر 309 tests / 2 failures لا يصف HEAD الحالي؛ الفشل كان على commit أقدم وعولج.
 - الحالة الحالية للـ code review في AI-018: تمت مراجعة الكود والاختبارات على `5a3176f891d877d41b329ded2714f867024cbff9`، وCI `48278297997` نجح على exact HEAD. ما زال قبول المهمة مشروطاً بتحديث تقرير علي بنتيجة CI/artifact ثم CI جديد على report-bearing HEAD النهائي.
 - لا يزال Prompt 6 PARTIAL حتى QA الهاتف وSAF provider الفعلي وOpenList live ضمن Prompt 17.
+
+
+
+## تدقيق Prompt 8 بعد مراجعة كود الاستعادة — 2026-12-09
+
+بمقارنة `BackupManager.kt` و`ScanDatabase.kt` مع Prompt 8 (بنود أنواع النسخ/manifest/الأمان/الاستعادة/الاختبارات):
+
+- **معلومات الحساب:** export يحفظ name/url/tier فقط؛ protected/active غير موجودين في manifest. يلزم توثيق قرار صريح وحفظ ما يلزم من metadata غير السرية، مع عدم تصدير token/session.
+- **معرفات القواعد:** Incremental collection replacement لا يحفظ IDs الأصلية لقواعد automation رغم أن item results تحمل ruleId.
+- **Recent files:** export/import لا يحفظ label/kind في جدول recent_files.
+- **فشل الإدخال:** عدة insertWithOnConflict نتائجها غير مفحوصة؛ قد لا يتحول rowId=-1 إلى exception، وبالتالي خطر restore ناقص دون rollback.
+- **Manifest:** version/schemaVersion موجودان، لكن appVersion ومعلومات compatibility غير موجودة.
+- **التشفير:** لم يظهر مسار encrypted backup أو password validation رغم وجود بند اختبار الملف المشفر وكلمة المرور الخاطئة في Prompt 8.
+- **Rollback:** يلزم fault injection بعد تطبيق settings، لا trigger يفشل قبلها فقط.
+- **حالة التنفيذ:** هذه findings موثقة في AI-019/#127، الذي يبقى PAUSED / CHANGES_REQUIRED. لا تعتبر Prompt 8 مكتملاً.
