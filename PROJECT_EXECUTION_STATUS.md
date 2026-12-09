@@ -481,3 +481,16 @@
 - خالد (Manus) مكلف KH-001 الأمن ثم KH-002 اللغة/RTL READ-ONLY؛ لا يوجد حالياً فرع أو PR تسليم لخالد عند هذا التحديث.
 - PR #91 و#99 والطلبات التوثيقية القديمة تبقى محفوظة ولا تُحذف؛ تراجع بعد AI-019 وفق ترتيب الخطة.
 - Prompt 17 ما زال NOT STARTED؛ اختبار الهاتف وSAF/OpenList الحي لم ينفذ.
+
+
+## تحديث بعد قبول تقريري KH-001 وKH-002 — 2026-12-09
+
+- Latest main: eaf514d98a35ae51e69c3882c90e7285f99805da (دمج تقريري خالد). Main CI #48320914450 كان IN_PROGRESS وقت التحديث.
+- KH-001 / PR #132: report-only، ACCEPTED and merged at a91072028f9a6d779b0990797cff4a3912d5532b؛ exact PR CI #48318165864 SUCCESS.
+- KH-002 / PR #133: report-only، ACCEPTED and merged at eaf514d98a35ae51e69c3882c90e7285f99805da؛ exact PR CI #48319113122 SUCCESS.
+- لم يتغير application source أو tests أو Gradle أو Manifest في PR #132/#133. تقارير التدقيق مقبولة؛ findings التطبيق تبقى OPEN وليست fixed.
+- خالد أكمل KH-001 وKH-002؛ status WAITING_FOR_ASSIGNMENT ولا يبدأ مهمة جديدة دون توجيه سالم.
+- AI-019 / PR #127 ما زال CHANGES_REQUIRED؛ علي يملك إصلاح الملاحظتين المسجلتين في Issue #77 comment 7553416178. AI-020 محجوب.
+- KH-001 security backlog: تصادم SecureStore tokenKey بسبب String.hashCode (High)، legacy plaintext sources.token (High)، HTTP error-body logging/redaction (Medium)، Android backup policy (Medium Risk)، 429/5xx classifier/backoff (Low).
+- KH-002 localization/accessibility backlog: Activity logs English strings (Medium)، bulk rename hints (Medium)، missing contentDescription (Medium)، stale About version heading (Low). Input-direction and localization-coverage observations remain risks pending device/automated verification.
+- لا يوجد اختبار جهاز أو TalkBack أو OpenList حي أو Android Backup فعلي في هذه المراجعات.
