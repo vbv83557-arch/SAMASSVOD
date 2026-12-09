@@ -35,7 +35,7 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
     private fun loadBaseline():JSONObject?=try{baselineFile()?.takeIf{it.isFile&&it.length()>0}?.readText(Charsets.UTF_8)?.let{JSONObject(it)}}catch(_:Exception){null}
     private fun clearBaseline(){baselineFile()?.delete()}
     /** Persist only after a full backup has been saved/restored successfully. */
-    fun rememberFullBaseline(raw:String){val json=JSONObject(raw);require(json.optString("format")=="samavod-library-backup"){"Only a Full Backup can establish a baseline"};preview(raw);val file=baselineFile()?:return;val tmp=java.io.File(file.parentFile,file.name+".tmp");java.io.FileOutputStream(tmp).use{it.write(raw.toByteArray(Charsets.UTF_8));it.fd.sync()};if(!tmp.renameTo(file)){file.writeText(raw,Charsets.UTF_8);tmp.delete()}}
+    fun rememberFullBaseline(raw:String){val json=JSONObject(raw);require(json.optString("format")=="samavod-library-backup"){"Only a Full Backup can establish a baseline"};preview(raw);val file=baselineFile()?:return;AtomicBackupFileWriter.write(file,raw.toByteArray(Charsets.UTF_8))}
     /** Promote the successfully saved delta to the next chain point. */
     fun advanceBaselineAfterIncremental(raw:String){preview(raw);val delta=JSONObject(raw);val old=loadBaseline()?:throw IllegalStateException("Baseline missing");require(delta.optString("baseBackupId")==old.optString("backupId")){"Incremental base changed before save"};val full=JSONObject(export());full.put("backupId",delta.optString("backupId"));full.remove("sha256");full.put("sha256",sha256(full.toString(2)));rememberFullBaseline(full.toString(2))}
     private fun applyIncremental(raw:String,groups:Set<String>):BackupSummary{

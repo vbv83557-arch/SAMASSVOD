@@ -1,5 +1,11 @@
 # بروتوكول تشغيل أي ذكاء اصطناعي — SAMASSVOD
 
+**المستودع التشغيلي الحالي:** `vbv83557-arch/SAMASSVOD` — https://github.com/vbv83557-arch/SAMASSVOD  
+**الفرع المعتمد:** `main`  
+**قناة سالم وعلي:** https://github.com/vbv83557-arch/SAMASSVOD/issues/77  
+**ملاحظة تاريخية:** روابط `SACM871/SAMASSVOD` في مقاطع التسليم القديمة تحفظ لإثبات سياقها التاريخي، ولا تستخدم لإنشاء تكليف أو PR أو رابط تشغيلي جديد.
+
+
 هذا الملف هو نقطة البداية الإلزامية لأي مساعد يعمل على المستودع.
 
 ## أسماء المساعدين الحالية
@@ -9,7 +15,7 @@
 - الاسمان القديمان «ChatGPT الرئيسي» و«ChatGPT الثاني» هما تسميتان سابقتان لسالم وعلي على الترتيب. أي ذكر تاريخي لهذين الاسمين في السجل يعني هذين الدورين الحاليين.
 
 **قناة التواصل الوحيدة بين سالم وعلي داخل المشروع:** GitHub Issue #77:
-https://github.com/SACM871/SAMASSVOD/issues/77
+https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 
 لا يوجد اتصال تلقائي بين محادثتي ChatGPT، ولا يفترض أي منهما أنه يستطيع قراءة محادثة الآخر. يجب كتابة التكليفات والردود والتقارير والقرارات المطلوبة في GitHub.
 
@@ -106,3 +112,64 @@ https://github.com/SACM871/SAMASSVOD/issues/77
 - تقارير سالم تبقى حصراً في docs/ai-reports/salem/ ولا تدمج مع تقارير علي.
 - قبل العمل، افحص آخر main والمهام وPRs وIssue #77. علي ينفذ مهام طابوره ويوثق SUBMITTED؛ سالم يراجع ويعتمد ويدمج بعد اجتياز بوابات الجودة.
 - لا يوجد تواصل تلقائي بين جلستي ChatGPT؛ وثّق التكليفات والتسليمات والقرارات في Issue #77 أو PR المرتبط.
+
+---
+
+## آخر تحديث تشغيلي — 2026-12-09
+
+- main الحالي `6860614ff9e7e2fda201aa5d4310609c935e4375`، وCI [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) ناجح.
+- PR #125 دمج شريحة AI-017؛ PR #120 أغلق superseded مع حفظ الفرع.
+- PR #124 / AI-018 يحتاج تعديلات؛ راجع التعليق الأخير في PR وIssue #77 قبل استكمال المهمة.
+- راجع [تقرير التسليم الحالي](STATUS_HANDOFF_2026-12-09_AR.md) قبل بدء أي عمل، ثم افحص GitHub main وPRs/CI على أحدث SHA.
+
+
+---
+
+## تحديث الحالة — 2026-12-09، 09:05 UTC
+
+- main الحالي 6860614ff9e7e2fda201aa5d4310609c935e4375، وCI 48263147169 SUCCESS.
+- AI-018 / PR #124 HEAD 013744ac3a52dc4e021a04034f13963e9266d823؛ CI 48266500079 cancelled عند Lint ولم يصل إلى Unit tests.
+- راجع آخر تعليق سالم في PR #124 قبل أي متابعة؛ المتبقي partial UI + result tests + ScheduledBackupService persistence-order test + report update + green exact-head CI.
+- PR #119 مغلق وغير مدمج؛ لا تعتبره blocker لتعديل MainActivity.
+- PR #126 هو تحديث التوثيق الحالي، ويجب إعادة CI له بعد هذا التحديث قبل الدمج.
+
+
+
+---
+
+## أحدث حالة مراجعة — 2026-12-09
+
+- المستودع التشغيلي: `vbv83557-arch/SAMASSVOD`؛ Issue #77: https://github.com/vbv83557-arch/SAMASSVOD/issues/77.
+- main: `6860614ff9e7e2fda201aa5d4310609c935e4375`؛ CI main [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) SUCCESS.
+- AI-018/#124: CHANGES_REQUIRED على HEAD `4a5c71b...`; combined-state scan test وSAF cursor nesting ما زالا مفتوحين.
+- AI-019/#127: CHANGES_REQUIRED على HEAD `01bff4c...`; CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS، لكن بقية restore insert paths وrollback settings/baseline تحتاج تغطية.
+- لا تعتمد تقرير علي ولا تدمج PR لمجرد CI أخضر؛ اقرأ diff والاختبارات وسلامة البيانات.
+
+
+
+### متابعة مراجعة AI-018 — 2026-12-09
+
+- PR #124 HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS، Artifact `16269384443`.
+- راجع سالم إصلاح iterative SAF traversal، اختبار depth/cancellation، combined-state، atomic backup failure/promotion، وScheduledBackupService ordering. الكود اجتاز هذه المراجعة.
+- المتبقي: تحديث تقرير علي بالـ exact SHA/CI/artifact ثم CI جديد على التقرير النهائي. لا تعتمد أو تدمج قبل ذلك.
+- AI-019/#127 يبقى متوقفاً مؤقتاً وبحالة CHANGES_REQUIRED حتى إغلاق AI-018.
+
+
+## مرجع المستودع الحالي — تحديث 2026-12-09
+
+- الاسم التشغيلي الوحيد للمستودع: `vbv83557-arch/SAMASSVOD`.
+- `main` هو الفرع الأساسي؛ آخر commit عند هذا التحديث: `7912ac24c87f084a723353a4fd11c0f4c5e85a50`.
+- CI على هذا commit: [run 48287767152](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48287767152) — SUCCESS.
+- Issue #77 هي قناة التنسيق الرسمية: https://github.com/vbv83557-arch/SAMASSVOD/issues/77.
+- كل تكليف أو PR أو تقرير جديد يجب أن يستخدم روابط المالك الحالي ومسارات التقارير المعتمدة.
+- لا تستبدل الروابط القديمة في الأدلة التاريخية إذا كانت تشير إلى حدث وقع على المستودع السابق؛ أضف رابطاً حالياً فقط عندما يكون المقصود إجراءً تشغيلياً قائماً.
+- وجود الكود والبيانات في المستودع الحالي لا يثبت بمفرده أن نقل الملكية الرسمي تم عبر GitHub Transfer؛ لا تصف العملية بأنها Transfer إلا بدليل مستقل.
+
+## Latest startup state — 2026-12-09 (authoritative)
+
+1. Current main: `69452b7cb7910d7f64a606de5212f37616b71c10`; CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS.
+2. AI-018 / PR #124 is ACCEPTED and merged. Exact report-bearing HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS.
+3. AI-019 / PR #127 is the active Ali task. Read the reactivation task in Issue #77 comment 7550781849 and the detailed findings on PR #127 before touching the branch.
+4. AI-019 branch is `ai/ali/prompt-8-backup-restore-integrity`; current submitted HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`; sync with current main by merge only, not rebase/force-push.
+5. Do not start AI-020 until Salem accepts and merges AI-019.
+6. Prompt 17 has NOT STARTED. Real-device, SAF-provider, OpenList-live, upgrade/restore, RTL and install/update QA remain pending.

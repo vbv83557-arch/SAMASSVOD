@@ -1,11 +1,13 @@
 # سجل توزيع العمل بين الذكاءات الاصطناعية — SAMASSVOD
 
+> **مرجع المستودع:** جميع المهام الجديدة وPRs والتكليفات التشغيلية تخص `vbv83557-arch/SAMASSVOD` — https://github.com/vbv83557-arch/SAMASSVOD. قناة التنسيق الحالية: https://github.com/vbv83557-arch/SAMASSVOD/issues/77. تظل روابط `SACM871/SAMASSVOD` داخل السجلات القديمة كما هي عندما توثق أحداثاً تاريخية؛ لا تستخدمها للتكليفات الجديدة.
+>
 > **تنبيه تشغيلي حاكم — نموذج سالم وعلي:** الأدوار القديمة التي تذكر سالم وClaude في الأقسام التاريخية أدناه لا تنشئ تكليفاً تلقائياً لـ Claude ولا تمنح المحادثة الثانية حق اختيار المهام أو اعتمادها. الملحق رقم 13 في نهاية هذا الملف هو المرجع الحاكم عند التعارض. سالم وحده يوزع العمل ويعتمد التقارير ويدمج PRs؛ علي ينفذ التكليف المحدد فقط ويرفع تقريراً بحالة SUBMITTED. قبل كل مهمة، يجب جلب آخر نسخة من هذا الملف ومن بقية الوثائق من GitHub `main`؛ نسخ Project Sources لا تتزامن تلقائياً.
 
 ---
 
 **المسار:** `docs/AI_WORK_ASSIGNMENTS.md`  
-**المستودع:** `SACM871/SAMASSVOD`  
+**المستودع:** `vbv83557-arch/SAMASSVOD` — https://github.com/vbv83557-arch/SAMASSVOD  
 **فرع الإنتاج:** `main`  
 **المالك:** صاحب مشروع SAMASSVOD  
 **المنسقان:** سالم (التنفيذ والتدقيق والاعتماد النهائي) وعلي (تنفيذ مستقل ومراجعة ذاتية)، مع Claude كطرف اختياري عند توفره.  
@@ -362,7 +364,7 @@
 - **سالم** هو الاسم الحالي لـ **ChatGPT الرئيسي**.
 - **علي** هو الاسم الحالي لـ **ChatGPT الثاني**.
 - كل ذكر تاريخي لـ ChatGPT الرئيسي/الثاني يعني سالم/علي على الترتيب، ولا يعني وجود حساب GitHub أو هوية مستقلة جديدة.
-- قناة المراسلات المشتركة الوحيدة بين الجلستين هي [Issue #77 — قناة التواصل الرسمية بين سالم وعلي](https://github.com/SACM871/SAMASSVOD/issues/77). تكتب التكليفات والردود والتسليمات والقرارات في هذه القناة أو في تعليقات PR المرتبطة بها.
+- قناة المراسلات المشتركة الوحيدة بين الجلستين هي [Issue #77 — قناة التواصل الرسمية بين سالم وعلي](https://github.com/vbv83557-arch/SAMASSVOD/issues/77). تكتب التكليفات والردود والتسليمات والقرارات في هذه القناة أو في تعليقات PR المرتبطة بها.
 - يبدأ تكليف سالم بـ `[SALEM → ALI]`، ويبدأ رد/تسليم علي بـ `[ALI → SALEM]`. تستخدم `[BLOCKED]` للعوائق و`[VERIFIED]` للنتائج التي تحقق منها صاحبها.
 - لا يوجد نقل تلقائي للمحادثات بين جلستي ChatGPT؛ لا بد أن يقرأ كل مساعد الرسائل المسجلة في GitHub ويكتب رده هناك. لا يدّعي أي طرف أنه تواصل مع الآخر ما لم يوجد تعليق GitHub موثق.
 - فروع سالم الجديدة: `ai/salem/<prompt>-<task>`. فروع علي الجديدة: `ai/ali/<prompt>-<task>`.
@@ -403,3 +405,72 @@
 - دور علي: تنفيذ المهام المخصصة له وفق سجل الطابور، إجراء self-review، ورفع PR وتقرير SUBMITTED. لا يعتمد عمله ولا يدمج إلى main.
 - دور سالم: قائد التنفيذ والتكامل والمراجعة النهائية، يوزع المهام ويمنع تداخل الملفات، ويراجع تقارير وPRs علي ويقرر القبول والدمج بعد استيفاء بوابات الجودة.
 - قناة التنسيق المشتركة تظل Issue #77 وتعليقات PR المرتبطة بها. لا يوجد اتصال تلقائي بين محادثتي ChatGPT؛ يجب توثيق كل تكليف وتسليم وقرار في GitHub.
+
+---
+
+## تحديث توزيع الملكية والحالة — 2026-12-09
+
+- **سالم:** يملك قرار الاعتماد النهائي والدمج. PR #125 (AI-017 test slice) دُمج بعد مراجعة diff وCI أخضر على exact HEAD، ثم CI أخضر على main. تقريره في docs/ai-reports/salem/AI-017-report.md.
+- **علي:** يملك PR #124 / AI-018 فقط في فرع `ai/ali/prompt-6-scan-backup-reliability`. سجل سالم مراجعة CHANGES_REQUIRED في PR وتعليق Issue #77؛ لا تعدّل فروع علي أو ملفاته. أصلح المطلوب ثم ارفع exact HEAD جديداً وتقرير SUBMITTED.
+- PR #91 و#99 يظلان ملكية علي؛ المطلوب منهما تحديث base والتقارير وCI على current main بعد التنسيق، دون تعديل سالم لفرعيهما.
+- PR #120 مغلق superseded بـ #125 مع حفظ الفرع. PR #122 و#113 و#71 و#83 لا تدمج قبل تسوية التوثيق current-main.
+- أي تكليف أو قرار مهم يسجل في Issue #77؛ لا تفترض أن جلسة علي ترى محادثة سالم.
+
+
+### متابعة AI-018 — تحديث 2026-12-09، 09:05 UTC
+
+- فرع علي: ai/ali/prompt-6-scan-backup-reliability؛ PR #124 HEAD 013744ac3a52dc4e021a04034f13963e9266d823، base 6860614ff9e7e2fda201aa5d4310609c935e4375.
+- آخر CI 48266500079 cancelled عند Android Lint؛ Unit Tests لم تبدأ.
+- سالم تحقق من إضافة BackupOutput seam واختبار partial write وfailed promotion، ومن SAF cursor streaming/cancellation.
+- المطلوب المتبقي: MainActivity partial UI + tests success/error/cancelled/partial/error-with-unreadableCount، ScheduledBackupService persistence-order test، تحديث تقرير علي، ثم CI أخضر على exact HEAD.
+- PR #119 مغلق وغير مدمج؛ لم يعد blocker لملف MainActivity.
+- لا تعديل من سالم على فرع علي؛ المراجعة وطلبات التعديل مسجلة في PR #124 وIssue #77.
+
+
+
+---
+
+## متابعة ملكية المهام والمراجعة — 2026-12-09 (أحدث حالة)
+
+- **AI-018 / PR #124 — المالك: علي.** الفرع `ai/ali/prompt-6-scan-backup-reliability`، HEAD `4a5c71b6fdf2d14dbe1f2b8ae33e2b93d63b74c3`. الحالة CHANGES_REQUIRED. المطلوب: combined-state test بالعربية والإنجليزية لنتيجة cancelled + traversal error + unreadableCount، ومعالجة SAF traversal حتى لا يبدأ traversal متداخل قبل إغلاق Cursor الأب، مع اختبار depth/cancellation. CI [48269240991](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48269240991) ناجح على HEAD الحالي لكنه لا يغطي النواقص.
+- **AI-019 / PR #127 — المالك: علي.** الفرع `ai/ali/prompt-8-backup-restore-integrity`، HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`. الحالة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) ناجح على exact HEAD، لكن مراجعة سالم وجدت إدخالات استعادة غير مفحوصة واختبارات ناقصة لـ fault injection وsettings/baseline. يظل تنفيذ AI-019 متوقفاً مؤقتاً حتى إغلاق AI-018 وفق قرار سالم المسجل في PR #127 وIssue #77.
+- لا يكتب سالم على فرعي علي أو ملفات التنفيذ المملوكة له. سالم يراجع diff ويعيد التكليف عند النقص، ويملك وحده قرار ACCEPTED والدمج.
+- PR #91/#99 يبقيان ملكية علي؛ لا تعديل من سالم على فرعيهما. PRs التوثيق #122/#113/#83/#71 تحفظ حتى نقل محتواها الفريد.
+- main المرجعي: `6860614ff9e7e2fda201aa5d4310609c935e4375`، CI main [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) SUCCESS.
+
+
+
+### تصحيح حالة المراجعة — 2026-12-09 (بعد commit AI-018 الأخير)
+
+- **AI-018 / PR #124:** HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD، Artifact `16269384443`. سالم راجع traversal iterative واختبار depth/cancellation والـ combined-state وatomic backup/ScheduledBackupService tests. الكود اجتاز هذه المراجعة؛ بقي تحديث تقرير AI-018 بالـ SHA/run/artifact ثم CI على exact report-bearing HEAD. لا يزال SUBMITTED / UNDER_PRIMARY_REVIEW حتى إغلاق هذا الشرط.
+- **AI-019 / PR #127:** لا يبدأ تنفيذ إضافي حتى إغلاق AI-018. يبقى HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544` وCI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS، لكن الحالة CHANGES_REQUIRED بسبب restore inserts غير المفحوصة واختبارات fault injection وrollback settings/baseline.
+- **PR #126:** HEAD `f146875717d91e694ff6239e155d3b84abcf9fe1`، CI [48278613728](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278613728) SUCCESS قبل أحدث ملحق حالة؛ بعد تحديث هذا الفرع يجب انتظار CI على HEAD الجديد.
+
+
+
+## الحالة التشغيلية النافذة بعد مراجعة AI-018 — 2026-12-09
+
+- AI-018 / #124: الكود اجتاز المراجعة على `5a3176f891d877d41b329ded2714f867024cbff9` وCI `48278297997` ناجح على exact HEAD. بقي تحديث تقرير علي بنتيجة CI/artifact ثم CI على exact report-bearing HEAD قبل قرار ACCEPTED.
+- AI-019 / #127: **PAUSED / CHANGES_REQUIRED** بقرار سالم. قاعدة الانتقال التلقائي العامة لا تلغي هذا الإيقاف المحدد. لا commits أو تعديل إضافي أو AI-020 حتى إعادة تفعيل صريحة من سالم بعد إغلاق AI-018.
+- نطاق findings المفتوحة في #127: account metadata replacement مع حفظ token المحلي، assertions على accounts round-trip، استبدال نتائج automation_rule_item_results في Incremental restore، fault injection بعد settings apply لإثبات rollback settings/baseline/DB، ومراجعة insert error handling.
+- سالم لا يعدل فرع علي أو تقاريره؛ كل طلبات التعديل موثقة في PR #127 وIssue #77.
+
+
+
+## مزامنة التكليفات بعد PR #126/#128 — 2026-12-09
+
+- main الحالي `7912ac24c87f084a723353a4fd11c0f4c5e85a50`.
+- PR #126/#128 مدمجان بعد CI أخضر على exact PR HEAD؛ لا run مستقل ظاهر على merge commit.
+- AI-018/#124 ما زال مالكه علي. الكود اجتاز مراجعة سالم على HEAD `5a3176f...` وCI `48278297997`; المتبقي تحديث تقرير AI-018 بالـ SHA/run/artifact ثم CI جديد على exact report-bearing HEAD.
+- AI-019/#127 متوقف بقرار سالم. لا commits أو انتقال إلى AI-020 حتى إعادة تفعيل صريحة بعد قبول AI-018.
+- findings AI-019: تحديث account_name/tier للحساب الموجود دون مس token، حفظ IDs لقواعد التنظيم في Incremental restore، استبدال automation_rule_item_results، حفظ recent_files label/kind، فحص نتائج insertWithOnConflict، appVersion/compatibility، encrypted backup/wrong password، rollback settings/baseline بعد فشل يحدث عقب تطبيق الإعدادات.
+- إصلاح atomic baseline writer موجود في AI-018؛ على AI-019 التحقق من التكامل والrollback بعد مزامنة main، لا إعادة كتابة نفس الحل.
+
+## Current ownership after AI-018 acceptance — 2026-12-09
+
+- **AI-018 / PR #124:** ACCEPTED and merged at `69452b7cb7910d7f64a606de5212f37616b71c10`. Exact report-bearing HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS; Debug artifact `16280083294`. Prompt 6 remains PARTIAL for remote scanner/service end-to-end resume and real-device/live SAF/OpenList QA.
+- **AI-019 / PR #127 — Ali ACTIVE / CHANGES_REQUIRED.** Branch `ai/ali/prompt-8-backup-restore-integrity`, current HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`, old base `6860614ff9e7e2fda201aa5d4310609c935e4375`. Latest main is `69452b7cb7910d7f64a606de5212f37616b71c10`; main CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS. Ali must merge main into the existing branch, preserve commit history, and avoid rebase/force-push.
+- AI-019 acceptance scope: full-restore account metadata while preserving local tokens/session; automation rule IDs and exact replacement of item results in incremental restore; recent_files label/kind; fail-fast restore inserts with explicit CONFLICT_IGNORE semantics; appVersion/compatibility manifest; encrypted backup and wrong-password/tamper tests per Prompt 8; post-settings fault injection proving SharedPreferences, baseline, and DB rollback. Reuse AI-018 AtomicBackupFileWriter; do not reimplement it.
+- Ali must update `docs/ai-reports/ali/AI-019-report.md`, PR body, exact final HEAD, CI and artifacts. Report state remains SUBMITTED; Salem owns ACCEPTED/CHANGES_REQUIRED/REJECTED and merge.
+- **AI-020 remains blocked** until Salem accepts and merges AI-019. No work on AI-020 in parallel with unresolved restore integrity.
+- Salem must not edit Ali's implementation branch or report; all coordination and findings are in Issue #77 and PR #127.

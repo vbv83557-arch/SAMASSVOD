@@ -147,3 +147,13 @@ SAMAVOD تطبيق Android أصلي مكتوب بـ Kotlin، يعمل في وح�
 - **نتائج التنفيذ:** `automation_rule_item_results` تسجل نتيجة كل عنصر، ويشمل Backup/Restore هذه النتائج.
 - **قاعدة البيانات:** schema version 20؛ migration 19→20 أضاف جدول نتائج عناصر القواعد.
 - لم تتغير طبقات Gradle أو هوية الحزمة أو endpoint OpenList. لا يزال التطبيق وحدة Android واحدة؛ هذه مكونات/سياسات داخل الوحدة الحالية.
+
+
+
+## تحديث مرجع البنية بعد PR #125 — 2026-12-09
+
+- مرجع main الحالي: `6860614ff9e7e2fda201aa5d4310609c935e4375`. PR #125 أضاف ملف اختبار presentation edge واحداً دون تغيير كود الإنتاج أو البنية؛ لذلك تبقى ملاحظات MainActivity والمكونات أعلاه وصفاً للبنية في main.
+- لقطة الجرد السابقة عند e550 أصبحت تاريخية. أضيف إلى main بعد تلك اللقطة ملف اختبار Kotlin واحد عبر #125؛ لا تستخدم أعداد الاختبارات السابقة بوصفها جرداً حديثاً دون إعادة عدّ.
+- تغييرات `ScanEngine` و`LocalScanResultPresenter` و`AtomicBackupFileWriter` الموجودة في PR #124 ليست جزءاً من main حتى الآن. لا تصف iterative SAF traversal أو partial-result presenter على أنها بنية مدمجة.
+- PR #127 يحتوي تغييرات Backup/Restore قيد المراجعة فقط؛ لا تنسب `insertOrThrow` أو إصلاحات restore إلى main قبل الدمج.
+- لا تزال QA على جهاز Android فعلي أو SAF provider حقيقي أو OpenList حي غير مثبتة.

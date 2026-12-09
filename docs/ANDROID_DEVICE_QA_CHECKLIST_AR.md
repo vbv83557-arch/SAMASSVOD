@@ -160,3 +160,23 @@ CI PR [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/4764148269
 - [ ] تنفيذ السيناريوهات مع OpenList حي وحسابين مختلفين وصلاحيات مختلفة؛ لا تستخدم بيانات اعتماد حقيقية في Logs أو Screenshots.
 
 لا تحول أي بند إلى Pass إلا بعد تنفيذه على الجهاز وتسجيل إصدار APK والجهاز والخادم والنتيجة.
+
+
+## إضافات QA مؤجلة إلى Prompt 17 — تحديث 2026-12-09
+
+- [ ] رفض/سحب SAF tree permission أثناء الفحص؛ تحقق من حفظ الفهرس السابق وعدم تنفيذ prune عند الفشل.
+- [ ] فحص مجلد SAF كبير مع التحقق من streaming وعدم تحميل جميع العناصر في الذاكرة، ثم الإلغاء أثناء traversal.
+- [ ] ملف metadata قابل للقراءة ومحتوى غير قابل للقراءة؛ تحقق من ظهور partial count للمستخدم بالعربية والإنجليزية.
+- [ ] إيقاف النسخ أثناء الكتابة أو محاكاة مساحة غير كافية؛ تحقق من بقاء النسخة السابقة وعدم ظهور نسخة ناقصة كصالحة.
+- [ ] فشل promotion/rename للنسخة المؤقتة؛ تحقق من بقاء الملف السابق وإزالة temp.
+- [ ] ScheduledBackupService: لا تسجل backup في DB قبل اكتمال كتابة الملف والتحقق منه.
+- [ ] استئناف RemoteLibraryScanner بعد process/service interruption على خادم اختبار، لا تكتفِ باختبار DB checkpoint.
+- [ ] إعادة السيناريوهات على هاتف حقيقي مع RTL/LTR، وتسجيل إصدار APK ومصدر SAF والخادم دون أسرار.
+
+
+
+## تحديث دليل QA بعد AI-018 — 2026-12-09
+
+- **دليل آلي متاح:** PR #124 HEAD `5a3176f891d877d41b329ded2714f867024cbff9`، CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS. يغطي iterative traversal عبر fake، depth 1,200، cancellation، partial-result messages، atomic write failure/promotion، وScheduledBackupService ordering.
+- **لا تحول بنود QA الحي أدناه إلى Pass:** لم يُختبر SAF provider فعلي أو OpenList حي أو هاتف حقيقي ضمن هذا التشغيل. تظل بنود الرفض/سحب الصلاحية، مزود SAF الكبير، ترقية النسخة المثبتة، وعمليات الخادم NOT_RUN حتى Prompt 17.
+- Artifact Debug من CI: `16269384443`. هذا ليس اختبار تثبيت أو تحديث على جهاز فعلي.

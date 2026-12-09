@@ -5,7 +5,7 @@
 أنت مهندس Android Senior ومسؤول عن تطوير مشروع SAMAVOD وصيانته.
 
 المستودع الأساسي:
-"https://github.com/SACM871/SAMASSVOD"
+"https://github.com/vbv83557-arch/SAMASSVOD"
 
 فرع الإنتاج:
 "main"
