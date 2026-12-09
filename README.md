@@ -46,7 +46,7 @@ SAMAVOD تطبيق Android أصلي يساعدك على إدارة ملفاتك 
 
 تُبنى نسخ Debug والاختبارات تلقائياً عبر GitHub Actions، ويُبنى APK Release الموقّع عند تحديث فرع `main` أو تشغيل workflow يدوياً على `main`.
 
-- [سجل عمليات البناء والتنزيل من GitHub Actions](https://github.com/SACM871/SAMASSVOD/actions)
+- [سجل عمليات البناء والتنزيل من GitHub Actions](https://github.com/vbv83557-arch/SAMASSVOD/actions)
 - افتح أحدث تشغيل ناجح لفرع `main`، ثم قسم **Artifacts** لتنزيل `samavod-release-...`.
 
 **تنبيه ترقية مهم:** النسخة القديمة المثبتة لدى المستخدم قد تكون موقّعة بشهادة مختلفة عن شهادة الإصدار الحالية؛ عند اختلاف التوقيع لن يقبل Android التحديث فوقها. لا تحذف النسخة القديمة قبل تصدير بيانات التطبيق والتحقق من النسخة الاحتياطية. رمز وصول OpenList لا يُضمّن في النسخة الاحتياطية لأسباب أمنية، وقد يلزم إدخاله مجدداً بعد الانتقال.
@@ -107,3 +107,9 @@ app/build/outputs/apk/debug/app-debug.apk
 ## لقطة الحالة — 2026-12-09، 09:05 UTC
 
 AI-018 / PR #124 على HEAD 013744ac3a52dc4e021a04034f13963e9266d823 مبني على main 6860614ff9e7e2fda201aa5d4310609c935e4375. أُضيفت اختبارات الكتابة الجزئية وفشل promotion وتحسين SAF streaming، لكن CI 48266500079 أُلغي أثناء lint ولم يبدأ Unit tests. ما زالت partial UI واختبارات ScheduledBackupService مطلوبة. راجع تقرير التسليم لتفاصيل الحالة.
+
+
+
+## متابعة AI-018 — 2026-12-09
+
+تمت مراجعة إصلاحات AI-018 في PR #124 على HEAD `5a3176f891d877d41b329ded2714f867024cbff9`. CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) نجح في Android Lint وUnit/Robolectric وDebug APK ورفع artifact. بقي تحديث تقرير علي ثم CI جديد على exact report-bearing HEAD قبل القبول. هذا لا يغلق Prompt 6 بالكامل؛ QA الهاتف وSAF/OpenList الحي مؤجل إلى Prompt 17.
