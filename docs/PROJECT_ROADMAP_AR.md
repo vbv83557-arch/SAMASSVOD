@@ -299,3 +299,14 @@
 - AI-006 instrumentation/emulator وOpenList live/SAF/device QA تبقى DEFERRED / NOT_RUN إلى Prompt 17؛ لا تشغلها مبكراً.
 - بعد إنهاء تكليفات علي الحالية AI-009/010/011، يبدأ طابور AI-017 إلى AI-026 بالتتابع وفق [خطة المهام العشر](ALI_AUTONOMOUS_TASK_QUEUE_AR.md)، دون انتظار موافقة سالم لبدء المهمة التالية بعد اكتمال المهمة الحالية وبوابات CI الذاتية.
 - Prompt 17 لا يبدأ قبل إغلاق Prompts 0–16 وتوثيق الأدلة.
+
+
+## تحديث خارطة الطريق — 2026-12-09 (بعد PR #125)
+
+- main الحالي `6860614ff9e7e2fda201aa5d4310609c935e4375` وCI [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) ناجح في Lint وUnit/Robolectric وDebug APK وSigned Release APK.
+- AI-017: شريحة اختبارات presentation edge مدمجة عبر PR #125؛ Prompt 2 لا يزال PARTIAL لأن هذا لا يغطي جميع متطلبات pagination/request lifecycle ولا QA الحي.
+- AI-018: PR #124 يحتاج تعديلات؛ CI الحالي سجل فشل اختبارين من 309 في AtomicBackupFileWriterTest. لا انتقال إلى AI-019 قبل استكمال مراجعة هذه المهمة أو مواصلة مهمة مستقلة لا تتداخل ملفاتها وفق الطابور.
+- AI-009/#91 وAI-011/#99 ما زالا PRs مفتوحة على base قديم؛ لا تعتمد نتائج CI السابقة على رؤوس قديمة. يلزم reconciliation وCI على exact current-main HEAD.
+- PR #122 و#113 و#71 و#83 توثيق متقادم؛ لا تدمج أي لقطة لا تعكس current main وحالة #124/#125.
+- الخطوة التالية: استكمال مراجعة AI-018، ثم تسوية AI-009/AI-011 والتوثيق، ثم بقية المهام حسب ALI_AUTONOMOUS_TASK_QUEUE_AR.md.
+- Prompt 17 يبقى محجوباً حتى إغلاق Prompts 0–16؛ كل اختبارات SAF/OpenList الحية والجهاز الحقيقي تبقى DEFERRED / NOT_RUN.
