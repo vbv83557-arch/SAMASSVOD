@@ -38,8 +38,8 @@ class AtomicBackupFileWriterTest {
             val failure = assertThrows(IOException::class.java) {
                 AtomicBackupFileWriter.write(
                     destination,
-                    "new-backup-payload".toByteArray(Charsets.UTF_8)
-                , openOutput = { temporary ->
+                    "new-backup-payload".toByteArray(Charsets.UTF_8),
+                    openOutput = { temporary ->
                     object : BackupOutput {
                         private val output = java.io.FileOutputStream(temporary)
                         override fun write(bytes: ByteArray) {
