@@ -510,3 +510,17 @@
 - اختبارات النسخ تغطي partial write مع محاكاة `No space left on device`، فشل promotion، والحفاظ على النسخة السابقة؛ واختبارات ScheduledBackupService تثبت عدم تسجيل history قبل نجاح الكتابة/الترقية.
 - CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; artifact `16269384443`.
 - حالة الكود: اجتاز مراجعة سالم لهذه الملاحظات. يبقى تحديث تقرير AI-018 ثم CI على exact report-bearing HEAD قبل تسجيل AI-018 ACCEPTED.
+
+
+
+## تحديث findings Prompt 8 / AI-019 — 2026-12-09
+
+- **AI-019/#127:** PAUSED / CHANGES_REQUIRED على HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`. CI السابق [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) لا يغلق المراجعة.
+- Full restore لا يحدث account_name/tier للحساب الموجود بنفس URL؛ يجب تحديث metadata غير السرية مع الحفاظ على token المحلي وحقول الجلسة.
+- Incremental restore يعيد إدخال automation_rules دون الحفاظ على id رغم أن automationRuleItemResults تشير إلى ruleId؛ خطر orphan/misassociation.
+- export/import يتجاهل recent_files.label وrecent_files.kind رغم وجودهما في schema 21.
+- بعض insertWithOnConflict في restore لا تفحص rowId=-1؛ قد يكتمل transaction مع صفوف مفقودة. يجب fail-fast وفصل CONFLICT_IGNORE المقصود.
+- manifest يفتقد appVersion/compatibility metadata. Prompt 8 يطلب اختبار encrypted file وwrong password؛ لا يظهر دعم ذلك في مسار JSON الحالي.
+- اختبار rollback الحالي يفشل قبل تطبيق settings؛ يلزم fault injection بعد restoreSettings لإثبات رجوع SharedPreferences وbaseline وDB.
+- atomic baseline writer نفسه أُضيف في AI-018 عبر AtomicBackupFileWriter؛ بعد دمج #124 يتحقق AI-019 من rollback التكامل ولا يكرر التنفيذ.
+- لا تبدأ AI-019 حتى إعادة تفعيل سالم بعد قبول AI-018.
