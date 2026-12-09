@@ -115,3 +115,14 @@ https://github.com/SACM871/SAMASSVOD/issues/77
 - PR #125 دمج شريحة AI-017؛ PR #120 أغلق superseded مع حفظ الفرع.
 - PR #124 / AI-018 يحتاج تعديلات؛ راجع التعليق الأخير في PR وIssue #77 قبل استكمال المهمة.
 - راجع [تقرير التسليم الحالي](STATUS_HANDOFF_2026-12-09_AR.md) قبل بدء أي عمل، ثم افحص GitHub main وPRs/CI على أحدث SHA.
+
+
+---
+
+## تحديث الحالة — 2026-12-09، 09:05 UTC
+
+- main الحالي 6860614ff9e7e2fda201aa5d4310609c935e4375، وCI 48263147169 SUCCESS.
+- AI-018 / PR #124 HEAD 013744ac3a52dc4e021a04034f13963e9266d823؛ CI 48266500079 cancelled عند Lint ولم يصل إلى Unit tests.
+- راجع آخر تعليق سالم في PR #124 قبل أي متابعة؛ المتبقي partial UI + result tests + ScheduledBackupService persistence-order test + report update + green exact-head CI.
+- PR #119 مغلق وغير مدمج؛ لا تعتبره blocker لتعديل MainActivity.
+- PR #126 هو تحديث التوثيق الحالي، ويجب إعادة CI له بعد هذا التحديث قبل الدمج.
