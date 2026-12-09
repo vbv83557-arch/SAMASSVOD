@@ -305,3 +305,10 @@
 - [ ] **191** fault injection بعد تطبيق settings يثبت rollback فعلياً لـ SharedPreferences وbaseline وDB.
 - [ ] **192** CI ناجح على exact final AI-019 report-bearing HEAD بعد مزامنة main وإغلاق findings.
 - [ ] **193** مراجعة سالم المستقلة وقبول/دمج AI-019؛ لا يبدأ AI-020 قبلها.
+
+
+## متابعة إضافية لقبول AI-019 — 2026-12-09
+
+- [ ] 194 — Full backup/restore يغطي جميع تفضيلات SettingsRepository غير السرية، بما فيها ThemeMode وlanguage وhigh contrast وgrid/sort وfile visibility وoperation notifications، مع اختبارات round-trip وlegacy.
+- [ ] 195 — SharedPreferences rollback يعيد حالة مفاتيح whitelist بدقة، ويحذف أي مفتاح لم يكن موجوداً في pre-restore snapshot؛ fault-injection test بعد تطبيق settings.
+- [ ] 196 — تحديث تقرير AI-019 ونجاح CI على exact final report-bearing HEAD ثم مراجعة سالم المستقلة وقبول/دمج PR #127.
