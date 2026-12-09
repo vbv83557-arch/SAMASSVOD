@@ -116,3 +116,13 @@
   - `OrganizationRuleEngineTest`: حالة لا توجد نتائج مطابقة.
 - **CI main بعد الدمج:** [47688559498](https://github.com/SACM871/SAMASSVOD/actions/runs/47688559498) — success في Unit Tests وDebug APK وSigned Release APK.
 - CI لا يثبت سلوك dialogs وRTL وSAF providers أو OpenList حي؛ تبقى هذه ضمن UI/Device/Live OpenList QA في Prompt 17.
+
+
+
+## حدود التغطية والبوابات — مزامنة 2026-12-09
+
+- شجرة main تضم 66 ملف Kotlin تحت src/test، ولا توجد androidTest في اللقطة المرجعية.
+- CI run 48013776357 على PR #117 نجح في Lint وUnit Tests وDebug APK؛ لا يثبت نجاح HEAD الحالي.
+- CI على main run 48016686369، وعلى #120 run 48017602156، و#121 run 48019226981 فشل مع steps=null. هذه إخفاقات قبل التنفيذ وليست نتائج فشل Gradle أو الاختبارات.
+- يجب الفصل بين Unit/Robolectric وAndroid instrumentation/emulator وQA على جهاز حقيقي وOpenList integration. لا توجد حالياً أدلة ميدانية للنوعين الأخيرين.
+- فجوات AI-018: SAF/partial-read، استئناف scanner فعلياً، ScheduledBackupService integration، وفشل promotion.

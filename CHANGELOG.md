@@ -36,3 +36,11 @@
 - راجع PROJECT_EXECUTION_STATUS.md وسجل PRs التاريخي لمعرفة تفاصيل التطوير السابقة.
 - PRs المفتوحة لا تُدرج في سجل إصدار 3.3 حتى تدمج وتتحقق.
 
+
+
+
+## 2026-12-09 — Documentation synchronization
+
+- Refreshed active project handoff, execution status, roadmap, architecture, SQLite schema, testing strategy, issue register, and AI task guidance against current main.
+- Recorded PR #120 / #121 and CI limitation accurately; no production code, database migration, app identity, or signing configuration changed.
+- Added docs/STATUS_HANDOFF_2026-12-09_AR.md.

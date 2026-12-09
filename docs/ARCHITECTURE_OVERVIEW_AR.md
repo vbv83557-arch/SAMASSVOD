@@ -147,3 +147,14 @@ SAMAVOD تطبيق Android أصلي مكتوب بـ Kotlin، يعمل في وح�
 - **نتائج التنفيذ:** `automation_rule_item_results` تسجل نتيجة كل عنصر، ويشمل Backup/Restore هذه النتائج.
 - **قاعدة البيانات:** schema version 20؛ migration 19→20 أضاف جدول نتائج عناصر القواعد.
 - لم تتغير طبقات Gradle أو هوية الحزمة أو endpoint OpenList. لا يزال التطبيق وحدة Android واحدة؛ هذه مكونات/سياسات داخل الوحدة الحالية.
+
+
+
+## مزامنة البنية مع main — 2026-12-09
+
+- المرجع e55083a6ecc9b779c1acdd81cc367c14a1578be3. التطبيق وحدة Gradle واحدة app مبنية بـ Kotlin وAndroid Views وSQLite؛ لا توجد وحدات data/domain/presentation مستقلة.
+- جرد الشجرة: 139 ملف Kotlin (66 ضمن src/test). حجم MainActivity.kt في Git tree هو 336,243 بايت؛ ما زالت نقطة تجميع كبيرة.
+- ScanEngine يستخدم SAF؛ عند تعذر قراءة محتوى ملف صغير تُحفظ metadata مع hash فارغ، ولا تميز LocalScanResult هذا النقص.
+- RemoteLibraryScanner يدعم checkpoint/page cursor، لكن اختبارات DB primitives وحدها لا تثبت الاستئناف end-to-end.
+- AtomicBackupFileWriter في PR #121 غير المدمج ليس جزءاً من بنية main.
+- لا تثبت هذه اللقطة QA على جهاز Android فعلي أو OpenList حي.

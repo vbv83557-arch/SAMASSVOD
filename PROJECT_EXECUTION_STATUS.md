@@ -342,3 +342,22 @@
 | 17 | لم يبدأ؛ مرحلة التكامل والاختبارات النهائية وإصدار APK بعد إغلاق 0–16 |
 
 **قاعدة العد:** لا نعلن أي Prompt «مكتمل بالكامل» لمجرد دمج جزء منه أو نجاح CI. استخدم حالات IMPLEMENTED / PARTIAL / BLOCKED / DEFERRED / VERIFIED مع دليل محدد لكل معيار.
+
+
+
+## مزامنة الحالة المرجعية — 2026-12-09
+
+**المرجع:** main عند `e55083a6ecc9b779c1acdd81cc367c14a1578be3`؛ شجرة Git تضم 239 مساراً و139 ملف Kotlin، منها 66 ضمن اختبارات الوحدة.
+
+- الإصدار 3.3 / versionCode 8؛ applicationId com.samavod.vod؛ minSdk 26؛ compileSdk/targetSdk 36.
+- SQLiteOpenHelper version 21. ترقية 20→21 تضيف label وkind إلى recent_files عند غيابهما.
+- PR #117 مدمج؛ CI run 48013776357 نجح في Android Lint وUnit Tests وDebug APK على commitه.
+- أحدث CI push على main: run 48016686369 فشل بوظائف steps=null؛ لم يبدأ Gradle أو Lint، لذلك لا ينسب الفشل إلى الكود.
+- PR #120 (AI-017) Draft/Open وغير مدمج، HEAD fc5f2372d6675b75bbb0b93f7567d2549e9079d5؛ CI run 48017602156 ومحاولة الإعادة فشلا قبل الخطوات.
+- PR #121 (AI-018) Draft/Open وغير مدمج، HEAD 6ec3e51b9f755f1b76a2de1a4def161b0dcf0966؛ CI run 48019226981 فشل قبل الخطوات.
+- AI-018 يضيف atomic backup writer واختبارات كتابة/checkpoint، لكن لا يغطي بعد SAF permission/partial-read reporting، scanner resume end-to-end، ScheduledBackupService integration، وفشل promotion.
+- في ScanEngine، فشل قراءة محتوى الملف يحفظ metadata مع digest فارغ؛ LocalScanResult لا يوضح عدد/حالة الملفات التي تعذر حساب hash لها. هذه فجوة شفافية وليست دليلاً على فقدان الملفات.
+- لا توجد أدلة على QA بهاتف فعلي أو OpenList حي. لا تعتبر Unit/Robolectric CI بديلاً عنه.
+
+### بوابة الاعتماد
+لا يغلق AI-017 قبل CI صالح على exact HEAD والمراجعة والدمج. ولا يعتمد AI-018 قبل استكمال فجوات الاختبار أعلاه ونجاح CI صالح. لم تنفذ تغييرات كود أو merges أو reruns في تحديث التوثيق.
