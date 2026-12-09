@@ -3,6 +3,7 @@ package com.samavod.vod
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import java.io.InputStream
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -10,10 +11,73 @@ data class LocalScanResult(
     val count: Int,
     val cancelled: Boolean = false,
     val error: String? = null,
-    val staleEntriesRemoved: Int = 0
-)
+    val staleEntriesRemoved: Int = 0,
+    val unreadableCount: Int = 0
+) {
+    /** A traversal can complete while one or more optional content reads fail. */
+    val isPartial: Boolean
+        get() = unreadableCount > 0 && !cancelled && error == null
+}
 
-class ScanEngine(private val context: Context, private val db: ScanDatabase) {
+internal data class LocalScanDocument(
+    val id: String,
+    val name: String,
+    val mime: String,
+    val size: Long,
+    val modified: Long
+) {
+    val isDirectory: Boolean
+        get() = mime == DocumentsContract.Document.MIME_TYPE_DIR
+}
+
+internal interface LocalScanSource {
+    fun rootDocumentId(tree: Uri): String
+    fun children(tree: Uri, parent: String): List<LocalScanDocument>
+    fun openInputStream(uri: Uri): InputStream?
+}
+
+private class AndroidLocalScanSource(context: Context) : LocalScanSource {
+    private val resolver = context.contentResolver
+
+    override fun rootDocumentId(tree: Uri): String = DocumentsContract.getTreeDocumentId(tree)
+
+    override fun children(tree: Uri, parent: String): List<LocalScanDocument> {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED
+        )
+        val cursor = resolver.query(children, projection, null, null, null)
+            ?: throw IllegalStateException("Unable to list local folder: $parent")
+        return cursor.use {
+            buildList {
+                while (it.moveToNext()) {
+                    val id = it.getString(0) ?: continue
+                    add(
+                        LocalScanDocument(
+                            id = id,
+                            name = it.getString(1) ?: "",
+                            mime = it.getString(2) ?: "application/octet-stream",
+                            size = it.getLong(3).coerceAtLeast(0),
+                            modified = it.getLong(4)
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    override fun openInputStream(uri: Uri): InputStream? = resolver.openInputStream(uri)
+}
+
+class ScanEngine(
+    private val context: Context,
+    private val db: ScanDatabase,
+    private val source: LocalScanSource = AndroidLocalScanSource(context)
+) {
     private val cancelled = AtomicBoolean(false)
     @Volatile private var paused = false
 
@@ -28,11 +92,12 @@ class ScanEngine(private val context: Context, private val db: ScanDatabase) {
         cancelled.set(false)
         Thread {
             var count = 0
+            var unreadable = 0
             var failure: Exception? = null
             var removed = 0
             val scanStartedAt = System.currentTimeMillis()
             try {
-                val root = DocumentsContract.getTreeDocumentId(tree)
+                val root = source.rootDocumentId(tree)
                 walk(tree, root) { name, uri, mime, size, modified ->
                     if (cancelled.get()) return@walk
                     while (paused && !cancelled.get()) Thread.sleep(180)
@@ -40,21 +105,28 @@ class ScanEngine(private val context: Context, private val db: ScanDatabase) {
 
                     // Hash small local files only; large media is indexed without reading it fully.
                     val digest = if (size > 8L * 1024 * 1024) "" else try {
-                        context.contentResolver.openInputStream(uri)?.use { input ->
-                            val md = MessageDigest.getInstance("SHA-256")
-                            val buffer = ByteArray(32 * 1024)
-                            while (true) {
-                                if (cancelled.get()) throw InterruptedException("Scan cancelled")
-                                val read = input.read(buffer)
-                                if (read < 0) break
-                                if (read > 0) md.update(buffer, 0, read)
+                        val input = source.openInputStream(uri)
+                        if (input == null) {
+                            unreadable++
+                            ""
+                        } else {
+                            input.use {
+                                val md = MessageDigest.getInstance("SHA-256")
+                                val buffer = ByteArray(32 * 1024)
+                                while (true) {
+                                    if (cancelled.get()) throw InterruptedException("Scan cancelled")
+                                    val read = it.read(buffer)
+                                    if (read < 0) break
+                                    if (read > 0) md.update(buffer, 0, read)
+                                }
+                                md.digest().joinToString("") { byte -> "%02x".format(byte) }
                             }
-                            md.digest().joinToString("") { "%02x".format(it) }
-                        } ?: ""
+                        }
                     } catch (error: InterruptedException) {
                         throw error
                     } catch (error: Exception) {
-                        // Metadata is still useful when a provider does not permit content reads.
+                        // Metadata is still useful when a provider denies or fails content reads.
+                        unreadable++
                         ""
                     }
 
@@ -80,14 +152,16 @@ class ScanEngine(private val context: Context, private val db: ScanDatabase) {
                 count = count,
                 cancelled = cancelled.get(),
                 error = failure?.message,
-                staleEntriesRemoved = removed
+                staleEntriesRemoved = removed,
+                unreadableCount = unreadable
             )
             AppLog.info(
                 "scan",
-                "$count files scanned; removed $removed stale entries; " +
+                "$count files scanned; $unreadable content reads unavailable; removed $removed stale entries; " +
                     when {
                         result.cancelled -> "cancelled"
                         result.error != null -> "failed: ${result.error}"
+                        result.isPartial -> "completed with unreadable content"
                         else -> "completed"
                     }
             )
@@ -101,27 +175,13 @@ class ScanEngine(private val context: Context, private val db: ScanDatabase) {
         consume: (String, Uri, String, Long, Long) -> Unit
     ) {
         if (cancelled.get()) return
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
-        val projection = arrayOf(
-            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-            DocumentsContract.Document.COLUMN_MIME_TYPE,
-            DocumentsContract.Document.COLUMN_SIZE,
-            DocumentsContract.Document.COLUMN_LAST_MODIFIED
-        )
-        val cursor = context.contentResolver.query(children, projection, null, null, null)
-            ?: throw IllegalStateException("Unable to list local folder: $parent")
-        cursor.use {
-            while (it.moveToNext() && !cancelled.get()) {
-                val id = it.getString(0) ?: continue
-                val name = it.getString(1) ?: ""
-                val mime = it.getString(2) ?: "application/octet-stream"
-                val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
-                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                    walk(tree, id, consume)
-                } else {
-                    consume(name, uri, mime, it.getLong(3).coerceAtLeast(0), it.getLong(4))
-                }
+        source.children(tree, parent).forEach { document ->
+            if (cancelled.get()) return
+            if (document.isDirectory) {
+                walk(tree, document.id, consume)
+            } else {
+                val uri = DocumentsContract.buildDocumentUriUsingTree(tree, document.id)
+                consume(document.name, uri, document.mime, document.size, document.modified)
             }
         }
     }
