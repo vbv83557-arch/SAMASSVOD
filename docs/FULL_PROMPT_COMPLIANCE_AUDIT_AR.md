@@ -276,3 +276,12 @@
 - **Prompt 6 / AI-018:** PARTIAL / CHANGES_REQUIRED. PR #124 لا يزال Draft. CI سجل 309 tests / 2 failures في AtomicBackupFileWriterTest. لا اعتماد قبل إصلاح الفشل وربط partial UI واختبارات streaming/backup integration المطلوبة.
 - **CI main:** run 48263147169 على `6860614ff9e7e2fda201aa5d4310609c935e4375` — success في Android Lint وUnit/Robolectric وDebug APK وSigned Release APK.
 - **حدود التحقق:** لم يتم اختبار SAF حقيقي أو OpenList live أو هاتف فعلي؛ جميعها DEFERRED إلى Prompt 17.
+
+
+## تحديث تدقيق AI-018 بعد HEAD الجديد — 2026-12-09، 09:05 UTC
+
+- PR #124 HEAD 013744ac3a52dc4e021a04034f13963e9266d823 على main 6860614ff9e7e2fda201aa5d4310609c935e4375.
+- تحقق سالم من BackupOutput test seam واختبارات partial write وfailed promotion، ومن cursor streaming/cancellation في LocalScanSource.
+- CI 48266500079 cancelled أثناء Android Lint؛ لم تبدأ Unit/Robolectric، وبالتالي لا يوجد تحقق نهائي صالح.
+- لا تزال partial-result UI في MainActivity واختبارات الحالات الأربع واختبار ScheduledBackupService persistence order متبقية. PR #119 مغلق، فلا يمنع هذا الربط.
+- AI-018 وPrompt 6 يظلان PARTIAL / CHANGES_REQUIRED.
