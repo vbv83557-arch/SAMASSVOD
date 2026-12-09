@@ -239,3 +239,13 @@
 - سجلت تكليف خالد (Manus) KH-001 الأمن ثم KH-002 RTL/Localization بوضع READ-ONLY، مع منع تداخل الفروع والملفات.
 - لا تعديل على التطبيق أو قاعدة البيانات أو فروع علي؛ لا اختبار جهاز فعلي أو OpenList/SAF حي في هذه الجولة.
 - الوقت الفعلي ومدة التركيز غير مسجلين؛ لا تحتسب أوقات انتظار CI كمدة عمل.
+
+
+## 2026-12-09 — Independent review and acceptance of Khaled audits
+
+- راجعت تقرير KH-001 على commit main a239aa3371ba0298b01244200ac54d28776bd190 وقارنت ادعاءاته مع AccountRepository/SecureStore/ScanDatabase/Connection/OpenListApi/AppLog/Manifest/FailureClassifier.
+- أكدت تصادم tokenKey عبر String.hashCode، وبقاء legacy plaintext sources.token دون migration clear، ومسار error-body إلى AppLog مع redaction غير كافٍ؛ أبقيت Android Backup policy كـ risk لا كتسريب مثبت، و429/5xx كفجوة low.
+- راجعت KH-002 مقابل MainActivity/SideDrawer/Tr/UiKit/SettingsRepository/Gradle؛ أكدت نصوص Activity logs وbulk rename الإنجليزية، نقص contentDescription، وAbout heading الثابت 3.0 مع versionName 3.3.
+- قبلت التقريرين كـ audit-only؛ PR #132 merged at a91072028f9a6d779b0990797cff4a3912d5532b بعد exact CI #48318165864 SUCCESS، وPR #133 merged at eaf514d98a35ae51e69c3882c90e7285f99805da بعد exact CI #48319113122 SUCCESS.
+- لا إصلاحات تطبيق أو اختبارات جديدة في PR #132/#133؛ findings تبقى مفتوحة ومضافة إلى سجل المشاكل/checklist. خالد ينتظر تكليفاً جديداً.
+- main CI #48320914450 كان IN_PROGRESS عند آخر تحقق؛ لم أسجل نجاحه.
