@@ -345,3 +345,8 @@
 - [ ] **214** KH-010: استكمال Favorites & Recent حسب المواصفات مع DB/UI tests وعزل الحسابات.
 - [ ] **215** KH-011: استكمال Help Center بالعربية والإنجليزية مع RTL/LTR والبحث وإمكانية الوصول.
 - [ ] **216** KH-012: استكمال Settings matrix والاستمرارية والتطبيع والاختبارات بعد دمج AI-019 وموافقة سالم.
+
+
+## متابعة الجولة الثالثة لـ AI-019 — 2026-12-09
+
+- [ ] **217** Full وIncremental restore rollback يزيلان account metadata rows التي أضافتها الاستعادة الفاشلة فقط، مع الحفاظ على token/path/synced/active/protection/session للحسابات المحلية السابقة، وإضافة fault-injection tests لكلا المسارين.
