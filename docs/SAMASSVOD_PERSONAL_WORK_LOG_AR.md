@@ -249,3 +249,10 @@
 - قبلت التقريرين كـ audit-only؛ PR #132 merged at a91072028f9a6d779b0990797cff4a3912d5532b بعد exact CI #48318165864 SUCCESS، وPR #133 merged at eaf514d98a35ae51e69c3882c90e7285f99805da بعد exact CI #48319113122 SUCCESS.
 - لا إصلاحات تطبيق أو اختبارات جديدة في PR #132/#133؛ findings تبقى مفتوحة ومضافة إلى سجل المشاكل/checklist. خالد ينتظر تكليفاً جديداً.
 - main CI #48320914450 كان IN_PROGRESS عند آخر تحقق؛ لم أسجل نجاحه.
+
+
+## 2026-12-09 — Open PR and branch inventory
+
+- فحصت جميع PRs المفتوحة الحالية وفروعها وbase/head وdiff summary وCI على exact heads.
+- أبقيت #71/#83/#113/#122 كـ docs/history PRs محفوظة دون دمج بسبب تقادم base وتداخل الوثائق؛ #91/#99 test-only PRs محفوظة وتحتاج مزامنة current main وCI جديد لأن أحدث runs على رؤوسها القديمة فشلت دون step summaries قابلة للتشخيص.
+- AI-019 #127 هو أولوية التنفيذ الوحيدة لعلي حالياً؛ PR #134 توثيقي من سالم ينتظر CI exact final head. لا حذف لأي فرع أو تقرير تاريخي.
