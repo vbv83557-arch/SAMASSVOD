@@ -272,3 +272,12 @@
 - تحققت من وجود تغطية round-trip لإعدادات SettingsRepository وfault injection لإزالة مفاتيح SharedPreferences الجديدة عند rollback.
 - اكتشفت أن rollback لا يزيل account rows التي أضافها restore الفاشل؛ سجلت finding والتكليف لعلي في Issue #77 comment 7555470430.
 - الحالة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW؛ لم أدمج PR ولم أبدأ AI-020. لا اختبار جهاز أو SAF/OpenList حي.
+
+
+## 2026-12-09 — Transfer Saud's five tasks to Khaled
+
+- نفذت قرار المالك بإيقاف سعود مؤقتاً عن جميع المهام الجديدة دون حذف أي فرع أو تقرير أو تعليق.
+- نقلت SD-001..SD-005 إلى خالد تحت KH-008..KH-012، فأصبح مجموع مهام خالد التنفيذية عشر مهام KH-003..KH-012.
+- حفظت تحليل سعود SD-001 في Issue #77 comment 7555637859؛ لم أعد تنفيذ أي جزء مكتمل من PR #93.
+- حدثت مصفوفة الفريق وسجل التكليفات وخارطة الطريق وسجل المشاكل وقائمة الميزات ووثيقة التسليم ضمن PR #135.
+- AI-019 لا يزال بحاجة إلى مراجعة مستقلة على HEAD علي الحالي a40ba8e799bbb2e031db9ec0ae06b9c716bef47f؛ CI #48331712846 SUCCESS لا يغلق وحده finding rollback الحسابات.
