@@ -256,3 +256,10 @@
 - فحصت جميع PRs المفتوحة الحالية وفروعها وbase/head وdiff summary وCI على exact heads.
 - أبقيت #71/#83/#113/#122 كـ docs/history PRs محفوظة دون دمج بسبب تقادم base وتداخل الوثائق؛ #91/#99 test-only PRs محفوظة وتحتاج مزامنة current main وCI جديد لأن أحدث runs على رؤوسها القديمة فشلت دون step summaries قابلة للتشخيص.
 - AI-019 #127 هو أولوية التنفيذ الوحيدة لعلي حالياً؛ PR #134 توثيقي من سالم ينتظر CI exact final head. لا حذف لأي فرع أو تقرير تاريخي.
+
+
+## 2026-12-09 — final handoff refresh
+
+- Re-read the current main operational docs and verified main CI #48320914450 SUCCESS on eaf514d98a35ae51e69c3882c90e7285f99805da.
+- Verified PR #134 CI #48323138696 SUCCESS on exact snapshot HEAD f5daba6a5b4af93ade36426329c3d7decac844e4. This is documentation-only CI; signed release was skipped as expected for pull_request.
+- Refreshed AI_AGENT_START_HERE to remove obsolete AI-019 SHA/base instructions and point to the current corrective assignment. AI-019 remains Ali-owned and CHANGES_REQUIRED; no work was taken over from Ali.
