@@ -226,6 +226,64 @@ class BackupRestoreIntegrityTest {
         assertEquals(listOf("Existing rule"), db.automationRules().map { it.name })
     }
 
+
+    @Test
+    fun checksumMismatchIsRejectedBeforeExistingLibraryChanges() {
+        val db = ScanDatabase(context)
+        database = db
+        db.put("keep.mp4", "content://media/keep", 10L, "video/mp4", 1L, "keep")
+        val manager = BackupManager(db, context)
+        val tampered = JSONObject(manager.export())
+        tampered.getJSONArray("localFiles").put(
+            JSONObject()
+                .put("name", "injected.mp4")
+                .put("uri", "content://media/injected")
+                .put("size", 20L)
+                .put("mime", "video/mp4")
+                .put("modified", 2L)
+                .put("hash", "injected"),
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            manager.restore(tampered.toString(2))
+        }
+
+        assertEquals(listOf("content://media/keep"), db.items().map { it.uri })
+    }
+
+    @Test
+    fun legacyVersionOneBackupWithoutNewerManifestFieldsRemainsReadable() {
+        val source = ScanDatabase(context)
+        database = source
+        source.put("legacy.mp4", "content://media/legacy", 512L, "video/mp4", 9L, "legacy-hash")
+        source.favorite("https://list.example", "/Legacy", "Legacy", "folder")
+        val legacy = JSONObject(BackupManager(source, context).export())
+        listOf(
+            "schemaVersion",
+            "backupId",
+            "scanRuns",
+            "fingerprints",
+            "activity",
+            "appSettings",
+            "recordCounts",
+            "sha256",
+        ).forEach(legacy::remove)
+
+        source.close()
+        database = null
+        context.deleteDatabase("samavod.db")
+
+        val restored = ScanDatabase(context)
+        database = restored
+        val manager = BackupManager(restored, context)
+        assertEquals(1, manager.preview(legacy.toString(2)).let { 1 })
+        assertEquals(null, manager.preview(legacy.toString(2)).checksumValid)
+        manager.restore(legacy.toString(2))
+
+        assertEquals("legacy-hash", restored.items().single().hash)
+        assertEquals(listOf("/Legacy"), restored.favoriteEntries().map { it.path })
+    }
+
     private fun replaceChecksum(json: JSONObject) {
         json.remove("sha256")
         json.put("sha256", sha256(json.toString(2)))
