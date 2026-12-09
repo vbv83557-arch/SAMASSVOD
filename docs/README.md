@@ -71,3 +71,12 @@
 - [حالة التنفيذ الحالية Prompts 0–17](../PROJECT_EXECUTION_STATUS.md)
 - [طابور مهام علي المتتابع AI-017 إلى AI-026](ALI_AUTONOMOUS_TASK_QUEUE_AR.md)
 - [سياسة توزيع العمل والاستمرار التلقائي](AI_WORK_ASSIGNMENTS.md)
+
+
+## أحدث مرجع تشغيلي — 2026-12-09
+
+- [تقرير التسليم والحالة الحالية](STATUS_HANDOFF_2026-12-09_AR.md)
+- [سجل التنفيذ Prompts 0–17](../PROJECT_EXECUTION_STATUS.md)
+- [خارطة الطريق](PROJECT_ROADMAP_AR.md)
+- [سجل المشاكل](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)
+- [قائمة QA الجهاز الحقيقي](ANDROID_DEVICE_QA_CHECKLIST_AR.md)
