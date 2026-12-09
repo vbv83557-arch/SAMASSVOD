@@ -310,3 +310,13 @@
 - PR #122 و#113 و#71 و#83 توثيق متقادم؛ لا تدمج أي لقطة لا تعكس current main وحالة #124/#125.
 - الخطوة التالية: استكمال مراجعة AI-018، ثم تسوية AI-009/AI-011 والتوثيق، ثم بقية المهام حسب ALI_AUTONOMOUS_TASK_QUEUE_AR.md.
 - Prompt 17 يبقى محجوباً حتى إغلاق Prompts 0–16؛ كل اختبارات SAF/OpenList الحية والجهاز الحقيقي تبقى DEFERRED / NOT_RUN.
+
+
+## تحديث متابعة — 2026-12-09، 09:05 UTC
+
+- main = 6860614ff9e7e2fda201aa5d4310609c935e4375، CI main run 48263147169 SUCCESS.
+- AI-018 / PR #124 HEAD 013744ac3a52dc4e021a04034f13963e9266d823 مبني على current main. التقدم: backup output injection seam، اختبار partial write، failed promotion test، وSAF cursor streaming/cancellation.
+- CI 48266500079 cancelled خلال lint ولم يصل إلى Unit tests؛ لا يستوفي بوابة القبول.
+- المتبقي لـ AI-018: partial result UI ar/en واختبارات result mapping، اختبار ScheduledBackupService DB ordering، تحديث التقرير، ثم CI أخضر على exact final HEAD.
+- PR #91 و#99 لم تتم تسويتهما بعد، وهما من متطلبات إغلاق الأعمال السابقة قبل الانتقال في طابور AI-017–AI-026.
+- PR #126 وثائقي فقط وCI الحالي له نجح على HEAD السابق قبل هذا الملحق؛ يجب إعادة CI بعد تحديثه.
