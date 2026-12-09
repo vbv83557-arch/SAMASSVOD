@@ -333,3 +333,15 @@
 - [ ] 207 — Full restore failure يزيل الحسابات الجديدة التي أضافتها الاستعادة الفاشلة، ويعيد metadata للحسابات السابقة دون المساس بالـ token/session/path/synced/active المحلي.
 - [ ] 208 — Incremental restore failure يحقق rollback مماثلاً للحسابات، مع fault-injection tests لمساري Full وIncremental.
 - [ ] 209 — تحديث تقرير AI-019 وPR body ثم نجاح CI على exact final report-bearing HEAD، ومراجعة سالم المستقلة وقبول/دمج PR #127.
+
+
+## متابعة ملكية التنفيذ — 2026-12-09
+
+- [x] **209** قرار المالك بإيقاف سعود مؤقتاً وتجميد التكليفات الجديدة دون حذف فروعه أو تقاريره أو تحليلاته.
+- [x] **210** نقل ملكية نطاق SD-001..SD-005 إلى خالد تحت KH-008..KH-012 وتحديث مصفوفة الفريق.
+- [ ] **211** إكمال KH-003 إلى KH-012 بالتتابع حسب Prompt gates، مع تقارير منفصلة في `docs/ai-reports/khaled/` ومراجعة سالم لكل تسليم.
+- [ ] **212** KH-008: إغلاق Analytics reconciliation/filter matrix وفق تحليل سعود المحفوظ، دون تكرار worker/generation guard المدمج في PR #93.
+- [ ] **213** KH-009: إغلاق فجوات UI/state في Account Comparison واختبار unknown/offline/expired/401/403 وعدم اكتمال الفهرس.
+- [ ] **214** KH-010: استكمال Favorites & Recent حسب المواصفات مع DB/UI tests وعزل الحسابات.
+- [ ] **215** KH-011: استكمال Help Center بالعربية والإنجليزية مع RTL/LTR والبحث وإمكانية الوصول.
+- [ ] **216** KH-012: استكمال Settings matrix والاستمرارية والتطبيع والاختبارات بعد دمج AI-019 وموافقة سالم.
