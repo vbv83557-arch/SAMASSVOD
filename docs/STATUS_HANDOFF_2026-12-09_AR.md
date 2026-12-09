@@ -98,3 +98,14 @@
 - **قرار سالم:** الملاحظات البرمجية السابقة اجتازت المراجعة؛ لا يزال تحديث تقرير AI-018 ثم CI جديد على exact report-bearing HEAD شرطاً قبل ACCEPTED/merge.
 - AI-019/#127 لا يزال CHANGES_REQUIRED/PAUSED حتى إغلاق AI-018؛ لا تزال restore insert paths وrollback settings/baseline غير مكتملة.
 - PR #126 هذا الفرع التوثيقي يحتاج CI جديداً على أحدث HEAD بعد الإضافات الحالية.
+
+
+
+## 9. تحديث متابعة التنفيذ — 2026-12-09 (آخر تحقق)
+
+- **main/base المؤكد:** `6860614ff9e7e2fda201aa5d4310609c935e4375`.
+- **AI-018/#124:** HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; CI `48278297997` SUCCESS على exact HEAD. مراجعة سالم للكود/الاختبارات اجتازت ملاحظات traversal وcombined-state وatomic backup/scheduled backup. بقي تحديث تقرير علي بالـ CI/artifact ثم CI جديد على exact report-bearing HEAD. لا يزال UNDER_PRIMARY_REVIEW.
+- **AI-019/#127:** HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`، PAUSED / CHANGES_REQUIRED. findings: account metadata replacement مع حفظ token، incremental stale rule-item results، rollback settings/baseline بعد تطبيق الإعدادات، وبقية insert error paths.
+- **Docs/#126:** HEAD `d38281b28053a0b2429c2c844ac1eb4762363a9c`; CI `48283579735` IN_PROGRESS في آخر فحص. لا دمج قبل اكتماله ومراجعة الوثائق.
+- **#91/#99** مفتوحان وفريدان؛ ينتظران تسوية base/CI بعد إغلاق AI-018.
+- لم يحدث اختبار جهاز أو SAF حي أو OpenList حي في هذه الجولة.
