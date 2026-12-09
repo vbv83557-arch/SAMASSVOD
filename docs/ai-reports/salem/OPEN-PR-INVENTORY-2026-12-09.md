@@ -32,3 +32,11 @@ Main CI: #48320914450 SUCCESS
 
 - Main CI #48320914450: SUCCESS on main eaf514d98a35ae51e69c3882c90e7285f99805da.
 - PR #134 CI #48323138696: SUCCESS on exact snapshot HEAD f5daba6a5b4af93ade36426329c3d7decac844e4. Unit tests, Android Lint, Debug APK and artifact upload succeeded; Signed Release was SKIPPED for pull_request. The report row records the state before the latest documentation correction; a fresh CI run is required on the final HEAD.
+
+
+## Refresh — after AI-019 round-three review — 2026-12-09
+
+- Current main: `eaf514d98a35ae51e69c3882c90e7285f99805da`; main CI #48320914450 SUCCESS.
+- PR #127 current reviewed HEAD: `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`; exact-head CI #48328641316 SUCCESS; Debug artifact #16296878991. Decision CHANGES_REQUIRED due to account metadata rows introduced by a failed Full/Incremental restore surviving rollback. Ali owns the same branch/PR; correction is recorded in Issue #77 comment 7555470430.
+- PR #135 current HEAD before this documentation refresh: `9d4875505a8a2c2004ef96fd400b8f21c2d2b040`; exact-head CI #48329470463 SUCCESS. This PR is docs/team-onboarding only and its current branch is based on main. New status corrections are being appended; rerun CI on the final updated HEAD before merge.
+- PR #134 remains an older overlapping draft and is preserved; do not merge it. No historical branches or reports are deleted.
