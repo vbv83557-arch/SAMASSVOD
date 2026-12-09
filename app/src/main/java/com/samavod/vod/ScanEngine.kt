@@ -30,7 +30,7 @@ internal data class LocalScanDocument(
         get() = mime == DocumentsContract.Document.MIME_TYPE_DIR
 }
 
-internal interface LocalScanSource {
+interface LocalScanSource {
     fun rootDocumentId(tree: Uri): String
     fun children(tree: Uri, parent: String): List<LocalScanDocument>
     fun openInputStream(uri: Uri): InputStream?
