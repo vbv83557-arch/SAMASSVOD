@@ -138,3 +138,12 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - AI-018/#124: CHANGES_REQUIRED على HEAD `4a5c71b...`; combined-state scan test وSAF cursor nesting ما زالا مفتوحين.
 - AI-019/#127: CHANGES_REQUIRED على HEAD `01bff4c...`; CI [48275336202](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48275336202) SUCCESS، لكن بقية restore insert paths وrollback settings/baseline تحتاج تغطية.
 - لا تعتمد تقرير علي ولا تدمج PR لمجرد CI أخضر؛ اقرأ diff والاختبارات وسلامة البيانات.
+
+
+
+### متابعة مراجعة AI-018 — 2026-12-09
+
+- PR #124 HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS، Artifact `16269384443`.
+- راجع سالم إصلاح iterative SAF traversal، اختبار depth/cancellation، combined-state، atomic backup failure/promotion، وScheduledBackupService ordering. الكود اجتاز هذه المراجعة.
+- المتبقي: تحديث تقرير علي بالـ exact SHA/CI/artifact ثم CI جديد على التقرير النهائي. لا تعتمد أو تدمج قبل ذلك.
+- AI-019/#127 يبقى متوقفاً مؤقتاً وبحالة CHANGES_REQUIRED حتى إغلاق AI-018.
