@@ -1,7 +1,7 @@
 # طابور مهام علي المتتابع — SAMASSVOD
 
 **تاريخ الإعداد:** 2026-12-07  
-**المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
+**المستودع:** [vbv83557-arch/SAMASSVOD](https://github.com/vbv83557-arch/SAMASSVOD)  
 **الفرع الأساسي:** `main`  
 **المنفذ:** علي  
 **المرجع الحاكم:** [AI_WORK_ASSIGNMENTS.md](AI_WORK_ASSIGNMENTS.md)
