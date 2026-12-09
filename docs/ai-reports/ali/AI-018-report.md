@@ -56,6 +56,9 @@
 - CI run [48269240991](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48269240991) نجح على HEAD `4a5c71b6fdf2d14dbe1f2b8ae33e2b93d63b74c3` قبل ملاحظات المراجعة الجديدة؛ لا يغطي اختبارات الحالة المركبة أو cursor lifecycle المضافة في الجولة التالية.
 - **CI على exact implementation HEAD `5a3176f891d877d41b329ded2714f867024cbff9`:** run [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) — **SUCCESS**. Android Lint وUnit/Robolectric وDebug APK وartifact upload: SUCCESS. Artifact ID `16269384443`، الحجم 3,838,023 bytes، SHA-256 `8f7efff35d518b2de964c190e3f62b47c4c15443a68497ca83935a947b890772`. Signed Release APK: SKIPPED في pull_request.
 - **CI على exact report-bearing HEAD `3cc32ff8957092421c6804dfeb96c1fda84178e4`:** run [48295002370](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48295002370) — **SUCCESS**. GitHub Actions أكد `head_sha` مطابقاً لهذا الـ commit، والحدث `pull_request`، والفرع `ai/ali/prompt-6-scan-backup-reliability`. Android Lint: SUCCESS؛ Unit tests + Debug APK (Robolectric mirror): SUCCESS؛ artifact upload: SUCCESS. Artifact ID `16278924185`، الحجم 3,843,114 bytes، SHA-256 `c4c347cdfebf3f1ccc20333b17b75e64200ab18fb4218e39476721208fedd27e`. Signed Release APK: SKIPPED في pull_request.
+
+- **CI على exact report-bearing HEAD `37c3e8badbd76d91b02dcd9304cdf22746bab4da`:** run [48296502081](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48296502081) — **SUCCESS** (run #733، event `pull_request`). GitHub Actions أكد تطابق `head_sha` مع هذا الـ HEAD. Android Lint: SUCCESS؛ Unit tests + Debug APK (Robolectric mirror): SUCCESS؛ artifact upload: SUCCESS. Artifact ID `16280431614`، الحجم 3,848,236 bytes، SHA-256 `96dc0b5730bcc91005381a69e027e26cc7603c04305c47f472b6edf2eee1fdae`. Signed Release APK: SKIPPED في pull_request.
+
 - لم أشغّل Gradle محلياً؛ لا أدعي ذلك.
 
 ## مراجعة ذاتية وحدود التحقق
@@ -72,6 +75,6 @@
 
 - **Branch:** `ai/ali/prompt-6-scan-backup-reliability`
 - **PR:** [#124](https://github.com/vbv83557-arch/SAMASSVOD/pull/124)
-- **Report commit الذي تحقق عليه CI:** `3cc32ff8957092421c6804dfeb96c1fda84178e4`
+- **آخر report-bearing HEAD الذي تحقق عليه CI:** `37c3e8badbd76d91b02dcd9304cdf22746bab4da`
 - **Status:** SUBMITTED / Draft / Open؛ لا اعتماد أو دمج.
 - **الخطوة التالية:** سالم يراجع آخر HEAD ونتيجة CI/artifact أعلاه، ثم يقرر ACCEPTED أو يحدد ملاحظات جديدة. لا يبدأ AI-019 قبل إعادة تفعيل صريحة من سالم.
