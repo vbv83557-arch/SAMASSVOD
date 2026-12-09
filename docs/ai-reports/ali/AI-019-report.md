@@ -1,14 +1,14 @@
 # AI-019 — تقرير Prompt 8: سلامة النسخ والاستعادة والتوافق
 
 **المنفذ:** علي  
-**الحالة:** SUBMITTED — CI ناجح على HEAD البرمجي المحدد أدناه؛ PR مفتوح Draft لمراجعة سالم المستقلة.  
+**الحالة:** SUBMITTED — إصلاحات مراجعة سالم للجولة الثانية نُفذت؛ CI ناجح على report-bearing HEAD `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`، والـ PR ما زال Draft/Open بانتظار المراجعة المستقلة.  
 **المهمة:** AI-019 / Prompt 8 — Backup & Restore Integrity  
 **الفرع:** `ai/ali/prompt-8-backup-restore-integrity`  
-**Base:** `main` عند `a239aa3371ba0298b01244200ac54d28776bd190`  
-**Merge commit لمزامنة main:** `f6e4854a1adeda9e0d588341621dd79cb2eaacf6`  
-**آخر HEAD برمجي اجتاز CI:** `6e11d2a860e431f0d765f63259e5e4f18e1c4c62`  
+**Base:** `main` عند `eaf514d98a35ae51e69c3882c90e7285f99805da`  
+**Merge commit لمزامنة main:** `323abeddc5a748a11d9b617663d139eed1556e5e`  
+**آخر HEAD report-bearing اجتاز CI:** `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`  
 **PR:** [#127](https://github.com/vbv83557-arch/SAMASSVOD/pull/127) — Draft / Open  
-**CI:** [Run #48308756849](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48308756849) — SUCCESS على exact HEAD البرمجي أعلاه.
+**CI:** [Run #48328641316](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48328641316) — SUCCESS على exact report-bearing HEAD أعلاه.
 
 ## 1. المهمة وPrompt
 
@@ -97,7 +97,7 @@
 
 ## 6. الاختبارات ونتائج CI
 
-### اختبارات AI-019 الجديدة (18)
+### اختبارات AI-019 الجديدة (20 بعد الجولة الثانية)
 
 - رفض schema مستقبلي وreader compatibility غير مدعوم.
 - وجود appVersion وcompatibility في manifest.
@@ -113,16 +113,17 @@
 
 ### CI على HEAD البرمجي النهائي
 
-- **Run:** [48308756849](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48308756849)
-- **Exact HEAD:** `6e11d2a860e431f0d765f63259e5e4f18e1c4c62`
+- **Run:** [48328641316](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48328641316)
+- **Exact report-bearing HEAD:** `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`
 - Android scope guard: SUCCESS
 - Android Lint: SUCCESS
 - Unit tests + Robolectric + Debug APK: SUCCESS
 - Artifact upload: SUCCESS
 - Signed Release APK: SKIPPED لأن الحدث pull_request، وليس نجاحاً لتوقيع Release.
-- **Artifact ID:** `16287497343`
-- **Artifact size:** 3,852,060 bytes
-- **Artifact SHA-256:** `cfedbf4ec2dd6f4da5badb50f8999a2314ea005320912f2f6acccf8581ccc605`
+- **Artifact ID:** `16296878991`
+- **Artifact name:** `samavod-debug-b96bb2e76344a48893947983c35f3cffe9851d20`
+- **Artifact size:** 3,849,975 bytes
+- Artifact SHA-256: لم أستخرجه من ملف ZIP؛ لا أضع قيمة غير متحقق منها.
 
 ظهر فشل CI سابق [#48307810847](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48307810847) بسبب فاصل Kotlin مفقود في `onActivityResult`. حُدد السبب من سجل Gradle وأُصلح قبل HEAD النهائي؛ CI #48308756849 اجتاز Lint والاختبارات والبناء على HEAD النهائي.
 
@@ -134,8 +135,8 @@
 - الفرع: [ai/ali/prompt-8-backup-restore-integrity](https://github.com/vbv83557-arch/SAMASSVOD/tree/ai/ali/prompt-8-backup-restore-integrity)
 - PR: [#127](https://github.com/vbv83557-arch/SAMASSVOD/pull/127) — Draft / Open، لم يُدمج.
 - Merge commit لمزامنة main: `f6e4854a1adeda9e0d588341621dd79cb2eaacf6`.
-- آخر HEAD برمجي اجتاز CI: `6e11d2a860e431f0d765f63259e5e4f18e1c4c62`.
-- CI النهائي: [#48308756849](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48308756849).
+- آخر report-bearing HEAD اجتاز CI: `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`.
+- CI النهائي: [#48328641316](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48328641316).
 
 ## 8. المخاطر والمتبقي
 
@@ -168,7 +169,18 @@
 
 ### التحقق
 - Commit التغييرات البرمجية: `da88643d838bd012293d77c75aba5576666973ed`.
-- CI [48327961797](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48327961797) بدأ على exact code HEAD أعلاه. كان Android Lint قيد التنفيذ وقت كتابة هذا التحديث؛ لم أعتبره نجاحاً بعد.
-- سيُفحص CI مرة أخرى على exact report-bearing HEAD بعد حفظ هذا التحديث.
+- CI [48327961797](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48327961797) أُلغي بعد أن أضاف commit التقرير إلى الفرع؛ لم يُحتسب نجاحاً.
+- CI النهائي [48328641316](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48328641316) اكتمل SUCCESS على exact report-bearing HEAD `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`.
 - لم أشغّل Gradle محلياً؛ لا توجد بيئة Gradle محلية متاحة في هذه الجلسة. لم يُجر اختبار هاتف حقيقي أو SAF provider حي أو OpenList live.
 - لا يزال التقرير `SUBMITTED`، والقرار النهائي لسالم وحده.
+
+
+## 11. تحقق CI بعد إصلاحات الجولة الثانية — 2026-12-09
+
+- **[VERIFIED]** PR #127 الحالي على exact HEAD `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`.
+- GitHub Actions run [48328641316](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48328641316): SUCCESS على الحدث `pull_request` وهذا الـ SHA نفسه.
+- Android scope guard: SUCCESS؛ Android Lint: SUCCESS؛ Unit tests + Robolectric + Debug APK: SUCCESS؛ Artifact upload: SUCCESS.
+- Signed Release APK: SKIPPED وفق تصميم workflow لأحداث pull_request؛ لا يُسجل كاختبار توقيع ناجح.
+- Artifact: `16296878991`، الاسم `samavod-debug-b96bb2e76344a48893947983c35f3cffe9851d20`، الحجم 3,849,975 bytes.
+- تمت مراجعة diff الخاص بتوسيع settings whitelist وتطبيع القيم وrollback واختباري round-trip/fault-injection؛ التغيير محصور في `BackupManager.kt` و`BackupRestoreIntegrityTest.kt` ضمن commit `da88643d838bd012293d77c75aba5576666973ed`، مع تحديث التقرير.
+- PR #127 يبقى Draft/Open وغير مدمج؛ القرار النهائي لسالم. لم يُنفذ Gradle محلياً أو اختبار هاتف حقيقي أو SAF/OpenList حي.
