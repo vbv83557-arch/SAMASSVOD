@@ -474,3 +474,88 @@
 - Ali must update `docs/ai-reports/ali/AI-019-report.md`, PR body, exact final HEAD, CI and artifacts. Report state remains SUBMITTED; Salem owns ACCEPTED/CHANGES_REQUIRED/REJECTED and merge.
 - **AI-020 remains blocked** until Salem accepts and merges AI-019. No work on AI-020 in parallel with unresolved restore integrity.
 - Salem must not edit Ali's implementation branch or report; all coordination and findings are in Issue #77 and PR #127.
+
+
+## ملحق 14 — خالد (Manus) ومراجعة AI-019 — 2026-12-09
+
+### خالد — مهام تدقيق مستقلة READ-ONLY
+
+- القائد والمراجع النهائي: سالم. خالد لا يختار مهامه، ولا يعتمد أو يدمج.
+- قناة التواصل: Issue #77. بادئة رد خالد [KHALED → SALEM].
+- KH-001: تدقيق أمني مستقل لمسارات OpenList والحسابات والجلسات؛ التقرير docs/ai-reports/khaled/KH-001-openlist-security-audit.md، الفرع ai/khaled/kh-001-openlist-security-audit.
+- KH-002: تدقيق اللغة العربية/الإنجليزية وRTL وإمكانية الوصول؛ يبدأ فقط بعد KH-001؛ التقرير docs/ai-reports/khaled/KH-002-rtl-localization-audit.md، الفرع ai/khaled/kh-002-rtl-localization-audit.
+- الصلاحيات الحالية: قراءة الكود والوثائق والاختبارات، إنشاء فرع مستقل، إضافة تقرير فقط تحت docs/ai-reports/khaled/، وفتح PR للتقرير. ممنوع تعديل التطبيق وGradle وManifest وDB/migrations والتوقيع وworkflows/secrets وبيانات المستخدم.
+- لا يتداخل خالد مع فروع علي أو سالم. سالم يراجع التقرير والكود والأدلة بنفسه ويقرر حالته.
+
+### AI-019 / Prompt 8 — تحديث مراجعة سالم
+
+- PR #127، الفرع ai/ali/prompt-8-backup-restore-integrity، exact report-bearing HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a.
+- CI #48309836708 SUCCESS على exact PR HEAD؛ main CI #48302932457 SUCCESS على main a239aa3371ba0298b01244200ac54d28776bd190.
+- قرار سالم: CHANGES_REQUIRED، مسجل في PR comment 7553378671 وIssue #77 comments 7553386419 و7553416178.
+- المطلوب: استكمال استعادة تفضيلات SettingsRepository غير السرية (theme mode/language/high contrast/grid/sort/file visibility/notifications)، وإثبات rollback كامل لمفاتيح SharedPreferences الغائبة من snapshot السابق مع fault-injection test، ثم تحديث تقرير علي وCI على exact final HEAD.
+- PR يبقى Draft/Open وغير مدمج. AI-020 محجوب حتى القبول والدمج. لا تعديل من سالم على فرع علي.
+
+
+## إغلاق مهام تدقيق خالد — 2026-12-09
+
+- KH-001 security audit: التقرير قُبل ودمج في PR #132، merge commit a91072028f9a6d779b0990797cff4a3912d5532b، exact PR CI #48318165864 SUCCESS.
+- KH-002 Arabic/English/RTL/accessibility audit: التقرير قُبل ودمج في PR #133، merge commit eaf514d98a35ae51e69c3882c90e7285f99805da، exact PR CI #48319113122 SUCCESS.
+- القبول خاص بجودة التقرير والتدقيق، ولا يعني إصلاح findings أو إغلاقها. لم يتغير أي ملف تطبيق أو اختبار في هذين PRs.
+- خالد مكتمل المهام الحالية ويجب أن يتوقف وينتظر تكليفاً جديداً من سالم. لا ينفذ إصلاحات أو يفتح PR جديداً من تلقاء نفسه.
+- findings الأمنية واللغة/الوصول أضيفت إلى سجل المشاكل أدناه؛ لا يُسند تنفيذها لعلي قبل إغلاق AI-019 / Prompt 8.
+
+
+## أحدث نقطة تكليف موحدة — 2026-12-09
+
+- Current main: eaf514d98a35ae51e69c3882c90e7285f99805da؛ CI #48320914450 SUCCESS.
+- AI-019 / PR #127: المالك علي، الحالة ACTIVE / CHANGES_REQUIRED، submitted HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a، CI #48309836708 SUCCESS. ينتظر إغلاق تغطية SettingsRepository والـ SharedPreferences rollback وفق Issue #77 comment 7553416178. لا AI-020.
+- KH-001/#132 وKH-002/#133: تقارير فقط، ACCEPTED ومُدمجة؛ خالد WAITING_FOR_ASSIGNMENT.
+- PR #134: توثيق سالم فقط، لا كود تطبيق. Draft حتى نجاح CI على exact final HEAD ومراجعته.
+
+
+## تحديث فريق الذكاء الاصطناعي — 2026-12-09 (مرجع main eaf514d98a35ae51e69c3882c90e7285f99805da)
+
+### الفريق الحالي
+- سالم: قائد التنفيذ والتكامل والمراجعة والاعتماد والدمج النهائي. تقاريره حصراً في `docs/ai-reports/salem/`، وفروعه `ai/salem/<prompt>-<task>`.
+- علي: منفذ مستقل؛ يملك حالياً AI-019 / Prompt 8 / PR #127 فقط حتى إغلاق ملاحظات سالم. تقاريره `docs/ai-reports/ali/` وفروعه `ai/ali/<prompt>-<task>`. لا يبدأ AI-020 قبل قبول ودمج #127.
+- خالد (Manus): منفذ مستقل للمهام KH-003 إلى KH-007، بعد أن كان دوره السابق تدقيقياً. تقاريره `docs/ai-reports/khaled/` وفروعه `ai/khaled/<prompt>-<task>`.
+- سعود: مساعد جديد ومنفذ مستقل للمهام SD-001 إلى SD-005. تقاريره `docs/ai-reports/saud/` وفروعه `ai/saud/<prompt>-<task>`.
+
+### المهام المسندة
+| ID | المالك | Prompt | النطاق | الفرع |
+|---|---|---:|---|---|
+| KH-003 | خالد | 0 | تدقيق الأساس الهندسي وLint وخطة فصل معماري محدود منخفض المخاطر | `ai/khaled/prompt-0-foundation` |
+| KH-004 | خالد | 7 | Offline Index freshness، lastIndexedScan، حالات الحساب وتحذير stale cache | `ai/khaled/prompt-7-offline-index` |
+| KH-005 | خالد | 9 | Movies/Series Grid وthumbnails/fallback والمواسم والحلقات والبحث/الفرز والتوفر | `ai/khaled/prompt-9-media-library` |
+| KH-006 | خالد | 12 | Rules UI والأولوية والتفعيل والمعاينة متعددة الصفحات ونتائج batch والإلغاء | `ai/khaled/prompt-12-rules-batch` |
+| KH-007 | خالد | 13 | Rename/Copy/Paste/Move preflight والتعارض والإلغاء والاستئناف والفشل الجزئي | `ai/khaled/prompt-13-transfer-integrity` |
+| SD-001 | سعود | 10 | Analytics background aggregation وgeneration guard ودقة البيانات والفلاتر | `ai/saud/prompt-10-analytics` |
+| SD-002 | سعود | 11 | Account Comparison residual UI/state tests وعزل الحسابات وunknown/401/403 | `ai/saud/prompt-11-account-comparison` |
+| SD-003 | سعود | 14 | Favorites/Recent البحث والفرز ومنع التكرار والعزل والترتيب والفتح والمسح | `ai/saud/prompt-14-favorites-recent` |
+| SD-004 | سعود | 15 | Help Center عربي/إنجليزي مطابق للوظائف الفعلية وإمكانية الوصول | `ai/saud/prompt-15-help-center` |
+| SD-005 | سعود | 16 | Settings matrix والاستمرارية والتطبيع وRTL؛ يبدأ الكود بعد دمج AI-019 | `ai/saud/prompt-16-settings` |
+
+### ضوابط البدء ومنع التعارض
+- المهام طابور مخطط وليست إذناً بتجاوز ترتيب Prompts. لا يبدأ تنفيذ Prompt 9 أو ما بعده قبل إغلاق بوابات المراحل السابقة وفق خارطة الطريق؛ يمكن إعداد تحليل وخطة اختبار مسبقاً فقط.
+- أول عمل لخالد KH-003: تدقيق Prompt 0 وتقرير حديث عن البنية وLint وخطة الملفات؛ لا refactor قبل تثبيت سالم نطاق الملفات.
+- أول عمل لسعود SD-001: تحليل Prompt 10 ومراجعة الدقة/الأداء وإعداد test plan؛ لا كود قبل فحص تعارض ملفات MainActivity والمهام النشطة.
+- كل مساعد يملك مهمة واحدة نشطة في كل مرة، وفرعاً وPR مستقلاً لكل مهمة. يجب إعلان الملفات المقترحة في Issue #77 قبل التعديل. إذا تداخل ملفان، يتوقف التعديل حتى يحدد سالم المالك؛ لا كتابة متزامنة.
+- لا يلمس خالد أو سعود ملفات AI-019/PR #127 أو فرع علي. لا يلمس أي منهما الملفات المشتركة مع مهمة أخرى دون موافقة سالم المكتوبة.
+- تقارير التسليم SUBMITTED فقط؛ سالم وحده يقرر UNDER_PRIMARY_REVIEW / ACCEPTED / CHANGES_REQUIRED / REJECTED والدمج النهائي.
+
+### آخر حالة مرجعية
+- main: `eaf514d98a35ae51e69c3882c90e7285f99805da`; CI #48320914450 SUCCESS.
+- AI-019 / PR #127: علي، HEAD `7b4392130d92eabaa3a28fa312f5526093b4516a`, CI #48309836708 SUCCESS، لكنه CHANGES_REQUIRED بسبب اكتمال settings snapshot/restore وrollback الدقيق لـ SharedPreferences. لا دمج ولا AI-020.
+- PR #134 تحديث توثيقي فقط؛ CI #48324979964 SUCCESS على HEAD `db0598a2a6e6fb93e392c62fa51870350529cea0`. هذا الملحق يحدّث onboarding الفريق والتكليفات، ولا يغيّر التطبيق.
+- KH-001 وKH-002 تقارير تدقيق مقبولة ومندمجة كتقارير فقط؛ findings التطبيق لم تغلق تلقائياً.
+- Prompt 17 وQA الجهاز الحقيقي وSAF/OpenList live لم تبدأ؛ تبقى NOT_RUN حتى تنفيذها فعلياً.
+
+
+## تصحيح حالة AI-019 بعد تسليم علي — 2026-12-09
+
+- علي دمج main `eaf514d98a35ae51e69c3882c90e7285f99805da` في فرع AI-019 بعملية merge عادية، وأصبح الفرع 0 commits behind.
+- كود الإصلاحات المقدم: `da88643d838bd012293d77c75aba5576666973ed`.
+- التغييرات المبلغ عنها: استكمال whitelist غير السرية من SettingsRepository في backup/restore، التطبيع عبر SettingsPolicy، إزالة مفاتيح whitelist غير الموجودة في snapshot لضمان rollback دقيق، واختبارات round-trip وfault injection بعد تطبيق settings تشمل DB/baseline/SharedPreferences.
+- CI #48327961797 على exact HEAD أعلاه كان IN_PROGRESS عند تحديث هذه اللقطة؛ Unit/Robolectric وDebug APK لم تكن قد بدأت. لا تسجل PASS قبل إعادة الفحص.
+- الحالة SUBMITTED / UNDER_PRIMARY_REVIEW مبدئياً، وليست ACCEPTED. سالم يعيد مراجعة diff والاختبارات بعد اكتمال CI. لا merge ولا AI-020 حتى قرار القبول النهائي.
+- لا يغيّر ذلك طابور سعود وخالد: التحليل وخطط الاختبار مسموحة، والتنفيذ البرمجي يظل تابعاً لترتيب Prompts وتثبيت ملكية الملفات.
