@@ -285,3 +285,12 @@
 - CI 48266500079 cancelled أثناء Android Lint؛ لم تبدأ Unit/Robolectric، وبالتالي لا يوجد تحقق نهائي صالح.
 - لا تزال partial-result UI في MainActivity واختبارات الحالات الأربع واختبار ScheduledBackupService persistence order متبقية. PR #119 مغلق، فلا يمنع هذا الربط.
 - AI-018 وPrompt 6 يظلان PARTIAL / CHANGES_REQUIRED.
+
+
+
+## تحديث تدقيق Prompt 6 / AI-018 — 2026-12-09
+
+- PR #124 HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS في Lint وUnit/Robolectric وDebug APK/artifact.
+- مراجعة سالم للكود تحققت من iterative SAF traversal وعدم تداخل Cursors، اختبار عمق 1,200/cancellation، partial-result presenter بالعربية والإنجليزية، combined-state error/cancelled/unreadableCount، atomic write failure/promotion، وترتيب ScheduledBackupService.
+- حالة AI-018: الكود اجتاز مراجعة هذه الملاحظات؛ ينتظر تحديث تقرير علي ثم CI جديد على exact report-bearing HEAD قبل ACCEPTED.
+- Prompt 6 لا يُعد مكتملاً بالكامل: QA مزود SAF الفعلي، OpenList الحي، الهاتف الحقيقي، والتحقق الميداني من مسارات التخزين تبقى DEFERRED / NOT_RUN إلى Prompt 17.
