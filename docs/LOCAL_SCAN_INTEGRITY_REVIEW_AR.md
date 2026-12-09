@@ -46,11 +46,11 @@
 - الاختبار اليدوي لمزود SAF على جهاز فعلي لا يزال ضمن Prompt 17، ولا يُعتبر منجزاً من CI.
 
 
-## مراجعة AI-018 الحالية — 2026-12-09
+## مراجعة AI-018 الأولية — 2026-12-09 (لقطة تاريخية تم تجاوزها)
 
-- PR #124 يعزل الوصول المحلي خلف LocalScanSource ويضيف حالات permission denial وpartial read وcancel، لكن AndroidLocalScanSource.children يجمع كل أبناء المجلد في buildList قبل معالجتهم؛ هذا تراجع محتمل في استهلاك الذاكرة عند المجلدات الكبيرة مقارنة باستهلاك Cursor تدريجياً. المطلوب streaming traversal مع إغلاق Cursor واحترام cancellation.
+- **ملاحظة تاريخية أُغلقت:** في هذه اللقطة كان `AndroidLocalScanSource.children` يجمع أبناء المجلد، وكان مطلوباً streaming traversal. أصلح علي ذلك لاحقاً في HEAD `5a3176f891d877d41b329ded2714f867024cbff9` باستخدام iterative traversal وإغلاق Cursor قبل استعلام المجلد التالي؛ راجع نتيجة المراجعة أدناه.
 - LocalScanResult يحتوي unreadableCount/isPartial، لكن MainActivity.startScan لا يعرض partial للمستخدم بعد. يلزم رسالة ar/en وعدد الملفات، واختبارات منفصلة success/error/cancelled/partial وحالة error مع unreadableCount.
-- CI run 48257988072 على PR #124 نفذ الاختبارات وفشل اختبارين من 309 في AtomicBackupFileWriterTest عند assertThrows؛ لا يعد نجاحاً أو فشل بنية تحتية.
+- **نتيجة CI تاريخية على HEAD سابق:** run `48257988072` سجل فشل اختبارين من 309 في `AtomicBackupFileWriterTest`. عولجت مشكلة seam لاحقاً؛ لا تنسب هذه النتيجة إلى HEAD الحالي.
 - اختبارات RemoteScanCheckpointRecovery الحالية DB-level فقط؛ لا تثبت استئناف RemoteLibraryScanner end-to-end.
 - لا يوجد دليل جهاز SAF فعلي أو OpenList live؛ لا تغير حالة QA إلى PASS قبل الاختبار الحي.
 
@@ -75,3 +75,13 @@
 - CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD؛ artifact `16269384443`.
 - المراجعة البرمجية لهذه الملاحظات اجتازت فحص سالم. يبقى تحديث تقرير علي بالـ SHA/CI/artifact ثم CI جديد على exact report-bearing HEAD قبل ACCEPTED/merge.
 - لا تزال اختبارات SAF provider الحقيقي وOpenList live والهاتف الفعلي مؤجلة إلى Prompt 17؛ لا يثبتها اختبار fake أو CI.
+
+
+
+## الحالة الحالية بعد المراجعة المستقلة — 2026-12-09
+
+- HEAD الذي راجعه سالم: `5a3176f891d877d41b329ded2714f867024cbff9`.
+- اجتاز الكود مراجعة iterative traversal، واختبار عمق 1,200 مستوى وعدم تداخل Cursors، واختبار cancellation، وcombined-state presenter بالعربية والإنجليزية، واختبارات atomic write/promotion وScheduledBackupService.
+- CI `48278297997` نجح على exact HEAD: Android Lint وUnit/Robolectric وDebug APK/artifact upload؛ artifact `16269384443`. Signed Release skipped في pull_request.
+- لا يزال AI-018 ينتظر تحديث تقرير علي بنتيجة CI/artifact ثم CI جديد على exact report-bearing HEAD. الحالة UNDER_PRIMARY_REVIEW وليست ACCEPTED.
+- لا يثبت ذلك اختبار SAF provider حقيقي أو هاتف أو OpenList live؛ تبقى هذه NOT_RUN إلى Prompt 17.
