@@ -636,3 +636,15 @@
 - المطلوب: إعادة مجموعة account metadata إلى حالتها السابقة بدقة، وإزالة الصفوف التي أضافتها العملية الفاشلة فقط، مع إبقاء token/path/synced/active وبيانات الجلسة للحسابات المحلية السابقة كما كانت. لا تستعد credentials من backup.
 - الاختبارات: fault injection لمساري Full وIncremental بعد تطبيق account metadata، مع assertions على الحساب الإضافي والحساب المحلي الأصلي.
 - المالك: علي، نفس الفرع وPR #127. التكليف: Issue #77 comment 7555470430. لا merge ولا AI-020 حتى مراجعة سالم.
+
+
+## قرار ملكية الفريق — 2026-12-09
+
+- **SAUD-PAUSE-01:** سعود متوقف مؤقتاً عن كل العمل. لا SD task أو commit أو PR جديد حتى إعادة تفعيل المالك. تحفظ جميع الفروع والتقارير والتعليقات السابقة.
+- **KHALED-TRANSFER-01:** نقل SD-001..SD-005 إلى خالد تحت KH-008..KH-012؛ أصبح إجمالي مهام خالد التنفيذية عشر مهام KH-003..KH-012. تفاصيل كل مهمة وترتيبها في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md`.
+- **KH-008 / P10:** استكمال Analytics reconciliation/filter matrix وحالات empty/partial/stale/multi-account وLong overflow وN/A؛ لا يعاد تنفيذ worker/generation guard المدمج في PR #93. مصدر التحليل Issue #77 comment 7555637859.
+- **KH-009 / P11:** Account Comparison UI/state gaps فقط بعد إثباتها؛ لا تكرر الأساس المدمج.
+- **KH-010 / P14:** Favorites & Recent search/sort/remove/dedup/account isolation/DB+UI tests.
+- **KH-011 / P15:** Help Center Arabic/English/RTL/LTR/FAQ/accessibility ومطابقة الوظائف الحقيقية.
+- **KH-012 / P16:** Settings matrix and persistence/normalization tests؛ تعديل الكود محجوب حتى دمج AI-019 وموافقة سالم.
+- تسلسل العمل: KH-003, KH-004, KH-005, KH-008, KH-009, KH-006, KH-007, KH-010, KH-011, KH-012.
