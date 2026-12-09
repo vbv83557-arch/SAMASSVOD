@@ -49,6 +49,28 @@ class LocalScanResultPresenterTest {
     }
 
     @Test
+    fun combinedCancellationTraversalErrorAndUnreadableContentRemainsErrorInBothLanguages() {
+        val result = LocalScanResult(
+            count = 4,
+            cancelled = true,
+            error = "Provider failed",
+            unreadableCount = 2
+        )
+
+        val arabic = LocalScanResultPresenter.present(result, arabic = true)
+        val english = LocalScanResultPresenter.present(result, arabic = false)
+
+        assertEquals(LocalScanUiState.ERROR, arabic.state)
+        assertTrue(arabic.message.contains("فشل الفحص"))
+        assertTrue(arabic.message.contains("2"))
+        assertTrue(arabic.message.contains("Provider failed"))
+        assertEquals(LocalScanUiState.ERROR, english.state)
+        assertTrue(english.message.contains("Scan failed"))
+        assertTrue(english.message.contains("2 files"))
+        assertTrue(english.message.contains("Provider failed"))
+    }
+
+    @Test
     fun cancellationRemainsDistinctFromSuccessAndPartial() {
         val result = LocalScanResult(count = 4, cancelled = true, unreadableCount = 1)
 
