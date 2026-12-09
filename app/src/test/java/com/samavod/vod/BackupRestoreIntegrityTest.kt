@@ -846,7 +846,7 @@ class BackupRestoreIntegrityTest {
         }
         accounts.put(
             JSONObject()
-                .put("name", "Imported account")
+                .put("name", "Rollback sentinel full account")
                 .put("url", importedUrl)
                 .put("tier", "FULL")
                 .put("protected", false),
@@ -855,7 +855,7 @@ class BackupRestoreIntegrityTest {
         replaceChecksum(incoming)
 
         val failing = BackupManager(db, context) { file, bytes ->
-            if (String(bytes, Charsets.UTF_8).contains(importedUrl)) {
+            if (String(bytes, Charsets.UTF_8).contains("Rollback sentinel full account")) {
                 throw java.io.IOException("injected failure after account metadata restore")
             }
             AtomicBackupFileWriter.write(file, bytes)
@@ -885,7 +885,7 @@ class BackupRestoreIntegrityTest {
         manager.rememberFullBaseline(base)
         db.setAccount(localUrl, "Backup account name", "LIMITED", true)
         db.saveSource(importedUrl, "incoming-token")
-        db.setAccount(importedUrl, "Imported account", "FULL", false)
+        db.setAccount(importedUrl, "Rollback sentinel incremental account", "FULL", false)
         val delta = manager.exportIncremental(0L)
 
         db.removeAccount(importedUrl)
@@ -893,7 +893,7 @@ class BackupRestoreIntegrityTest {
         val previousLocalState = sourceState(db, localUrl)
 
         val failing = BackupManager(db, context) { file, bytes ->
-            if (String(bytes, Charsets.UTF_8).contains(importedUrl)) {
+            if (String(bytes, Charsets.UTF_8).contains("Rollback sentinel incremental account")) {
                 throw java.io.IOException("injected incremental failure after account metadata restore")
             }
             AtomicBackupFileWriter.write(file, bytes)
