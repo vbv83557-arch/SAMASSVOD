@@ -42,7 +42,7 @@ class ScanEngineReliabilityTest {
         }
 
         override fun openInputStream(uri: Uri): InputStream? =
-            streams[uri.lastPathSegment]?.invoke()
+            streams[Uri.decode(uri.lastPathSegment.orEmpty())]?.invoke()
     }
 
     private fun runScan(
@@ -87,7 +87,7 @@ class ScanEngineReliabilityTest {
         try {
             val tree = Uri.parse("content://test/tree/root")
             val doc = LocalScanDocument("root%3Alocked.mp4", "locked.mp4", "video/mp4", 12, 1)
-            val source = FakeSource(mapOf("root" to listOf(doc)), mapOf(doc.id to { throw SecurityException("Read denied") }))
+            val source = FakeSource(mapOf("root" to listOf(doc)), mapOf("root:locked.mp4" to { throw SecurityException("Read denied") }))
 
             val result = runScan(ScanEngine(context, db, source), tree)
 
@@ -135,7 +135,7 @@ class ScanEngineReliabilityTest {
             val doc = LocalScanDocument("root%3Areadable.mp4", "readable.mp4", "video/mp4", 3, 1)
             val source = FakeSource(
                 mapOf("root" to listOf(doc)),
-                mapOf(doc.id to { ByteArrayInputStream(byteArrayOf(1, 2, 3)) })
+                mapOf("root:readable.mp4" to { ByteArrayInputStream(byteArrayOf(1, 2, 3)) })
             )
 
             val result = runScan(ScanEngine(context, db, source))
