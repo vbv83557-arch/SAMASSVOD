@@ -573,3 +573,33 @@
 - AI-028 / Issue #139 / PR #99: open draft؛ HEAD `60868200c635d63dbeaa20b67e285265f392effb`; CI #48358673191 SUCCESS على exact HEAD.
 - KH-003 / PR #136: open draft؛ HEAD `ca0ca859e341390a711b3a2c8011b43fe1ef7219`; CI #48356381826 SUCCESS على exact HEAD؛ الحالة CHANGES_REQUIRED حتى إصلاح الملاحظات أعلاه.
 - Docs PR #140: open draft؛ HEAD `bfe68a3b888594ff74b846d57f9d1f675715fd71`; CI #48362723913 كان قيد التنفيذ عند آخر تحقق، فلا يُدمج قبل SUCCESS ومراجعة سالم.
+
+
+---
+
+## تصحيح سجل المشاكل والتكليفات — 2026-12-09 (بعد دمج AI-019)
+
+هذا الملحق أحدث من لقطات AI-018/AI-019 التاريخية الواردة أعلاه، ويصحح حالتها التشغيلية دون حذفها:
+
+### AI-019 / Prompt 8 — ACCEPTED ومُدمج
+- PR #127 merged في main بالـ commit `6dfe80a596744859dbf2abd08cd03e43a439f9fd`.
+- Main CI [#48350627529](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48350627529) SUCCESS وشمل Android Lint وUnit/Robolectric وDebug APK وSigned Release APK ورفع artifacts.
+- findings الخاصة بتلك الشريحة لا تبقى blockers مفتوحة لـ AI-019. لا يعني ذلك إغلاق Prompt 8 بالكامل أو إثبات QA على جهاز حقيقي؛ أي فجوات أوسع غير مغطاة تبقى حسب أدلتها واختبارات Prompt 17.
+
+### AI-027 / Prompt 14 — اختبارات قاعدة بيانات Favorites & Recent
+- Issue #138 وPR #91 مفتوحان وDraft؛ HEAD عند آخر تحقق `42467d57fe753930f2befe20f7429b0947cb92c4`.
+- CI [#48358664030](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48358664030) SUCCESS على exact HEAD، لكنه لا يعني قبول المهمة أو إغلاق Prompt 14.
+- المطلوب: تثبيت ثمانية اختبارات DB، مراجعة determinism والعزل، تحديث تقرير AI-009 ووصف PR، ثم تسليم سالم. نطاقها test-only ولا يحل محل KH-010 UI work.
+
+### AI-028 / Prompts 1 و5 — Dashboard + More UI tests
+- Issue #139 وPR #99 مفتوحان وDraft؛ HEAD عند آخر تحقق `60868200c635d63dbeaa20b67e285265f392effb`.
+- CI [#48358673191](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48358673191) SUCCESS على exact HEAD، ولا يعني قبول المهمة أو إغلاق Prompts 1/5.
+- المطلوب: تثبيت assertions للحالات والتنقل وRTL/LTR وعزل البيانات ودورة حياة Activity، وتحديث تقرير AI-011 ووصف PR، ثم تسليم سالم.
+
+### KH-003 / Prompt 0 — مفتوحة / CHANGES_REQUIRED
+- PR #136 Draft/Open، HEAD `ca0ca859e341390a711b3a2c8011b43fe1ef7219`؛ CI [#48356381826](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48356381826) SUCCESS على exact HEAD (350 Unit/Robolectric tests مع Lint وDebug artifact).
+- findings غير المغلقة: assertions حقيقية لنتائج query/filter وsubmit callback، استعادة 14dp bottom spacing، تحديث تقرير KH-003 ووصف PR إلى HEAD الحالي.
+- لا تُغلق هذه البنود إلا بعد commit إصلاح واختبار/CI جديدين على exact final HEAD ومراجعة سالم.
+
+### قاعدة التحديث بعد كل دمج
+بعد كل PR merge، أضف هنا ملحقاً مؤرخاً يذكر PR وmerge SHA وCI على merge commit في main، نتائج الاختبارات/artifacts، findings التي أغلقت بدليل، findings التي بقيت مفتوحة، وQA المؤجل. لا تعتبر نجاح PR CI بديلاً عن post-merge main CI، ولا تعدل السجل التاريخي لإخفاء الحالات السابقة.
