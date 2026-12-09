@@ -172,3 +172,11 @@ CI PR [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/4764148269
 - [ ] ScheduledBackupService: لا تسجل backup في DB قبل اكتمال كتابة الملف والتحقق منه.
 - [ ] استئناف RemoteLibraryScanner بعد process/service interruption على خادم اختبار، لا تكتفِ باختبار DB checkpoint.
 - [ ] إعادة السيناريوهات على هاتف حقيقي مع RTL/LTR، وتسجيل إصدار APK ومصدر SAF والخادم دون أسرار.
+
+
+
+## تحديث دليل QA بعد AI-018 — 2026-12-09
+
+- **دليل آلي متاح:** PR #124 HEAD `5a3176f891d877d41b329ded2714f867024cbff9`، CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS. يغطي iterative traversal عبر fake، depth 1,200، cancellation، partial-result messages، atomic write failure/promotion، وScheduledBackupService ordering.
+- **لا تحول بنود QA الحي أدناه إلى Pass:** لم يُختبر SAF provider فعلي أو OpenList حي أو هاتف حقيقي ضمن هذا التشغيل. تظل بنود الرفض/سحب الصلاحية، مزود SAF الكبير، ترقية النسخة المثبتة، وعمليات الخادم NOT_RUN حتى Prompt 17.
+- Artifact Debug من CI: `16269384443`. هذا ليس اختبار تثبيت أو تحديث على جهاز فعلي.
