@@ -1,14 +1,14 @@
 # AI-019 — تقرير Prompt 8: سلامة النسخ والاستعادة والتوافق
 
 **المنفذ:** علي  
-**الحالة:** SUBMITTED — إصلاحات مراجعة سالم للجولة الثانية نُفذت؛ CI ناجح على report-bearing HEAD `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`، والـ PR ما زال Draft/Open بانتظار المراجعة المستقلة.  
+**الحالة:** SUBMITTED — إصلاحات مراجعة سالم للجولة الثالثة مكتملة؛ آخر HEAD برمجي 8fc8a6f890d6f3995c53eeddadc257673b9467a5 اجتاز CI، والـ PR ما زال Draft/Open بانتظار المراجعة المستقلة.  
 **المهمة:** AI-019 / Prompt 8 — Backup & Restore Integrity  
 **الفرع:** `ai/ali/prompt-8-backup-restore-integrity`  
 **Base:** `main` عند `eaf514d98a35ae51e69c3882c90e7285f99805da`  
 **Merge commit لمزامنة main:** `323abeddc5a748a11d9b617663d139eed1556e5e`  
-**آخر HEAD report-bearing اجتاز CI:** `71e5d89a89855693a80d2e2f0c9354fbe3f42bcd`  
+**آخر HEAD برمجي اجتاز CI:** `8fc8a6f890d6f3995c53eeddadc257673b9467a5`  
 **PR:** [#127](https://github.com/vbv83557-arch/SAMASSVOD/pull/127) — Draft / Open  
-**CI:** [Run #48328641316](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48328641316) — SUCCESS على exact report-bearing HEAD أعلاه.
+**CI:** [Run #48343745216](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48343745216) — SUCCESS على exact code HEAD 8fc8a6f890d6f3995c53eeddadc257673b9467a5؛ فحص التقرير النهائي بعد هذا التحديث موثق في أحدث checks على PR #127.
 
 ## 1. المهمة وPrompt
 
@@ -90,14 +90,14 @@
 2. `app/src/main/java/com/samavod/vod/BackupManager.kt` — manifest، compatibility، APIs للتشفير، rollback/settings.
 3. `app/src/main/java/com/samavod/vod/MainActivity.kt` — إنشاء النسخة المشفرة وطلب كلمة المرور عند الاستعادة والتنبيه بشأن JSON العادي.
 4. `app/src/main/java/com/samavod/vod/ScanDatabase.kt` — fail-fast، account/session metadata، recent files، automation results، activity replacement.
-5. `app/src/test/java/com/samavod/vod/BackupRestoreIntegrityTest.kt` — 18 اختبار Robolectric جديداً.
+5. `app/src/test/java/com/samavod/vod/BackupRestoreIntegrityTest.kt` — 24 اختبار Robolectric في هذا الملف بعد الجولة الثالثة.
 6. `docs/ai-reports/ali/AI-019-report.md` — هذا التقرير.
 
 لم تتغير database schema أو migrations أو إعدادات التوقيع.
 
 ## 6. الاختبارات ونتائج CI
 
-### اختبارات AI-019 الجديدة (20 بعد الجولة الثانية)
+### اختبارات BackupRestoreIntegrityTest (24 اختباراً بعد الجولة الثالثة)
 
 - رفض schema مستقبلي وreader compatibility غير مدعوم.
 - وجود appVersion وcompatibility في manifest.
@@ -184,3 +184,58 @@
 - Artifact: `16296878991`، الاسم `samavod-debug-b96bb2e76344a48893947983c35f3cffe9851d20`، الحجم 3,849,975 bytes.
 - تمت مراجعة diff الخاص بتوسيع settings whitelist وتطبيع القيم وrollback واختباري round-trip/fault-injection؛ التغيير محصور في `BackupManager.kt` و`BackupRestoreIntegrityTest.kt` ضمن commit `da88643d838bd012293d77c75aba5576666973ed`، مع تحديث التقرير.
 - PR #127 يبقى Draft/Open وغير مدمج؛ القرار النهائي لسالم. لم يُنفذ Gradle محلياً أو اختبار هاتف حقيقي أو SAF/OpenList حي.
+
+## 12. استجابة مراجعة سالم — الجولة الثالثة وإغلاق فجوات الاستعادة (2026-12-09)
+
+### معالجة rollback للحسابات المحلية
+
+- **[VERIFIED]** أصبحت restoreAccountMetadata تعيد معرّفات صفوف الحسابات التي أُنشئت فعلياً، وتُمرّرها مسارات Full وIncremental عبر restoreSnapshot وrestoreSnapshotReplacing وreplaceBackupCollections.
+- أضيف accountRestoreSnapshot لالتقاط الحالة المحلية الدقيقة للحسابات في الذاكرة فقط: URL وtoken وpath وsynced وaccount name وtier وprotected وactive. هذه البيانات لا تُكتب في ملف النسخة الاحتياطية ولا تُسجّل في logs.
+- عند فشل الاستعادة، يحذف rollback صفوف الحسابات التي أضافتها العملية الفاشلة فقط إذا بقيت في الحالة المحلية الافتراضية التي أنشأها الاستيراد، ثم يعيد الحقول الأصلية للحسابات السابقة دون حذفها أو تغيير token/path/synced/active/protection.
+- أضيف اختباران مستقلان لفشل Full وIncremental بعد تطبيق metadata وقبل نجاح ترقية baseline. يتحقق الاختباران من إزالة الحساب المستورد والمحافظة على حالة الحساب المحلي السابقة.
+
+### إغلاق فجوة Incremental automation metadata
+
+- أضيف automationRuleItemResults إلى metadata التي يصدرها exportIncremental، وإلى مفاتيح مقارنة baseline في matchesBaselineState.
+- أصبح Incremental round-trip يختبر فعلياً استبدال النتائج القديمة، والحفاظ على automation_rule IDs، وربط النتائج الجديدة بالـ rule ID الصحيح.
+- الاختبار نفسه يتحقق من استعادة Recent Files مع label وkind المخصصين، لا المسار فقط.
+- أضيف اختبار يحفظ timestamp الأصلي لنتيجة baseline عند إعادة بناء حالة الأساس؛ المقارنة الآن تتحقق من snapshot متطابق بدلاً من إعادة إنشاء timestamp مختلف.
+
+### إغلاق توافق manifest
+
+- أصبح preview يتحقق من schemaVersion المدعوم ومن أن إصدار القارئ الحالي 16 يقع داخل نطاق minReaderSchemaVersion وmaxReaderSchemaVersion.
+- النسخ القديمة التي لا تحتوي كائن compatibility تظل مقبولة وفق default reader compatibility؛ أما النسخة التي تحدد maxReaderSchemaVersion أقل من 16 فتُرفض قبل أي تعديل للبيانات.
+- أضيف اختبار يثبت رفض backup لا يشمل إصدار القارئ الحالي مع بقاء المكتبة دون تغيير.
+
+### الملفات والاختبارات
+
+- app/src/main/java/com/samavod/vod/ScanDatabase.kt — account snapshot محلي مؤقت، تتبع IDs للحسابات الجديدة، rollback دقيق.
+- app/src/main/java/com/samavod/vod/BackupManager.kt — ربط rollback بالحسابات، تضمين نتائج automation في Incremental metadata/baseline comparison، والتحقق من compatibility bounds.
+- app/src/test/java/com/samavod/vod/BackupRestoreIntegrityTest.kt — أصبح الملف يحتوي 24 اختباراً.
+- docs/ai-reports/ali/AI-019-report.md — تحديث هذا التقرير.
+
+### CI وArtifacts على آخر HEAD برمجي
+
+- **[VERIFIED]** HEAD: 8fc8a6f890d6f3995c53eeddadc257673b9467a5.
+- GitHub Actions [Run #48343745216](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48343745216): **SUCCESS**.
+- Android scope guard: SUCCESS.
+- Android Lint: SUCCESS.
+- Unit tests + Robolectric + Debug APK: SUCCESS.
+- نتيجة الاختبارات: **347 tests, 0 failures, 0 skipped**.
+- ضمنها BackupRestoreIntegrityTest: **24 tests, 0 failures, 0 skipped**.
+- Artifact ID: 16302914887.
+- Artifact name: samavod-debug-b1aab470b82eb4c9e7de709028d2c12b869f0c5d.
+- Artifact size: 3,854,600 bytes.
+- Artifact ZIP SHA-256: cbb284d27c91d7f2c4fb389a9ab7464109593859c9bd468aadaae03b7906d03e.
+- Debug APK SHA-256: 13c37c4bb9d52f788255face5ed393cbf092b859ab15a952b0ae916c15b6aab2.
+- Signed Release APK: SKIPPED في حدث pull_request؛ لا أصفه بأنه build أو signing ناجح.
+- CI سابق [#48342208899](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48342208899) كشف أن fault-injection tests الجديدة لم تُفعّل بسبب الاعتماد على مطابقة URL داخل JSON. عُدّل الاختبار لاستخدام marker نصي ثابت، ثم اجتاز HEAD أعلاه كامل الاختبارات.
+
+### حدود التحقق والمتبقي
+
+- لم أشغّل Gradle محلياً؛ نتائج البناء والاختبارات المذكورة من GitHub Actions.
+- لم أختبر هاتف Android حقيقياً أو SAF provider حياً أو OpenList live.
+- لم تتغير database schema أو migrations.
+- PR #127 ما زال Draft/Open وغير مدمج؛ لم أطلب اعتماد التقرير نيابة عن سالم ولم أدمج PR.
+- بعد commit هذا التقرير، يجب اعتماد نتيجة CI الخاصة بـ report-bearing HEAD من checks على PR #127؛ رابط التشغيل النهائي سيُضاف إلى PR body وIssue #77 دون تعديل التقرير مرة أخرى.
+
