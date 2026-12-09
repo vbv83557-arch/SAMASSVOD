@@ -123,3 +123,11 @@
 - #91/#99: فروع فريدة لكنها 9 commits behind main وCI السابق فشل؛ تسوية بعد AI-018.
 - #122/#113/#83/#71: محفوظة ومفتوحة حتى مقارنة المحتوى التاريخي؛ تم حفظ خطة #113 وأرشيف #83 في main.
 - لا ادعاء باختبار هاتف أو SAF حي أو OpenList حي.
+
+## Handoff update after AI-018 merge — 2026-12-09
+
+- Current main: `69452b7cb7910d7f64a606de5212f37616b71c10`; CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS with Lint, Unit/Robolectric, Debug and signed Release artifacts.
+- AI-018 / PR #124 ACCEPTED and merged. Exact report-bearing PR HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS.
+- AI-019 / PR #127 is ACTIVE / CHANGES_REQUIRED. Ali must merge current main into the existing branch without rebase/force-push, then address the full findings recorded in Issue #77.
+- Prompt 6 and Prompt 8 remain PARTIAL until their remaining code/spec and live QA gates are satisfied. Prompt 17 has NOT STARTED.
+- No real-device, live SAF-provider, or live OpenList test is claimed.

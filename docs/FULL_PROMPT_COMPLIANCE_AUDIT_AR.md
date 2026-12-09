@@ -1,7 +1,9 @@
 # تقرير المطابقة الشامل لمواصفات SAMASSVOD الأصلية
 
 **تاريخ التدقيق:** 2026-12-06 (تحديث بعد PR #72)  
-**المستودع:** [SACM871/SAMASSVOD](https://github.com/SACM871/SAMASSVOD)  
+**المستودع التشغيلي الحالي:** [vbv83557-arch/SAMASSVOD](https://github.com/vbv83557-arch/SAMASSVOD)
+
+> روابط المالك السابق في نتائج CI وPRs أدناه هي أدلة تاريخية لأحداث وقعت قبل انتقال التشغيل، ولا تستخدم للمهمات الجديدة.  
 **الفرع:** `main`  
 **مرجع الكود بعد آخر تكامل:** `2e6d7a9b6c32a5b89d7a0800206fce2c97336222` — دمج PR #72؛ راجع ملحق تحديث Prompt 12 في نهاية التقرير.  
 **مرجع المواصفات:** ملف المالك الأصلي «برومبتات SAMAVOD – بناء واختبار APK chatgpt.md» ونسخته الكاملة المعتمدة في `docs/SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md`.
@@ -317,3 +319,11 @@
 - **التشفير:** لم يظهر مسار encrypted backup أو password validation رغم وجود بند اختبار الملف المشفر وكلمة المرور الخاطئة في Prompt 8.
 - **Rollback:** يلزم fault injection بعد تطبيق settings، لا trigger يفشل قبلها فقط.
 - **حالة التنفيذ:** هذه findings موثقة في AI-019/#127، الذي يبقى PAUSED / CHANGES_REQUIRED. لا تعتبر Prompt 8 مكتملاً.
+
+## Audit status after AI-018 merge — 2026-12-09
+
+- AI-018 / PR #124 is ACCEPTED and merged at `69452b7cb7910d7f64a606de5212f37616b71c10`. Exact report-bearing HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS (Lint, Unit/Robolectric, Debug APK/artifact).
+- Main CI after the merge, [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401), SUCCESS including signed Release APK.
+- Prompt 6 remains PARTIAL for remote scanner/service end-to-end resume and real-device/live SAF/OpenList QA.
+- Prompt 8 remains PARTIAL. AI-019 / PR #127 is ACTIVE / CHANGES_REQUIRED; its findings and reactivation are recorded in Issue #77. Required coverage includes account metadata/token safety, automation rule IDs/results, recent_files metadata, fail-fast inserts, manifest compatibility, encrypted backup/wrong-password/tamper, and rollback after settings apply.
+- Reuse AI-018 AtomicBackupFileWriter. Do not treat a green CI run as acceptance of Prompt 8 or as evidence of live device/server QA.

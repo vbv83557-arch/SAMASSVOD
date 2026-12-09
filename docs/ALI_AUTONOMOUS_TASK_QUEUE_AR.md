@@ -106,3 +106,11 @@
 - AI-018/#124: لا يزال ينتظر تحديث تقرير علي بنتيجة CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) وartifact ثم CI على exact report-bearing HEAD.
 - AI-019/#127: PAUSED بقرار سالم. بعد إعادة التفعيل يجب معالجة findings المسجلة في PR #127 وIssue #77، ثم CI ومراجعة exact HEAD.
 - لا يبدأ AI-020 حتى إغلاق AI-019 بقرار سالم. هذا الاستثناء المحدد يعلو على الانتقال التلقائي العام.
+
+## Reactivation of AI-019 after AI-018 merge — 2026-12-09
+
+- The prior AI-019 pause is superseded by Salem's explicit reactivation in [Issue #77 comment 7550781849](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7550781849).
+- AI-018 / PR #124 is ACCEPTED and merged at `69452b7cb7910d7f64a606de5212f37616b71c10`; main CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS.
+- AI-019 / PR #127 is now ACTIVE / CHANGES_REQUIRED. Ali must merge latest main into `ai/ali/prompt-8-backup-restore-integrity` without rebase/force-push, then close the documented Prompt 8 findings. Preserve AI-018 AtomicBackupFileWriter and use it for baseline rollback.
+- AI-019 requires account metadata/token preservation, automation rule IDs/results integrity, recent_files label/kind, checked restore insert results, appVersion/compatibility, encrypted backup/wrong-password/tamper coverage, and rollback after settings apply.
+- AI-020 must not start until AI-019 is accepted and merged by Salem.

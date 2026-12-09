@@ -355,3 +355,11 @@
 - AI-019 / Prompt 8: PAUSED / CHANGES_REQUIRED بسبب account metadata, incremental rule IDs/results, recent_files metadata, insert failures, appVersion/compatibility, encryption/password, وrollback after settings. لا يعتبر Prompt 8 مكتملًا.
 - #91/#99 ينتظران مزامنة current main بعد إغلاق AI-018؛ لا force-push/rebase/cherry-pick.
 - #122/#113/#83/#71 تبقى مفتوحة حتى تسوية كل المحتوى التاريخي؛ نسختا خطة Prompt 17 من #113/#83 محفوظتان في main.
+
+## Roadmap update after AI-018 merge — 2026-12-09
+
+- Current main: `69452b7cb7910d7f64a606de5212f37616b71c10`; main CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS, including signed Release APK.
+- **Prompt 6:** AI-018 implementation merged via PR #124. Scan result presentation, iterative SAF traversal, atomic backup writing/promotion, and scheduled backup ordering are covered by tests. Prompt 6 remains PARTIAL because remote scanner/service end-to-end resume and real-device SAF/OpenList QA are not proven.
+- **Prompt 8:** PARTIAL / ACTIVE. AI-019 PR #127 is reactivated. Remaining integrity work: account metadata/token preservation, automation rule IDs and item-result replacement, recent_files metadata, restore insert failure handling, manifest compatibility, encrypted backup/password validation, and rollback after settings apply.
+- Ali must sync PR #127 with current main by merge (not rebase/force-push) and submit exact-head CI. Salem independently reviews before acceptance.
+- Prompts 0–16 remain under review; Prompt 17 has NOT STARTED until all code/spec gaps are closed. Device, SAF-provider, OpenList-live, install/update, and data-preservation QA remain final-stage gates.

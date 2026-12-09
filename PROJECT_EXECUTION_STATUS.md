@@ -458,3 +458,14 @@
 - **#99:** 20 ahead / 9 behind current main؛ CI القديم [48014995198](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48014995198) FAILURE على HEAD قديم. كلا الاختبارين فريدان ولا يغلقان؛ يسوّيان بعد AI-018.
 - **#122/#113/#83/#71:** تبقى مفتوحة لحفظ التاريخ حتى المقارنة النهائية. #126 غطى مسارات #122، و#128 حفظ نسختي خطة #113/#83 منفصلتين.
 - QA الهاتف الحقيقي وSAF provider وOpenList live وexternal player وinstall/update تبقى NOT_RUN حتى Prompt 17.
+
+## Latest verified operational status — 2026-12-09 (after AI-018 merge)
+
+- **Current main:** `69452b7cb7910d7f64a606de5212f37616b71c10`.
+- **Main CI:** [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) — SUCCESS: Android Lint, Unit/Robolectric, Debug APK, Signed Release APK, and artifact uploads.
+- **Main artifacts:** Debug `16282677598` (3,837,831 bytes; SHA-256 `bf0a1cb55c4c05aae15ae013d2727b58d365a22e5fc9c92d2a5588c980b5a7e4`); Release `16283465713` (2,663,328 bytes; SHA-256 `242a12e4234a072de9fbe87f49ac03451e181c383ffb5c6a23011b9ade552de2`).
+- **AI-018 / Prompt 6 / PR #124:** ACCEPTED and merged at `69452b7cb7910d7f64a606de5212f37616b71c10`. Exact report-bearing PR HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS (Lint, Unit/Robolectric, Debug APK/artifact). Artifact `16280083294`, 3,839,995 bytes, SHA-256 `78fa766b8e8c9b81ec29a695a92eb80a106248d5db21a02a42dc7db48971590f`. Signed Release was skipped on the PR; signed Release is verified separately by main CI above.
+- Prompt 6 remains **PARTIAL**: remote scanner/service end-to-end resume and real-device/SAF/OpenList QA are not proven by this PR; live QA remains in Prompt 17.
+- **AI-019 / Prompt 8 / PR #127:** reactivated as **ACTIVE / CHANGES_REQUIRED** after AI-018 acceptance. Ali owns branch `ai/ali/prompt-8-backup-restore-integrity`, current submitted HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`, old base `6860614ff9e7e2fda201aa5d4310609c935e4375`. It is 9 commits ahead / 5 behind current main and must merge latest main after CI success; no rebase/force-push. Findings include account metadata/token preservation, automation rule IDs/results, recent_files label/kind, unchecked restore insert failures, manifest appVersion/compatibility, encrypted backup/wrong-password handling, and rollback after settings application.
+- PR #91 and #99 remain open, unique Ali-owned test work awaiting current-main reconciliation after higher-priority backup/restore work. Preserve both branches and reports.
+- Prompt 17 has **NOT STARTED**. No physical Android device, live SAF provider, live OpenList, upgrade/restore on a real device, or external-player QA is claimed.

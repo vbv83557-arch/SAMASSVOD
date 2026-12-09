@@ -290,5 +290,18 @@
 - [x] **179** إضافة اختبار combined-state بالعربية والإنجليزية لنتيجة scan تجمع cancellation وtraversal error وunreadableCount (HEAD `5a3176f...`).
 - [x] **180** تحويل SAF traversal إلى iterative ومنع تداخل Cursors، مع اختبار عمق 1,200 مستوى وcancellation.
 - [x] **181** إثبات CI Lint/Unit-Robolectric/Debug APK على exact code HEAD `5a3176f...` (run [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997)).
-- [ ] **182** تحديث تقرير AI-018 بالـ SHA وCI/artifact ثم نجاح CI على exact report-bearing HEAD.
-- [ ] **183** قبول ودمج AI-018 بعد مراجعة التقرير وCI النهائي؛ لا يعني ذلك إغلاق Prompt 6 أو QA Prompt 17.
+- [x] **182** تحديث تقرير AI-018 بالـ SHA وCI/artifact ثم نجاح CI على exact report-bearing HEAD `b23b014...` (run [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712), artifact `16280083294`).
+- [x] **183** قبول ودمج AI-018 عبر PR #124 في main commit `69452b7...` بعد مراجعة التقرير وCI النهائي؛ لا يعني ذلك إغلاق Prompt 6 أو QA Prompt 17.
+
+## متابعة AI-019 بعد قبول AI-018 — 2026-12-09
+
+- [x] **184** دمج AI-018 / PR #124 ومراجعة CI على exact report-bearing HEAD؛ main CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS.
+- [ ] **185** Full restore account metadata round-trip مع تحديث الاسم/tier للحساب الموجود وحفظ token/session المحلي دون استعادة أسرار.
+- [ ] **186** Incremental restore يحافظ على automation rule IDs ويستبدل automation_rule_item_results دون stale/orphan rows، مع اختبار rollback.
+- [ ] **187** Full/Incremental export/import يحفظ recent_files.label وrecent_files.kind مع defaults آمنة للنسخ القديمة.
+- [ ] **188** تدقيق كل restore inserts، fail-fast عند فشل الإدخال مع فصل CONFLICT_IGNORE المتوقع، وإثبات عدم نجاح restore جزئي.
+- [ ] **189** manifest يتضمن appVersion/compatibility metadata ويرفض الإصدارات غير المدعومة قبل لمس بيانات المستخدم.
+- [ ] **190** encrypted backup round-trip وwrong-password/tampered-ciphertext tests بتشفير موثوق دون تخزين المفتاح داخل الملف.
+- [ ] **191** fault injection بعد تطبيق settings يثبت rollback فعلياً لـ SharedPreferences وbaseline وDB.
+- [ ] **192** CI ناجح على exact final AI-019 report-bearing HEAD بعد مزامنة main وإغلاق findings.
+- [ ] **193** مراجعة سالم المستقلة وقبول/دمج AI-019؛ لا يبدأ AI-020 قبلها.
