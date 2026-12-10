@@ -120,3 +120,15 @@
 - هذا الملحق يثبت نجاح CI على HEAD الكود/التقرير `4cb68b4`. تحديث التقرير نفسه يولد commit توثيقياً جديداً ويطلق CI جديداً؛ لا يُدّعى نجاحه قبل اكتماله.
 
 **SUBMITTED — code/report HEAD CI verified; documentation-only follow-up CI pending.**
+
+
+## AI-027 — تصحيح نهائي لنتيجة CI على التقرير (2026-12-10)
+
+- تم التحقق من أن CI [#48506354204](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48506354204) اكتمل بحالة **SUCCESS** على exact report-bearing HEAD `21e295fd831a8f4a3589cea8ef06617240be3f32`.
+- Android Lint: PASS؛ `:app:testDebugUnitTest`: PASS؛ Debug APK build وartifact upload: PASS.
+- Artifact `16383522420`، الحجم 3,853,244 bytes، SHA-256 `260494e2f8bd04224e741840a0dfbb2a4de55c5b72da69ef93d4535e11c34ad5`.
+- Signed Release APK: SKIPPED في PR workflow.
+- هذا يصحح حالة الانتظار الواردة في الملحق السابق دون حذف السجل التاريخي. لا Gradle محلي ولا device/instrumentation/SAF/OpenList live QA.
+- PR #91 ما زال Draft/Open وغير مدمج، وقرار الاعتماد النهائي بيد سالم.
+
+**SUBMITTED — CI verified on exact report-bearing HEAD 21e295fd831a8f4a3589cea8ef06617240be3f32; this correction now requires a fresh exact-head CI run.**
