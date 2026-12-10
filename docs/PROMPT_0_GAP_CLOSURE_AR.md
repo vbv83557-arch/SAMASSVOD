@@ -57,3 +57,10 @@
 - Merge commit: `4294dc76ca4e7a64dc450761955a71c7d0844758`.
 - CI: [47576087267](https://github.com/SACM871/SAMASSVOD/actions/runs/47576087267) — success.
 - Post-merge main CI: [47576449040](https://github.com/SACM871/SAMASSVOD/actions/runs/47576449040) — success؛ Unit Tests وDebug APK وSigned Release APK وArtifacts.
+
+## تصحيح حالة Prompt 0 بعد KH-003 ودمج KH-004 — 2026-12-10
+
+- KH-004 / PR #137 مدمج عند af8588652b978bac1f13c7e2c2750d7350774871؛ main CI #48521640724 SUCCESS.
+- KH-003 / PR #136 نفذ LogsScreen extraction محدوداً واختبارات query/filter وIME و14dp وRTL/LTR؛ HEAD 8fa5d7a9dce77957d76e415ed5091c603faac568، CI #48519779227 SUCCESS.
+- لا يعتبر KH-003 مقبولاً بعد؛ يجب دمج current main إلى فرعه بدمج عادي، مراجعة دمج MainActivity، تحديث التقرير، ثم CI على exact synchronized HEAD.
+- Prompt 0 لا يغلق بهذه الشريحة وحدها؛ لا اختبار هاتف فعلي أو SAF provider أو OpenList live ضمن هذا PR.
