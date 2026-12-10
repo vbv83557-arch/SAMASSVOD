@@ -537,3 +537,96 @@
 - Required findings: account metadata update while preserving local token/session; automation rule ID/result integrity and exact replacement; recent_files label/kind round-trip; fail-fast insert results while respecting intended IGNORE conflicts; appVersion/compatibility metadata; encrypted backup/wrong-password/tamper tests; rollback after settings apply restoring SharedPreferences, baseline, and DB.
 - Reuse AtomicBackupFileWriter from AI-018; do not duplicate or regress it. No schema change without version bump, migration, and upgrade tests.
 - Main CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS. Ali must run CI on exact final PR #127 HEAD after syncing and fixes.
+
+
+---
+
+## تفويض الاستمرار التلقائي وتحديث التوثيق — 2026-12-09 (ملحق حاكم)
+
+### قاعدة الاستمرار لعلي وخالد
+- لا يحتاج المنفذ إلى أمر جديد من سالم أو المستخدم للانتقال بعد تسليم المهمة: يصلح ملاحظات المراجعة ضمن نطاقه، يعيد الاختبارات وCI على exact HEAD، يحدث تقريره وPR، ثم يبدأ المهمة التالية المصرح بها في طابوره.
+- يظل كل PR منفصلاً ومفتوحاً للمراجعة؛ **ممنوع على علي وخالد الدمج أو اعتماد عملهما أو إغلاق PR باعتباره مقبولاً**. سالم وحده يراجع ويقبل/يرفض ويدمج.
+- لا يتوقف المنفذ لمجرد انتظار مراجعة سالم إذا كانت المهمة التالية مستقلة ولا تتعارض مع ملفات/واجهات المهمة المفتوحة. يمكنه التحضير أو التنفيذ على فرع منفصل، مع عدم إدخال اعتماد على كود غير مدمج.
+- إذا كانت المهمة التالية تعتمد فعلياً على كود المهمة السابقة، أو يوجد تعارض ملكية/ملفات، أو خطر على البيانات/الثوابت، يسجل BLOCKED مع السبب الدقيق ويواصل أي عمل مستقل مصرح به؛ لا يخترع نطاقاً جديداً ولا يتجاوز بوابة الاعتماد الفني.
+- بعد كل ملاحظة من سالم: المنفذ نفسه يصلحها ويعيد CI والتقرير؛ لا ينتظر سالم ليصلحها نيابة عنه.
+
+### ترتيب خالد
+- المهمة النشطة: KH-003 / PR #136. أصلح البنود المفتوحة في أحدث مراجعة: assertions حقيقية لنتائج query/filter وsubmit callback، هامش البطاقة السفلي 14dp، تحديث تقرير KH-003 ووصف PR إلى HEAD الحالي. CI الناجح وحده لا يعني قبول المهمة.
+- بعد تسليم KH-003، ابدأ KH-004 ثم KH-005 ثم KH-008 ثم KH-009 ثم KH-006 ثم KH-007 ثم KH-010 ثم KH-011 ثم KH-012 دون انتظار أمر جديد. لا تدمج أياً منها. احتفظ بفروع وPR منفصلة، واذكر الاعتماديات التقنية التي تمنع التنفيذ فقط.
+
+### ترتيب علي
+- نفذ AI-027 ثم AI-028، أصلح ملاحظات المراجعة، وحدّث تقريري AI-009 وAI-011 وPR bodies، ثم سلّم كل PR للمراجعة دون دمج.
+- بعد AI-028، افحص الطابور والملكية الحالية قبل اختيار التالية. AI-020..AI-026 القديمة تتداخل مع نطاقات خالد KH-003..KH-012، ولذلك لا تنفذها بالتوازي أو تحت نفس الملفات. انتقل تلقائياً فقط إلى مهمة مستقلة سبق اعتماد نطاقها؛ إذا لم توجد، أنشئ تقرير اقتراحات/فجوات غير منفذ وارفعه لسالم دون بدء كود غير مكلف.
+
+### سجل المشاكل والتوثيق — إلزامي بعد كل دمج
+- بعد **كل** PR يدمجه سالم، يجب على المنفذ صاحب PR وسالم تحديث: `docs/ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md`، `PROJECT_EXECUTION_STATUS.md`، `docs/PROJECT_ROADMAP_AR.md`، تقرير المساعد تحت `docs/ai-reports/<owner>/`، و`CHANGELOG.md` إذا كان الدمج يغير سلوك/ميزة/اختباراً معتمداً؛ وكذلك `README.md` و`docs/README.md` و`docs/STATUS_HANDOFF_2026-12-09_AR.md` و`docs/FULL_PROMPT_COMPLIANCE_AUDIT_AR.md` عندما يتغير الوضع العام أو حكم المطابقة.
+- لا تسجل PR مفتوحاً على أنه ميزة مدمجة، ولا تغلق finding بمجرد تعديل الكود أو التوثيق. يلزم commit الدمج + CI main بعد الدمج + دليل الاختبار المناسب. سجّل SHA الدقيق، PR، CI، artifacts، نتائج الاختبارات، والقيود/NOT TESTED.
+- يجب تحديث سجل المشاكل بعد كل دمج في نفس دورة التسليم، مع إبقاء التاريخ القديم وإضافة ملحق مؤرخ؛ لا تمحُ أو تعِد كتابة السجل التاريخي.
+- قبل أي تسليم، افحص فهرس docs وجميع الملفات المرجعية ذات الصلة بحثاً عن SHA/PR/CI/حالة قديمة، وأضف ملحق تصحيح يوضح أي لقطة تاريخية أصبحت superseded.
+
+### حدود القدرة التشغيلية
+هذا التفويض قاعدة دائمة للمساعدين عند استلامهم/تشغيلهم للتكليف؛ لا يعني أن GitHub أو جلسة ChatGPT ستشغل جلسة وكيل في الخلفية تلقائياً إذا لم تكن آلية التشغيل الخارجية نشطة.
+
+### الحالة المرجعية الحالية
+- main: `6dfe80a596744859dbf2abd08cd03e43a439f9fd`; AI-019 / PR #127 merged؛ main CI #48350627529 SUCCESS.
+- AI-027 / Issue #138 / PR #91: open draft؛ HEAD `42467d57fe753930f2befe20f7429b0947cb92c4`; CI #48358664030 SUCCESS على exact HEAD.
+- AI-028 / Issue #139 / PR #99: open draft؛ HEAD `60868200c635d63dbeaa20b67e285265f392effb`; CI #48358673191 SUCCESS على exact HEAD.
+- KH-003 / PR #136: open draft؛ HEAD `ca0ca859e341390a711b3a2c8011b43fe1ef7219`; CI #48356381826 SUCCESS على exact HEAD؛ الحالة CHANGES_REQUIRED حتى إصلاح الملاحظات أعلاه.
+- Docs PR #140: open draft؛ HEAD `bfe68a3b888594ff74b846d57f9d1f675715fd71`; CI #48362723913 كان قيد التنفيذ عند آخر تحقق، فلا يُدمج قبل SUCCESS ومراجعة سالم.
+
+
+---
+
+## تصحيح سجل المشاكل والتكليفات — 2026-12-09 (بعد دمج AI-019)
+
+هذا الملحق أحدث من لقطات AI-018/AI-019 التاريخية الواردة أعلاه، ويصحح حالتها التشغيلية دون حذفها:
+
+### AI-019 / Prompt 8 — ACCEPTED ومُدمج
+- PR #127 merged في main بالـ commit `6dfe80a596744859dbf2abd08cd03e43a439f9fd`.
+- Main CI [#48350627529](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48350627529) SUCCESS وشمل Android Lint وUnit/Robolectric وDebug APK وSigned Release APK ورفع artifacts.
+- findings الخاصة بتلك الشريحة لا تبقى blockers مفتوحة لـ AI-019. لا يعني ذلك إغلاق Prompt 8 بالكامل أو إثبات QA على جهاز حقيقي؛ أي فجوات أوسع غير مغطاة تبقى حسب أدلتها واختبارات Prompt 17.
+
+### AI-027 / Prompt 14 — اختبارات قاعدة بيانات Favorites & Recent
+- Issue #138 وPR #91 مفتوحان وDraft؛ HEAD عند آخر تحقق `42467d57fe753930f2befe20f7429b0947cb92c4`.
+- CI [#48358664030](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48358664030) SUCCESS على exact HEAD، لكنه لا يعني قبول المهمة أو إغلاق Prompt 14.
+- المطلوب: تثبيت ثمانية اختبارات DB، مراجعة determinism والعزل، تحديث تقرير AI-009 ووصف PR، ثم تسليم سالم. نطاقها test-only ولا يحل محل KH-010 UI work.
+
+### AI-028 / Prompts 1 و5 — Dashboard + More UI tests
+- Issue #139 وPR #99 مفتوحان وDraft؛ HEAD عند آخر تحقق `60868200c635d63dbeaa20b67e285265f392effb`.
+- CI [#48358673191](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48358673191) SUCCESS على exact HEAD، ولا يعني قبول المهمة أو إغلاق Prompts 1/5.
+- المطلوب: تثبيت assertions للحالات والتنقل وRTL/LTR وعزل البيانات ودورة حياة Activity، وتحديث تقرير AI-011 ووصف PR، ثم تسليم سالم.
+
+### KH-003 / Prompt 0 — مفتوحة / CHANGES_REQUIRED
+- PR #136 Draft/Open، HEAD `ca0ca859e341390a711b3a2c8011b43fe1ef7219`؛ CI [#48356381826](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48356381826) SUCCESS على exact HEAD (350 Unit/Robolectric tests مع Lint وDebug artifact).
+- findings غير المغلقة: assertions حقيقية لنتائج query/filter وsubmit callback، استعادة 14dp bottom spacing، تحديث تقرير KH-003 ووصف PR إلى HEAD الحالي.
+- لا تُغلق هذه البنود إلا بعد commit إصلاح واختبار/CI جديدين على exact final HEAD ومراجعة سالم.
+
+### قاعدة التحديث بعد كل دمج
+بعد كل PR merge، أضف هنا ملحقاً مؤرخاً يذكر PR وmerge SHA وCI على merge commit في main، نتائج الاختبارات/artifacts، findings التي أغلقت بدليل، findings التي بقيت مفتوحة، وQA المؤجل. لا تعتبر نجاح PR CI بديلاً عن post-merge main CI، ولا تعدل السجل التاريخي لإخفاء الحالات السابقة.
+
+
+---
+
+## مراجعة الحالة التشغيلية والـ findings الجديدة — 2026-12-09 (17:52 UTC)
+
+### AI-019 / PR #127 — تصحيح تقرير ما بعد الدمج
+- الكود مدمج في main بالـ SHA `6dfe80a596744859dbf2abd08cd03e43a439f9fd`، وCI ما بعد الدمج #48350627529 SUCCESS.
+- تقرير المالك `docs/ai-reports/ali/AI-019-report.md` على main ما زال يصف PR #127 بأنه Draft/Open وغير مدمج. أُرسل لعلي طلب تصحيح توثيقي فقط في مناقشة PR #127؛ حتى هذه اللقطة لم يظهر تصحيح/PR توثيقي مؤكد. لا تُعدّ التوثيقات مكتملة قبل تحديث التقرير وربط التصحيح.
+
+### AI-027 / PR #91 — DB tests / CHANGES_REQUIRED
+- HEAD `42467d57fe753930f2befe20f7429b0947cb92c4`؛ CI #48358664030 SUCCESS على exact HEAD، مع Lint وUnit/Robolectric وDebug APK/artifact upload؛ Signed Release skipped.
+- finding جديد: اختبار `addingRecentFileAgainRefreshesTimestampAndMetadataWithoutDuplicates` يستخدم `Thread.sleep(5)` بلا حاجة واضحة، مع أن assertion هو `opened >= firstOpened` فقط. المطلوب إزالة الانتظار الاعتباطي أو توثيق سبب تقني لا يمكن تجاوزه ضمن test-only scope، وعدم الادعاء بأن الاختبار يثبت زيادة صارمة للوقت إن لم يفعل.
+- ثمانية اختبارات DB لا تغلق UI acceptance لـ Prompt 14؛ KH-010 يملك نطاق واجهة Favorites/Recent. لا دمج قبل إصلاح finding ومراجعة سالم.
+
+### AI-028 / PR #99 — Dashboard + More UI / CHANGES_REQUIRED pending lifecycle follow-up
+- HEAD `60868200c635d63dbeaa20b67e285265f392effb`؛ CI #48358673191 SUCCESS على exact HEAD، مع Lint وUnit/Robolectric وDebug APK/artifact upload؛ Signed Release skipped.
+- التغطية الأساسية للحالات والتنقل وRTL/LTR موجودة. طلبت مراجعة سالم اختبار lifecycle مباشر واحد (pause/resume أو recreation) أو توثيق عدم انطباقه، وعدم ابتلاع أخطاء DB close وActivity teardown بصمت في `cleanAfter()`.
+- لا production changes ولا live OpenList/device QA ضمن هذا PR. لا قبول قبل الرد والإصلاح/التبرير وCI على exact final HEAD.
+
+### KH-003 / PR #136 — CHANGES_REQUIRED
+- لا تغيير في HEAD: `ca0ca859e341390a711b3a2c8011b43fe1ef7219`؛ CI #48356381826 SUCCESS على exact HEAD.
+- تبقى assertions فعلية لنتائج query/filter وsubmit callback، استعادة 14dp bottom spacing، وتحديث تقرير KH-003 ووصف PR إلى HEAD الحالي. لا يبدأ أي نطاق يعتمد على Logs extraction قبل حل dependency؛ الأعمال المستقلة المصرح بها لا تتوقف لمجرد انتظار المراجعة.
+
+### Docs / PR #140 — CI pending على آخر تعديل
+- HEAD الحالي `c69e4732e961575e11c3fcc1a31cc8d038010aa3`، وCI #48366577142 ما زال PENDING عند هذه اللقطة.
+- CI #48365237497 SUCCESS كان على HEAD السابق `fb6c82a2a1eb9243f03f1cddc0de1206c20e5bf3` فقط، ولا يُستخدم لإثبات النسخة الحالية. لا دمج قبل نجاح CI على HEAD الحالي ومراجعة سالم.

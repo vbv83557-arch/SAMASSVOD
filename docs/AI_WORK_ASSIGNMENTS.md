@@ -474,3 +474,59 @@
 - Ali must update `docs/ai-reports/ali/AI-019-report.md`, PR body, exact final HEAD, CI and artifacts. Report state remains SUBMITTED; Salem owns ACCEPTED/CHANGES_REQUIRED/REJECTED and merge.
 - **AI-020 remains blocked** until Salem accepts and merges AI-019. No work on AI-020 in parallel with unresolved restore integrity.
 - Salem must not edit Ali's implementation branch or report; all coordination and findings are in Issue #77 and PR #127.
+
+
+---
+
+## الحالة التشغيلية المعتمدة — 2026-12-09، بعد دمج AI-019
+
+- **main:** `6dfe80a596744859dbf2abd08cd03e43a439f9fd`، وهو merge commit لـ AI-019 / PR #127. CI main [#48350627529](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48350627529) SUCCESS: Android Lint وUnit/Robolectric وDebug APK وSigned Release APK ورفع artifacts.
+- **AI-019 / PR #127:** ACCEPTED ومُدمج؛ merge commit أعلاه. آخر branch HEAD قبل الدمج `5f3dbfca04080ec4096c624cd0c9d80a18d872bd`. لا توجد مهام AI-019 مفتوحة.
+- **AI-027 / PR #91:** تكليف علي الجديد لإكمال/تثبيت شريحة Favorites & Recent database tests (test-only). Issue [#138](https://github.com/vbv83557-arch/SAMASSVOD/issues/138)، PR [#91](https://github.com/vbv83557-arch/SAMASSVOD/pull/91)، HEAD عند التكليف `42467d57fe753930f2befe20f7429b0947cb92c4)، CI [#48358664030](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48358664030) SUCCESS على exact HEAD.
+- **AI-028 / PR #99:** تكليف علي الجديد لإكمال/تثبيت Dashboard + More navigation UI tests (test-only). Issue [#139](https://github.com/vbv83557-arch/SAMASSVOD/issues/139)، PR [#99](https://github.com/vbv83557-arch/SAMASSVOD/pull/99)، HEAD عند التكليف `60868200c635d63dbeaa20b67e285265f392effb)، CI [#48358673191](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48358673191) SUCCESS على exact HEAD.
+- **KH-003 / PR #136:** Draft/Open وCHANGES_REQUIRED. HEAD `ca0ca859e341390a711b3a2c8011b43fe1ef7219`، CI [#48356381826](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48356381826) SUCCESS على exact HEAD (Lint، 350 Unit/Robolectric tests، Debug APK/artifact). لم يُقبل بعد: يلزم assertions فعلية لنتائج query/filter وsubmit callback، استعادة 14dp bottom spacing، وتحديث تقرير KH-003 وPR body المتقادمَين. سالم وحده يقرر القبول والدمج.
+- **KH-004** لا يبدأ قبل قبول ودمج KH-003. بعده ترتيب خالد: KH-004 → KH-005 → KH-008 → KH-009 → KH-006 → KH-007 → KH-010 → KH-011 → KH-012.
+- **PR #135** توثيق onboarding ما زال Draft/Open؛ compare مع main: 64 commits ahead / 44 behind، وملفاته توثيقية فقط. لا يُدمج كما هو؛ تتم تسوية محتواه الفريد مع هذا التحديث.
+- **Prompt 17:** لم يبدأ. الهاتف الحقيقي وSAF provider الحي وOpenList live واختبار الترقية/الاستعادة على جهاز حقيقي تظل NOT_RUN/DEFERRED.
+
+### توزيع الملكية الحالي
+
+- **علي:** AI-027 ثم AI-028؛ لا يدمج ولا يعتمد عمله. الطابور القديم AI-020..AI-026 لا يبدأ تلقائياً الآن لأن نطاق Prompt 9–16 موزع على خالد في KH-005 وKH-008 وKH-009 وKH-006 وKH-007 وKH-010 وKH-011 وKH-012؛ يمنع التداخل حتى يصدر تكليف منفصل جديد.
+- **سالم:** المراجعة المستقلة والقبول/الرفض والدمج، مراجعة KH-003، مراجعة PR #91 و#99، تحديث السجل والتنسيق، وحماية عدم تداخل النطاقات. لا يعدّل فروع أو ملفات تنفيذ علي/خالد.
+- **خالد:** إغلاق KH-003 أولاً؛ ثم طابور KH-004..KH-012 بالترتيب أعلاه. لا يدمج ولا يقبل عمله بنفسه.
+
+
+---
+
+## تفويض الاستمرار التلقائي وتحديث التوثيق — 2026-12-09 (ملحق حاكم)
+
+### قاعدة الاستمرار لعلي وخالد
+- لا يحتاج المنفذ إلى أمر جديد من سالم أو المستخدم للانتقال بعد تسليم المهمة: يصلح ملاحظات المراجعة ضمن نطاقه، يعيد الاختبارات وCI على exact HEAD، يحدث تقريره وPR، ثم يبدأ المهمة التالية المصرح بها في طابوره.
+- يظل كل PR منفصلاً ومفتوحاً للمراجعة؛ **ممنوع على علي وخالد الدمج أو اعتماد عملهما أو إغلاق PR باعتباره مقبولاً**. سالم وحده يراجع ويقبل/يرفض ويدمج.
+- لا يتوقف المنفذ لمجرد انتظار مراجعة سالم إذا كانت المهمة التالية مستقلة ولا تتعارض مع ملفات/واجهات المهمة المفتوحة. يمكنه التحضير أو التنفيذ على فرع منفصل، مع عدم إدخال اعتماد على كود غير مدمج.
+- إذا كانت المهمة التالية تعتمد فعلياً على كود المهمة السابقة، أو يوجد تعارض ملكية/ملفات، أو خطر على البيانات/الثوابت، يسجل BLOCKED مع السبب الدقيق ويواصل أي عمل مستقل مصرح به؛ لا يخترع نطاقاً جديداً ولا يتجاوز بوابة الاعتماد الفني.
+- بعد كل ملاحظة من سالم: المنفذ نفسه يصلحها ويعيد CI والتقرير؛ لا ينتظر سالم ليصلحها نيابة عنه.
+
+### ترتيب خالد
+- المهمة النشطة: KH-003 / PR #136. أصلح البنود المفتوحة في أحدث مراجعة: assertions حقيقية لنتائج query/filter وsubmit callback، هامش البطاقة السفلي 14dp، تحديث تقرير KH-003 ووصف PR إلى HEAD الحالي. CI الناجح وحده لا يعني قبول المهمة.
+- بعد تسليم KH-003، ابدأ KH-004 ثم KH-005 ثم KH-008 ثم KH-009 ثم KH-006 ثم KH-007 ثم KH-010 ثم KH-011 ثم KH-012 دون انتظار أمر جديد. لا تدمج أياً منها. احتفظ بفروع وPR منفصلة، واذكر الاعتماديات التقنية التي تمنع التنفيذ فقط.
+
+### ترتيب علي
+- نفذ AI-027 ثم AI-028، أصلح ملاحظات المراجعة، وحدّث تقريري AI-009 وAI-011 وPR bodies، ثم سلّم كل PR للمراجعة دون دمج.
+- بعد AI-028، افحص الطابور والملكية الحالية قبل اختيار التالية. AI-020..AI-026 القديمة تتداخل مع نطاقات خالد KH-003..KH-012، ولذلك لا تنفذها بالتوازي أو تحت نفس الملفات. انتقل تلقائياً فقط إلى مهمة مستقلة سبق اعتماد نطاقها؛ إذا لم توجد، أنشئ تقرير اقتراحات/فجوات غير منفذ وارفعه لسالم دون بدء كود غير مكلف.
+
+### سجل المشاكل والتوثيق — إلزامي بعد كل دمج
+- بعد **كل** PR يدمجه سالم، يجب على المنفذ صاحب PR وسالم تحديث: `docs/ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md`، `PROJECT_EXECUTION_STATUS.md`، `docs/PROJECT_ROADMAP_AR.md`، تقرير المساعد تحت `docs/ai-reports/<owner>/`، و`CHANGELOG.md` إذا كان الدمج يغير سلوك/ميزة/اختباراً معتمداً؛ وكذلك `README.md` و`docs/README.md` و`docs/STATUS_HANDOFF_2026-12-09_AR.md` و`docs/FULL_PROMPT_COMPLIANCE_AUDIT_AR.md` عندما يتغير الوضع العام أو حكم المطابقة.
+- لا تسجل PR مفتوحاً على أنه ميزة مدمجة، ولا تغلق finding بمجرد تعديل الكود أو التوثيق. يلزم commit الدمج + CI main بعد الدمج + دليل الاختبار المناسب. سجّل SHA الدقيق، PR، CI، artifacts، نتائج الاختبارات، والقيود/NOT TESTED.
+- يجب تحديث سجل المشاكل بعد كل دمج في نفس دورة التسليم، مع إبقاء التاريخ القديم وإضافة ملحق مؤرخ؛ لا تمحُ أو تعِد كتابة السجل التاريخي.
+- قبل أي تسليم، افحص فهرس docs وجميع الملفات المرجعية ذات الصلة بحثاً عن SHA/PR/CI/حالة قديمة، وأضف ملحق تصحيح يوضح أي لقطة تاريخية أصبحت superseded.
+
+### حدود القدرة التشغيلية
+هذا التفويض قاعدة دائمة للمساعدين عند استلامهم/تشغيلهم للتكليف؛ لا يعني أن GitHub أو جلسة ChatGPT ستشغل جلسة وكيل في الخلفية تلقائياً إذا لم تكن آلية التشغيل الخارجية نشطة.
+
+### الحالة المرجعية الحالية
+- main: `6dfe80a596744859dbf2abd08cd03e43a439f9fd`; AI-019 / PR #127 merged؛ main CI #48350627529 SUCCESS.
+- AI-027 / Issue #138 / PR #91: open draft؛ HEAD `42467d57fe753930f2befe20f7429b0947cb92c4`; CI #48358664030 SUCCESS على exact HEAD.
+- AI-028 / Issue #139 / PR #99: open draft؛ HEAD `60868200c635d63dbeaa20b67e285265f392effb`; CI #48358673191 SUCCESS على exact HEAD.
+- KH-003 / PR #136: open draft؛ HEAD `ca0ca859e341390a711b3a2c8011b43fe1ef7219`; CI #48356381826 SUCCESS على exact HEAD؛ الحالة CHANGES_REQUIRED حتى إصلاح الملاحظات أعلاه.
+- Docs PR #140: open draft؛ HEAD `bfe68a3b888594ff74b846d57f9d1f675715fd71`; CI #48362723913 كان قيد التنفيذ عند آخر تحقق، فلا يُدمج قبل SUCCESS ومراجعة سالم.

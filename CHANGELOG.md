@@ -44,3 +44,11 @@
 - PR #125 merged the AI-017 File Manager presentation edge test slice; it does not close Prompt 2 in full.
 - main is at `6860614ff9e7e2fda201aa5d4310609c935e4375`; CI [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) passed Lint, Unit/Robolectric, Debug APK, and Signed Release APK.
 - AI-018 / PR #124 and AI-019 / PR #127 remain open and are not release entries. Do not describe their code as merged until reviewed and merged.
+
+
+## 2026-12-09 — تصحيح حالة الدمج والتوثيق
+
+- **AI-019 / Prompt 8 / PR #127:** مدمج في `main` بالـ merge commit `6dfe80a596744859dbf2abd08cd03e43a439f9fd`. CI بعد الدمج [#48350627529](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48350627529) SUCCESS، وشمل Android Lint وUnit/Robolectric وDebug APK وSigned Release APK ورفع artifacts.
+- هذا التصحيح يحل محل الملاحظة التاريخية أسفل الملف التي قالت إن PR #127 ما زال مفتوحاً؛ احتُفظ بالملاحظة القديمة كسجل زمني ولم تعد تصف الحالة الحالية.
+- لم تُسجل PR #91 أو #99 أو #136 أو #140 كميزات مدمجة؛ كلها كانت مفتوحة وقت إعداد هذا التصحيح.
+- تحديث سياسة استمرار المنفذين وتحديث سجل المشاكل بعد كل دمج موثق في PR التوثيق #140، ولا يعد ذلك دمجاً بحد ذاته حتى ينجح CI ويُراجع PR.
