@@ -150,11 +150,15 @@ class AnalyticsAccuracyLifecycleTest {
         val ready = CountDownLatch(count)
         val start = CountDownLatch(1)
         val generations = Collections.synchronizedList(mutableListOf<Long>())
+        val workerFailures = Collections.synchronizedList(mutableListOf<Throwable>())
         val workers = (0 until count).map { index ->
             Thread({
                 ready.countDown()
-                assertTrue(start.await(5, TimeUnit.SECONDS))
-                generations += gate.begin()
+                try {
+                    if (start.await(5, TimeUnit.SECONDS)) generations += gate.begin()
+                } catch (error: Throwable) {
+                    workerFailures += error
+                }
             }, "analytics-request-$index")
         }
 
@@ -163,6 +167,8 @@ class AnalyticsAccuracyLifecycleTest {
         start.countDown()
         workers.forEach { it.join(5_000) }
         assertTrue(workers.none { it.isAlive })
+        assertTrue(workerFailures.toString(), workerFailures.isEmpty())
+        assertEquals(count, generations.size)
 
         val current = generations.maxOrNull()
         assertNotNull(current)
@@ -188,28 +194,38 @@ class AnalyticsAccuracyLifecycleTest {
     @Test
     fun analyticsBuildersCanExecuteOnDedicatedWorkerThread() {
         val observedThread = AtomicReference<String>()
+        val snapshotFiles = AtomicReference<Int>()
+        val summaryFiles = AtomicReference<Int>()
+        val workerFailure = AtomicReference<Throwable?>()
         val worker = Thread({
-            val snapshot = AnalyticsSnapshotBuilder.build(
-                localItems = emptyList(),
-                cloudItems = listOf(AnalyticsCloudFile("https://cloud.example", "movie.mp4", false, 10)),
-                mimeForName = {
-                    observedThread.set(Thread.currentThread().name)
-                    "video/mp4"
-                }
-            )
-            val filtered = AnalyticsDashboardBuilder.filter(
-                listOf(record("Cloud", "movie.mp4", "/movie.mp4", 10, "video/mp4", 1_700_000_000_000L)),
-                AnalyticsFilter(type = "video")
-            )
-            val summary = AnalyticsDashboardBuilder.summarize(filtered)
-            assertEquals(1, snapshot.videoCount)
-            assertEquals(1, summary.files)
+            try {
+                val snapshot = AnalyticsSnapshotBuilder.build(
+                    localItems = emptyList(),
+                    cloudItems = listOf(AnalyticsCloudFile("https://cloud.example", "movie.mp4", false, 10)),
+                    mimeForName = {
+                        observedThread.set(Thread.currentThread().name)
+                        "video/mp4"
+                    }
+                )
+                val filtered = AnalyticsDashboardBuilder.filter(
+                    listOf(record("Cloud", "movie.mp4", "/movie.mp4", 10, "video/mp4", 1_700_000_000_000L)),
+                    AnalyticsFilter(type = "video")
+                )
+                val summary = AnalyticsDashboardBuilder.summarize(filtered)
+                snapshotFiles.set(snapshot.videoCount)
+                summaryFiles.set(summary.files)
+            } catch (error: Throwable) {
+                workerFailure.set(error)
+            }
         }, "analytics-accuracy-worker")
 
         worker.start()
         worker.join(5_000)
 
         assertFalse(worker.isAlive)
+        assertEquals(null, workerFailure.get())
+        assertEquals(1, snapshotFiles.get())
+        assertEquals(1, summaryFiles.get())
         assertEquals("analytics-accuracy-worker", observedThread.get())
     }
 }
