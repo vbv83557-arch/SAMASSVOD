@@ -4,7 +4,6 @@ import android.content.Context
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.TextView
 
 /** Renders the isolated Dashboard presentation model without owning Activity navigation or data. */
 internal object DashboardUiRenderer {
