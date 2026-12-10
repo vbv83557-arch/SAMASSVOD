@@ -68,3 +68,13 @@
 - PR #99 يظل Draft/Open/unmerged وCHANGES_REQUIRED حتى CI النهائي ومراجعة سالم. لا local Gradle أو emulator/device/TalkBack/SAF/OpenList live QA.
 
 **SUBMITTED — current-main synchronized; exact final-head CI pending.**
+
+
+## AI-028 — تغطية Activity recreation بناءً على مراجعة سالم (2026-12-10)
+
+- أضفت الاختبار `dashboardRestoresSelectedSectionAndLocalIndexAfterActivityRecreation` إلى `DashboardMoreUiTest.kt` باستخدام `ActivityController.recreate()` بدلاً من الاكتفاء بـ pause/resume.
+- يتحقق الاختبار من إنشاء Activity جديدة، واستعادة القسم المحدد من `savedInstanceState`، واستمرار تفضيل اللغة العربية واتجاه RTL، وعدم الاحتفاظ بنافذة More القديمة، واستمرار سجل الملف المحلي في SQLite بعد إعادة إنشاء Activity، ثم فتح/إغلاق More مجدداً.
+- لا تغييرات إنتاجية أو قاعدة بيانات أو schema/migration أو Manifest أو Gradle؛ التغيير يظل اختبارياً ضمن ملف AI-028 المملوك لعلي، ولا يلمس `MainActivity.kt` أو `ScanDatabase.kt`.
+- أُغلق بهذا الاختبار طلب Salem في Issue #77 comment [#7581465243](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7581465243) بإثبات Activity recreation مباشرة بدلاً من تبرير عدم الانطباق.
+- لم أشغّل Gradle محلياً. يجب انتظار CI على exact report-bearing HEAD قبل ادعاء نجاح الاختبار؛ لم يُنفذ اختبار جهاز فعلي أو SAF/OpenList live QA.
+- PR #99 يبقى Draft/Open وغير مدمج؛ حالة التسليم SUBMITTED، وقرار القبول والدمج لسالم.
