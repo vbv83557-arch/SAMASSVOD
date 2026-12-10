@@ -78,3 +78,20 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 - CI #1089 / run `48577691216` أُلغي أثناء تحديثات الفرع، وكان `head_sha` المسجل له `c18daa201649d69903d172ff84c9c49171481204`، وليس الرأس النهائي الحالي؛ لذلك لا يُحتسب تحققاً لهذا التسليم.
 - Exact final-head CI: PENDING، ولا أسجل PASS قبل ظهور تشغيل مكتمل على SHA النهائي.
 - Local `git diff --check` وGradle لم يُنفذا في بيئة هذه الجولة؛ لا أزعم نجاحهما. يلزم اعتماد CI النهائي لتغطية compile/Lint/Unit/Robolectric/Debug.
+
+
+## ملحق التحقق من CI — 2026-12-10
+
+[VERIFIED] اكتمل تشغيل Android CI رقم **#1092** (Run ID: `48578246038`) بنجاح بعد ربطه بالـcommit المحدد `f8fa3f3d6edb8307d79f3e41253c3d0c0284979c` عبر استعلام تشغيلات هذا الرأس وحدث `pull_request`.
+
+- Job `Unit tests and debug APK`: SUCCESS.
+- Android scope guard: SUCCESS.
+- Android Lint + Unit/Robolectric tests + Debug APK build: SUCCESS.
+- Upload debug APK and test reports: SUCCESS.
+- Debug artifact: #16419799146، الاسم `samavod-debug-1271bc08af3d28f58007e5ab853be267a85eb572`، الحجم 3,901,268 bytes.
+- Signed release APK: SKIPPED في حدث Pull Request؛ لا أدعي نجاح توقيع/إصدار من هذا التشغيل.
+- PR #156 ما زال Draft/Open، ولم توجد مراجعات مستقلة مسجلة عند التحقق.
+- المقارنة مع `main`: 11 commits ahead / 0 behind؛ خمسة ملفات فقط في diff، وهي الملفات الأربعة المملوكة لعلي والتقرير.
+- لا اختبارات Gradle محلية أو هاتف فعلي أو OpenList/SAF حي أو playback؛ الأخيرة NOT_RUN ومؤجلة إلى Prompt 17.
+
+هذا الملحق يغير التقرير وبالتالي ينشئ commit توثيقياً جديداً؛ لذلك CI #1092 يثبت كود الرأس السابق فقط. يلزم CI جديد على exact report-bearing HEAD قبل اعتبار بوابة CI الحالية مكتملة. لا تزال المهمة SUBMITTED، والربط داخل Activity/adapter الإنتاجي BLOCKED بحدود الملكية والتكامل الموضحة أعلاه.
