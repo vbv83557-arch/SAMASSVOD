@@ -124,3 +124,21 @@ SUBMITTED — أُنجز الفصل المحدود لشاشة Logs وأُغلق�
 - CI السابق على KH-003: [48549081227](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48549081227) — SUCCESS.
 
 لم يغيّر تحديث main نطاق KH-003 أو استنتاجاته. بقيت تغييرات Logs وملفات الاختبار والتقرير فقط ضمن diff الخاص بالمهمة، ولم تُمسح تغييرات KH-004. سيُثبت CI الجديد على الرأس النهائي بعد هذا الملحق في PR وIssue #77.
+
+## ملحق تغييرات مطلوبة وإعادة مزامنة main — 2026-12-10
+
+استجابة لحالة `CHANGES_REQUIRED` من سالم في PR #136، تمت مزامنة فرع KH-003 مع `main` الحالي بدمج عادي فقط، دون rebase أو force-push:
+
+- main المدموج: `51df6ce89f0b5a37c7bedd7af389e606ad6cad11`
+- الرأس السابق للتقرير: `b8393d40d2453607aa5c249a7e4095a9446055db`
+- commit الدمج قبل هذا الملحق: `1c2eab5f77c0707d4df56524228933ab73942240`
+- CI السابق على الرأس السابق: run `48549081227` — SUCCESS، كما هو موثق في الملحق التاريخي.
+
+أعيد فحص `MainActivity.kt` بعد المزامنة. بقي wiring الخاص بـLogs محصوراً في استدعاء `LogsScreen` وتمرير الحالة والـcallbacks، وحُفظت تغييرات KH-004 الموجودة في `main` دون استبدال أو حذف. أُعيدت مطابقة diff مع `main`، وتأكد أن نطاق المهمة يتكون من الملفات الأربعة التالية:
+
+- `app/src/main/java/com/samavod/vod/LogsScreen.kt`
+- `app/src/main/java/com/samavod/vod/MainActivity.kt` — wiring الخاص بـLogs فقط
+- `app/src/test/java/com/samavod/vod/LogsScreenTest.kt`
+- `docs/ai-reports/khaled/KH-003-prompt-0-foundation-audit.md`
+
+هذا يصحح قائمة الملفات الواردة في القسم السابق من التقرير، دون حذف السجل التاريخي. لم تتغير قاعدة البيانات أو OpenList أو Gradle أو Manifest أو signing. سيُشغّل CI مرة واحدة على الرأس النهائي بعد هذا الملحق، ثم تُحدّث بيانات PR وIssue #77 بالرأس والنتيجة الدقيقين.
