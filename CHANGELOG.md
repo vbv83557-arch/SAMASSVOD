@@ -59,3 +59,9 @@
 - 21 documentation/instruction files, 2,060 additions, 0 deletions; no application source or schema changes.
 - Main CI #48526302431 SUCCESS on the merge SHA, including Lint, Unit/Robolectric, Debug APK and Signed Release APK.
 - Debug artifact #16398435246; Release artifact #16395481596.
+
+---
+
+## Testing coverage update — 2026-12-10
+- Merged regression-test slices: AI-021/#145 (Analytics accuracy/lifecycle), AI-027/#91 (Favorites/Recent database behavior), AI-028/#99 (Dashboard/More UI and Activity recreation), and AI-022/#147 (account-comparison isolation/unknown states). These merges add tests/reports only; they do not change production behavior or DB schema.
+- Main CI #48536320448 passed on `43cd331e2ebbc9623bee20d01f958f6a92824cc1`, including Lint, Unit/Robolectric, Debug APK and Signed Release APK.
