@@ -72,3 +72,20 @@
 ## 8. الخطوة التالية
 
 انتظار CI على exact report-bearing HEAD، ثم تحديث وصف PR وIssue #77 بنتيجة CI والـ Artifact. يراجع سالم حدود التغطية ويقرر القبول أو يطلب استكمال اختبار Activity بعد تسوية ملكية `MainActivity.kt`.
+
+
+---
+
+## ملحق تحقق نهائي — 2026-12-10
+
+هذا الملحق يصحح الحالة الزمنية في الأقسام السابقة التي كُتبت قبل اكتمال CI؛ لا يحذف السجل التاريخي السابق.
+
+- **Exact report-bearing HEAD السابق:** `f0ea45cca52bba9451fc0519709732a33f730356`.
+- **GitHub Actions:** [run #48511982263](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48511982263) — **SUCCESS** على الرأس المذكور.
+- **النتائج:** Scope guard PASS؛ Android Lint PASS؛ Unit/Robolectric tests PASS؛ Debug APK build PASS؛ artifact upload PASS.
+- **Signed Release APK:** SKIPPED وفق إعداد workflow لحدث pull_request؛ لا أدعي اختبار توقيع Release على هذا الـ PR.
+- **Debug artifact:** `16387667052`، الحجم `3,853,126` bytes؛ SHA-256 `335b501ba5d8203c61e03d4294fb1082f9efa2350975f1db572994051d490921`.
+- **الملفات والاختبارات:** لا تغييرات إنتاجية؛ ملف الاختبار الجديد يضيف 8 اختبارات مركزة. لم أشغّل Gradle محلياً، ولم أنفذ emulator أو هاتفاً حقيقياً أو SAF/OpenList حي.
+- **حالة التسليم:** SUBMITTED؛ PR #145 ما زال Draft/Open/unmerged، والمراجعة والاعتماد والدمج لسالم.
+- **الخطوة التالية:** مراجعة سالم المستقلة؛ أي طلب Activity-level يتطلب أولاً تسوية ملكية MainActivity مع فروع خالد.
+
