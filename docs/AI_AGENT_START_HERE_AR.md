@@ -306,3 +306,11 @@ Use docs/STATUS_HANDOFF_2026-12-10_AR.md as the current handoff. The previous 20
 - AI-021/#145, AI-027/#91 and AI-028/#99 are synchronized with main and their CI passed; reports/PR metadata remain pending correction.
 - AI-022/#147 is test-only; Ali owns AccountComparisonIndexPolicyTest.kt and AccountComparisonOperationOwnershipTest.kt. KH-009 must use separate UI/state test files.
 - Prompt 17 NOT STARTED; real-device/SAF/OpenList/playback/upgrade QA NOT_RUN.
+
+---
+
+## أحدث نقطة بدء موثقة — 2026-12-10
+- ابدأ من `main` عند `43cd331e2ebbc9623bee20d01f958f6a92824cc1`، لا من نسخ Project Sources القديمة.
+- Main CI #48536320448 SUCCESS على هذا SHA، ويشمل Lint وUnit/Robolectric وDebug APK وSigned Release APK.
+- AI-021/#145 وAI-027/#91 وAI-028/#99 وAI-022/#147 مدمجة؛ راجع سجل التنفيذ وIssue #77 للمهام المفتوحة.
+- لا تعتبر PR #144/#149 منجزة قبل CI النهائي ومراجعة سالم. Prompt 17 NOT STARTED.
