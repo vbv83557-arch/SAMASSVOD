@@ -592,3 +592,12 @@
 - AI-019/#144 report correction merged. AI-023/#149 report-only remains CHANGES_REQUIRED after successful retry CI; Ali must correct and sync before review.
 - KH-003/#136 remains active and must sync latest main. KH-005/#146 remains analysis-only. KH-010 is limited to the two remaining Favorites/Recent UI tests.
 - Prompt 17 NOT STARTED; live device/SAF/OpenList/playback/install/restore QA remains NOT_RUN.
+
+
+## إعادة ترتيب خارطة الطريق — Prompts 1–5 (2026-12-10)
+
+يُغلق كل Prompt وفق حزم العمل التالية دون تكرار الميزات المدمجة: P1 KH-013 Dashboard data ثم AI-029 Dashboard UI؛ P2 KH-014 File Manager core + SA-001 OpenList integration ثم AI-030 File Manager interactions؛ P3 KH-015 Duplicate detection ثم SA-002 cleanup safety؛ P4 KH-016 operation lifecycle ثم AI-031 Operations UI؛ P5 KH-017 More hub. تُنفذ المهام على فروع منفصلة بعد انتهاء الأعمال النشطة الحالية، وبحسب مصفوفة `docs/AI_WORK_ASSIGNMENTS.md`. لا يبدأ Prompt 6 أو ما بعده ضمن هذا التوزيع قبل اكتمال Prompts 1–5 ومراجعتها.
+
+الأعمال النشطة KH-003/#136 وKH-005/#146 وAI-023/#149 وSalem PR #148 تستمر حتى التسليم؛ الطوابير القديمة غير المبدوءة KH-006..012 وAI-024..026 متوقفة. لا حذف للتاريخ.
+
+Prompt 17 أصبح مرحلة الاختبارات والتحقق النهائي فقط، دون feature coding. Automated CI/Lint/compile/build اللازمة لكل PR تبقى قائمة؛ real-device وSAF/OpenList live وplayback وinstall/upgrade/restore QA تبقى NOT_RUN حتى Prompt 17.
