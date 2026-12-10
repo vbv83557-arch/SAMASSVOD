@@ -42,3 +42,16 @@
 - PR #99 يبقى Draft/Open/unmerged حتى مراجعة سالم المستقلة.
 
 **SUBMITTED — pending exact report-bearing HEAD CI and independent review.**
+
+
+## AI-028 — نتيجة CI على exact report-bearing HEAD (2026-12-10)
+
+- Exact report-bearing HEAD: `f1920551a65d46bc05447d3e94836964fbfe1e4e`.
+- CI [#48506806045](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48506806045): **SUCCESS** على هذا الرأس.
+- Android Lint: PASS؛ Unit/Robolectric: PASS؛ Debug APK build ورفع artifact وتقارير الاختبار: PASS.
+- Artifact `16384401870`، الحجم 3,868,261 bytes، SHA-256 `ca6004914ebab275a2e7e39fb27af72f351e5029d28db9e4aad4fae9eacdf269`.
+- Signed Release APK: SKIPPED في PR workflow.
+- لم تُشغّل Gradle محلياً. لا emulator/instrumentation أو جهاز فعلي أو TalkBack أو SAF/OpenList live QA.
+- PR #99 يبقى Draft/Open وغير مدمج؛ القرار النهائي بيد سالم. هذا التحديث يولد report-bearing HEAD جديداً ويتطلب CI جديداً عليه.
+
+**SUBMITTED — code/report HEAD CI verified; report refresh requires exact-head CI.**
