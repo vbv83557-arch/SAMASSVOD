@@ -125,3 +125,14 @@
 - الحجم: 3,858,598 bytes.
 - SHA-256: `ad90ca6b24c4c2fd23024aa143a98589ad5d59114bcf2cf7904d048c5f439058`.
 - artifact مرتبط بالتشغيل #48514852502 على HEAD `9f04902b65845b4109572eaf9fc0622c6eb0e7ad` فقط؛ لا يثبت نجاح commit التقرير اللاحق.
+
+
+## تحقق CI النهائي على HEAD التقرير — 2026-12-10 (استكمال)
+
+- **Exact report-bearing HEAD قبل هذا الملحق:** `148c150e1ffc49cbc44772008af2b7dbc61cde25`.
+- **GitHub Actions:** [run #48516390393](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48516390393) — **SUCCESS** على exact SHA.
+- Scope guard، Android Lint، Unit/Robolectric، Debug APK build وartifact upload: **PASS**.
+- Signed Release APK: **SKIPPED** وفق pull_request workflow؛ لا أدعي تحقق signed Release في هذا التشغيل.
+- Debug artifact: [16390831031](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48516390393/artifacts/16390831031)، الحجم 3,859,823 bytes، SHA-256 `a925691e33b32741764ed0917af8a14de250f4f2ee963517ecf4253284b7edf6`.
+- لم أجر Gradle محلياً، ولم أنفذ emulator أو هاتفاً فعلياً أو SAF/OpenList live QA.
+- هذا الملحق append-only. إيداعه ينشئ report-bearing HEAD جديداً؛ يلزم CI جديد على ذلك الرأس قبل وصفه بأنه exact-head green.
