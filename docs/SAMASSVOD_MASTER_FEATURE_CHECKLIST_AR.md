@@ -305,3 +305,14 @@
 - [ ] **191** fault injection بعد تطبيق settings يثبت rollback فعلياً لـ SharedPreferences وbaseline وDB.
 - [ ] **192** CI ناجح على exact final AI-019 report-bearing HEAD بعد مزامنة main وإغلاق findings.
 - [ ] **193** مراجعة سالم المستقلة وقبول/دمج AI-019؛ لا يبدأ AI-020 قبلها.
+
+
+---
+
+## Status addendum — 2026-12-10
+
+- [ ] Prompt 0 / KH-003 Logs extraction review findings closed and accepted (PR #136 remains CHANGES_REQUIRED).
+- [ ] Prompt 7 / KH-004 Offline Index deletion accepted (PR #137 contains active TEMP protection, but CI #48506122613 has one failing test fixture).
+- [ ] Prompt 14 / AI-027 Favorites & Recent DB test slice accepted (code review positive and CI #48506354204 green; stale report status still needs correction and a new exact-head CI).
+- [ ] Prompt 14 / AI-028 Favorites & Recent UI test slice accepted (PR #99 remains CHANGES_REQUIRED).
+- [ ] Prompt 17 real-device/SAF/OpenList/install-upgrade QA executed (NOT STARTED).
