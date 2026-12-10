@@ -130,3 +130,11 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - أي commit جديد بعد CI يستلزم CI جديداً على الرأس الجديد.
 - لا تعطل post-merge main CI أو required checks قبل التحقق من Branch Protection/Rulesets؛ حماية main تتقدم على تقليل عداد Actions.
 - PR #152 دمج استدعاءات Gradle الثلاثة (Lint + Unit/Robolectric + Debug APK) في invocation واحد دون حذف أي تحقق؛ راجع تقرير سالم الخاص به.
+
+
+## تصحيح نتيجة Main post-merge CI #1066 — [VERIFIED] — 2026-12-10
+
+اكتمل CI #1066 / Run ID 48556700557 بنجاح على main SHA 51df6ce89f0b5a37c7bedd7af389e606ad6cad11. جميع الخطوات PASS: scope guard، Android Lint، Unit/Robolectric، Debug APK، Signed Release APK، ورفع Artifacts.
+- Debug artifact #16410789224 — 3,877,472 bytes.
+- Signed Release artifact #16410783295 — 2,673,193 bytes.
+- هذا يثبت CI على main بعد الدمج فقط؛ لا يثبت اختبار هاتف أو OpenList/SAF live.
