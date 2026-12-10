@@ -9,3 +9,36 @@
 - هذا التعديل توثيقي فقط؛ لا يغيّر الاختبارات أو الإنتاج. PR #99 يبقى Draft/Open وغير مدمج، بانتظار مراجعة سالم. CI جديد سيُشغّل تلقائياً على commit هذا التعديل؛ لا أزعم نتيجته قبل اكتماله.
 
 **SUBMITTED — code + report-bearing parent HEAD CI verified; documentation refresh pushed, its new CI is pending.**
+
+
+## AI-028 — استكمال دورة الحياة والتمرير الفعلي (2026-12-10)
+
+**ملاحظات المراجعة التي عولجت**
+- أضيف اختبار pause/resume حقيقي عبر Robolectric ActivityController: يحافظ على القسم المختار، root المرئي، حالة الاتصال والخطأ، وسجل DB المحلي دون تكرار؛ ثم يفتح More ويغلقه عبر Back بعد الاستئناف.
+- لم يعد teardown يبتلع Exceptions. يجمع أخطاء إغلاق ScanDatabase ودورة pause/stop/destroy وتنظيف DB/SharedPreferences، ثم يفشل الاختبار مع السبب والأخطاء الملحقة بدلاً من إخفائها.
+- اختبار compact لم يعد يكتفي بوجود ScrollView. يقيس decor ضمن حدود الشاشة compact، ويتحقق من content height أكبر من viewport ومن scroll range موجب ومن حركة scroll فعلية في Dashboard وdrawer بعد توسيع مجموعات التنقل.
+- يتحقق أيضاً من بقاء Footer مرئياً وداخل حدود الشاشة بعد تمرير Dashboard وأثناء فتح drawer.
+- راجعت SideDrawer على main: تعيين RTL/LTR موجود في كود الإنتاج؛ لم أغير أي production أو Manifest أو Gradle.
+
+**إعادة مزامنة main**
+- main: `0c800f4b46ac13dd858671085fbaafe727190a64`.
+- دمج عادي للـ main إلى فرع PR #99 دون rebase أو force-push: `224cf468a6673623ac40de35a973084af8195d47`.
+- compare main...branch قبل التصحيح: 26 commits ahead / 0 behind.
+
+**النطاق والملفات**
+- Branch: `ai/ali/prompt-1-5-dashboard-more-ui`.
+- PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/99.
+- الملفات المعدلة حصراً: `app/src/test/java/com/samavod/vod/DashboardMoreUiTest.kt` و`docs/ai-reports/ali/AI-011-report.md`.
+- لا تغييرات production أو Manifest أو Gradle، ولا ملفات تخص خالد.
+
+**التحقق**
+- CI السابق على HEAD `60868200c635d63dbeaa20b67e285265f392effb`: run `48358673191` SUCCESS؛ هذا لا يغطي اختبارات AI-028 الجديدة.
+- كود AI-028 الحالي: `17895c96aacc4499cd69f97d74b41770ec03ca8e`. تحديث التقرير يولد report-bearing HEAD جديداً ويشغّل CI عليه؛ لم تُسجل نتيجة قبل اكتمال التشغيل.
+- لم أشغل Gradle محلياً. لا emulator/instrumentation أو جهاز حقيقي أو TalkBack أو OpenList live QA.
+- Signed Release APK في PR workflow: SKIPPED.
+
+**المتبقي**
+- CI أخضر على exact report-bearing HEAD الجديد مع تحقق جميع الاختبارات ورفع Debug APK/artifacts.
+- PR #99 يبقى Draft/Open/unmerged حتى مراجعة سالم المستقلة.
+
+**SUBMITTED — pending exact report-bearing HEAD CI and independent review.**
