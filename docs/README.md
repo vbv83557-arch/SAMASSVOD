@@ -161,3 +161,11 @@
 - Main CI #48526302431 SUCCESS (Lint، Unit/Robolectric، Debug + Signed Release).
 - آخر تقرير تسليم: STATUS_HANDOFF_2026-12-10_AR.md.
 - سجل التنفيذ، توزيع المهام، سجل المشاكل وخارطة الطريق تحمل أحدث ملحق ما بعد الدمج.
+
+---
+
+## أحدث حالة بعد دمج اختبارات علي — 2026-12-10
+- Main: `43cd331e2ebbc9623bee20d01f958f6a92824cc1`; CI #48536320448 SUCCESS، بما فيه Signed Release APK.
+- AI-021/#145 وAI-027/#91 وAI-028/#99 وAI-022/#147 ACCEPTED/MERGED؛ انظر سجل التسليم وسجل المشاكل لتفاصيل CI/artifacts.
+- PR #144/#149 تقارير فقط وتنتظر CI/مراجعة؛ KH-003/#136 وKH-005/#146 ينتظران sync/CI من خالد.
+- Prompt 17 NOT STARTED.
