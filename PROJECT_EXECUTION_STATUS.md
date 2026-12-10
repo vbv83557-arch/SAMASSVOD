@@ -694,3 +694,12 @@
 - Main CI #48536320448 SUCCESS: Android scope guard, Lint, Unit/Robolectric, Debug APK, Signed Release APK. Artifacts Debug #16401069546 (3,877,918 bytes) and Release #16400739884 (2,673,196 bytes).
 - Open follow-ups: #144 AI-019 report correction (exact-head CI #48536555306 IN_PROGRESS); #149 AI-023 ownership reconciliation (run #48536576626 failed due MavenArtifactFetcher IOException across 146 tests; failed job rerun requested); #136 KH-003 requires sync with this main; #146 KH-005 is analysis-only and requires sync/CI.
 - Prompt 14: PR #107 + AI-027/#91 cover most UI/DB acceptance. KH-010 remains narrowed to UI Add Favorite for file/folder and Recent row metadata presentation. Prompt 17 NOT STARTED; live device/SAF/OpenList/playback/upgrade QA NOT_RUN.
+
+---
+
+## تصحيح الحالة بعد دمج PR #144 — 2026-12-10
+- PR #144 / AI-019 report correction ACCEPTED/MERGED عند `457de715207c760617cf7ee84ca19a62804aaa6e`; التغيير append-only في تقرير علي فقط.
+- Exact PR CI #48536555306 SUCCESS؛ Debug artifact #16401286891 (3,878,575 bytes).
+- Main CI بعد دمج #144: #48538432883 IN_PROGRESS عند إعداد هذا الملحق؛ لا يسجل PASS قبل اكتماله.
+- PR #149 retry CI #48536576626 SUCCESS على HEAD `f52a687fecf60d72351549537f5690cd2b2845b1`, artifact #16402761756 (3,875,565 bytes). PR #149 ما زال CHANGES_REQUIRED لتضييق تقرير AI-023، ثم مزامنة main 457de وإعادة CI.
+- KH-003/#136 وKH-005/#146 يجب أن يزامنا main 457de بدمج عادي؛ KH-005 تحليل فقط.
