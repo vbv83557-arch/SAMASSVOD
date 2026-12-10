@@ -281,3 +281,13 @@ Prompt 17 remains NOT STARTED; no physical-device, live SAF-provider or live Ope
 - حدّث issue register والـroadmap والتقارير بعد كل merge؛ لا تدمج من أجل اللون الأخضر وحده.
 
 Prompt 17 NOT STARTED. الهاتف/SAF/OpenList live/playback/install-upgrade/restore = NOT_RUN.
+
+
+## ملحق تسليم — تحديث CI وAI-030 (2026-12-10)
+
+- KH-013/#155 HEAD `dfb8d8ff2d1de802f7ae116bed697132451c6bf3`: CI #1102 SUCCESS، artifact #16425816977 (3,893,094 bytes). لا قبول؛ `indexedBytes == null` ما زال يترجم إلى NoIndexedStorage. يلزم Unavailable واختبار null/zero ومصدر inputs.
+- AI-029/#156 HEAD `533bf70799737209b9ce47f6882d9f9fe6339a27`: CI #1100 SUCCESS، artifact #16424882000 (3,903,089 bytes). التقرير يحتاج تسجيل CI #1100 وإعادة CI على report-bearing commit الجديد. Renderer غير مربوط بالإنتاج.
+- SA-001/#157 HEAD `933cdbc444ba770ff35c01aed5eefdd502046955`: CI #1104 IN_PROGRESS.
+- AI-030: بدأ علي فرعاً مستقلاً و3 ملفات UI-only؛ scope authorized بالتوازي، مع early finding duplicate LOAD_MORE. لا API/DB/MainActivity wiring.
+- PR #158: CI #1101 SUCCESS على HEAD السابق؛ هذا الملحق يتطلب exact-head CI جديداً.
+- لا تغييرات حية/جهاز؛ Prompt 17 NOT STARTED.
