@@ -584,3 +584,11 @@
 - AI-019/#144 تصحيح تقرير فقط مدمج عند `457de715207c760617cf7ee84ca19a62804aaa6e`; CI #48536555306 SUCCESS.
 - AI-023/#149 إعادة CI نجحت #48536576626، لكن التقرير ما زال CHANGES_REQUIRED لتضييق الفجوات؛ لا دمج حتى مزامنة main 457de وتصحيح التقرير وCI جديد.
 - KH-003/#136 وKH-005/#146 يجب مزامنتهما مع main 457de. Main CI #48538432883 IN_PROGRESS بعد دمج #144.
+
+---
+
+## أحدث نقطة تكامل — 2026-12-10
+- Current main `457de715207c760617cf7ee84ca19a62804aaa6e`; Main CI #48538432883 SUCCESS، بما في ذلك Signed Release APK.
+- AI-019/#144 report correction merged. AI-023/#149 report-only remains CHANGES_REQUIRED after successful retry CI; Ali must correct and sync before review.
+- KH-003/#136 remains active and must sync latest main. KH-005/#146 remains analysis-only. KH-010 is limited to the two remaining Favorites/Recent UI tests.
+- Prompt 17 NOT STARTED; live device/SAF/OpenList/playback/install/restore QA remains NOT_RUN.
