@@ -101,3 +101,12 @@
 - Prompt 0 / KH-003 and Prompt 7 / KH-004 remain CHANGES_REQUIRED pending their specific test/report fixes and exact-head CI.
 - Prompt 14 / AI-027 database tests have passed code review and CI #48506354204, but final acceptance awaits correction of stale report status and a new exact-head CI. AI-028 UI tests remain CHANGES_REQUIRED.
 - Prompt 17 remains NOT STARTED. Real-device, live SAF, live OpenList, installation/update, signing verification on device, and data-preservation QA must remain NOT_RUN until performed with evidence.
+
+
+## Latest status evidence — 2026-12-10
+
+- Main post-PR-142 CI #48507248753 SUCCESS on 9f9d9814ebe724eaa01df1dfc320c6437568d034.
+- AI-027 / PR #91 report correction HEAD 1c574766e781a303dd864ce5bd367a1ff76a607a; CI #48508201743 SUCCESS. Branch 22 ahead / 2 behind main; merge main and rerun CI before acceptance.
+- KH-004 / PR #137 report-bearing HEAD 7263acbde8250a822701f7b2d1d08fb602783762; CI #48508293946 SUCCESS. Branch 11 ahead / 2 behind main; merge main and rerun CI before acceptance.
+- AI-028 / PR #99 and KH-003 / PR #136 remain CHANGES_REQUIRED.
+- Prompt 17 remains NOT STARTED; physical device, SAF provider, OpenList live, install/update and data-preservation QA remain NOT_RUN.
