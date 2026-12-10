@@ -122,3 +122,11 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 ## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
 
 [VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.
+
+
+## سياسة CI المجمّع — 2026-12-10
+- اجمع كل تعديلات المهمة والاختبارات والتقرير ومزامنة main قبل Push النهائي؛ تجنب Push لكل commit وسيط.
+- شغّل CI مرة واحدة على exact final PR HEAD. لا تعِد تشغيل نجاح سابق على الرأس نفسه. عند فشل jobs دون تعديل كود، أعد تشغيل jobs الفاشلة فقط إن أمكن.
+- أي commit جديد بعد CI يستلزم CI جديداً على الرأس الجديد.
+- لا تعطل post-merge main CI أو required checks قبل التحقق من Branch Protection/Rulesets؛ حماية main تتقدم على تقليل عداد Actions.
+- PR #152 دمج استدعاءات Gradle الثلاثة (Lint + Unit/Robolectric + Debug APK) في invocation واحد دون حذف أي تحقق؛ راجع تقرير سالم الخاص به.
