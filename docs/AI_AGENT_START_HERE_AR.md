@@ -314,3 +314,11 @@ Use docs/STATUS_HANDOFF_2026-12-10_AR.md as the current handoff. The previous 20
 - Main CI #48536320448 SUCCESS على هذا SHA، ويشمل Lint وUnit/Robolectric وDebug APK وSigned Release APK.
 - AI-021/#145 وAI-027/#91 وAI-028/#99 وAI-022/#147 مدمجة؛ راجع سجل التنفيذ وIssue #77 للمهام المفتوحة.
 - لا تعتبر PR #144/#149 منجزة قبل CI النهائي ومراجعة سالم. Prompt 17 NOT STARTED.
+
+---
+
+## نقطة البدء الأحدث — 2026-12-10 (بعد PR #144)
+- ابدأ من main عند `457de715207c760617cf7ee84ca19a62804aaa6e`.
+- Main CI #48538432883 SUCCESS على exact SHA؛ Lint وUnit/Robolectric وDebug APK وSigned Release APK PASS.
+- Debug artifact #16401643294، Release artifact #16401652690.
+- PR #149 لا يزال CHANGES_REQUIRED رغم نجاح إعادة CI؛ اقرأ Issue #77 قبل بدء AI-023 أو أي مهمة متداخلة. Prompt 17 NOT STARTED.
