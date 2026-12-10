@@ -343,3 +343,10 @@
 - CI exact PR head #48536555306 SUCCESS؛ Debug artifact #16401286891 (3,878,575 bytes).
 - PR #149 فشل أولاً بسبب MavenArtifactFetcher IO ثم نجحت إعادة التشغيل #48536576626؛ أبقيت CHANGES_REQUIRED على محتوى التقرير وليس على CI، وطلبت تضييق نطاق AI-023 ومزامنة main 457de.
 - Main CI بعد #144 #48538432883 كان IN_PROGRESS عند كتابة هذا الملحق.
+
+---
+
+## 2026-12-10 — CI main بعد دمج PR #144
+- تحققت من Main CI #48538432883 على exact main SHA `457de715207c760617cf7ee84ca19a62804aaa6e`: scope guard، Lint، Unit/Robolectric، Debug APK، Signed Release APK كلها SUCCESS.
+- Debug artifact #16401643294 (3,874,366 bytes)، Release artifact #16401652690 (2,673,197 bytes).
+- حدّثت قرارات الملكية: PR #149 CI retry نجح لكن التقرير CHANGES_REQUIRED؛ KH-003/KH-005 sync إلى 457de؛ KH-010 يبقى بفجوتي UI فقط.
