@@ -95,3 +95,25 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 - لا اختبارات Gradle محلية أو هاتف فعلي أو OpenList/SAF حي أو playback؛ الأخيرة NOT_RUN ومؤجلة إلى Prompt 17.
 
 هذا الملحق يغير التقرير وبالتالي ينشئ commit توثيقياً جديداً؛ لذلك CI #1092 يثبت كود الرأس السابق فقط. يلزم CI جديد على exact report-bearing HEAD قبل اعتبار بوابة CI الحالية مكتملة. لا تزال المهمة SUBMITTED، والربط داخل Activity/adapter الإنتاجي BLOCKED بحدود الملكية والتكامل الموضحة أعلاه.
+
+
+## رد المراجعة المستقلة وخطة التكامل — 2026-12-10
+
+[VERIFIED] راجع سالم الملفات الخمسة وأكد أن طبقة presentation/renderer واختباراتها معزولة ومفيدة، لكنه أبقى AI-029 تحت المراجعة لأن Renderer غير مربوط بواجهة Activity الإنتاجية. لم تصدر موافقة على تعديل `MainActivity.kt`؛ لذلك لا أعد المهمة مكتملة ولا أغيّر هذا الملف.
+
+### خطة التكامل المقترحة — تتطلب تفويض سالم قبل أي تعديل
+
+1. **مصدر البيانات:** بعد تصحيح KH-013 وإتاحة عقده المعتمد، يضاف adapter صغير في ملف UI مملوك لعلي يحول الحالات الفعلية إلى model؛ لا تُستخدم fixtures في الإنتاج، ولا يُفسر unknown/unavailable على أنه صفر.
+2. **نقطة الربط:** يحدد سالم allowlist منفصلة وseam صريحاً داخل `MainActivity.home()` أو يخصص ملف host/adapter مستقل. لن أعدل `MainActivity.kt` أو أي ملف مشترك قبل هذا التفويض.
+3. **الحفاظ على الوظائف الحالية:** لا يستبدل التكامل الشاشة الحالية wholesale. يجب الحفاظ على Recent files وRecent videos، وdownload progress (بما فيه indeterminate)، وpartial-data/error alerts، والحساب/آخر scan summary، ومركز العمليات، والتنقل السفلي الحالي حيث يتوافق مع الوجهات الفعلية. لا يعاد بناء هذه المكونات الموجودة.
+4. **ربط callbacks:** تربط metric/shortcut destinations فقط بوجهات موجودة ومتحقق منها؛ يربط Refresh بمسار الاتصال الحالي ذي single-flight guard، مع منع التكرار أثناء CONNECTING وعدم محاولة الاتصال دون حساب صالح.
+5. **اختبارات التكامل:** تضاف اختبارات regression للضغط على status/account summary، كل metric/shortcut destination، refresh single-flight/CONNECTING/no-account، وبقاء recent/download/alerts/bottom navigation ظاهرة بعد تركيب renderer. تضاف Activity recreation وRTL/LTR ضمن الاختبارات الآلية المناسبة. لا تحل هذه الاختبارات محل Prompt 17 على جهاز فعلي.
+
+### بوابة القرار
+
+[BLOCKED] المطلوب من سالم هو تحديد أحد المسارين كتابةً في Issue #77 أو PR #156: (أ) allowlist دقيقة لملف/نقطة ربط التكامل مع إبقاء ملكية الملفات المشتركة واضحة، أو (ب) قبول PR #156 صراحةً كمكوّن UI مستقل محدود النطاق دون اعتباره إكمال Prompt 1 الإنتاجي. حتى ذلك الحين تبقى PR Draft/Open وAI-029 UNDER_PRIMARY_REVIEW؛ لا أبدأ AI-030 ولا أدعي اكتمال Dashboard الإنتاجية.
+
+### حالة الرأس والتحقق بعد تحديث التقرير
+
+- كود العرض اختُبر في CI #1092 / run `48578246038` بنجاح على `f8fa3f3d6edb8307d79f3e41253c3d0c0284979c`، مع Signed Release SKIPPED في PR workflow.
+- هذا التحديث توثيقي فقط. الرأس الجديد بعده يحتاج تشغيل CI جديداً على exact HEAD؛ لا يُنقل نجاح #1092 تلقائياً إلى commit التقرير الجديد.
