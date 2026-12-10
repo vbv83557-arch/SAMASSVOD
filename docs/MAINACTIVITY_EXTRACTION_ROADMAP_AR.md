@@ -123,3 +123,10 @@ CI PR [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/4764148269
 - KH-003 LogsScreen extraction ما زال في PR #136 على فرع قديم؛ يجب دمج main الحالي 3613e524... بدمج عادي وحفظ تغييرات KH-004 وKH-003 معاً في MainActivity، ثم CI.
 - KH-005 لا يملك MainActivity؛ تحليل فقط حتى يقرر سالم نطاقاً حصرياً بعد KH-003.
 - لا تعتبر استخراج Logs وحده إكمالاً لخطة فصل MainActivity بالكامل.
+
+---
+
+## تحديث ملكية MainActivity — 2026-12-10
+- بعد دمج PRs #145/#91/#99/#147 لا توجد تغييرات إنتاجية في MainActivity ضمن هذه الدمجات.
+- KH-003/#136 ما زال المالك الوحيد لتغييرات LogsScreen/MainActivity في PR المفتوح؛ يجب أن يدمج main الحالي `43cd331e2ebbc9623bee20d01f958f6a92824cc1` بدمج عادي ويحافظ على تغييرات KH-004 المدمجة، ثم يشغّل CI على exact head.
+- لا يمنح KH-005 أو علي ملكية متزامنة لـMainActivity. أي extraction إضافي يتطلب تكليفاً منفصلاً.
