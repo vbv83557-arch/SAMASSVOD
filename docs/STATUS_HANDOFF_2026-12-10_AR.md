@@ -260,3 +260,24 @@ Prompt 17 remains NOT STARTED; no physical-device, live SAF-provider or live Ope
 **التفعيل:** خالد يواصل KH-013 في فرعه المخصص. علي يبدأ AI-029 الآن بالتوازي، على ملفات UI/presentation/tests منفصلة، باستخدام fixtures تمثل حالات العقد المقترح؛ لا يلمس DashboardData.kt أو مصادر البيانات أو MainActivity.kt المشترك دون تفويض. AI-030 وAI-031 يمكنهما أيضاً تنفيذ أجزاء UI المستقلة بfixtures بالتوازي مع KH-014/KH-016، بينما ينتظر الربط الفعلي العقود المعتمدة.
 
 لا يعاد تفعيل أي مهمة PAUSED/SUPERSEDED بهذا القرار. تقارير علي في docs/ai-reports/ali/ وتقارير خالد في docs/ai-reports/khaled/ وتقارير سالم في docs/ai-reports/salem/.
+
+
+## أحدث تسليم تشغيلي — بعد دمج PR #154 (2026-12-10)
+
+**Current main:** `26b03c9b2180b562bacf830dcfcd2632d6c4f561`.
+**Main CI:** #1095 / run `48586087750` SUCCESS على exact SHA؛ Debug artifact #16425370872 (3,884,295 bytes)، Signed Release artifact #16424166733 (2,675,159 bytes).
+
+### أين توقف العمل؟
+1. **خالد / KH-013 / PR #155:** current report HEAD `0681d9ffd9839fc70419f5ae23679f2880cb5d6b`; CI #1097 IN_PROGRESS عند آخر تحقق. الكود ما زال يعامل null indexedBytes كـNoIndexedStorage. أصلح الحالة وأضف test null-vs-zero، وثبّت مصادر inputs وdata aggregation seam، ثم CI على exact final report-bearing HEAD.
+2. **علي / AI-029 / PR #156:** current report HEAD `9d32bc41660f03e392f39f5ed72a0d9e0943e2d1`; CI النهائي غير مرصود. CI #1092 نجاح على HEAD سابق فقط. لا تعديل MainActivity؛ renderer غير موصول. سالم يقرر فرع wiring بعد استقرار KH-013، مع الحفاظ على Recent files/videos وdownload progress وpartial-data alerts وOperations Center والتنقل الحالي.
+3. **سالم / SA-001 / PR #157:** HEAD `85d83ade6911da552b43f58b3e12f20d8ddc6a19`; CI #1098 IN_PROGRESS. تدقيق source/tests وتحديث توثيق فقط؛ لا تغييرات إنتاجية أو live-server claims.
+4. **PR #153:** لا يدمج؛ base قديم ومتباعد. احتفظ به وبسجلاته التاريخية.
+
+### الخطوة التالية
+- راقب اكتمال CI #1097 و#1098 على exact HEAD.
+- لا تقبل KH-013 قبل إصلاح null/zero وإثبات مصدر inputs.
+- لا تقبل AI-029 كإكمال Prompt 1 قبل تكامل الإنتاج واختبارات التنقل/refresh والحفاظ على المكونات الموجودة.
+- بعد استقرار العقد، يفتح سالم فرعاً مستقلاً لتكامل MainActivity أو يمنح allowlist محددة.
+- حدّث issue register والـroadmap والتقارير بعد كل merge؛ لا تدمج من أجل اللون الأخضر وحده.
+
+Prompt 17 NOT STARTED. الهاتف/SAF/OpenList live/playback/install-upgrade/restore = NOT_RUN.
