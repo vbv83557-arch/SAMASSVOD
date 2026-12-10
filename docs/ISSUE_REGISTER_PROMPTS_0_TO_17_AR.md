@@ -568,3 +568,15 @@
 - PR #140: 28 ahead / 7 behind main, merge base 6dfe80a596744859dbf2abd08cd03e43a439f9fd; requires full current-main reconciliation and current status corrections before merge.
 - PR #134/#135 and #71/#83/#113/#122 remain preserved pending unique-content reconciliation. Do not merge stale snapshots or delete branches.
 - Prompt 17 NOT_STARTED. Real device, SAF-provider, OpenList-live, upgrade/install and external-player QA remain NOT_RUN.
+
+
+---
+
+## Live status correction — 2026-12-10 (after exact-head CI completion)
+
+- Main remains `9f9d9814ebe724eaa01df1dfc320c6437568d034`; post-PR-142 main CI #48507248753 is **SUCCESS**. Debug artifact #16385117534 (3,854,848 bytes; SHA-256 8b70cd0babb6489ce06b40b73b530d5127b78c6a9a9753ffe806ad6596e3e043); Signed Release artifact #16384047458 (2,671,911 bytes; SHA-256 f1606bea3c32d96764b50b6b9267950d6c78ac3cb07dab45a6212b6ebfdae61b).
+- AI-027 / PR #91: report correction HEAD `1c574766e781a303dd864ce5bd367a1ff76a607a`; CI #48508201743 **SUCCESS** (Lint, Unit/Robolectric, Debug APK/artifact). Artifact #16384658309 (3,858,690 bytes; SHA-256 2ac8308b20cebeafe1677af16318b6a7ac6133d501c90d0003843d6fa2f62660). Branch remains 22 ahead / 2 behind main; merge-base 0c800f4. Ali must merge current main 9f9d981 normally, update report/PR metadata and run CI on the synchronized final HEAD. Status UNDER_PRIMARY_REVIEW.
+- KH-004 / PR #137: report-bearing HEAD `7263acbde8250a822701f7b2d1d08fb602783762`; CI #48508293946 **SUCCESS** (Lint, Unit/Robolectric, Debug APK/artifact). Artifact #16384839781 (3,855,514 bytes; SHA-256 611bc1de6d52f2811e376d209452a187cff3b4d7861e907278711ea149d18ea2). Branch remains 11 ahead / 2 behind main; merge-base 0c800f4. Khaled must merge current main 9f9d981 normally, update report/PR metadata and run CI on the synchronized final report-bearing HEAD. Status UNDER_PRIMARY_REVIEW, not accepted.
+- PR #143 docs refresh: CI #48508471555 **SUCCESS** on exact HEAD `00b138c3048ed48db268177fc3a830da408e70e9`; artifact #16383529569 (3,855,331 bytes; SHA-256 a37502f80eac4d2f203c3ba9e18825045bc81800077791506820ba8a1af4ebcd). This CI validates the prior docs snapshot; a further dated delta update is being added now.
+- Branch divergence recheck against main 9f9d981: KH-003 #136 = 6 ahead / 9 behind; AI-028 #99 = 28 ahead / 2 behind; PR #140 = 28 ahead / 9 behind; historical PR #134 = 52 ahead / 57 behind; PR #135 = 64 ahead / 53 behind. Preserve all historical branches and unique content.
+- Prompt 17 remains NOT STARTED; no live device/SAF/OpenList QA is claimed.
