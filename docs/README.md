@@ -147,3 +147,10 @@
 - توزيع المهام: AI_WORK_ASSIGNMENTS.md
 - خطة ما قبل Prompt 17: PRE_PROMPT_17_REMAINING_WORK_PLAN_AR.md
 - آخر main: af8588652b978bac1f13c7e2c2750d7350774871؛ Main CI #48521640724 SUCCESS (Debug + Signed Release). KH-004 مدمج.
+
+## الحالة التشغيلية المحدثة — 2026-12-10
+
+- main af8588652b978bac1f13c7e2c2750d7350774871؛ CI #48521640724 SUCCESS.
+- KH-004 مدمج. KH-003 وKH-005 ينتظران تسوية مزامنة/تقرير خالد.
+- AI-021/027/028 متزامنة مع main وCI ناجح؛ AI-022/#147 مفتوح تحت المراجعة. راجع تقرير التسليم وسجل التنفيذ لتفاصيل HEADs وartifacts وملكية الملفات.
+- Prompt 17 NOT STARTED؛ QA الهاتف وSAF/OpenList live مؤجل.
