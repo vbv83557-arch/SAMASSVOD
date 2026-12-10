@@ -228,3 +228,92 @@
 - Verified post-merge main CI #48300036401 SUCCESS, including Android Lint, Unit/Robolectric, Debug APK and signed Release APK/artifacts.
 - Reopened AI-019 / PR #127 with explicit findings and acceptance gates in Issue #77; Ali owns implementation and branch synchronization. AI-020 remains blocked until AI-019 acceptance.
 - No physical-device, live SAF provider, or live OpenList QA was performed or claimed.
+
+
+## Salem work log — 2026-12-10
+
+- Reviewed current main, agent instructions, assignment policy, prompt specifications, roadmap, issue register, compliance audit, feature checklist, handoff, and open PR inventory.
+- Independently reviewed AI-027 / PR #91 test code and exact report-bearing CI #48506354204; code review positive. Requested a correction to the report's stale pending-CI statement before acceptance.
+- Reviewed KH-004 / PR #137 transactional deletion, active-scan/TEMP guard, UI feedback and account-isolation tests. CI exposed one test-fixture failure; requested a targeted fixture correction without weakening the production guard.
+- Re-ran the failed pre-PR-142 main CI job; retry #48504076983 succeeded. Reviewed and merged docs-only PR #142 at merge commit 9f9d9814ebe724eaa01df1dfc320c6437568d034. Post-merge main CI #48507248753 was still running at the time of this log.
+- Preserved older documentation PRs and branches; no stale snapshot was merged and no historical branch/report was deleted.
+- No real-device, SAF-provider, or live OpenList QA was performed. Actual work duration was not measured and is not inferred from CI wait time.
+
+
+---
+
+## Latest evidence update — 2026-12-10
+
+- Main HEAD `9f9d9814ebe724eaa01df1dfc320c6437568d034`; post-merge CI #48507248753 SUCCESS, including Lint, Unit/Robolectric, Debug APK and Signed Release APK.
+- AI-027 / PR #91: report correction HEAD `1c574766e781a303dd864ce5bd367a1ff76a607a`; CI #48508201743 SUCCESS; artifact #16384658309 (3,858,690 bytes; SHA-256 2ac8308b20cebeafe1677af16318b6a7ac6133d501c90d0003843d6fa2f62660). Branch remains 22 ahead / 2 behind; current-main merge and another exact-head CI remain required before Salem's acceptance.
+- KH-004 / PR #137: report-bearing HEAD `7263acbde8250a822701f7b2d1d08fb602783762`; CI #48508293946 SUCCESS; artifact #16384839781 (3,855,514 bytes; SHA-256 611bc1de6d52f2811e376d209452a187cff3b4d7861e907278711ea149d18ea2). Branch remains 11 ahead / 2 behind; merge current main and rerun CI before acceptance.
+- AI-028 / PR #99 and KH-003 / PR #136 remain CHANGES_REQUIRED. Prompt 17 remains NOT STARTED.
+- No real-device, live SAF-provider, or live OpenList QA is claimed.
+
+
+---
+
+## Salem work log — live review pass, 2026-12-10
+
+- Rechecked main SHA and PR heads/runs directly through GitHub.
+- Independently reviewed AI-027 Favorites/Recent DB test source: eight DB regression tests, deterministic timestamp sentinel, no production changes. Exact synchronized HEAD CI #48509430396 SUCCESS; requested correction to stale report and PR metadata before acceptance.
+- Independently reviewed AI-028 Dashboard/More UI tests: actual compact scroll ranges and interactions, footer visibility, pause/resume state assertions, and teardown exceptions surfaced. Exact HEAD CI #48509437529 SUCCESS. Requested explicit Activity recreation test or evidence-based non-applicability; status remains CHANGES_REQUIRED.
+- Independently reviewed KH-004 transaction-level active scan guard, TEMP behavior, child-row cleanup by run_id, account isolation and bilingual UI. Exact synchronized HEAD CI #48510909204 SUCCESS. Requested report/PR body correction because they still cite an older run and INDEXING-only wording.
+- Identified same-file ownership overlap: KH-003 and KH-004 both touch MainActivity.kt. Asked Khaled to pause KH-003 MainActivity edits until KH-004 is finalized, then sync main and continue KH-003 findings.
+- Reviewed PR #144 as documentation-only correction of AI-019/PR #127 historical state; CI #48511023694 was still in progress at this snapshot.
+- Updated the 11 operational documents on Salem's PR #143 branch with a dated correction; previous CI #48510065392 passed on its earlier HEAD, so the new docs HEAD requires fresh CI.
+- No PR was accepted or merged in this pass. No real-device, SAF-provider or live OpenList QA was run or claimed.
+
+
+---
+
+## Salem work log — second CI and queue reconciliation pass, 2026-12-10
+
+- Verified PR #143 exact HEAD `ff3e5820c3ff284e4c4d62103b2076ada7c6d1fd` CI #48512731229 SUCCESS; artifact #16385927932, 3,855,031 bytes, SHA-256 `192637f3ae0bfd6f45fdb9e4d823b6ff049201de8bbaf8bc52bf8fd88eb2da3c`.
+- Independently reviewed AI-021 / PR #145: test-only eight-test slice, no production or Khaled-owned file changes; CI #48511982263 SUCCESS on exact HEAD f0ea45cca52bba9451fc0519709732a33f730356; artifact #16387667052, 3,853,126 bytes. Requested report CI correction and explicit AI-020/PR #108 historical ID mapping.
+- Verified PR #144 CI #48511023694 SUCCESS on exact HEAD d2168872d46fc03348855951d3a8065e1a2047df; artifact #16387206167. Requested report append and final report-bearing CI.
+- Reconfirmed AI-027, AI-028 and KH-004 exact-head CI success but found reports still have stale pending-CI text. Their correction requests remain open.
+- Appended a current dated correction to execution status, issue register, roadmap, agent start, assignments, Ali queue, compliance audit, feature checklist, handoff, team roles and work log. These changes create a new PR #143 HEAD; fresh exact-head CI is required.
+- No PR accepted or merged in this pass; no physical-device, SAF-provider or live OpenList QA was performed or claimed.
+
+
+---
+
+## تصحيح الحالة الحية — 2026-12-10 (بعد مراجعة سالم الساعة 09:30 UTC)
+
+**المرجع التشغيلي:** main = `9f9d9814ebe724eaa01df1dfc320c6437568d034`. CI بعد دمج PR #142، run [48507248753](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48507248753)، SUCCESS: Lint وUnit/Robolectric وDebug APK وSigned Release APK. لا يوجد تغيير على main منذ ذلك التحقق.
+
+### علي — المراجعة والتسليم
+- **AI-021 / Prompt 10 / PR #145:** فرع `ai/ali/prompt-10-analytics-accuracy-lifecycle`، أحدث HEAD مرصود `148c150e1ffc49cbc44772008af2b7dbc61cde25`. CI [48516390393](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48516390393) IN_PROGRESS على هذا الرأس؛ لا تسجل PASS قبل اكتماله. آخر مراجعة سالم للكود إيجابية، والـ diff اختبار + تقرير فقط. تم توثيق تسوية AI-020/Prompt 9 مع PR #108 التاريخي (AI-016/Prompt 9)، مع الحفاظ على أرقام السجل التاريخية. يبقى AI-021 SUBMITTED / UNDER_PRIMARY_REVIEW حتى نجاح CI على أحدث تقرير.
+- **AI-027 / PR #91:** HEAD `a6b4d987c663b763bd435c3d89a1fcf05ec4beb0`، CI [48509430396](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48509430396) SUCCESS، Artifact #16385551643. المراجعة البرمجية إيجابية لشريحة اختبارات قاعدة البيانات؛ لا قبول بعد لأن تقرير علي ووصف PR يحتاجان تحديثاً يثبتان run/artifact النهائيين ثم CI على exact report-bearing HEAD.
+- **AI-028 / PR #99:** HEAD `88e6bae7cb23831c6e4746b7a41bf441e0fdea77`، CI [48509437529](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48509437529) SUCCESS، Artifact #16385234157. تم إثبات scroll range والتفاعل وظهور Footer ومعالجة teardown وpause/resume؛ لا يوجد اختبار Activity recreation حتى الآن. الحالة CHANGES_REQUIRED حتى إضافة اختبار أو تبرير موثق مبني على دليل، وتحديث التقرير/PR وCI على الرأس النهائي.
+- **AI-019 report correction / PR #144:** تقرير فقط، HEAD `d2168872d46fc03348855951d3a8065e1a2047df`، CI [48511023694](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48511023694) SUCCESS، Artifact #16387206167. يبقى التحقق من أن التقرير ووصف PR يعكسان نتيجة CI الصحيحة على exact HEAD؛ لا تغيير في كود Prompt 8 بهذا PR.
+
+### خالد — حدود الملكية والمراجعة
+- **KH-004 / Prompt 7 / PR #137:** HEAD `9e59464f9ef357ef3e8f508ab51363cc9e975d0f`، CI [48510909204](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48510909204) SUCCESS، Artifact #16386357729. المراجعة البرمجية إيجابية لحارس active scan الذري وحالات TEMP/Paused/Interrupted وعزل الحسابات؛ يلزم التأكد من تطابق التقرير ووصف PR مع HEAD/run/artifact الحالي قبل قرار القبول.
+- **KH-003 / PR #136:** CHANGES_REQUIRED. تبقى اختبارات query/filter الفعلية وIME submit واستعادة 14dp spacing وتحديث التقرير/PR. تعديلات MainActivity متوقفة حتى إنهاء KH-004 لتجنب تداخل الملكية؛ لا يبدأ KH-005 قبل قرار سالم.
+
+### توثيق سالم وبوابات المشروع
+- **PR #143:** فرع سالم `ai/salem/prompt-0-status-audit-2026-12-10`، HEAD السابق `bdae8af29b0a2398b26989eb5e038d0005d2ed46`، 14 ملفاً توثيقياً، CI [48513928148](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48513928148) SUCCESS على ذلك الرأس، Artifact #16389180158. أُضيف هذا التصحيح اللاحق بسبب تحديثات علي بعد ذلك؛ يلزم CI جديد على HEAD الناتج قبل الدمج.
+- PR #140 و#134/#135 و#71/#83/#113/#122 تبقى محفوظة حتى تسوية المحتوى الفريد؛ لا حذف للفروع أو التقارير التاريخية ولا دمج snapshots قديمة.
+- **Prompt 17: NOT STARTED.** اختبار هاتف فعلي وSAF provider حي وOpenList live والترقية/الاستعادة الواقعية ومشغل خارجي: NOT_RUN/DEFERRED. لا يعتبر CI أو Robolectric بديلاً عنها.
+- لا يوجد قبول أو دمج لأي PR برمجي ضمن هذا التحديث. سالم يحتفظ بقرار ACCEPTED / CHANGES_REQUIRED / REJECTED والدمج النهائي.
+
+
+---
+
+## تصحيح مرجع Artifact لتشغيل توثيق سالم — 2026-12-10
+
+[VERIFIED] CI #48516914490 SUCCESS على exact HEAD `0c362ac465ec403c1b14d0c7465a94ffbafe00df`: Android scope guard وLint وUnit/Robolectric وDebug APK ورفع artifact PASS؛ Signed Release SKIPPED لحدث pull_request.
+- Artifact الصحيح: #16391466868، الاسم `samavod-debug-58e6188961d991ec43b59a6a1afd5cdead8c8739`، الحجم 3,854,777 bytes.
+- أي رقم Artifact مختلف في ملحق سابق كان غير صحيح؛ هذا التصحيح هو المرجع المعتمد ويحافظ على السجل التاريخي.
+- هذا الملحق يغير التقرير؛ يلزم CI جديد على exact report-bearing HEAD الناتج قبل الدمج.
+
+## 2026-12-10 — مراجعة ودمج KH-004
+
+- راجعت PR #137 diff كاملاً: active scan guard، transaction قبل الحذف، حذف checkpoint child rows حسب run_id، عزل الحسابات، وTEMP protection.
+- تحققت من CI #48510909204 على exact PR HEAD وartifact #16386357729.
+- حوّلت PR إلى Ready for review ثم دمجته بالـ merge method بعد اكتمال المراجعة؛ merge SHA af8588652b978bac1f13c7e2c2750d7350774871.
+- تحققت من main CI #48521640724 SUCCESS على merge SHA، بما فيه Signed Release APK. Debug artifact #16391998792 وRelease artifact #16392361648.
+- أصدرت توجيه مزامنة إلى خالد لـKH-003 وعلي لـAI-021/027/028، ومنعت تداخل KH-005 مع MainActivity.
+- لم يتم تنفيذ اختبار جهاز فعلي أو SAF provider أو OpenList live.
