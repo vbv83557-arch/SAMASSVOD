@@ -469,3 +469,65 @@
 - **AI-019 / Prompt 8 / PR #127:** reactivated as **ACTIVE / CHANGES_REQUIRED** after AI-018 acceptance. Ali owns branch `ai/ali/prompt-8-backup-restore-integrity`, current submitted HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`, old base `6860614ff9e7e2fda201aa5d4310609c935e4375`. It is 9 commits ahead / 5 behind current main and must merge latest main after CI success; no rebase/force-push. Findings include account metadata/token preservation, automation rule IDs/results, recent_files label/kind, unchecked restore insert failures, manifest appVersion/compatibility, encrypted backup/wrong-password handling, and rollback after settings application.
 - PR #91 and #99 remain open, unique Ali-owned test work awaiting current-main reconciliation after higher-priority backup/restore work. Preserve both branches and reports.
 - Prompt 17 has **NOT STARTED**. No physical Android device, live SAF provider, live OpenList, upgrade/restore on a real device, or external-player QA is claimed.
+
+
+## تحديث الحالة بعد مراجعة سالم المستقلة لـ AI-019 — 2026-12-09
+
+- main: a239aa3371ba0298b01244200ac54d28776bd190؛ CI #48302932457 SUCCESS.
+- AI-019 / PR #127: Draft/Open، الفرع ai/ali/prompt-8-backup-restore-integrity، exact report-bearing HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a.
+- CI #48309836708 SUCCESS على exact HEAD، artifact 16288766108 (3,848,354 bytes؛ SHA-256 a65a858cbcc2a3f7bbc488a014df4a923cdb293ae9dab7d8e4b3faf71d2c5331). Signed Release skipped on pull_request.
+- قرار سالم: CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW. Findings في PR comment 7553378671: (1) backup/restore لا يشمل جميع تفضيلات SettingsRepository؛ (2) rollback لا يزيل مفتاح whitelist أضافته النسخة إذا لم يكن موجوداً في snapshot السابق.
+- التكليف التصحيحي لعلي على نفس الفرع/PR في Issue #77 comment 7553416178. لا يبدأ AI-020 قبل القبول والدمج.
+- خالد (Manus) سلّم KH-001 الأمن في PR #132 وKH-002 اللغة/RTL في PR #133 كتقارير READ-ONLY؛ قبل سالم التقريرين ودُمجا. انظر التحديث اللاحق في هذا الملف.
+- PR #91 و#99 والطلبات التوثيقية القديمة تبقى محفوظة ولا تُحذف؛ تراجع بعد AI-019 وفق ترتيب الخطة.
+- Prompt 17 ما زال NOT STARTED؛ اختبار الهاتف وSAF/OpenList الحي لم ينفذ.
+
+
+## تحديث بعد قبول تقريري KH-001 وKH-002 — 2026-12-09
+
+- Latest main: eaf514d98a35ae51e69c3882c90e7285f99805da (دمج تقريري خالد). Main CI #48320914450 كان IN_PROGRESS وقت التحديث.
+- KH-001 / PR #132: report-only، ACCEPTED and merged at a91072028f9a6d779b0990797cff4a3912d5532b؛ exact PR CI #48318165864 SUCCESS.
+- KH-002 / PR #133: report-only، ACCEPTED and merged at eaf514d98a35ae51e69c3882c90e7285f99805da؛ exact PR CI #48319113122 SUCCESS.
+- لم يتغير application source أو tests أو Gradle أو Manifest في PR #132/#133. تقارير التدقيق مقبولة؛ findings التطبيق تبقى OPEN وليست fixed.
+- خالد أكمل KH-001 وKH-002؛ status WAITING_FOR_ASSIGNMENT ولا يبدأ مهمة جديدة دون توجيه سالم.
+- AI-019 / PR #127 ما زال CHANGES_REQUIRED؛ علي يملك إصلاح الملاحظتين المسجلتين في Issue #77 comment 7553416178. AI-020 محجوب.
+- KH-001 security backlog: تصادم SecureStore tokenKey بسبب String.hashCode (High)، legacy plaintext sources.token (High)، HTTP error-body logging/redaction (Medium)، Android backup policy (Medium Risk)، 429/5xx classifier/backoff (Low).
+- KH-002 localization/accessibility backlog: Activity logs English strings (Medium)، bulk rename hints (Medium)، missing contentDescription (Medium)، stale About version heading (Low). Input-direction and localization-coverage observations remain risks pending device/automated verification.
+- لا يوجد اختبار جهاز أو TalkBack أو OpenList حي أو Android Backup فعلي في هذه المراجعات.
+
+
+## جرد PRs المفتوحة بعد مراجعة جميع الفروع — 2026-12-09
+
+**main:** eaf514d98a35ae51e69c3882c90e7285f99805da؛ main CI #48320914450 SUCCESS.
+
+| PR | النطاق | حالة الفرع مقابل main | آخر CI على HEAD المذكور | القرار الحالي |
+|---|---|---|---|---|
+| #71 | توثيق تاريخي Prompt 12 | 22 ahead / 39 behind؛ base قديم | #47683598648 SUCCESS على HEAD قديم | محفوظ؛ لا دمج قبل مقارنة المحتوى التاريخي |
+| #83 | خطة Prompts 0–16 / Prompt 17 | 14 ahead / 28 behind | #47822999597 SUCCESS على HEAD قديم | محفوظ؛ لا دمج تلقائي |
+| #91 | DB tests للمفضلة/الحديث + تقرير AI-009 | 8 ahead / 19 behind | #48015001850 FAILURE؛ job بلا step summaries، فلا يمكن نسبته لفشل اختبار/compile | فريد ومفيد؛ يحتاج current-main merge وCI جديد ومراجعة تغطية Prompt 14 |
+| #99 | Dashboard/More UI tests + تقرير تاريخي | 20 ahead / 19 behind | #48014995198 FAILURE؛ job بلا step summaries، فلا يمكن نسبته لفشل اختبار/compile | محفوظ؛ يحتاج current-main merge وCI جديد ومراجعة diff كاملة |
+| #113 | مزامنة توثيق التنفيذ وسجل المشاكل | 13 ahead / 19 behind | #48008246866 SUCCESS على HEAD قديم | محفوظ؛ لا دمج بسبب تقادم base وتداخل التوثيق |
+| #122 | مزامنة handoff/status docs | 1 ahead / 12 behind | #48245237386 FAILURE؛ job بلا step summaries | محفوظ؛ يلزم مقارنة التغييرات الفريدة مع تحديثات التوثيق الحالية |
+| #127 | AI-019 / Prompt 8 | 31 ahead / 4 behind | #48309836708 SUCCESS على exact report-bearing HEAD | CHANGES_REQUIRED؛ إصلاحات علي مطلوبة، لا دمج |
+| #134 | تحديث تعليمات وتقارير سالم | 23 ahead / 4 behind قبل آخر تحديث توثيقي | #48322191752 كان IN_PROGRESS قبل آخر commit | Draft؛ ينتظر CI على exact final HEAD ومراجعة diff |
+
+- PR #132 و#133 أُدمجا كتقارير تدقيق فقط؛ PR #124 و#131 مدمجان كما في سجل الحالة.
+- لم تُحذف أي فروع أو تقارير تاريخية. لا تعني mergeable=true أن PR آمن للدمج؛ يجب مزامنة base ومراجعة diff وCI على الرأس النهائي.
+
+
+## نقطة الحالة النهائية بعد تحديث الوثائق — 2026-12-09
+
+- main الحالي eaf514d98a35ae51e69c3882c90e7285f99805da؛ CI #48320914450 SUCCESS.
+- AI-019 / PR #127 لم يتغير منذ مراجعة سالم: HEAD 7b4392130d92eabaa3a28fa312f5526093b4516a، CI #48309836708 SUCCESS، الحالة CHANGES_REQUIRED، المالك علي، لا دمج ولا AI-020 حتى إغلاق الملاحظتين.
+- PR #132/#133 مدمجان كتقارير تدقيق فقط؛ لا إصلاحات تطبيق. خالد WAITING_FOR_ASSIGNMENT.
+- PR #134 هو توثيق سالم فقط؛ آخر head قبل هذا التحديث a30c06fb290efe7bd4f6c5b5a7b4aa5c61d70a10، وCI #48324609799 كان قيد التنفيذ عند تسجيل هذه النقطة. لا يعتمد أو يدمج قبل نتيجة CI على exact final HEAD.
+\n\n## تحديث فريق التنفيذ والتكليفات — 2026-12-09\n\n- main الحالي `eaf514d98a35ae51e69c3882c90e7285f99805da`؛ CI #48320914450 SUCCESS.\n- علي يملك AI-019/#127 على HEAD `7b4392130d92eabaa3a28fa312f5526093b4516a`؛ CI #48309836708 SUCCESS، لكن الحالة CHANGES_REQUIRED بسبب settings snapshot/restore وSharedPreferences rollback. لا دمج ولا AI-020.\n- خالد أُسندت إليه KH-003..KH-007 (Prompts 0,7,9,12,13) كتسلسل مهام صعبة؛ أولها تدقيق Prompt 0 وخطة الملفات.\n- سعود أُسندت إليه SD-001..SD-005 (Prompts 10,11,14,15,16)؛ أولها تحليل Prompt 10 وخطة الاختبارات.\n- PR #134 توثيقي؛ CI #48324979964 SUCCESS على exact HEAD db0598a2a6e6fb93e392c62fa51870350529cea0؛ تتم إضافة ملحق الفريق إليه.\n- لا تنفيذ لPrompt 9+ قبل استيفاء بوابات المراحل السابقة. Prompt 17 وQA الهاتف/SAF/OpenList الحي NOT_RUN. التفاصيل في `docs/AI_TEAM_ROLES_AND_TASKS_AR.md` وIssue #77.\n
+
+## تصحيح حالة AI-019 بعد تسليم علي — 2026-12-09
+
+- علي دمج main `eaf514d98a35ae51e69c3882c90e7285f99805da` في فرع AI-019 بعملية merge عادية، وأصبح الفرع 0 commits behind.
+- كود الإصلاحات المقدم: `da88643d838bd012293d77c75aba5576666973ed`.
+- التغييرات المبلغ عنها: استكمال whitelist غير السرية من SettingsRepository في backup/restore، التطبيع عبر SettingsPolicy، إزالة مفاتيح whitelist غير الموجودة في snapshot لضمان rollback دقيق، واختبارات round-trip وfault injection بعد تطبيق settings تشمل DB/baseline/SharedPreferences.
+- CI #48327961797 على exact HEAD أعلاه كان IN_PROGRESS عند تحديث هذه اللقطة؛ Unit/Robolectric وDebug APK لم تكن قد بدأت. لا تسجل PASS قبل إعادة الفحص.
+- الحالة SUBMITTED / UNDER_PRIMARY_REVIEW مبدئياً، وليست ACCEPTED. سالم يعيد مراجعة diff والاختبارات بعد اكتمال CI. لا merge ولا AI-020 حتى قرار القبول النهائي.
+- لا يغيّر ذلك طابور سعود وخالد: التحليل وخطط الاختبار مسموحة، والتنفيذ البرمجي يظل تابعاً لترتيب Prompts وتثبيت ملكية الملفات.
