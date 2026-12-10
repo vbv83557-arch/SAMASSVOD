@@ -341,3 +341,12 @@
 - بدأت SA-001 على فرع `ai/salem/prompt-2-openlist-integration`؛ أنشأت PR #157 لتصحيح `docs/OPENLIST_API_CONTRACT_AR.md` وإضافة تقرير `docs/ai-reports/salem/SA-001-prompt-2-openlist-integration.md`. التدقيق static فقط، ولا source/test code changed ولا live-server claim.
 - لا تزال KH-013/#155 وSA-001/#157 CI exact-head قيد التنفيذ عند آخر تحقق؛ AI-029/#156 يحتاج CI على التقرير النهائي. لم يدمج أي منها.
 - Prompt 17 لم يبدأ؛ لا جهاز فعلي أو OpenList/SAF live أو playback أو install/upgrade/restore.
+
+
+## 2026-12-10 — متابعة CI وتفعيل AI-030
+
+- تحققت من KH-013 CI #1102 SUCCESS على HEAD `dfb8d8ff...` وartifact #16425816977؛ لم أقبل المهمة لأن null storage ما زال يخلط unknown مع zero.
+- تحققت من AI-029 CI #1100 SUCCESS على HEAD `533bf707...` وartifact #16424882000؛ طلبت تحديث التقرير قبل CI النهائي الجديد. لا production integration.
+- تحققت من SA-001 CI #1103 SUCCESS على HEAD سابق، ثم أضفت source/test line references وCI evidence إلى التقرير؛ HEAD الجديد `933cdbc...` ينتظر CI #1104.
+- صححت تسلسل AI-030 وصرحت لعلي ببدء واجهة مدير الملفات على branch مستقل بملفات UI فقط؛ early review رصد duplicate LOAD_MORE.
+- أضفت تصحيحاً زمنياً لحالات CI إلى PR #158 قبل إعادة CI.
