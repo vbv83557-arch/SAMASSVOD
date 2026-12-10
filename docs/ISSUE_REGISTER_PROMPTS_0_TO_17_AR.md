@@ -795,3 +795,13 @@
 - AI-019/#144 تصحيح تقرير ACCEPTED/MERGED.
 - AI-023/#149: CI retry #48536576626 SUCCESS، لكن تقريره CHANGES_REQUIRED؛ يلزم تضييق النطاق، sync إلى main 457de وCI جديد.
 - KH-003/#136 وKH-005/#146 ينتظران مزامنة 457de؛ KH-005 تحليل فقط. Prompt 17 NOT STARTED.
+
+
+## سجل قرار 2026-12-10 — تكليف Prompts 1–5
+
+- Current main `457de715207c760617cf7ee84ca19a62804aaa6e`; CI #48538432883 SUCCESS.
+- In progress: KH-003/#136، KH-005/#146 analysis-only، AI-023/#149 report-only، Salem PR #148 docs. لا توقف حتى التسليم.
+- Paused unstarted: KH-006..KH-012 القديمة وAI-024..AI-026 القديمة.
+- New work: KH-013..KH-017، AI-029..AI-031، SA-001..SA-002. التوزيع والاعتماديات في `docs/AI_WORK_ASSIGNMENTS.md` وIssue #77 comment #7585566359.
+- PR #86 مغلق وغير مدمج؛ أي وظيفة غير موجودة في main تُستعاد بمهمة جديدة بعد مراجعة diff، وليس بإعادة فتح أو دمج الفرع القديم.
+- Prompt 17 final QA only. Physical device/SAF/OpenList live/playback/install-upgrade-restore remain NOT_RUN until then.
