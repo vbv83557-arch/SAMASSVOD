@@ -54,7 +54,9 @@ SUBMITTED
 
 - Tested: `git diff --check` على محتوى المستودع الموجود؛ لم تظهر أخطاء whitespace في الملفات المتتبعة.
 - Tested: فحص وجود الملفين الجديدين وحصر `git status` بهما قبل التقرير.
-- Not Tested: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
+- Tested in CI run `48576611278` on initial HEAD `ab89f3aa540787b2f363dda1eb9aa94a5ce290e7`: Lint completed, but Unit tests failed because the test expected `IndexedStorage(0L)` while the contract correctly returns `NoIndexedStorage` for zero bytes.
+- Fixed after CI: `DashboardDataTest.invalidOrMissingFileMetricsAreUnavailableAndNeverInvented` now expects `NoIndexedStorage` for zero bytes. A new exact-head CI run is required for the corrected report-bearing commit.
+- Not Tested locally: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
 - Not Tested: هاتف Android فعلي، OpenList حي، SAF حي، playback واقعي؛ هذه الاختبارات مؤجلة إلى Prompt 17.
 - Deferred: wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.
 
