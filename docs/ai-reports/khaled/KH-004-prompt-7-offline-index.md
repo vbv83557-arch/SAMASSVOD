@@ -61,7 +61,7 @@ SUBMITTED
 - Blocked: تشغيل Gradle محلياً؛ `gradlew` غير موجود ولا توجد أداة `gradle` نظامية في بيئة التنفيذ.
 - CI الأول على guard run [48506122613](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48506122613) فشل لأن اختبار العزل القائم كان يحذف حساب A مع `checkpointA` في حالة `Running`؛ لم يكن فشل compile أو guard.
 - CI على الإصلاح النهائي run [48507070218](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48507070218) نجح على implementation HEAD `b7fdfc46bff31ba6a43906806e97d8bcfdf35d89`: Android Lint، اختبارات الوحدة/Robolectric، وبناء Debug APK. Signed release متخطى لأن PR Draft.
-- بعد ذلك تمت مزامنة الفرع مع `main` الحالي `9f9d9814ebe724eaa01df1dfc320c6437568d034` بدمج عادي في `40cb208`. يلزم CI جديد على الرأس الحامل لهذا التحديث والتقرير قبل اعتبار الأدلة نهائية.
+- بعد ذلك تمت مزامنة الفرع مع `main` الحالي `9f9d9814ebe724eaa01df1dfc320c6437568d034` بدمج عادي في `40cb208`. CI بعد المزامنة run [48509899821](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48509899821) نجح في Android Lint، اختبارات الوحدة/Robolectric، وDebug APK. Signed release متخطى لأن PR Draft. Artifact `16385404535`، الحجم 3,854,210 bytes، وبصمة ZIP `0fa1bd3625a9f7d80db782c7c6fef3a515cb4a1902c110603f2232c97482b97c`.
 - Not Tested: جهاز Android فعلي، Instrumentation، مزود SAF حقيقي، أو خادم OpenList حي.
 
 ## Account and language coverage
