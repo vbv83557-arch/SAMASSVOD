@@ -522,7 +522,18 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
         val db=writableDatabase
         db.beginTransaction()
         try{
+            val runIds=mutableListOf<Long>()
+            db.rawQuery("SELECT id FROM scan_runs WHERE account_url=?",arrayOf(account)).use{cursor->while(cursor.moveToNext())runIds+=cursor.getLong(0)}
+            db.rawQuery("SELECT run_id FROM remote_scan_checkpoint WHERE account_url=?",arrayOf(account)).use{cursor->while(cursor.moveToNext())if(cursor.getLong(0) !in runIds)runIds+=cursor.getLong(0)}
+            runIds.forEach{runId->
+                val args=arrayOf(runId.toString())
+                listOf("remote_scan_pending","remote_scan_visited","remote_scan_page_items","remote_scan_items","remote_scan_fingerprints").forEach{table->db.delete(table,"run_id=?",args)}
+                db.delete("remote_scan_checkpoint","run_id=?",args)
+            }
             db.delete("remote_inventory","account_url=?",arrayOf(account))
+            db.delete("scan_stage","account_url=?",arrayOf(account))
+            db.delete("inventory_fingerprints","account_url=?",arrayOf(account))
+            db.delete("temporary_scan","account_url=?",arrayOf(account))
             db.delete("scan_runs","account_url=?",arrayOf(account))
             db.setTransactionSuccessful()
         }finally{db.endTransaction()}
