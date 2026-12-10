@@ -194,3 +194,10 @@
 - AI-022/#147: reject partial/cancelled/unknown/not-scanned indexes; multi-account operation ownership and unknown unscoped counts.
 - All four PR heads passed exact-head CI; Main CI #48536320448 passed on combined main. No physical-device/SAF/OpenList live QA is inferred.
 - Prompt 14 remaining KH-010 tests: Add Favorite UI for file/folder; Recent row metadata fields label/kind/account/path/opened. Prompt 17 remains NOT STARTED.
+
+---
+
+## أحدث تحقق للتكامل — 2026-12-10
+- Test code baseline remains main `43cd331e2ebbc9623bee20d01f958f6a92824cc1`; subsequent PR #144 is report-only. Current main is `457de715207c760617cf7ee84ca19a62804aaa6e`.
+- Main CI #48538432883 SUCCESS على current main، بما في ذلك Unit/Robolectric وLint وDebug وSigned Release.
+- PR #149 retry CI #48536576626 SUCCESS, but its report still needs the Salem-requested scope correction. No device/live QA is implied.
