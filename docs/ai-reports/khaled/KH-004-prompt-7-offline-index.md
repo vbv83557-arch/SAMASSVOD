@@ -6,16 +6,16 @@ SUBMITTED
 
 ## Reviewed revision
 
-- Base: `6dfe80a596744859dbf2abd08cd03e43a439f9fd` (`origin/main`)
-- Final implementation commit: `cf19904db201b51523e678956650a00525d25fdd`
+- Base: `0c800f4` (`origin/main`, merged into the task branch)
+- Final implementation commit before this report update: `b7fdfc46bff31ba6a43906806e97d8bcfdf35d89`
 - Branch: `ai/khaled/kh-004-prompt-7-offline-index`
 - Scope: شاشة Offline Index، سياسة freshness، قاعدة بيانات الجرد، واختبارات الفهرس
 
 ## Executive summary
 
-كان ربط `OfflineIndexFreshnessPolicy` بالشاشة موجوداً جزئياً على `main`. الشاشة تستخدم `lastIndexedScan` و`lastSuccessfulIndexedScan` بدلاً من `lastScan` لبيانات الفهرس، وتعرض حالات الحساب الست والتحذير عند قدم البيانات. أُكمل المسار الناقص بإضافة حذف صريح للفهرس المحلي لكل حساب مع تأكيد المستخدم، ومنع الحذف أثناء الفهرسة.
+كان ربط `OfflineIndexFreshnessPolicy` بالشاشة موجوداً جزئياً على `main`. الشاشة تستخدم `lastIndexedScan` و`lastSuccessfulIndexedScan` بدلاً من `lastScan` لبيانات الفهرس، وتعرض حالات الحساب الست والتحذير عند قدم البيانات. أُكمل المسار الناقص بإضافة حذف صريح للفهرس المحلي لكل حساب مع تأكيد المستخدم، ومنع الحذف أثناء أي فحص نشط، بما فيه `TEMP`.
 
-عملية الحذف الجديدة تمسح جرد الحساب وسجل فحوصات الفهرس، وبيانات `scan_stage` و`inventory_fingerprints` و`temporary_scan`، وجميع صفوف الاستئناف التابعة لـ`run_id` داخل معاملة SQLite واحدة. لا تمس حساباً آخر، ولا تغيّر مخطط قاعدة البيانات، ولا تدّعي وجود مزامنة تفاضلية أو اتصال حي أثناء الاختبارات.
+عملية الحذف الجديدة تمسح جرد الحساب وسجل فحوصات الفهرس، وبيانات `scan_stage` و`inventory_fingerprints` و`temporary_scan`، وجميع صفوف الاستئناف التابعة لـ`run_id` داخل معاملة SQLite واحدة. تفحص المعاملة وجود `Running` أو `Paused` أو `Interrupted` غير منتهٍ قبل أي حذف، وترفض العملية مع rollback ورسالة واضحة ثنائية اللغة. لا تمس حساباً آخر، ولا تغيّر مخطط قاعدة البيانات، ولا تدّعي وجود مزامنة تفاضلية أو اتصال حي أثناء الاختبارات.
 
 ## Findings and changes
 
@@ -26,19 +26,19 @@ SUBMITTED
 - Impact: حذف `remote_inventory` مع إبقاء سجل `Completed` يجعل سياسة freshness ترى عملية فهرسة ناجحة، رغم عدم وجود بيانات فهرس محلية.
 - Remediation: أضيف `ScanDatabase.clearRemoteIndex(account)` ليحدد `run_id` الخاص بالحساب، ويحذف الصفوف التابعة ثم checkpoints وسجل `scan_runs`، إضافة إلى الجداول keyed by `account_url`، في معاملة واحدة. زر الواجهة يستخدم العملية الجديدة بعد تأكيد صريح.
 
-### [Low] إمكانية الحذف أثناء فحص جارٍ
+### [Medium] سباق حذف `TEMP` أثناء فحص جارٍ
 
-- Classification: Confirmed UI risk
-- Evidence: بطاقات الحساب في `MainActivity.offlineIndex()` كانت تعرض الإجراء دون تمييز حالة `INDEXING`.
-- Impact: حذف سجل الفحص أثناء تشغيله قد يفصل عملية الفحص عن حالتها المحفوظة.
-- Remediation: لا يظهر زر الحذف عندما تكون الحالة `INDEXING`.
+- Classification: Confirmed defect in the existing UI and data flow
+- Evidence: بطاقات الحساب في `MainActivity.offlineIndex()` لا تستنتج نشاط `TEMP` من freshness، و`ScanDatabase.clearRemoteIndex(account)` هو حد الحذف المشترك.
+- Impact: كان يمكن للحذف أن يتجاوز حالة `TEMP Running`، فيحذف checkpoint وhistory وبيانات مؤقتة بينما ما زال الفحص يعمل.
+- Remediation: أضيف `hasActiveScan(account)` لإخفاء الزر أثناء الفحص، وأضاف `clearRemoteIndex()` فحصاً داخل المعاملة يمنع الحذف الذري أثناء `Running` أو `Paused` أو `Interrupted`. عند السباق تظهر رسالة عربية/إنجليزية ولا تزال البيانات محفوظة.
 
 ## Implemented files
 
 - `app/src/main/java/com/samavod/vod/MainActivity.kt`
   - زر حذف الفهرس المحلي لكل حساب.
   - تأكيد ثنائي اللغة.
-  - منع الحذف أثناء `INDEXING`.
+  - منع الحذف أثناء أي فحص نشط، بما فيه `TEMP`.
 - `app/src/main/java/com/samavod/vod/ScanDatabase.kt`
   - `clearRemoteIndex(account)` ذرياً لكل بيانات الفهرسة والاستئناف التابعة للحساب.
 - `app/src/test/java/com/samavod/vod/OfflineIndexFreshnessDatabaseTest.kt`
@@ -46,6 +46,8 @@ SUBMITTED
   - بقاء الحساب الآخر وسجلّه وcheckpoint الخاص به.
   - إزالة `scan_stage` و`inventory_fingerprints` و`temporary_scan` وصفوف الاستئناف التابعة للحساب المحذوف.
   - إعادة الفهرسة واستبعاد `TEMP` من آخر فهرس ناجح.
+  - رفض حذف `TEMP Running` مع بقاء inventory وtemporary scan وcheckpoint وchild rows وhistory للحساب A، ثم السماح بالحذف بعد `Cancelled` مع بقاء الحساب B.
+  - assertion مباشر على خلو `scan_runs` للحساب A بعد الحذف.
 - `app/src/test/java/com/samavod/vod/OfflineIndexFreshnessPolicyTest.kt`
   - لم يتغير منطق الحالات السابق؛ الاختبارات القائمة تغطي `Empty`, `Indexing`, `Up To Date`, `Outdated`, `Sync Failed`, و`Offline`.
 - `docs/ai-reports/khaled/KH-004-prompt-7-offline-index.md`
@@ -54,9 +56,10 @@ SUBMITTED
 ## Test coverage
 
 - Tested: `git diff --check`.
-- Tested by code inspection: عزل الحسابات في `remote_inventory` والجداول keyed by `account_url`، إزالة child rows لكل `run_id`، استبعاد `TEMP` عبر `lastIndexedScan`، حفظ آخر فهرس ناجح بعد فشل لاحق، وعدم عرض الحذف أثناء `INDEXING`.
+- Tested by code inspection: عزل الحسابات في `remote_inventory` والجداول keyed by `account_url`، إزالة child rows لكل `run_id`، استبعاد `TEMP` عبر `lastIndexedScan`، حفظ آخر فهرس ناجح بعد فشل لاحق، وعدم عرض الحذف أثناء أي فحص نشط.
 - Blocked: تشغيل Gradle محلياً؛ `gradlew` غير موجود ولا توجد أداة `gradle` نظامية في بيئة التنفيذ.
-- CI على إصلاح الكود: run [48504300117](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48504300117) نجح على exact implementation HEAD `cf19904db201b51523e678956650a00525d25fdd`. نجح Android Lint، واختبارات الوحدة/Robolectric، وبناء Debug APK. فشل run [48503612156](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48503612156) سابقاً بسبب import ناقص في الاختبار، ثم أُصلح وأُعيد التشغيل بنجاح.
+- CI الأول على guard run [48506122613](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48506122613) فشل لأن اختبار العزل القائم كان يحذف حساب A مع `checkpointA` في حالة `Running`؛ لم يكن فشل compile أو guard.
+- CI على الإصلاح النهائي run [48507070218](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48507070218) نجح على implementation HEAD `b7fdfc46bff31ba6a43906806e97d8bcfdf35d89`: Android Lint، اختبارات الوحدة/Robolectric، وبناء Debug APK. Signed release متخطى لأن PR Draft.
 - Not Tested: جهاز Android فعلي، Instrumentation، مزود SAF حقيقي، أو خادم OpenList حي.
 
 ## Account and language coverage
