@@ -132,3 +132,10 @@ AI-018 / PR #124 على HEAD 013744ac3a52dc4e021a04034f13963e9266d823 مبني �
 ## تصحيح حالة PR #143 — 2026-12-10
 
 تم دمج PR #143 عند main SHA 3613e524bb9fc75a39d989f581ad8a15e7880df0. اكتمل main CI #48526302431 بنجاح، بما فيه Signed Release APK. راجع STATUS_HANDOFF_2026-12-10_AR.md وسجل التنفيذ للحالة الأحدث؛ لا تعني نتائج CI قبول PRs علي أو خالد المفتوحة.
+
+---
+
+## Project status — 2026-12-10
+- Current main: `43cd331e2ebbc9623bee20d01f958f6a92824cc1`; post-merge CI #48536320448 SUCCESS (Lint, Unit/Robolectric, Debug + Signed Release APK).
+- Four test-only PRs accepted and merged: #145 Analytics, #91 Favorites/Recent DB, #99 Dashboard/More UI, #147 Account Comparison.
+- Prompt 17 remains NOT STARTED; real-device, SAF-provider, live OpenList and playback QA are not claimed.
