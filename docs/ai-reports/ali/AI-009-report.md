@@ -145,3 +145,18 @@
 - PR #91 يظل Draft/Open/unmerged وUNDER_PRIMARY_REVIEW؛ سالم وحده يقرر القبول والدمج. لا local Gradle أو real-device/instrumentation/SAF/OpenList live QA.
 
 **SUBMITTED — current-main synchronized; exact final-head CI pending.**
+
+
+## تصحيح تقرير AI-027 بعد مزامنة current main — 2026-12-10
+
+- Current main عند المزامنة: `9f9d9814ebe724eaa01df1dfc320c6437568d034`؛ merge commit العادي إلى فرع المهمة: `4203fd65f230d2a451b3ee4cfd714f7797050ce3`.
+- Exact synchronized/report-bearing HEAD السابق: `a6b4d987c663b763bd435c3d89a1fcf05ec4beb0`.
+- CI [#48509430396](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48509430396): **SUCCESS** على exact HEAD أعلاه. Scope guard، Android Lint، Unit/Robolectric، Debug APK build وartifact upload: PASS.
+- Debug artifact [16385551643](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48509430396/artifacts/16385551643)، الحجم 3,857,925 bytes، SHA-256 `213f8164538151ed83d8d292823483fd3a0b6acd27803ef1f32f0a2ed716c8f4`.
+- Signed Release APK: SKIPPED في pull_request workflow.
+- النطاق يظل test-only/report-only: 8 DB regression tests؛ لا production أو schema أو OpenList changes. هذه الشريحة لا تغلق Favorites/Recent UI acceptance.
+- لم تُشغّل Gradle محلياً؛ لم تُنفذ emulator/instrumentation أو جهاز حقيقي أو SAF/OpenList live QA.
+- هذا الملحق append-only ويصحح pending status السابق دون محو السجل. يلزم CI جديد على commit التقرير الناتج قبل اعتباره exact-head green.
+- PR #91 يظل Draft/Open/unmerged؛ المراجعة والقبول والدمج لسالم.
+
+**SUBMITTED — prior synchronized report-bearing HEAD CI verified; this report correction awaits exact-head CI.**
