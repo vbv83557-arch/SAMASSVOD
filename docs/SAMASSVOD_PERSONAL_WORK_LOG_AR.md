@@ -335,3 +335,11 @@
 - Main CI #48536320448 SUCCESS على `43cd331e2ebbc9623bee20d01f958f6a92824cc1`; Debug #16401069546، Release #16400739884.
 - سجلت أن فشل PR #149 CI #48536576626 سببه MavenArtifactFetcher IOException في 146 test cases؛ تم طلب إعادة job الفاشل. لا أعتبره فشل assertions خاصاً بـAI-023 ولا أعتبره PASS.
 - راجعت PR #107 وFavoritesRecentUiTest.kt وحددت فجوتين ضيقتين لـKH-010: UI Add Favorite file/folder وRecent row metadata display.
+
+---
+
+## 2026-12-10 — دمج تصحيح تقرير AI-019
+- قبلت ودمجت PR #144 بعد مراجعة diff append-only في تقرير AI-019 فقط؛ merge SHA `457de715207c760617cf7ee84ca19a62804aaa6e`.
+- CI exact PR head #48536555306 SUCCESS؛ Debug artifact #16401286891 (3,878,575 bytes).
+- PR #149 فشل أولاً بسبب MavenArtifactFetcher IO ثم نجحت إعادة التشغيل #48536576626؛ أبقيت CHANGES_REQUIRED على محتوى التقرير وليس على CI، وطلبت تضييق نطاق AI-023 ومزامنة main 457de.
+- Main CI بعد #144 #48538432883 كان IN_PROGRESS عند كتابة هذا الملحق.
