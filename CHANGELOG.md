@@ -71,3 +71,10 @@
 ## Documentation status correction — 2026-12-10
 - AI-019 post-merge report correction (PR #144) merged at `457de715207c760617cf7ee84ca19a62804aaa6e`; documentation only, no application behavior or schema changes.
 - Main CI #48538432883 was running after this documentation merge at the time of this entry.
+
+---
+
+## Integration verification — 2026-12-10
+- Main after AI-019 report correction PR #144: `457de715207c760617cf7ee84ca19a62804aaa6e`.
+- CI #48538432883 SUCCESS: Lint, Unit/Robolectric, Debug APK and Signed Release APK; Debug #16401643294, Release #16401652690.
+- PR #144 changed only Ali's historical report; no application behavior/schema change.
