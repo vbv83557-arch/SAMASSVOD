@@ -65,3 +65,9 @@
 ## Testing coverage update — 2026-12-10
 - Merged regression-test slices: AI-021/#145 (Analytics accuracy/lifecycle), AI-027/#91 (Favorites/Recent database behavior), AI-028/#99 (Dashboard/More UI and Activity recreation), and AI-022/#147 (account-comparison isolation/unknown states). These merges add tests/reports only; they do not change production behavior or DB schema.
 - Main CI #48536320448 passed on `43cd331e2ebbc9623bee20d01f958f6a92824cc1`, including Lint, Unit/Robolectric, Debug APK and Signed Release APK.
+
+---
+
+## Documentation status correction — 2026-12-10
+- AI-019 post-merge report correction (PR #144) merged at `457de715207c760617cf7ee84ca19a62804aaa6e`; documentation only, no application behavior or schema changes.
+- Main CI #48538432883 was running after this documentation merge at the time of this entry.
