@@ -771,3 +771,14 @@ This dated block supersedes older task-status snapshots above; preserve those sn
 | PR #153 | Salem/docs history | Preserved Draft, stale base | Do not merge; reconcile unique content on a clean current-main branch |
 
 No shared-file concurrent edits. Ali/Khaled may continue independent work only within their existing allowlists. Salem retains all acceptance/merge decisions. Prompt 17 remains QA-only and NOT STARTED.
+
+
+## حالة متجددة للملكية — 2026-12-10
+
+| Task | Owner | Current state | Required next action |
+|---|---|---|---|
+| KH-013 / #155 | Khaled | CI #1102 SUCCESS on `dfb8d8ff...`; CHANGES_REQUIRED | Fix null-vs-zero storage, add source mapping, merge current main normally, exact-head CI |
+| AI-029 / #156 | Ali | CI #1100 SUCCESS on `533bf707...`; UNDER_PRIMARY_REVIEW | Record #1100 in report and rerun exact-head CI; integration remains Salem-owned |
+| AI-030 / P2 | Ali | Active independent UI branch, 3 commits ahead at first review | Finish renderer tests/report, remove duplicate LOAD_MORE; no backend/API/MainActivity |
+| SA-001 / #157 | Salem | CI #1104 IN_PROGRESS on `933cdbc...` | Wait for exact-head result, then review/accept or fix |
+| Docs / #158 | Salem | CI #1101 SUCCESS on previous HEAD; new append-only correction added | CI on exact final docs HEAD |
