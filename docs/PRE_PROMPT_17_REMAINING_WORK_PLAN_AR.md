@@ -166,3 +166,10 @@
 - AI-022 / PR #147 يملك حصرياً ملفي AccountComparisonIndexPolicyTest.kt وAccountComparisonOperationOwnershipTest.kt وتقرير AI-022. KH-009 لاحقاً يقتصر على فجوات UI/state في ملفات اختبار منفصلة، ولا يحرر الملفين أو يعيد هذه assertions.
 - Prompt 9: Grid والبحث/الفرز العام موجودة؛ FileItem.thumbnail يُقرأ لكنه لا يُعرض؛ تفاصيل المسلسل بلا بحث/فرز داخلي؛ FileItem/RemoteEntry لا يحتويان addedAt والفرز الزمني يعتمد modified؛ اختبارات التشغيل الحي وفشل الاتصال غير مكتملة.
 - Prompt 17 NOT STARTED؛ هاتف فعلي وSAF provider وOpenList live وتشغيل الوسائط والترقية/الاستعادة NOT_RUN/DEFERRED. لا دمج لأي PR من أعمال علي أو خالد في هذا التحديث.
+
+
+## تحديث الخطة قبل Prompt 17 — 2026-12-10
+
+تُستكمل Prompts 1–5 أولاً بالتوزيع KH-013..017 / AI-029..031 / SA-001..002 وبالترتيب العام P1 ثم P2 ثم P3 ثم P4 ثم P5. تستمر المهام التي بدأت KH-003/#136 وKH-005/#146 وAI-023/#149 حتى التسليم. لا تبدأ الطوابير القديمة غير المبدوءة KH-006..012 وAI-024..026.
+
+Prompt 17 ليس مرحلة تطوير ميزات أو دمج كود جديد. هو QA/verification فقط: instrumentation/UI، هاتف فعلي، SAF/OpenList live، playback، install/upgrade، backup/restore/data preservation، signing/release artifacts. CI الآلي يظل مطلوباً في كل PR قبل ذلك. أي عيب يعاد إلى مالك المهمة الأصلية في PR مستقل.

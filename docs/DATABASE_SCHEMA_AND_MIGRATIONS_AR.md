@@ -149,3 +149,8 @@ ScanDatabase.kt هو المرجع الوحيد لتعريف الجداول وا�
 - الحماية من حذف فهرس أثناء Running/Paused/Interrupted scan، بما في ذلك TEMP، تتم داخل المعاملة قبل أي DELETE.
 - main CI #48521640724 SUCCESS: Lint وUnit/Robolectric وDebug APK وSigned Release APK.
 - يبقى المرجع لتعريف الجداول والترحيلات ScanDatabase.kt واختبارات ScanDatabaseMigrationTest.kt.
+
+
+## قيد التغيير ضمن Prompts 1–5 وPrompt 17 — 2026-12-10
+
+المهام الجديدة لا تمنح إذناً تلقائياً لتغيير schema أو migrations. يجب على المالك إثبات الحاجة، تحديد ملف/ترحيل محدد في allowlist، توثيق التوافق مع بيانات المستخدم، وإضافة اختبارات آلية مناسبة ضمن PR. لا حذف أو إعادة إنشاء قاعدة بيانات ولا reset لبيانات المستخدم. Prompt 17 يتحقق من migrations/upgrade/restore/data preservation فقط؛ لا يكتب schema أو production code فيه.
