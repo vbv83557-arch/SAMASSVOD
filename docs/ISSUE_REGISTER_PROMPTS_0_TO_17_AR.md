@@ -537,3 +537,34 @@
 - Required findings: account metadata update while preserving local token/session; automation rule ID/result integrity and exact replacement; recent_files label/kind round-trip; fail-fast insert results while respecting intended IGNORE conflicts; appVersion/compatibility metadata; encrypted backup/wrong-password/tamper tests; rollback after settings apply restoring SharedPreferences, baseline, and DB.
 - Reuse AtomicBackupFileWriter from AI-018; do not duplicate or regress it. No schema change without version bump, migration, and upgrade tests.
 - Main CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS. Ali must run CI on exact final PR #127 HEAD after syncing and fixes.
+
+
+---
+
+## Live issue register update — 2026-12-10 (after PR #142)
+
+### Main and documentation
+- Main HEAD: 9f9d9814ebe724eaa01df1dfc320c6437568d034.
+- PR #142 merged at that SHA; docs/README.md now links the Salem report archive.
+- Main CI #48507248753 is running on the post-merge SHA. The prior retry #48504076983 on pre-PR-142 main completed SUCCESS after the initial attempt failed because Robolectric dependency downloads raised IOExceptions.
+
+### AI-027 / Prompt 14 — PR #91 — UNDER_PRIMARY_REVIEW
+- Final report-bearing HEAD: 21e295fd831a8f4a3589cea8ef06617240be3f32.
+- CI #48506354204 SUCCESS: Android Lint, Unit/Robolectric, Debug APK and artifact upload. Artifact #16383522420, 3,853,244 bytes, SHA-256 260494e2f8bd04224e741840a0dfbb2a4de55c5b72da69ef93d4535e11c34ad5.
+- Salem reviewed all eight DB tests and the deterministic timestamp sentinel fix positively. The report still says documentation-only CI is pending; Ali must append a dated correction and rerun CI on the new exact report-bearing HEAD. No acceptance/merge yet.
+- AI-028 / PR #99 / Issue #139 remains CHANGES_REQUIRED for compact scroll range/actual scrolling, Activity lifecycle/recreation, and teardown observability.
+
+### KH-003 / Prompt 0 — PR #136 — CHANGES_REQUIRED
+- HEAD ca0ca859e341390a711b3a2c8011b43fe1ef7219; no new commit.
+- Required: actual query/filter result assertions and IME submit callback, restore 14dp bottom spacing, update report/PR body, and exact-head CI.
+
+### KH-004 / Prompt 7 — PR #137 — CHANGES_REQUIRED
+- HEAD 2c6ebd56c3e1fcd003f231426d260b97276aab44.
+- Positive review: atomic account-local cleanup; hasActiveScan covers Running/Paused/Interrupted, including TEMP; UI blocks deletion with bilingual feedback; transaction guard protects the DB operation; TEMP-running rejection and cancel-then-delete test; direct assertion that A has no scan_runs while B remains intact.
+- CI #48506122613 FAILURE: 350 tests, one failure in clearingOneAccountIndexDoesNotDeleteAnotherAccountOrScanHistory at line 118. Test fixture left checkpointA's scan active; the new guard correctly rejected deletion. Finish A's scan as Completed while retaining checkpoint rows; keep B active so the resumableScan assertion remains meaningful. Salem's review comment #7580354660 records the exact correction.
+- Report and PR body are stale; update to exact current main/base, final report-bearing HEAD, CI and artifact. Do not weaken the active-scan guard.
+
+### Documentation debt and historical PRs
+- PR #140: 28 ahead / 7 behind main, merge base 6dfe80a596744859dbf2abd08cd03e43a439f9fd; requires full current-main reconciliation and current status corrections before merge.
+- PR #134/#135 and #71/#83/#113/#122 remain preserved pending unique-content reconciliation. Do not merge stale snapshots or delete branches.
+- Prompt 17 NOT_STARTED. Real device, SAF-provider, OpenList-live, upgrade/install and external-player QA remain NOT_RUN.
