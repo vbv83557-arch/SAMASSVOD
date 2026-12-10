@@ -152,7 +152,7 @@ class DashboardUiPresentationTest {
         assertEquals("0", values[DashboardUiMetricId.INDEXED_FOLDERS])
         assertEquals("0 B", values[DashboardUiMetricId.INDEXED_FILE_SIZE])
         assertNull(values[DashboardUiMetricId.DUPLICATE_GROUPS])
-        assertNull(values[DashboardUiMetricId.ACTIVE_OPERATIONS])
+        assertEquals("0", values[DashboardUiMetricId.ACTIVE_OPERATIONS])
         assertTrue(model.metrics.first { it.id == DashboardUiMetricId.INDEXED_FILE_SIZE }.label.contains("Indexed"))
         assertFalse(model.metrics.first { it.id == DashboardUiMetricId.INDEXED_FILE_SIZE }.label.contains("capacity", true))
     }
@@ -211,9 +211,11 @@ class DashboardUiPresentationTest {
             DashboardUiOperations.Active(-1) to "Unavailable"
         )
         cases.forEach { (state, label) ->
-            assertEquals(label, DashboardUiPresentation.present(
-                fixture(operations = state), DashboardUiLanguage.ENGLISH
-            ).operationsSummary)
+            val model = DashboardUiPresentation.present(fixture(operations = state), DashboardUiLanguage.ENGLISH)
+            assertEquals(label, model.operationsSummary)
+            if (state !is DashboardUiOperations.Active) {
+                assertEquals("0", model.metrics.first { it.id == DashboardUiMetricId.ACTIVE_OPERATIONS }.value)
+            }
         }
     }
 
