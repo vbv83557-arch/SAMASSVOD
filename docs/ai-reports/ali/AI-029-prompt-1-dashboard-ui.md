@@ -1,0 +1,70 @@
+# AI-029 — Prompt 1: Dashboard UI presentation
+
+## الحالة
+
+SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للاختبار؛ ربطها داخل Activity ما زال محجوباً بحدود ملكية الملف المشترك.
+
+## أساس التنفيذ والتكليف
+
+- Base SHA: `3be0aebb24138d923d5f5df991b2d7d2de3e9b99`
+- Branch: `ai/ali/prompt-1-dashboard-ui`
+- Task: AI-029 / Prompt 1
+- Owner: Ali
+- Salem authorization: Issue #77 comment [7590368466](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7590368466)
+- Ownership declaration: Issue #77 comment [7590551559](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7590551559)
+- KH-013 dependency reference: PR #155, branch `ai/khaled/prompt-1-dashboard-data`, contract HEAD `ab89f3aa540787b2f363dda1eb9aa94a5ce290e7`.
+
+## ما فُحص قبل التنفيذ
+
+- آخر `main` ورأسه الدقيق أعلاه، مع نجاح Main CI #1086 على exact SHA.
+- `MainActivity.home()` وملف `DashboardMoreUiTest.kt` لفهم العرض الحالي والسلوك الذي لا ينبغي إعادة بنائه.
+- `UiKit.kt` لاستخدام مكونات العرض المعتمدة.
+- جرد سالم في Issue #77 للأعمال التاريخية المدمجة: PRs #23 و#26 و#27 و#99، وتغطية الاختبارات القائمة.
+- عقد KH-013 المنشور في فرع خالد، دون نسخه أو تعديله أو الاعتماد على كود غير مدمج داخل هذا الفرع.
+
+## ما أُنجز
+
+- إضافة `DashboardUiPresentation` لتكوين نموذج عرض مستقل عن قاعدة البيانات والشبكة وAndroid Activity.
+- الحفاظ على الفروق بين Connected/Connecting/Offline/Session Expired/Error، وحالات الفهرس الست.
+- التمييز بين unavailable والقيمة صفر؛ القيم السالبة/غير الصالحة لا تعرض كأرقام صحيحة.
+- تسمية الحجم صراحةً Indexed file size واستخدام وحدات ثنائية؛ لا ادعاء بسعة خادم أو quota.
+- إضافة ست بطاقات مؤشرات مع وجهات تنقل ثابتة وستة اختصارات متوافقة مع الوجهات الموجودة.
+- إضافة قرار Refresh قابل للاختبار: تعطيل أثناء Connecting، اختيار الحساب النشط الصحيح، fallback لأول حساب محفوظ، وعدم محاولة اتصال عند غياب الحسابات.
+- إضافة Renderer مستقل قابل لإعادة الاستخدام يعرض حالة الاتصال والحساب والفهرس والبطاقات والاختصارات ومركز العمليات، ويدعم RTL/LTR.
+- لا ينفذ Renderer اتصالاً أو تنقلاً بنفسه؛ يمرر القرارات إلى callbacks يملكها المستدعي.
+
+## الملفات المتغيرة
+
+1. `app/src/main/java/com/samavod/vod/DashboardUiPresentation.kt`
+2. `app/src/main/java/com/samavod/vod/DashboardUiRenderer.kt`
+3. `app/src/test/java/com/samavod/vod/DashboardUiPresentationTest.kt`
+4. `app/src/test/java/com/samavod/vod/DashboardUiRendererTest.kt`
+5. `docs/ai-reports/ali/AI-029-prompt-1-dashboard-ui.md`
+
+لا ملفات مشتركة أو تابعة لخالد/سالم ضمن التغيير.
+
+## الاختبارات
+
+أضيفت 13 حالة اختبار:
+- 9 اختبارات presentation: حالات الاتصال، الحساب، الفهرس، وجهات البطاقات والاختصارات، unavailable مقابل zero، قرارات Refresh، حالات العمليات، وتنسيق indexed bytes.
+- 4 اختبارات Robolectric للـRenderer: محتوى الشاشة، نقر بطاقات المؤشرات والملخص، الاختصارات ومركز العمليات، تعطيل Refresh أثناء الاتصال، ودعم RTL.
+
+- Local Gradle/Unit/Lint/Debug: NOT_RUN؛ بيئة هذه الجولة لا تحتوي checkout محلياً مع `gradlew` أو Gradle نظامية.
+- CI على exact final HEAD: PENDING عند إنشاء هذا التقرير؛ سيُحدّث التقرير بملخص run/artifact بعد التحقق من GitHub.
+- هاتف فعلي وOpenList/SAF حي وتشغيل وسائط: NOT_RUN، مؤجلة إلى Prompt 17.
+
+## حدود الملكية والدمج
+
+- لم يُعدل `MainActivity.kt` لأنه ملف مشترك ومحظور دون تفويض مكتوب.
+- لم يُعدل `DashboardData.kt` أو `DashboardDataTest.kt` أو مصادر البيانات؛ هذه ملكية KH-013.
+- يستخدم التنفيذ `DashboardUiFixture` كمدخل presentation مؤقتاً، ولا يزعم أنه مصدر إنتاجي.
+- adapter الذي يحول `DashboardData` إلى fixture/model، وربط Renderer فعلياً بـ`MainActivity.home()` وcallback الاتصال والتنقل في Activity، ينتظر توفر عقد KH-013 على main وتحديد seam/ملكية واضحة. لا أدمج فرع خالد ولا أنسخ كوده غير المدمج إلى هذا الفرع.
+- إلى حين ذلك، هذه شريحة UI مستقلة قابلة للاختبار وليست ادعاءً بأن Dashboard الحالي استبدل Renderer.
+
+## التسليم
+
+- Coordination: https://github.com/vbv83557-arch/SAMASSVOD/issues/77
+- Branch: https://github.com/vbv83557-arch/SAMASSVOD/tree/ai/ali/prompt-1-dashboard-ui
+- PR: سيُسجل بعد فتحه.
+- Final HEAD وCI/artifact: سيُستكملان بملحق بعد فتح PR وتشغيل CI.
+- Decision owner: Salem فقط؛ الحالة SUBMITTED وليست ACCEPTED أو MERGED.
