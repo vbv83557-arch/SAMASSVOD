@@ -184,6 +184,15 @@ class DashboardUiPresentationTest {
             fallback.refreshDecision
         )
 
+        val staleActive = DashboardUiPresentation.present(
+            fixture(accountIds = listOf(3L), activeAccountId = 99L, activeAccountName = null),
+            DashboardUiLanguage.ENGLISH
+        )
+        assertEquals(
+            DashboardUiRefreshDecision.ConnectAccount(3L),
+            staleActive.refreshDecision
+        )
+
         val none = DashboardUiPresentation.present(
             fixture(accountIds = emptyList(), activeAccountId = null, activeAccountName = null),
             DashboardUiLanguage.ENGLISH
@@ -198,7 +207,8 @@ class DashboardUiPresentationTest {
             DashboardUiOperations.None to "No recent operations",
             DashboardUiOperations.Active(2) to "Active operations: 2",
             DashboardUiOperations.Failed(1) to "Failed operations: 1",
-            DashboardUiOperations.Completed(4) to "Completed operations: 4"
+            DashboardUiOperations.Completed(4) to "Completed operations: 4",
+            DashboardUiOperations.Active(-1) to "Unavailable"
         )
         cases.forEach { (state, label) ->
             assertEquals(label, DashboardUiPresentation.present(
