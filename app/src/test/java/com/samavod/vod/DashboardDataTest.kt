@@ -1,0 +1,115 @@
+package com.samavod.vod
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DashboardDataTest {
+    private val now = 1_000_000L
+    private val staleAfter = 7 * 24 * 60 * 60 * 1000L
+
+    @Test fun separatesNoAccountsFromAccountsWithoutActiveAccount() {
+        val noAccounts = build(accounts = emptyList())
+        assertEquals(DashboardAccountState.NoAccounts, noAccounts.account)
+
+        val noActive = build(accounts = listOf(account(active = false)))
+        assertEquals(DashboardAccountState.NoActiveAccount, noActive.account)
+    }
+
+    @Test fun exposesOnlyTheDeclaredActiveAccount() {
+        val data = build(accounts = listOf(account(id = 7L, active = true)))
+        assertEquals(DashboardAccountState.Active(7L, "https://one", "Account 7"), data.account)
+    }
+
+    @Test fun tempOnlyOrMissingSuccessfulIndexIsEmpty() {
+        val data = build(index = DashboardIndexInput(hasSuccessfulIndex = false, lastIndexedAtMillis = now))
+        assertEquals(DashboardIndexState.Empty, data.index)
+    }
+
+    @Test fun indexStatesRespectOfflineIndexingFailureAndFreshness() {
+        assertEquals(
+            DashboardIndexState.Offline,
+            build(index = DashboardIndexInput(true, now, offline = true)).index
+        )
+        assertEquals(
+            DashboardIndexState.Indexing,
+            build(index = DashboardIndexInput(true, now, indexing = true)).index
+        )
+        assertEquals(
+            DashboardIndexState.Failed,
+            build(index = DashboardIndexInput(true, now, failed = true)).index
+        )
+        assertEquals(
+            DashboardIndexState.UpToDate,
+            build(index = DashboardIndexInput(true, now - staleAfter)).index
+        )
+        assertEquals(
+            DashboardIndexState.Stale,
+            build(index = DashboardIndexInput(true, now - staleAfter - 1L)).index
+        )
+    }
+
+    @Test fun invalidOrMissingFileMetricsAreUnavailableAndNeverInvented() {
+        val missing = build(files = DashboardFilesInput(null, 0, 0L))
+        assertEquals(DashboardFilesState.Unavailable, missing.files)
+        assertEquals(DashboardStorageState.IndexedStorage(0L), missing.storage)
+
+        val invalid = build(files = DashboardFilesInput(-1, 2, 3L))
+        assertEquals(DashboardFilesState.Unavailable, invalid.files)
+    }
+
+    @Test fun zeroMetricsAreEmptyAndPositiveMetricsAreIndexed() {
+        val empty = build(files = DashboardFilesInput(0, 0, 0L))
+        assertEquals(DashboardFilesState.Empty, empty.files)
+        assertEquals(DashboardStorageState.NoIndexedStorage, empty.storage)
+
+        val ready = build(files = DashboardFilesInput(2, 1, 4096L))
+        assertEquals(DashboardFilesState.Ready(2, 1, 4096L), ready.files)
+        assertEquals(DashboardStorageState.IndexedStorage(4096L), ready.storage)
+    }
+
+    @Test fun activeOperationsTakePrecedenceOverFailedAndCompleted() {
+        val data = build(
+            operations = listOf(
+                DashboardOperationInput("Completed"),
+                DashboardOperationInput("Failed"),
+                DashboardOperationInput("Paused")
+            )
+        )
+        assertEquals(DashboardOperationsState.Active(1), data.operations)
+
+        val failed = build(operations = listOf(DashboardOperationInput("Failed")))
+        assertEquals(DashboardOperationsState.Failed(1), failed.operations)
+
+        val completed = build(operations = listOf(DashboardOperationInput("Completed")))
+        assertEquals(DashboardOperationsState.Completed(1), completed.operations)
+    }
+
+    @Test fun allDashboardStatesRemainConstructibleWithoutUiOrNetwork() {
+        val data = build(session = DashboardSessionState.OFFLINE)
+        assertTrue(data.session == DashboardSessionState.OFFLINE)
+    }
+
+    private fun build(
+        accounts: List<DashboardAccountInput> = listOf(account(active = true)),
+        session: DashboardSessionState = DashboardSessionState.CONNECTED,
+        index: DashboardIndexInput = DashboardIndexInput(true, now),
+        files: DashboardFilesInput = DashboardFilesInput(1, 1, 1L),
+        operations: List<DashboardOperationInput> = emptyList()
+    ) = DashboardDataBuilder.build(
+        accounts = accounts,
+        session = session,
+        index = index,
+        files = files,
+        operations = operations,
+        nowMillis = now,
+        staleAfterMillis = staleAfter
+    )
+
+    private fun account(id: Long = 1L, active: Boolean) = DashboardAccountInput(
+        id = id,
+        baseUrl = "https://one",
+        name = "Account $id",
+        active = active
+    )
+}

@@ -1,0 +1,71 @@
+# KH-013 — Prompt 1: Dashboard data aggregation
+
+## Status
+
+SUBMITTED
+
+## Reviewed revision
+
+- Base SHA: `3be0aebb24138d923d5f5df991b2d7d2de3e9b99`
+- Branch: `ai/khaled/prompt-1-dashboard-data`
+- Scope: عقد وتجميع بيانات Dashboard واختبارات JVM فقط
+- Owner: Khaled
+
+## Executive summary
+
+أضيف عقد بيانات مستقل للـDashboard يميز حالات الحساب والجلسة والفهرس والملفات والعمليات والتخزين. يعتمد العقد على قيم يمررها مصدر التطبيق ولا يولد أرقاماً أو سعة خادم غير موجودة.
+
+يعالج العقد فجوة `TEMP` بتوفير `hasSuccessfulIndex` و`lastIndexedAtMillis` كمدخلين منفصلين. وجود سجل scan عابر لا يكفي لإثبات توفر فهرس صالح.
+
+لم يتغير `MainActivity.kt` أو `ScanDatabase.kt` أو أي ملف UI. نقطة الربط مع الواجهة مخصصة لـAI-029 وفق قرار سالم في Issue #77.
+
+## Files changed
+
+- `app/src/main/java/com/samavod/vod/DashboardData.kt`
+- `app/src/test/java/com/samavod/vod/DashboardDataTest.kt`
+- `docs/ai-reports/khaled/KH-013-prompt-1-dashboard-data.md`
+
+## Implemented contract
+
+`DashboardDataBuilder` ينتج نموذجاً immutable يتضمن:
+
+- `DashboardAccountState`: لا حسابات، حسابات بلا حساب نشط، أو حساب نشط بمعرفه وعنوانه واسمه.
+- `DashboardSessionState`: Connected وConnecting وOffline وSessionExpired وError.
+- `DashboardIndexState`: Empty وIndexing وUpToDate وStale وFailed وOffline.
+- `DashboardFilesState`: Empty وUnavailable وReady مع file count وfolder count وindexed bytes.
+- `DashboardOperationsState`: None وActive وFailed وCompleted.
+- `DashboardStorageState`: NoIndexedStorage أو IndexedStorage. لا توجد quota أو capacity غير مسندة إلى مصدر.
+
+ترتيب أولوية حالات الفهرس هو Offline ثم Indexing ثم Failed ثم Empty عند غياب فهرسة ناجحة، وبعدها freshness بحسب `staleAfterMillis`. حالات العمليات النشطة تسبق الفشل والإكمال حتى لا تظهر العملية الجارية كعملية مكتملة.
+
+## Tests
+
+أضيفت اختبارات JVM تغطي:
+
+- عدم وجود الحسابات والحسابات دون حساب نشط والحساب النشط.
+- الفصل بين TEMP-only/غياب الفهرسة الناجحة وبين الفهرس المتاح.
+- Offline وIndexing وFailed وUpToDate وStale.
+- Empty وUnavailable وReady للملفات.
+- عدم اختلاق storage quota أو أرقام سالبة.
+- أولوية Running/Waiting/Paused على Failed وCompleted.
+- قابلية بناء النموذج في حالة Offline دون UI أو شبكة.
+
+## Verification
+
+- Tested: `git diff --check` على محتوى المستودع الموجود؛ لم تظهر أخطاء whitespace في الملفات المتتبعة.
+- Tested: فحص وجود الملفين الجديدين وحصر `git status` بهما قبل التقرير.
+- Not Tested: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
+- Not Tested: هاتف Android فعلي، OpenList حي، SAF حي، playback واقعي؛ هذه الاختبارات مؤجلة إلى Prompt 17.
+- Deferred: wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.
+
+## Ownership and integration boundary
+
+ملفات `MainActivity.kt` و`ScanDatabase.kt` و`DashboardConnectionPresentation.kt` وملفات UI الحالية لم تُعدّل. يستهلك AI-029 العقد من `DashboardData.kt` ويملك adapter والعرض ضمن ملفاته المصرح بها. إذا ظهر اختلاف في contract، يتوقف integration point وحده ولا يُعاد تعريف العقد في فرع UI.
+
+## Handoff
+
+- Coordination issue: https://github.com/vbv83557-arch/SAMASSVOD/issues/77
+- Base main: `3be0aebb24138d923d5f5df991b2d7d2de3e9b99`
+- Draft PR: سيُفتح بعد commit والمراجعة الذاتية.
+- Decision owner: Salem
+- Delivery state: SUBMITTED، وليست ACCEPTED أو MERGED.
