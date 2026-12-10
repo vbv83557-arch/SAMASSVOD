@@ -1,87 +1,18 @@
-# KH-003 — تدقيق الأساس الهندسي لـ Prompt 0
 
-## الحالة
 
-SUBMITTED — أُنجز الفصل المحدود لشاشة Logs وأُغلقت ملاحظات سالم على الاختبارات. التقرير لا يعلن القبول أو الدمج.
+## ملحق المزامنة والتسليم النهائي — 2026-12-10
 
-## المرجع
+استجابة لتوجيه سالم في Issue #77، تمت مزامنة فرع KH-003 مع أحدث `main` بدمج عادي فقط:
 
-- Base الحالي: `origin/main` عند `9f9d9814ebe724eaa01df1dfc320c6437568d034`.
-- تمت مزامنة الفرع بدمج عادي `--no-ff`، دون rebase أو force-push.
-- فرع التنفيذ: `ai/khaled/kh-003-prompt-0-foundation-audit`.
-- Commit التنفيذ بعد المزامنة والإصلاحات: `6ab7f0de59264626ca0ea86eb690482e17952505`.
-- Draft PR: [#136](https://github.com/vbv83557-arch/SAMASSVOD/pull/136).
-- قناة التنسيق: [Issue #77](https://github.com/vbv83557-arch/SAMASSVOD/issues/77).
+- main المدموج: `457de715207c760617cf7ee84ca19a62804aaa6e`
+- commit الدمج في فرع KH-003: `34fb234`
+- فرع التنفيذ: `ai/khaled/kh-003-prompt-0-foundation-audit`
+- PR: [#136](https://github.com/vbv83557-arch/SAMASSVOD/pull/136)
 
-## الوضع الحالي
+أُعيد فحص diff مقابل `main`. بقيت الملفات الأربعة التالية فقط ضمن نطاق KH-003: `LogsScreen.kt`، و`MainActivity.kt` ضمن wiring الخاص بـLogs، و`LogsScreenTest.kt`، وهذا التقرير. تغييرات KH-004 المدموجة في `main` محفوظة، ولم تُستبدل أو تُحذف. لم تتغير قاعدة البيانات أو OpenList أو Gradle أو Manifest أو signing.
 
-المشروع Android Native باستخدام Kotlin وAndroid Views. الوحدة الوحيدة هي `app`. ما زالت `MainActivity.kt` تجمع التنقل وبناء عدة شاشات وعمليات البيانات، لذلك بقي الفصل محدوداً في Logs فقط كما طلب سالم. لم تتغير الهوية أو Gradle أو Manifest أو قاعدة البيانات أو OpenList أو التوقيع.
+أُعيد فحص اختبار `LogsScreenTest.imeSearchSubmitsOnceAndRebuildsFilteredResults`. يستدعي الاختبار `onEditorAction(EditorInfo.IME_ACTION_SEARCH)` مباشرة، ثم يثبت callback واحداً وإعادة بناء النتائج. لا يمرر قيمة `Unit` إلى assertion.
 
-## ما فُحص
+نتائج CI القديمة المذكورة في متن التقرير تخص رؤوساً سابقة. بعد هذا الملحق يجب اعتماد نتيجة CI الجديدة على exact report-bearing HEAD فقط. التشغيل المحلي ما زال محجوباً لغياب `gradlew` وGradle النظامية. لا توجد ادعاءات باختبار جهاز حقيقي أو SAF provider أو OpenList live.
 
-- بنية Gradle وManifest ومصادر Kotlin والاختبارات وCI.
-- `MainActivity.logs()` وملكية `logFilter` و`logQuery` و`AppLog`.
-- `LogsScreen` ومسار التصفية والبحث والنسخ والمشاركة والمسح والحالة الفارغة.
-- دعم العربية والإنجليزية واتجاه RTL/LTR.
-- تضخم `MainActivity` ونقاط التداخل والمخاطر المعمارية دون اقتراح إعادة كتابة شاملة.
-
-## التنفيذ المحدود
-
-- إبقاء `logFilter` و`logQuery` و`AppLog` والتنقل ودورة الحياة في `MainActivity`.
-- إبقاء بناء Logs في `LogsScreen.kt` مع callbacks محددة للبحث والإرسال والفلاتر والنسخ والمشاركة والمسح.
-- استعادة هامش البطاقة السفلي السابق بمقدار `14dp`.
-- إضافة assertions تثبت الصفوف الناتجة فعلياً للفلتر المحدد وللاستعلام.
-- تشغيل `EditorInfo.IME_ACTION_SEARCH` والتحقق من استدعاء submit مرة واحدة.
-- إعادة بناء fixture بعد submit والتحقق من بقاء الصف المطابق واختفاء الصفوف غير المطابقة.
-
-## الملفات المتغيرة
-
-- `app/src/main/java/com/samavod/vod/LogsScreen.kt`
-- `app/src/test/java/com/samavod/vod/LogsScreenTest.kt`
-- `docs/ai-reports/khaled/KH-003-prompt-0-foundation-audit.md`
-
-لم تتغير ملفات KH-004 أو Gradle أو Manifest أو DB أو OpenList أو signing.
-
-## نتائج التدقيق
-
-### P0-01 — تضخم MainActivity
-
-- التصنيف: Risk.
-- الدليل: `MainActivity.kt` يجمع التنقل وبناء الواجهات وطبقات متعددة في Activity واحدة.
-- الإجراء المحدود: استخراج Logs فقط. أي فصل إضافي مؤجل إلى تكليف وموافقة مستقلين.
-
-### P0-02 — Android Lint
-
-- الحالة: CI مطلوب على الرأس النهائي.
-- التشغيل المحلي: Blocked بسبب غياب `gradlew` وGradle النظامية في Sandbox.
-- لا يُنقل رقم تحذيرات قديم إلى هذا المرجع.
-
-### P0-03 — Instrumentation/UI على جهاز
-
-- الحالة: Deferred.
-- لا توجد ملفات `androidTest` في checkout الحالي. اختبارات Robolectric لا تثبت جهازاً حقيقياً أو OpenList حيّاً.
-
-### P0-04 — الأداء ودورة الحياة والوصولية
-
-- الحالة: Deferred.
-- لم يُنفذ اختبار أداء على هاتف حقيقي أو اختبار SAF/OpenList حي ضمن هذه المهمة.
-
-## الاختبارات
-
-- Tested: `git diff --check` على commit `9332179dba2e02d18ced24b503b3ce30f6291f6b`.
-- Tested by source-level Robolectric additions: filter/query result contents، IME submit once، rebuild after submit، card bottom margin، callbacks، empty state، وRTL/LTR.
-- Blocked locally: `./gradlew testDebugUnitTest` و`./gradlew lintDebug` و`./gradlew assembleDebug`، لأن `gradlew` غير موجود ولا توجد Gradle نظامية.
-- Not Tested: Instrumentation، Emulator/هاتف حقيقي، SAF provider حقيقي، وOpenList live.
-- Deferred: QA الهاتف الحقيقي وSAF/OpenList الحي واختبار الأداء، وتبقى ضمن Prompt 17.
-- CI Tested: Android Lint وUnit/Robolectric وDebug APK نجحت على `6ab7f0de59264626ca0ea86eb690482e17952505` عبر [run 48518903053](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48518903053). Artifact Debug رقم `16388859533`، بحجم `3,866,971` bytes.
-- CI note: Signed Release skipped لأن PR Draft.
-
-## المخاطر والقيود
-
-نجاح CI لا يثبت اختبار الهاتف الحقيقي أو OpenList live. بقيت ملكية الحسابات والبيانات والاتصال خارج نطاق هذا الفصل. بقي PR Draft/Open وينتظر مراجعة سالم.
-
-## التسليم
-
-- الحالة: `SUBMITTED` فقط.
-- القرار النهائي والدمج: سالم.
-- الخطوة التالية: مراجعة سالم لـPR #136 بعد CI على الرأس النهائي.
+الحالة: `SUBMITTED` وPR Draft/Open. سالم وحده يراجع ويقبل أو يطلب تعديلات أو يدمج.
