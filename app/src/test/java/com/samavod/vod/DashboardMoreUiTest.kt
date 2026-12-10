@@ -538,6 +538,49 @@ class DashboardMoreUiTest {
         assertTrue("Running operation summary must be clickable", clickable.performClick())
         assertEquals("OPERATIONS", sectionName())
     }
+    @Test
+    fun dashboardRestoresSelectedSectionAndLocalIndexAfterActivityRecreation() {
+        launch("ar")
+        val previousActivity = activity
+        val previousDb = field(activity, "db") as ScanDatabase
+        previousDb.put(
+            "recreation-evidence.mp4",
+            "content://samavod/test/recreation-evidence.mp4",
+            3072L,
+            "video/mp4",
+            1L,
+            ""
+        )
+        setSection("OPERATIONS")
+
+        controller = controller!!.recreate()
+        activity = controller!!.get()
+        shadowOf(Looper.getMainLooper()).idle()
+        previousDb.close()
+
+        assertFalse("Activity recreation must create a new Activity instance", previousActivity === activity)
+        assertEquals("Selected section must be restored from saved instance state", "OPERATIONS", sectionName())
+        assertEquals("Arabic app preference must survive Activity recreation", "ar", LanguageManager.current(activity))
+        assertDirection(field(activity, "root") as View, rtl = true)
+        assertNull("A dismissed More popup must not be retained by the recreated Activity", field(activity, "popup"))
+
+        val restoredDb = field(activity, "db") as ScanDatabase
+        assertEquals("Local index row must survive Activity recreation", 1, restoredDb.count())
+        assertEquals(
+            "The persisted local item must retain its identity",
+            "recreation-evidence.mp4",
+            restoredDb.items().single().name
+        )
+
+        setSection("HOME")
+        val dashboardContent = texts(field(activity, "root") as View)
+        assertTrue("Recreated Dashboard must remain localized in Arabic",
+            dashboardContent.contains("لوحة تحكم مكتبتك الرقمية"))
+        val popup = openMore()
+        invoke(activity, "handleBack")
+        assertFalse("Fresh More popup must close normally after recreation", popup.isShowing)
+    }
+
     private fun enumValue(name: String): Any {
         val enumType = activity.javaClass.getDeclaredField("connectionState").type
         return enumType.enumConstants.first { (it as Enum<*>).name == name }
