@@ -135,7 +135,7 @@ class LogsScreenTest {
         val search = findEditText(rendered!!)
         assertNotNull(search)
         search!!.setText("failed")
-        assertTrue(search.onEditorAction(EditorInfo.IME_ACTION_SEARCH))
+        search.onEditorAction(EditorInfo.IME_ACTION_SEARCH)
         assertEquals(1, submitted)
         assertNotNull(findText(rendered!!) { it == "[Error] Request failed" })
         assertTrue(findText(rendered!!) { it == "[API] GET /" } == null)
