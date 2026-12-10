@@ -302,3 +302,12 @@ These tasks were assigned separately after AI-026; this block extends the earlie
 - Grid والبحث/الفرز العام للأفلام والمسلسلات موجودة. FileItem.thumbnail يقرأ من OpenList لكنه لا يُعرض في بطاقات Grid؛ تفاصيل المسلسل لا توفر بحثاً/فرزاً داخلياً؛ FileItem/RemoteEntry لا يحتويان addedAt، والفرز الزمني يعتمد modified؛ اختبار التشغيل الحقيقي وفشل الاتصال غير مكتمل.
 - Prompt 17 NOT STARTED؛ هاتف فعلي وSAF provider وOpenList live وتشغيل الوسائط والترقية/الاستعادة NOT_RUN/DEFERRED.
 - لا دمج لأي PR من أعمال علي أو خالد في هذا التحديث. سالم وحده يقرر القبول والدمج.
+
+
+## قرار الطابور الأحدث — 2026-12-10
+
+- أكمل AI-023/#149 كتقرير تسوية فقط؛ لا تعدّل كود التطبيق أو ملفات خالد. CI #48546343962 SUCCESS على HEAD `273f3c5bae6b56d8c859df06e09fa1a581ab9789`، بانتظار مراجعة سالم.
+- لا تبدأ AI-024..AI-026 القديمة؛ PAUSED / SUPERSEDED FOR SEQUENCING.
+- الطابور الجديد: AI-029/P1 Dashboard UI → AI-030/P2 File Manager interactions → AI-031/P4 Operations UI. لا تبدأ المرحلة التالية قبل إغلاق Prompt السابق على مستوى المشروع.
+- تقارير علي حصراً في `docs/ai-reports/ali/`. لا تلمس ملفات خالد أو سالم؛ أعلن [BLOCKED] عند تعارض ملكية حقيقي.
+- CI/Lint/Unit/Robolectric/Debug build مستمرة كحاجز لكل PR؛ real-device/SAF/OpenList-live/playback/upgrade/restore مؤجلة إلى Prompt 17.
