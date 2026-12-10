@@ -775,3 +775,15 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 - SA-001: UNDER_PRIMARY_REVIEW حتى CI exact-head ومراجعة سالم.
 - لا دمج اعتماداً على CI أخضر لنسخة قديمة أو تقرير المنفذ وحده.
 - Prompt 17 ما زال NOT STARTED؛ الهاتف الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى NOT_RUN.
+
+
+## تصحيح زمني لاحق — تحديث CI وتفعيل AI-030 (2026-12-10)
+
+[VERIFIED] بعد التحديث السابق:
+- KH-013/#155: report HEAD `dfb8d8ff2d1de802f7ae116bed697132451c6bf3` اجتاز CI #1102 / run `48587965294` SUCCESS (scope guard/Lint/Unit-Robolectric/Debug). Artifact #16425816977، 3,893,094 bytes؛ Signed Release SKIPPED. هذا لا يزيل finding null-vs-zero؛ الكود ما زال يعيد NoIndexedStorage عند null، ولذلك CHANGES_REQUIRED.
+- AI-029/#156: report HEAD `533bf70799737209b9ce47f6882d9f9fe6339a27` اجتاز CI #1100 / run `48587681790` SUCCESS. Artifact #16424882000، 3,903,089 bytes؛ Signed Release SKIPPED. يلزم تحديث التقرير لإضافة هذا الدليل، والـrenderer غير مربوط بالإنتاج؛ UNDER_PRIMARY_REVIEW.
+- SA-001/#157: التقرير الحالي HEAD `933cdbc444ba770ff35c01aed5eefdd502046955`; CI #1104 / run `48589312264` IN_PROGRESS عند آخر تحقق. CI #1103 نجح على HEAD السابق فقط.
+- Docs #158: CI #1101 / run `48587928487` SUCCESS على HEAD السابق `25ddcd95c881811793d614a01c66f788039950f0`، ثم أضيف هذا الملحق؛ يلزم CI جديد على exact final HEAD.
+
+### AI-030 / Prompt 2
+[VERIFIED] بدأ علي عملاً مستقلاً على branch `ai/ali/prompt-2-file-manager-interactions`، base main `26b03c9b2180b562bacf830dcfcd2632d6c4f561`, 3 commits ahead / 0 behind وقت الفحص. الملفات الثلاثة الحالية: `FileManagerUiPresentation.kt`, `FileManagerUiRenderer.kt`, `FileManagerUiPresentationTest.kt`. النطاق مصرح به بالتوازي، دون MainActivity أو backend/API/DB أو ملفات خالد/سالم. لا PR أو CI نهائي حتى الآن؛ أضيف تقرير وRenderer tests قبل التسليم. Salem رصد duplicate LOAD_MORE action في المراجعة المبكرة ويجب إزالة التكرار.
