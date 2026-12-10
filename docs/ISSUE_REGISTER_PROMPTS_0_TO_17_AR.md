@@ -751,3 +751,23 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 ## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
 
 [VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.
+
+
+## تحديث تشغيل CI وتسريع Gradle — 2026-12-10
+
+- PR #152: https://github.com/vbv83557-arch/SAMASSVOD/pull/152 — ACCEPTED/MERGED بعد مراجعة diff كاملة (ملف واحد فقط: .github/workflows/android-ci.yml).
+- التغيير: جمع lintDebug وtestDebugUnitTest وassembleDebug في استدعاء Gradle واحد؛ لم يُحذف أي فحص أو اختبار أو بناء APK.
+- PR exact validation: CI #1065 / Run ID 48555229540 SUCCESS؛ Debug artifact #16410986458، الحجم 3,877,929 bytes. Signed Release SKIPPED في PR لأن التغيير اختُبر قبل الدمج.
+- Merge commit: 51df6ce89f0b5a37c7bedd7af389e606ad6cad11.
+- Main post-merge CI #1066 / Run ID 48556700557: Signed Release APK ورفع Release artifact PASS؛ artifact #16410783295، الحجم 2,673,193 bytes. Unit/Robolectric + Debug APK كانت IN_PROGRESS عند آخر توثيق؛ لا يُسجل نجاح Main CI الكامل حتى اكتمالها.
+- KH-003 / PR #136 وKH-005 / PR #146 ما زالا OPEN/Draft وعلى رؤوس قديمة؛ كلاهما متأخر 48 commit عن main بعد PR #152. طُلب من خالد normal merge sync (دون rebase/force-push)، تحديث التقرير append-only، ثم CI واحد على exact final HEAD. لا قبول/دمج قبل المراجعة المستقلة.
+- تم تسجيل سياسة الاستمرار التلقائي في Issue #77 وتعليقات PR #136/#146: لا ACK جديد بين المهام، مع احترام ترتيب Prompts والاعتماديات وملكية الملفات؛ سالم وحده يراجع ويعتمد ويدمج.
+
+### سياسة تقليل تشغيلات CI
+
+1. اجمع تغييرات الكود والاختبارات والتقرير ومزامنة main قبل Push النهائي؛ لا Push لكل تعديل وسيط.
+2. شغّل CI مرة واحدة على exact final PR HEAD بعد اكتمال كل التغييرات.
+3. لا تعِد تشغيل CI على الرأس نفسه إذا كانت النتيجة ناجحة؛ عند فشل jobs دون تغيير الكود، أعد تشغيل jobs الفاشلة فقط إن أمكن.
+4. أي commit جديد بعد CI يبطل دليل exact-head السابق ويتطلب CI جديداً.
+5. يبقى PR CI الآلي إلزامياً لكل PR، ويبقى فحص main بعد الدمج قائماً مؤقتاً لحماية التكامل. لا يُعطل push-to-main أو أي required check قبل التحقق من Branch Protection/Rulesets؛ أداة GitHub المتاحة في جلسة سالم لا تعرض إعدادات الحماية، لذلك لم يُجرَ تغيير محفوف بالمخاطر في triggers.
+6. CI #1065 هو تحقق PR، و#1066 هو تحقق ما بعد الدمج؛ هما حدثان مختلفان، وليس تكراراً لنفس رأس PR.
