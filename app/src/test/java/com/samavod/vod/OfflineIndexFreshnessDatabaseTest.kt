@@ -130,6 +130,56 @@ class OfflineIndexFreshnessDatabaseTest {
                 assertEquals(0, countRows(db, table, "run_id=?", arrayOf(checkpointA.toString())))
                 assertTrue(countRows(db, table, "run_id=?", arrayOf(checkpointB.toString())) > 0)
             }
+            assertEquals(0, countRows(db, "scan_runs", "account_url=?", arrayOf(accountA)))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun runningTemporaryScanBlocksClearUntilCancelledAndPreservesAccountIsolation() {
+        val db = ScanDatabase(context)
+        try {
+            val accountA = "https://a.example"
+            val accountB = "https://b.example"
+            db.saveRemoteInventory(accountA, listOf(FileItem("a.mkv", "/a.mkv", false, 10, "2026-01-01")))
+            db.saveRemoteInventory(accountB, listOf(FileItem("b.mkv", "/b.mkv", false, 20, "2026-01-01")))
+            val completedB = db.beginScan(accountB, "FULL")
+            db.finishScan(completedB, 1, "Completed")
+
+            val temporaryA = db.beginScan(accountA, "TEMP")
+            db.beginRemoteScanCheckpoint(temporaryA, accountA, "TEMP", "/a")
+            db.recordRemoteScanFolder(temporaryA, "/a", listOf(FileItem("part.mkv", "/a/part.mkv", false, 1, "2026-01-01")), listOf("/a/child"), "fp-a", emptyMap())
+            db.saveRemoteScanPage(temporaryA, "/a", 1, 1, "page-a", listOf(FileItem("page.mkv", "/a/page.mkv", false, 2, "2026-01-01")))
+            db.replaceTemporaryScan(accountA, "/a", listOf(FileItem("temp.mkv", "/a/temp.mkv", false, 3, "2026-01-01")))
+
+            assertTrue(db.hasActiveScan(accountA))
+            var rejected = false
+            try {
+                db.clearRemoteIndex(accountA)
+            } catch (error: IllegalStateException) {
+                rejected = true
+            }
+            assertTrue(rejected)
+            assertEquals(1, db.remoteCount(accountA))
+            assertEquals(1, countRows(db, "temporary_scan", "account_url=?", arrayOf(accountA)))
+            assertTrue(countRows(db, "remote_scan_page_items", "run_id=?", arrayOf(temporaryA.toString())) > 0)
+            assertEquals(1, countRows(db, "scan_runs", "account_url=?", arrayOf(accountA)))
+            assertEquals(1, db.remoteCount(accountB))
+
+            db.finishScan(temporaryA, 0, "Cancelled")
+            assertFalse(db.hasActiveScan(accountA))
+            db.clearRemoteIndex(accountA)
+
+            assertEquals(0, db.remoteCount(accountA))
+            listOf("temporary_scan", "scan_stage", "inventory_fingerprints").forEach{table->
+                assertEquals(0, countRows(db, table, "account_url=?", arrayOf(accountA)))
+            }
+            assertEquals(0, countRows(db, "remote_scan_page_items", "run_id=?", arrayOf(temporaryA.toString())))
+            assertEquals(0, countRows(db, "remote_scan_checkpoint", "run_id=?", arrayOf(temporaryA.toString())))
+            assertEquals(0, countRows(db, "scan_runs", "account_url=?", arrayOf(accountA)))
+            assertEquals(1, db.remoteCount(accountB))
+            assertEquals(1, countRows(db, "scan_runs", "account_url=?", arrayOf(accountB)))
         } finally {
             db.close()
         }

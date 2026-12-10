@@ -2351,6 +2351,7 @@ class MainActivity:Activity(){
             val latestStatus=latestAttempt?.getOrNull(3)
             val successful=db.hasSuccessfulIndexedScan(profile.baseUrl)
             val lastSuccessful=db.lastSuccessfulIndexedScan(profile.baseUrl)
+            val hasActiveScan=db.hasActiveScan(profile.baseUrl)
             val isConnected=if(profile.baseUrl!=activeUrl)null else when(connectionState){ConnectionState.CONNECTED->true;ConnectionState.OFFLINE,ConnectionState.ERROR->false;else->null}
             val state=OfflineIndexFreshnessPolicy.resolve(db.remoteCount(profile.baseUrl),latestStatus,successful,isConnected)
             val stateLabel=when(state){
@@ -2373,7 +2374,8 @@ class MainActivity:Activity(){
                 if(attemptTime!=null&&attemptTime>0L)stateCard.addView(UiKit.text(this,"${if(ar)"آخر محاولة" else "Latest attempt"}: ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(attemptTime))} • ${latestStatus.orEmpty()}",10f,Ds.muted()))
             }
             if(state in setOf(OfflineIndexState.OUTDATED,OfflineIndexState.SYNC_FAILED,OfflineIndexState.OFFLINE))stateCard.addView(UiKit.text(this,if(ar)"تنبيه: نتائج البحث تعكس آخر فهرس محفوظ وقد لا تطابق الحالة الحالية للخادم." else "Warning: search results reflect the saved index and may not match the current server state.",11f,Ds.BRAND))
-            if(state!=OfflineIndexState.INDEXING)stateCard.addView(UiKit.button(this,if(ar)"حذف الفهرس المحلي" else "Delete local index"){themedDialog(AlertDialog.Builder(this).setMessage(if(ar)"حذف البيانات الوصفية وسجل فحوصات الفهرس لهذا الحساب؟" else "Delete this account's indexed metadata and scan history?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"حذف" else "Delete"){_,_->db.clearRemoteIndex(profile.baseUrl);renderSection()}).show()})
+            if(!hasActiveScan)stateCard.addView(UiKit.button(this,if(ar)"حذف الفهرس المحلي" else "Delete local index"){themedDialog(AlertDialog.Builder(this).setMessage(if(ar)"حذف البيانات الوصفية وسجل فحوصات الفهرس لهذا الحساب؟" else "Delete this account's indexed metadata and scan history?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"حذف" else "Delete"){_,_->try{db.clearRemoteIndex(profile.baseUrl);renderSection()}catch(error:IllegalStateException){Toast.makeText(this,if(ar)"لا يمكن حذف الفهرس أثناء فحص جارٍ." else "The index cannot be deleted while a scan is active.",Toast.LENGTH_LONG).show();renderSection()}}).show()})
+            else stateCard.addView(UiKit.text(this,if(ar)"لا يمكن حذف الفهرس أثناء فحص جارٍ." else "Index deletion is unavailable while a scan is active.",11f,Ds.BRAND))
             addCard(p,stateCard)
         }
         p.addView(UiKit.text(this,if(ar)"نتائج البحث محصورة بالبيانات التي تمت مزامنتها؛ قد لا تعكس أحدث حالة للخادم." else "Search is limited to synchronized metadata and may not reflect the latest server state.",11f,Ds.muted()))
