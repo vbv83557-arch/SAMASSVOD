@@ -169,3 +169,10 @@
 - AI-021/#145 وAI-027/#91 وAI-028/#99 وAI-022/#147 ACCEPTED/MERGED؛ انظر سجل التسليم وسجل المشاكل لتفاصيل CI/artifacts.
 - PR #144/#149 تقارير فقط وتنتظر CI/مراجعة؛ KH-003/#136 وKH-005/#146 ينتظران sync/CI من خالد.
 - Prompt 17 NOT STARTED.
+
+---
+
+## تصحيح حالة PR #144 — 2026-12-10
+- AI-019 report correction / PR #144 merged at `457de715207c760617cf7ee84ca19a62804aaa6e`; exact PR CI #48536555306 SUCCESS.
+- PR #149 retry CI #48536576626 SUCCESS, but the AI-023 report remains CHANGES_REQUIRED and must sync to latest main before review.
+- Main CI after PR #144 #48538432883 is IN_PROGRESS at this snapshot.
