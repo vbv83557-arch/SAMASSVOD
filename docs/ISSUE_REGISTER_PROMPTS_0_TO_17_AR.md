@@ -787,3 +787,22 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 
 ### AI-030 / Prompt 2
 [VERIFIED] بدأ علي عملاً مستقلاً على branch `ai/ali/prompt-2-file-manager-interactions`، base main `26b03c9b2180b562bacf830dcfcd2632d6c4f561`, 3 commits ahead / 0 behind وقت الفحص. الملفات الثلاثة الحالية: `FileManagerUiPresentation.kt`, `FileManagerUiRenderer.kt`, `FileManagerUiPresentationTest.kt`. النطاق مصرح به بالتوازي، دون MainActivity أو backend/API/DB أو ملفات خالد/سالم. لا PR أو CI نهائي حتى الآن؛ أضيف تقرير وRenderer tests قبل التسليم. Salem رصد duplicate LOAD_MORE action في المراجعة المبكرة ويجب إزالة التكرار.
+
+## تصحيح ما بعد دمج SA-001 — 2026-12-10
+
+[VERIFIED] بعد إعداد التحديث السابق، تم اعتماد ودمج SA-001 / PR #157:
+- Merge SHA: `202a7228c253a36e6c41871afb139be8c606cb75`.
+- أضيفت وثيقة العقد المصححة `docs/OPENLIST_API_CONTRACT_AR.md` وتقرير سالم `docs/ai-reports/salem/SA-001-prompt-2-openlist-integration.md` إلى main.
+- CI #1118 / run `48595550991` نجح على exact report-bearing PR head `3bcfb3358cef47c7d7087680e7f0b8f56425409c`، artifact #16429617852 (3,885,267 bytes).
+- Main post-merge CI #1121 / run `48597536524` على merge SHA أعلاه: Signed Release APK SUCCESS؛ Unit/Robolectric/Lint/Debug ما زالت IN_PROGRESS عند آخر تحقق. Release artifact #16430525107 (2,675,153 bytes).
+
+### أحدث حالة المهام عند إعداد هذا الملحق
+- KH-013 / PR #155: CI #1120 / run `48596674989` SUCCESS على code HEAD `9937689fa89903867681692e3426f5c6524f498b`; artifact #16427684197 (3,895,386 bytes). تقرير التسليم أصبح HEAD `808c2b15d705ad1819485d09f45ab951aa3b4a21`، وCI #1122 جارٍ. الحالة لا تزال CHANGES_REQUIRED: `storageState()` يصنف bytes السالبة خطأً كـNoIndexedStorage؛ مطلوب Unavailable واختبار مستقل.
+- AI-029 / PR #156: CI #1100 SUCCESS على HEAD `533bf70799737209b9ce47f6882d9f9fe6339a27`; تقرير علي لم يسجل بعد هذا الدليل/artifact. ما زال تحت المراجعة، مع مراجعة أمان لاختيار الحساب النشط في Refresh؛ لا production wiring.
+- AI-030 / PR #159: CI #1116 SUCCESS على code HEAD `a9190d71d06d677fee58bc6e1c13da2dcbf35729`; artifact #16427693029 (3,905,717 bytes). تقرير علي يحتاج تحديثاً إلى 9 JVM + 9 Robolectric tests وإضافة exact CI evidence؛ التكامل الإنتاجي لا يزال محجوباً.
+- SA-001 / PR #157: ACCEPTED / MERGED؛ نتائج CI لا تعني اختبار خادم OpenList حي.
+- PR #158: CI #1119 / run `48595561952` فشل أولاً بسبب MavenArtifactFetcher/HttpURLConnection في 150 من 384 اختباراً، ثم نجح rerun للـfailed job على نفس PR merge ref `2617b9d2b0755cc3c1a080fff179461e8cc92de8`. Artifact الناجح #16428204887 (3,887,360 bytes). هذا الملحق يغير docs HEAD ويتطلب CI جديداً.
+- Prompt 17 QA: NOT STARTED؛ لا ادعاء باختبار جهاز أو SAF أو OpenList حي.
+
+### نطاق هذا الملحق
+Append-only توثيق فقط. لا تغييرات في التطبيق أو الاختبارات أو Gradle أو Manifest أو DB أو signing أو workflows أو بيانات المستخدم.
