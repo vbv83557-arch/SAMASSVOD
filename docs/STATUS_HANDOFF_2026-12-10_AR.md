@@ -261,3 +261,12 @@ Prompt 17 remains NOT STARTED; no physical-device, live SAF-provider or live Ope
 
 ### بوابة التوثيق
 - PR #148 يحمل توثيق ما بعد PR #143، ويحتاج تحديثه بهذا الملحق ثم CI على exact docs HEAD قبل الدمج. حافظ على جميع snapshots التاريخية؛ لا تحذف branches/reports.
+
+---
+
+## تحديث التسليم بعد دمج PR #144 — 2026-12-10
+- PR #144 / AI-019 report correction ACCEPTED/MERGED عند `457de715207c760617cf7ee84ca19a62804aaa6e`; exact-head CI #48536555306 SUCCESS؛ Debug artifact #16401286891 (3,878,575 bytes).
+- Main CI بعد دمج #144: #48538432883 IN_PROGRESS عند آخر تحقق؛ لا يُعلن PASS قبل اكتماله.
+- PR #149 / AI-023: retry CI #48536576626 SUCCESS على HEAD `f52a687fecf60d72351549537f5690cd2b2845b1`; Debug artifact #16402761756 (3,875,565 bytes). التقرير لا يزال CHANGES_REQUIRED لتصحيح ادعاء اكتمال Prompt 14 وتحديد فجوتي KH-010 فقط. مطلوب sync main 457de وCI جديد.
+- KH-003/#136 وKH-005/#146: sync إلى main `457de715207c760617cf7ee84ca19a62804aaa6e` بدمج عادي. KH-005 تحليل فقط.
+- Prompt 17 NOT STARTED؛ الجهاز/SAF/OpenList/Playback/Upgrade/Restore live QA NOT_RUN/DEFERRED.
