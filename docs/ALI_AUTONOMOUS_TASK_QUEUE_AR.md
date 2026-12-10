@@ -342,3 +342,11 @@ These tasks were assigned separately after AI-026; this block extends the earlie
 - Prompt 17 NOT STARTED؛ جهاز فعلي وSAF provider وOpenList live وتشغيل وسائط وترقية/استعادة APK NOT_RUN/DEFERRED.
 - PR #140/#135/#134/#122/#113/#83/#71 محفوظة للمحتوى الفريد؛ لا حذف ولا دمج snapshots قديمة.
 - سالم وحده يقرر ACCEPTED / CHANGES_REQUIRED / REJECTED والدمج النهائي.
+
+---
+
+## تصحيح AI-023 بعد مراجعة PR #107 وAI-027 — 2026-12-10
+- [VERIFIED] لا يبدأ علي AI-023 كتنفيذ UI مكرر: PR #107 المدمج يغطي Favorites/Recent search/sort/type/empty states/remove/clear/account isolation/RTL/LTR/unavailable-path actions؛ وAI-027/#91 المدمج يغطي DB duplicate/update/account scope/clear/recreation/stale path.
+- PR #149 هو تقرير تسوية فقط. لا يُعتمد ادعاء اكتمال Prompt 14 كله: تبقى لـKH-010 فجوتان محددتان، اختبار UI لإضافة favorite لملف ومجلد، واختبار عرض Recent row لحقول label/kind/account/path/opened.
+- AI-024/Prompt 15 وAI-025/Prompt 16 يتداخلان مع KH-011/KH-012؛ AI-026/Prompt 0 يتداخل مع KH-003. لا يبدأ علي أياً منها دون قرار ملكية جديد. إذا لم يوجد تكليف مستقل، يبقى على تقارير التسوية والمراجعة فقط.
+- لا يُسجل Prompt 14 مغلقاً بالكامل قبل معالجة KH-010 للفجوتين وPrompt 17 للـ live QA.
