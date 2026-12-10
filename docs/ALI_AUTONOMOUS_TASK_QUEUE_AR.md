@@ -357,3 +357,11 @@ These tasks were assigned separately after AI-026; this block extends the earlie
 - Latest main `457de715207c760617cf7ee84ca19a62804aaa6e`; Main CI #48538432883 SUCCESS.
 - PR #149 retry CI #48536576626 SUCCESS على HEAD السابق `f52a687fecf60d72351549537f5690cd2b2845b1`, artifact #16402761756. لا قبول بعد: يجب تعديل التقرير حسب ملاحظات سالم، مزامنة main 457de بدمج عادي، ثم CI exact-head جديد.
 - AI-023 كتطبيق مستقل لعلي متجاوز بالتغطية الموجودة في PR #107 وAI-027/#91. فجوتا KH-010 فقط: UI Add Favorite للملف/المجلد، وRecent row metadata display. لا يبدأ علي AI-024/025/026 المتداخلة.
+
+
+## تحديث طابور علي — 2026-12-10
+
+- AI-023 / PR #149 تقرير reconciliation بدأ بالفعل؛ أكمله حتى تصحيح التقرير، مزامنة main الحالي، وCI exact-head. لا تبدأ AI-024..AI-026 القديمة؛ أصبحت PAUSED / SUPERSEDED FOR SEQUENCING.
+- الطابور الجديد بعد إغلاق AI-023: AI-029 Prompt 1 Dashboard UI → AI-030 Prompt 2 File Manager interactions → AI-031 Prompt 4 Operations UI. الفروع والتقارير والاعتماديات موضحة في `docs/AI_WORK_ASSIGNMENTS.md` وIssue #77.
+- لا تبدأ UI قبل تسليم عقد البيانات/الواجهة من خالد أو عقد OpenList من سالم حسب المهمة. لا تلمس ملفات خالد/سالم المحجوزة.
+- استمر في automated CI tests/Lint/build كحاجز PR؛ لا تنفذ real-device/SAF/OpenList-live/playback/upgrade/restore QA قبل Prompt 17.
