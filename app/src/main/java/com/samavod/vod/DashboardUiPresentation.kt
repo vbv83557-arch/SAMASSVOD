@@ -82,7 +82,7 @@ internal object DashboardUiPresentation {
         val refreshDecision = when {
             input.connection == DashboardUiConnection.CONNECTING ->
                 DashboardUiRefreshDecision.DisabledWhileConnecting
-            input.activeAccountId != null ->
+            input.activeAccountId != null && input.activeAccountId in input.accountIds ->
                 DashboardUiRefreshDecision.ConnectAccount(input.activeAccountId)
             input.accountIds.firstOrNull() != null ->
                 DashboardUiRefreshDecision.ConnectAccount(input.accountIds.first())
@@ -132,12 +132,12 @@ internal object DashboardUiPresentation {
 
     private fun operationsSummary(state: DashboardUiOperations, ar: Boolean): String = when (state) {
         DashboardUiOperations.None -> if (ar) "لا توجد عمليات حديثة" else "No recent operations"
-        is DashboardUiOperations.Active ->
-            if (ar) "عمليات نشطة: ${state.count}" else "Active operations: ${state.count}"
-        is DashboardUiOperations.Failed ->
-            if (ar) "عمليات فاشلة: ${state.count}" else "Failed operations: ${state.count}"
-        is DashboardUiOperations.Completed ->
-            if (ar) "عمليات مكتملة: ${state.count}" else "Completed operations: ${state.count}"
+        is DashboardUiOperations.Active -> if (state.count < 0) unavailable(ar)
+            else if (ar) "عمليات نشطة: ${state.count}" else "Active operations: ${state.count}"
+        is DashboardUiOperations.Failed -> if (state.count < 0) unavailable(ar)
+            else if (ar) "عمليات فاشلة: ${state.count}" else "Failed operations: ${state.count}"
+        is DashboardUiOperations.Completed -> if (state.count < 0) unavailable(ar)
+            else if (ar) "عمليات مكتملة: ${state.count}" else "Completed operations: ${state.count}"
     }
 
     private fun metrics(input: DashboardUiFixture, ar: Boolean): List<DashboardUiMetric> {
@@ -222,9 +222,11 @@ internal object DashboardUiPresentation {
         )
     )
 
+    private fun unavailable(ar: Boolean): String = if (ar) "غير متاح" else "Unavailable"
+
     private fun formatIndexedBytes(bytes: Long): String {
         if (bytes < 1024L) return "$bytes B"
-        val units = arrayOf("KB", "MB", "GB", "TB", "PB")
+        val units = arrayOf("KB", "MB", "GB", "TB", "PB", "EB")
         var value = bytes.toDouble()
         var unit = -1
         do {
