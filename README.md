@@ -146,3 +146,11 @@ AI-018 / PR #124 على HEAD 013744ac3a52dc4e021a04034f13963e9266d823 مبني �
 - AI-019 report correction PR #144 merged at `457de715207c760617cf7ee84ca19a62804aaa6e`; its exact-head CI #48536555306 passed.
 - Main CI after PR #144 is #48538432883 and remains IN_PROGRESS until verified.
 - AI-023 reconciliation PR #149 retry CI #48536576626 passed, but Salem requested report scope corrections; it is not accepted or merged.
+
+---
+
+## Latest main verification — 2026-12-10
+- Current main: `457de715207c760617cf7ee84ca19a62804aaa6e`.
+- Main CI #48538432883 SUCCESS on exact SHA: Android Lint, Unit/Robolectric, Debug APK and Signed Release APK all PASS.
+- Debug artifact #16401643294; Release artifact #16401652690.
+- AI-023 PR #149 remains CHANGES_REQUIRED; KH-003/#136 and KH-005/#146 must sync to this main before final review.
