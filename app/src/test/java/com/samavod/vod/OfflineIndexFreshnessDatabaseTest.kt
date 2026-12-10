@@ -114,6 +114,7 @@ class OfflineIndexFreshnessDatabaseTest {
             db.writableDatabase.execSQL("INSERT INTO scan_stage(account_url,path,name,is_dir,size,modified,mime,hash,scanned) VALUES(?,?,?,?,?,?,?,?,?)", arrayOf(accountB, "/b/stage", "stage", 0, 5, "2026-01-01", "video/mp4", "", 1))
             db.writableDatabase.execSQL("INSERT INTO inventory_fingerprints(account_url,path,fingerprint,algorithm,created) VALUES(?,?,?,?,?)", arrayOf(accountA, "/a/fp", "fp-a", "test", 1))
             db.writableDatabase.execSQL("INSERT INTO inventory_fingerprints(account_url,path,fingerprint,algorithm,created) VALUES(?,?,?,?,?)", arrayOf(accountB, "/b/fp", "fp-b", "test", 1))
+            db.finishScan(checkpointA, 1, "Completed")
 
             db.clearRemoteIndex(accountA)
 
