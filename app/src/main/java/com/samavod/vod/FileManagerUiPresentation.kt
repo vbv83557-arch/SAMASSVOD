@@ -85,7 +85,7 @@ internal object FileManagerUiPresentation {
     fun present(input: FileManagerUiFixture, arabic: Boolean): FileManagerUiModel {
         val entries = RemoteEntrySorter.sort(input.entries, input.sort.key, input.descending)
         val selectedPaths = input.selectedPaths.toSet()
-        val stateMessage = input.message?.takeIf { it.isNotBlank() } ?: defaultStateMessage(input.status, arabic)
+        val stateMessage = input.message?.takeIf { it.isNotBlank() }\n            ?: if (input.status == FileManagerUiStatus.CONTENT && entries.isEmpty()) {\n                if (arabic) \"لم يتم تحميل عناصر.\" else \"No entries loaded.\"\n            } else defaultStateMessage(input.status, arabic)
         val showEntries = input.status in setOf(
             FileManagerUiStatus.CONTENT,
             FileManagerUiStatus.OFFLINE_CACHED,
