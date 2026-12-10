@@ -6,9 +6,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -73,12 +75,12 @@ class FavoritesRecentDatabaseTest {
     fun addingRecentFileAgainRefreshesTimestampAndMetadataWithoutDuplicates() {
         val db = database()
 
-        ShadowSystemClock.setCurrentTimeMillis(1_000L)
+        val firstWriteTime = System.currentTimeMillis()
         db.addRecentFile("https://a.example", "/Movies/film.mkv", "Old name", "file")
         val firstOpened = db.recentFileEntries().single().opened
-        assertEquals(1_000L, firstOpened)
+        assertEquals(firstWriteTime, firstOpened)
 
-        ShadowSystemClock.setCurrentTimeMillis(2_000L)
+        ShadowSystemClock.advanceBy(Duration.ofMillis(1_000L))
         db.addRecentFile("https://a.example", "/Movies/film.mkv", "Film", "video/mp4")
 
         val recentEntries = db.recentFileEntries()
@@ -86,7 +88,7 @@ class FavoritesRecentDatabaseTest {
         val recent = recentEntries.single()
         assertEquals("Film", recent.label)
         assertEquals("video/mp4", recent.kind)
-        assertEquals(2_000L, recent.opened)
+        assertEquals(firstWriteTime + 1_000L, recent.opened)
         assertTrue(recent.opened > firstOpened)
     }
 
