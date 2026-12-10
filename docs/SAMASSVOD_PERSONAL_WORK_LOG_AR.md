@@ -326,3 +326,12 @@
 - لا تغييرات كود أو schema أو migrations ضمن PR #143.
 - ثبتت ملكية AI-022 لعلي في ملفي الاختبار المحددين، مع حصر KH-009 في UI/state منفصل.
 - حافظت على PRs التاريخية #140/#135/#134 وغيرها للمحتوى الفريد؛ لم أحذف branch أو report.
+
+---
+
+## 2026-12-10 — مراجعة ودمج أربع شرائح اختبار لعلي
+- راجعت diff الكامل وملفات الاختبار والتقارير والـ exact-head CI للفروع AI-021/#145 وAI-027/#91 وAI-028/#99 وAI-022/#147؛ قرارات Salem ACCEPTED وسُجلت في Issue #77.
+- دمجت PR #145 في `1505ffe29429f20a790f7cae419984a82bf4ff7a`، PR #91 في `d81dd6508b5123a2d0c67b86641fb9a0ac837159`، PR #99 في `497c690cdcbf94211a6e1bb837628a859f6c441e`، PR #147 في `43cd331e2ebbc9623bee20d01f958f6a92824cc1`.
+- Main CI #48536320448 SUCCESS على `43cd331e2ebbc9623bee20d01f958f6a92824cc1`; Debug #16401069546، Release #16400739884.
+- سجلت أن فشل PR #149 CI #48536576626 سببه MavenArtifactFetcher IOException في 146 test cases؛ تم طلب إعادة job الفاشل. لا أعتبره فشل assertions خاصاً بـAI-023 ولا أعتبره PASS.
+- راجعت PR #107 وFavoritesRecentUiTest.kt وحددت فجوتين ضيقتين لـKH-010: UI Add Favorite file/folder وRecent row metadata display.
