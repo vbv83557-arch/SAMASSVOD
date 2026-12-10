@@ -469,3 +469,27 @@
 - **AI-019 / Prompt 8 / PR #127:** reactivated as **ACTIVE / CHANGES_REQUIRED** after AI-018 acceptance. Ali owns branch `ai/ali/prompt-8-backup-restore-integrity`, current submitted HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`, old base `6860614ff9e7e2fda201aa5d4310609c935e4375`. It is 9 commits ahead / 5 behind current main and must merge latest main after CI success; no rebase/force-push. Findings include account metadata/token preservation, automation rule IDs/results, recent_files label/kind, unchecked restore insert failures, manifest appVersion/compatibility, encrypted backup/wrong-password handling, and rollback after settings application.
 - PR #91 and #99 remain open, unique Ali-owned test work awaiting current-main reconciliation after higher-priority backup/restore work. Preserve both branches and reports.
 - Prompt 17 has **NOT STARTED**. No physical Android device, live SAF provider, live OpenList, upgrade/restore on a real device, or external-player QA is claimed.
+
+
+---
+
+## Live execution status — 2026-12-10 (after PR #142)
+
+### Main
+- Main HEAD: 9f9d9814ebe724eaa01df1dfc320c6437568d034.
+- PR #142 merged successfully at 9f9d9814ebe724eaa01df1dfc320c6437568d034. It adds only the Salem review archive link to docs/README.md.
+- Pre-PR-142 main retry #48504076983 completed SUCCESS after rerunning its failed Unit/Debug job. The first attempt had 122/347 Robolectric tests fail while MavenArtifactFetcher raised dependency-download IOExceptions; the retry passed.
+- Post-merge main CI #48507248753 is IN_PROGRESS on the new main HEAD. Signed Release job passed; Android Lint and Unit/Debug job were still running at the latest check. Do not record post-merge PASS until the run completes.
+
+### Ali
+- AI-027 / PR #91: test-only code review is positive. Eight database regression tests were reviewed; deterministic timestamp sentinel replaces sleep/clock manipulation. Final report-bearing HEAD 21e295fd831a8f4a3589cea8ef06617240be3f32; CI #48506354204 SUCCESS (Lint, Unit/Robolectric, Debug APK/artifact). Artifact 16383522420, 3,853,244 bytes, SHA-256 260494e2f8bd04224e741840a0dfbb2a4de55c5b72da69ef93d4535e11c34ad5. The report still contains a stale sentence saying its documentation-only CI is pending; Salem requested a dated correction and another exact-head CI. State: UNDER_PRIMARY_REVIEW, not ACCEPTED.
+- AI-028 / PR #99 remains CHANGES_REQUIRED on HEAD 60868200c635d63dbeaa20b67e285265f392effb. Open findings: prove actual compact-layout scroll range and scrolling; add a lifecycle/recreation test or a justified non-applicability explanation; make teardown failures observable. Ali is authorized to continue after AI-027 and must keep the work test-only/report-only.
+
+### Khaled
+- KH-003 / PR #136 remains CHANGES_REQUIRED on HEAD ca0ca859e341390a711b3a2c8011b43fe1ef7219. Findings: actual query/filter result assertions and IME submit callback behavior, restore 14dp card bottom spacing, and update report/PR metadata.
+- KH-004 / PR #137 current HEAD 2c6ebd56c3e1fcd003f231426d260b97276aab44. Code now contains account-local transactional cleanup, all-mode active-scan guard (including TEMP/Paused/Interrupted), bilingual UI rejection, and TEMP-running/cancel-then-delete coverage with account A/B isolation. CI #48506122613 FAILED: 350 tests completed, one failed in clearingOneAccountIndexDoesNotDeleteAnotherAccountOrScanHistory at line 118. The test fixture leaves checkpointA active before attempting deletion; the guard correctly rejects it. Salem requested the fixture correction while preserving checkpoint child rows and keeping account B active. Report and PR body are stale and must be refreshed on the final report-bearing HEAD. No acceptance or merge.
+
+### Documentation and release gates
+- PR #140 remains divergent from current main (28 ahead / 7 behind; merge base 6dfe80a596744859dbf2abd08cd03e43a439f9fd). It must be reconciled against current main and all status documents reviewed before any merge.
+- PRs #134/#135 and historical PRs #71/#83/#113/#122 remain preserved pending unique-content reconciliation; do not merge stale snapshots or delete historical branches.
+- Prompt 17 is NOT STARTED. No physical-device, live SAF-provider, live OpenList, upgrade/install, or external-player QA is claimed.
