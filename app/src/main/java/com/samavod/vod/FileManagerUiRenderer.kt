@@ -62,7 +62,7 @@ internal object FileManagerUiRenderer {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = direction
         }
-        FileManagerSort.entries.forEach { sort ->
+        FileManagerSort.values().forEach { sort ->
             sortRow.addView(
                 UiKit.button(context, sortLabel(sort, rtl), sort == model.sort) {
                     onSortChanged(sort, model.descending)
