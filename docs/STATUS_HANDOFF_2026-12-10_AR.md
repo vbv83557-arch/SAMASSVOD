@@ -48,3 +48,33 @@
 ## 6. القناة الرسمية
 - جميع التكليفات والقرارات والتحديثات الحية مسجلة في GitHub Issue #77.
 - سالم وحده صاحب قرار القبول النهائي والدمج.
+
+
+---
+
+## Delta after the first handoff snapshot — 2026-12-10
+
+### Main and documentation PR
+- Post-PR-142 main CI #48507248753 completed SUCCESS on main HEAD 9f9d9814ebe724eaa01df1dfc320c6437568d034.
+- Debug artifact #16385117534: 3,854,848 bytes; SHA-256 8b70cd0babb6489ce06b40b73b530d5127b78c6a9a9753ffe806ad6596e3e043.
+- Signed Release artifact #16384047458: 2,671,911 bytes; SHA-256 f1606bea3c32d96764b50b6b9267950d6c78ac3cb07dab45a6212b6ebfdae61b.
+- PR #143's earlier docs HEAD 00b138c3048ed48db268177fc3a830da408e70e9 passed CI #48508471555. Artifact #16383529569, 3,855,331 bytes, SHA-256 a37502f80eac4d2f203c3ba9e18825045bc81800077791506820ba8a1af4ebcd. A newer status delta is now appended, so the newer HEAD needs fresh CI.
+
+### Ali / AI-027
+- Report correction HEAD 1c574766e781a303dd864ce5bd367a1ff76a607a; CI #48508201743 SUCCESS.
+- Artifact #16384658309, 3,858,690 bytes; SHA-256 2ac8308b20cebeafe1677af16318b6a7ac6133d501c90d0003843d6fa2f62660.
+- Current-main compare: 22 ahead / 2 behind, merge-base 0c800f4b46ac13dd858671085fbaafe727190a64. Ali must merge main 9f9d981 normally and run CI on the synchronized final report-bearing HEAD. Status UNDER_PRIMARY_REVIEW.
+
+### Khaled / KH-004
+- Report-bearing HEAD 7263acbde8250a822701f7b2d1d08fb602783762; CI #48508293946 SUCCESS.
+- Artifact #16384839781, 3,855,514 bytes; SHA-256 611bc1de6d52f2811e376d209452a187cff3b4d7861e907278711ea149d18ea2.
+- Current-main compare: 11 ahead / 2 behind, merge-base 0c800f4b46ac13dd858671085fbaafe727190a64. Khaled must merge main 9f9d981 normally, update exact report/PR metadata and rerun CI. Status UNDER_PRIMARY_REVIEW.
+
+### Branch divergence
+- KH-003 #136: 6 ahead / 9 behind.
+- AI-028 #99: 28 ahead / 2 behind.
+- PR #140: 28 ahead / 9 behind.
+- Historical PR #134: 52 ahead / 57 behind; #135: 64 ahead / 53 behind.
+- Preserve all historical branches and unique content. No stale snapshot merge.
+
+Prompt 17 remains NOT STARTED; no physical-device, live SAF-provider or live OpenList QA is claimed.
