@@ -216,3 +216,27 @@ Prompt 17 remains NOT STARTED; no physical-device, live SAF-provider or live Ope
 - AI-022 / PR #147 يملك حصرياً ملفي AccountComparisonIndexPolicyTest.kt وAccountComparisonOperationOwnershipTest.kt وتقرير AI-022. KH-009 لاحقاً يقتصر على فجوات UI/state في ملفات اختبار منفصلة، ولا يحرر الملفين أو يعيد هذه assertions.
 - Prompt 9: Grid والبحث/الفرز العام موجودة؛ FileItem.thumbnail يُقرأ لكنه لا يُعرض؛ تفاصيل المسلسل بلا بحث/فرز داخلي؛ FileItem/RemoteEntry لا يحتويان addedAt والفرز الزمني يعتمد modified؛ اختبارات التشغيل الحي وفشل الاتصال غير مكتملة.
 - Prompt 17 NOT STARTED؛ هاتف فعلي وSAF provider وOpenList live وتشغيل الوسائط والترقية/الاستعادة NOT_RUN/DEFERRED. لا دمج لأي PR من أعمال علي أو خالد في هذا التحديث.
+
+
+## Handoff الحاكم — 2026-12-10
+
+- Main SHA: `457de715207c760617cf7ee84ca19a62804aaa6e`; Main CI #48538432883 SUCCESS.
+- Active: KH-003/#136 يحتاج normal sync لـmain وCI exact-head؛ KH-005/#146 analysis-only، CI #48546258880 كان IN_PROGRESS؛ AI-023/#149 report-only، CI #48546343962 SUCCESS؛ docs reconciliation مستمر على فرع نظيف من main.
+- PR #148 HEAD `3a9d22547a21784507ce6667e438e544f2d5ff62` CI #48544583346 SUCCESS لكنه 65 ahead / 99 behind؛ محفوظ وغير مدمج، لا يُستخدم كفرع دمج.
+- Paused legacy unstarted: KH-006..012 وAI-024..026. لا حذف للفروع/التقارير التاريخية.
+- New queue: KH-013..017, AI-029..031, SA-001..002; strict Prompt order P1→P2→P3→P4→P5. See `docs/AI_WORK_ASSIGNMENTS.md` and Issue #77.
+- Prompt 17 final QA only. CI automation remains mandatory per PR; physical device/live SAF/OpenList/playback/upgrade/restore remain NOT_RUN until Prompt 17.
+
+
+## تصحيح حالة AI-023 بعد الدمج — 2026-12-10
+
+- PR #149 / AI-023 قُبل كتقرير تسوية فقط بعد مراجعة سالم ودمج بدمج عادي عند `6595b5e314e8abb80e4876390168b1b0b54f28ad`.
+- Exact-head CI #48546343962 SUCCESS على `273f3c5bae6b56d8c859df06e09fa1a581ab9789`؛ Debug artifact #16405244872 (3,878,952 bytes). Signed Release SKIPPED في PR workflow.
+- لا تغييرات تطبيقية في #149. تبقى فجوتا KH-010 فقط ضمن ملكية خالد: UI Add Favorite للملف/المجلد، وRecent row metadata assertions للـlabel/kind/account/path/opened timestamp.
+- AI-023 لم يعد مهمة نشطة؛ لا يبدأ AI-029 قبل إغلاق KH-003/#136 وKH-005/#146 ومراجعة توثيقات سالم PR #151، ثم بوابة Prompt 1.
+- آخر main بعد الدمج: `6595b5e314e8abb80e4876390168b1b0b54f28ad`؛ يجب إعادة التحقق من CI على هذا SHA قبل تسجيل main post-merge PASS.
+
+
+## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
+
+[VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.

@@ -94,3 +94,8 @@
 - الاختبارات تثبت بقاء حساب B وcheckpoint الخاص به عند حذف A، ورفض الحذف أثناء TEMP النشط، ثم نجاحه بعد Cancelled.
 - CI PR #48510909204 SUCCESS على exact KH-004 HEAD؛ main CI #48521640724 SUCCESS على merge SHA بما فيه Signed Release.
 - لا schema version أو migration جديدة؛ لا تغيير في إصدار SQLiteOpenHelper (21). لم يجر اختبار جهاز أو SAF/OpenList live.
+
+
+## قيد سلامة الفحص المحلي — قرار 2026-12-10
+
+أي عمل لاحق على duplicate detection أو عمليات الملفات يجب أن يحافظ على هوية scan، حالات Running/Paused/Interrupted، منع حذف آخر نسخة، وإعادة التحقق قبل الإجراء المدمر. لا تُنفذ اختبارات SAF حيّة أو عمليات ملفات حقيقية على الجهاز ضمن Prompts 0–16؛ تظل هذه البنود NOT_RUN حتى Prompt 17. يسمح فقط باختبارات Unit/Robolectric آلية لحماية التغيير ضمن CI.

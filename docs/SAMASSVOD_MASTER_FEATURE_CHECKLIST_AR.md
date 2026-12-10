@@ -430,3 +430,16 @@
 - فروع علي الثلاثة مبنية على main السابق وتحتاج مزامنة current main بدمج عادي ثم CI نهائي. لا قبول أو دمج قبل مراجعة سالم.
 - Prompt 9 ما زال مفتوحاً: Grid والبحث/الفرز العام موجودة؛ thumbnail rendering وبحث/فرز تفاصيل المسلسل واختبارات التشغيل/الفشل ما زالت فجوات. لا يوجد addedAt في FileItem/RemoteEntry؛ التاريخ المعروض هو modified.
 - Prompt 17 NOT STARTED؛ جهاز فعلي وSAF/OpenList live وتشغيل وسائط وترقية/استعادة APK NOT_RUN/DEFERRED.
+
+
+## Prompts 1–5 — قائمة الإغلاق (2026-12-10)
+
+- [ ] P1: KH-013 Dashboard data + AI-029 Dashboard UI.
+- [ ] P2: KH-014 File Manager core + SA-001 OpenList integration + AI-030 interactions.
+- [ ] P3: KH-015 Duplicate detection + SA-002 destructive-action safety.
+- [ ] P4: KH-016 operations lifecycle + AI-031 Operations UI.
+- [ ] P5: KH-017 More hub and implemented destinations.
+- [ ] لكل مهمة: file allowlist، branch/PR/report منفصل، full diff review، exact-head CI، حماية البيانات والأمان والتوافق.
+- [ ] Prompt 17: final QA only; physical-device/live SAF/OpenList/playback/install-upgrade/restore not run before this phase.
+
+لا تعِد بناء الميزات المدمجة في #23/#27/#29/#33/#30/#36/#37/#38/#87. المرجع التفصيلي `docs/AI_WORK_ASSIGNMENTS.md`.

@@ -116,3 +116,8 @@ CI PR [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/4764148269
 - KH-003 / PR #136 أضاف LogsScreen.kt وفصل بناء واجهة Logs عن MainActivity مع إبقاء الحالة والتنقل وAppLog في MainActivity. HEAD الحالي 8fa5d7a9dce77957d76e415ed5091c603faac568؛ CI #48519779227 SUCCESS، لكن الفرع يحتاج مزامنة main بعد KH-004 وإعادة CI قبل القبول.
 - بعد المزامنة، راجع الحفاظ على تغييرات Offline Index وLogs في MainActivity وعدم فقد أي callback أو RTL/spacing behavior.
 - لا يبدأ KH-005 تعديل MainActivity حتى قرار ملكية حصري من سالم. مراحل استخراج بقية الشاشات ما زالت مفتوحة؛ لا تدّعِ اكتمال extraction العام.
+
+
+## حوكمة ملكية MainActivity بعد KH-003 — 2026-12-10
+
+KH-003/#136 مهمة بدأت بالفعل وتحتاج مزامنة main الحالي بدمج عادي مع الحفاظ على KH-004 المدمج، ثم exact-head CI ومراجعة سالم. لا يبدأ أي مالك من مهام Prompts 1–5 بتعديل `MainActivity.kt` أو ملف مشترك قبل إرسال allowlist والحصول على تنسيق ملكية صريح في Issue #77. لا توسعة معمارية أو نقل مسؤوليات غير داخل النطاق. أي تداخل يوقف الجزء المتداخل فقط ويُسجل [BLOCKED].
