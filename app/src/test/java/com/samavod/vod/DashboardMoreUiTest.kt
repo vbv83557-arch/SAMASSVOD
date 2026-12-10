@@ -380,19 +380,19 @@ class DashboardMoreUiTest {
         val bodyScroll = (0 until body.childCount)
             .mapNotNull { body.getChildAt(it) as? ScrollView }
             .singleOrNull()
-        assertNotNull("Dashboard body must contain exactly one ScrollView; children=\${body.childCount}", bodyScroll)
+        assertNotNull("Dashboard body must contain exactly one ScrollView; children=${body.childCount}", bodyScroll)
         val dashboardScroll = bodyScroll!!
         val dashboardContent = dashboardScroll.getChildAt(0)
-        assertTrue("Dashboard ScrollView must be laid out; height=\${dashboardScroll.height}",
+        assertTrue("Dashboard ScrollView must be laid out; height=${dashboardScroll.height}",
             dashboardScroll.height > 0)
         assertTrue(
-            "Dashboard content must exceed the compact viewport; contentHeight=\${dashboardContent.height}, viewport=\${dashboardScroll.height}",
+            "Dashboard content must exceed the compact viewport; contentHeight=${dashboardContent.height}, viewport=${dashboardScroll.height}",
             dashboardContent.height > dashboardScroll.height
         )
         assertTrue("Dashboard must expose a downward scroll range", dashboardScroll.canScrollVertically(1))
         dashboardScroll.scrollTo(0, dashboardContent.height)
         shadowOf(Looper.getMainLooper()).idle()
-        assertTrue("Dashboard scroll gesture must move the content; scrollY=\${dashboardScroll.scrollY}",
+        assertTrue("Dashboard scroll gesture must move the content; scrollY=${dashboardScroll.scrollY}",
             dashboardScroll.scrollY > 0)
         assertTrue("Dashboard must be able to scroll back toward its start",
             dashboardScroll.canScrollVertically(-1))
@@ -426,16 +426,16 @@ class DashboardMoreUiTest {
         )
         drawerScroll.layout(0, 0, drawerWidth, displayHeight)
         val drawerContent = drawerScroll.getChildAt(0)
-        assertTrue("Drawer must be laid out on a compact screen; height=\${drawerScroll.height}",
+        assertTrue("Drawer must be laid out on a compact screen; height=${drawerScroll.height}",
             drawerScroll.height > 0)
         assertTrue(
-            "Expanded drawer content must exceed the compact viewport; contentHeight=\${drawerContent.height}, viewport=\${drawerScroll.height}",
+            "Expanded drawer content must exceed the compact viewport; contentHeight=${drawerContent.height}, viewport=${drawerScroll.height}",
             drawerContent.height > drawerScroll.height
         )
         assertTrue("Expanded drawer must expose a downward scroll range", drawerScroll.canScrollVertically(1))
         drawerScroll.scrollTo(0, drawerContent.height)
         shadowOf(Looper.getMainLooper()).idle()
-        assertTrue("Drawer scroll gesture must move content; scrollY=\${drawerScroll.scrollY}",
+        assertTrue("Drawer scroll gesture must move content; scrollY=${drawerScroll.scrollY}",
             drawerScroll.scrollY > 0)
         assertTrue("Drawer must be able to scroll back toward its start",
             drawerScroll.canScrollVertically(-1))
