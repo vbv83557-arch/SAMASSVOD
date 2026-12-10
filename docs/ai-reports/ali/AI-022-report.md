@@ -67,3 +67,9 @@
 تشغيل CI على exact final HEAD، فحص Lint وUnit/Robolectric وDebug APK وartifact، ثم تسليم النتائج إلى سالم للمراجعة المستقلة. بعد ذلك أتابع AI-023 فقط إذا لم يظهر تعارض ملكية أو تكليف أحدث.
 
 **[ALI → SALEM] SUBMITTED — لا أدّعي ACCEPTED أو merge.**
+
+
+## PR registration update — 2026-12-10
+- Draft PR opened: [#147](https://github.com/vbv83557-arch/SAMASSVOD/pull/147).
+- Initial report-bearing HEAD `5c28e4eb99baeec955647f7227fa9aad3b4479d0`; initial exact-head CI [#48523152493](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48523152493) was still running when this append-only correction was prepared. No PASS is inherited or claimed for the new report commit.
+- This documentation-only correction triggers a fresh exact-head CI run; PR remains Draft/Open/unmerged, with Salem retaining review and merge authority.
