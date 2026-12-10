@@ -453,3 +453,10 @@
 - [x] Account comparison isolation/unknown-state tests: AI-022/#147 merged; exact PR-head CI #48534258422 SUCCESS.
 - [ ] Prompt 14 remaining KH-010 UI tests: Add Favorite for file/folder and Recent row label/kind/account/path/opened display.
 - [ ] Prompt 17 real-device/SAF/OpenList/playback/install-upgrade-restore QA; NOT STARTED/NOT_RUN.
+
+---
+
+## أحدث تكامل — 2026-12-10
+- Current main `457de715207c760617cf7ee84ca19a62804aaa6e`; Main CI #48538432883 SUCCESS (Lint, Unit/Robolectric, Debug + Signed Release APK).
+- PR #144 report-only correction merged; no application/schema change.
+- Prompt 14 remains partially open for KH-010 UI Add Favorite file/folder and Recent row metadata display. Prompt 17 remains NOT STARTED/NOT_RUN for live QA.
