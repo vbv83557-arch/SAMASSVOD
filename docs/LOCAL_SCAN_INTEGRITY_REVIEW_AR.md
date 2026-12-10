@@ -85,3 +85,12 @@
 - CI `48278297997` نجح على exact HEAD: Android Lint وUnit/Robolectric وDebug APK/artifact upload؛ artifact `16269384443`. Signed Release skipped في pull_request.
 - لا يزال AI-018 ينتظر تحديث تقرير علي بنتيجة CI/artifact ثم CI جديد على exact report-bearing HEAD. الحالة UNDER_PRIMARY_REVIEW وليست ACCEPTED.
 - لا يثبت ذلك اختبار SAF provider حقيقي أو هاتف أو OpenList live؛ تبقى هذه NOT_RUN إلى Prompt 17.
+
+## تحديث سلامة الفهرس بعد دمج KH-004 — 2026-12-10
+
+- PR #137 / KH-004 مدمج في main عند af8588652b978bac1f13c7e2c2750d7350774871.
+- clearRemoteIndex(account) ينفذ حذف بيانات الحساب في SQLite transaction واحدة، ويتحقق داخل المعاملة من عدم وجود scan غير منتهٍ بحالة Running/Paused/Interrupted؛ يشمل ذلك TEMP.
+- تتم إزالة checkpoint child rows حسب run_id، مع مسح remote_inventory وscan_stage وinventory_fingerprints وtemporary_scan وscan_runs للحساب المحدد فقط.
+- الاختبارات تثبت بقاء حساب B وcheckpoint الخاص به عند حذف A، ورفض الحذف أثناء TEMP النشط، ثم نجاحه بعد Cancelled.
+- CI PR #48510909204 SUCCESS على exact KH-004 HEAD؛ main CI #48521640724 SUCCESS على merge SHA بما فيه Signed Release.
+- لا schema version أو migration جديدة؛ لا تغيير في إصدار SQLiteOpenHelper (21). لم يجر اختبار جهاز أو SAF/OpenList live.
