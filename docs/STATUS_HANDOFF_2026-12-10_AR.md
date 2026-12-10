@@ -216,3 +216,22 @@ Prompt 17 remains NOT STARTED; no physical-device, live SAF-provider or live Ope
 - AI-022 / PR #147 يملك حصرياً ملفي AccountComparisonIndexPolicyTest.kt وAccountComparisonOperationOwnershipTest.kt وتقرير AI-022. KH-009 لاحقاً يقتصر على فجوات UI/state في ملفات اختبار منفصلة، ولا يحرر الملفين أو يعيد هذه assertions.
 - Prompt 9: Grid والبحث/الفرز العام موجودة؛ FileItem.thumbnail يُقرأ لكنه لا يُعرض؛ تفاصيل المسلسل بلا بحث/فرز داخلي؛ FileItem/RemoteEntry لا يحتويان addedAt والفرز الزمني يعتمد modified؛ اختبارات التشغيل الحي وفشل الاتصال غير مكتملة.
 - Prompt 17 NOT STARTED؛ هاتف فعلي وSAF provider وOpenList live وتشغيل الوسائط والترقية/الاستعادة NOT_RUN/DEFERRED. لا دمج لأي PR من أعمال علي أو خالد في هذا التحديث.
+
+## التسليم النهائي بعد دمج PR #143 — 2026-12-10
+
+
+## تصحيح ما بعد دمج PR #143 — 2026-12-10
+
+- main الحالي: 3613e524bb9fc75a39d989f581ad8a15e7880df0؛ PR #143 MERGED عند هذا SHA.
+- Main CI #48526302431 SUCCESS على exact main SHA؛ Lint وUnit/Robolectric وDebug APK وSigned Release APK PASS. Debug artifact #16398435246، Release artifact #16395481596.
+- KH-004/#137 مدمج؛ KH-003/#136 يحتاج مزامنة main الحالي وتحديث التقرير وCI. KH-005/#146 تحليل فقط ويحتاج تأكيداً على main الحالي، بلا كود.
+- AI-021/#145 وAI-027/#91 وAI-028/#99 متزامنة مع main وCI ناجح؛ تقارير/PR metadata تحتاج تصحيحاً نهائياً قبل القبول.
+- AI-022/#147 CI ناجح على HEAD 44bd7f8cc6337e01a5eea4446bc0862b26a20cd3؛ ملفا الاختبار AccountComparisonIndexPolicyTest.kt وAccountComparisonOperationOwnershipTest.kt وتقرير AI-022 ملكية علي حصرياً. KH-009 UI/state منفصل.
+- AI-019/#127 مدمج؛ PR #144 تقرير تصحيح فقط ويحتاج ملحقاً يسجل CI #48511023694.
+- Prompt 9 gaps: thumbnails لا تعرض، بحث/فرز تفاصيل المسلسل غير موجود، addedAt غير متوفر؛ Prompt 17 NOT STARTED وQA الحي NOT_RUN.
+- PR #140/#135/#134/#122/#113/#83/#71 محفوظة للمحتوى الفريد. لا حذف فروع أو تقارير تاريخية.
+
+### بوابة الدمج
+- PR #143 دمج بعد مراجعة كامل diff: 21 ملفاً توثيقياً، 2,060 إضافة، صفر حذف.
+- CI على exact PR HEAD #48525482692 SUCCESS؛ main CI بعد الدمج #48526302431 SUCCESS على merge SHA 3613e524bb9fc75a39d989f581ad8a15e7880df0.
+- Debug artifact #16398435246 (3,857,062 bytes)، Signed Release artifact #16395481596 (2,673,194 bytes).

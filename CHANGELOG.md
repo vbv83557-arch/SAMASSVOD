@@ -52,3 +52,10 @@
 - Deletion is blocked for unfinished Running/Paused/Interrupted scans, including TEMP; the transaction rechecks active state before deleting.
 - Main CI #48521640724 passed Android Lint, Unit/Robolectric, Debug APK, and Signed Release APK. Debug artifact #16391998792; Release artifact #16392361648.
 - No live-device, SAF-provider, or OpenList-server QA is claimed.
+
+## 2026-12-10 — Post-merge documentation reconciliation
+
+- Merged Salem documentation PR #143 at 3613e524bb9fc75a39d989f581ad8a15e7880df0.
+- 21 documentation/instruction files, 2,060 additions, 0 deletions; no application source or schema changes.
+- Main CI #48526302431 SUCCESS on the merge SHA, including Lint, Unit/Robolectric, Debug APK and Signed Release APK.
+- Debug artifact #16398435246; Release artifact #16395481596.

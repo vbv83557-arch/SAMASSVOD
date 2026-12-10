@@ -728,3 +728,35 @@
 - Grid والبحث/الفرز العام للأفلام والمسلسلات موجودة. FileItem.thumbnail يقرأ من OpenList لكنه لا يُعرض في بطاقات Grid؛ تفاصيل المسلسل لا توفر بحثاً/فرزاً داخلياً؛ FileItem/RemoteEntry لا يحتويان addedAt، والفرز الزمني يعتمد modified؛ اختبار التشغيل الحقيقي وفشل الاتصال غير مكتمل.
 - Prompt 17 NOT STARTED؛ هاتف فعلي وSAF provider وOpenList live وتشغيل الوسائط والترقية/الاستعادة NOT_RUN/DEFERRED.
 - لا دمج لأي PR من أعمال علي أو خالد في هذا التحديث. سالم وحده يقرر القبول والدمج.
+
+## تصحيح ما بعد دمج PR #143 — 2026-12-10
+
+### main ونتائج الدمج
+- main الحالي: 3613e524bb9fc75a39d989f581ad8a15e7880df0.
+- PR #143 (توثيق سالم) MERGED عند SHA أعلاه: 21 ملفاً توثيقياً، 2,060 إضافة، صفر حذف.
+- Main CI بعد الدمج: #48526302431 SUCCESS على exact main SHA؛ Android Lint وUnit/Robolectric وDebug APK وSigned Release APK PASS.
+- Debug artifact #16398435246 (3,857,062 bytes)، Release artifact #16395481596 (2,673,194 bytes).
+- KH-004 / PR #137 مدمج عند af8588652b978bac1f13c7e2c2750d7350774871؛ main CI #48521640724 SUCCESS.
+
+### مهام علي
+- AI-021/#145: HEAD 8d85b7028cdc90597afbd93a8a4b27b1538a6473، CI #48523996658 SUCCESS، artifact #16394217189. 11 ahead / 0 behind. التقرير ووصف PR يحتاجان تصحيحاً نهائياً بعد المزامنة.
+- AI-027/#91: HEAD d55e854335b93755e9eb776e632c7956e55e42f6، CI #48524007600 SUCCESS، artifact #16393917874. 29 ahead / 0 behind. التقرير ووصف PR يحتاجان تصحيحاً نهائياً.
+- AI-028/#99: HEAD f406360a513e39b92581ed8a7b77e29ca9fae5a9، CI #48524017418 SUCCESS، artifact #16394042226. 37 ahead / 0 behind. التقرير ووصف PR يحتاجان تصحيحاً نهائياً.
+- AI-022/#147: HEAD 44bd7f8cc6337e01a5eea4446bc0862b26a20cd3، CI #48524030568 SUCCESS، artifact #16394212570. اختبار فقط؛ التقرير يحتاج تسجيل نتيجة CI ثم CI على report-bearing HEAD الجديد.
+- جميع نتائج CI أعلاه تخص الرؤوس المذكورة؛ لا تعني ACCEPTED أو MERGED. لا تغييرات production مطلوبة في هذه الشرائح الحالية.
+- ملكية AI-022: حصرياً AccountComparisonIndexPolicyTest.kt وAccountComparisonOperationOwnershipTest.kt وتقرير AI-022. KH-009 لخالد لاحقاً UI/state فقط بملفات منفصلة؛ يمنع تعديل ملفات AI-022 أو تكرار assertions.
+
+### مهام خالد
+- KH-003/#136: HEAD 8fa5d7a9dce77957d76e415ed5091c603faac568، CI #48519779227 SUCCESS على main السابق. لم تتم مزامنة الفرع بعد مع main الحالي 3613؛ التقرير أيضاً يحتاج تصحيحاً. المطلوب merge عادي لـmain الحالي، حل MainActivity مع الحفاظ على KH-004 وKH-003، تحديث التقرير وPR، ثم CI exact-head.
+- KH-005/#146: تحليل Prompt 9 فقط، HEAD 7d3df41289bae18187e1689db1e31ee9264d8c1c، CI #48521623851 SUCCESS على main السابق. سالم تحقق أن findings لا تزال صحيحة على main الجديد: thumbnails تُقرأ ولا تُعرض، تفاصيل المسلسل بلا بحث/فرز داخلي، ولا يوجد addedAt في FileItem/RemoteEntry. أضف ملحقاً يؤكد post-KH-004 main ويصحح تداخل PR #137 إلى MERGED؛ لا تنفيذ كود أو ملكية MainActivity حتى قرار سالم.
+- لا تعديل متزامن على MainActivity بين خالد وعلي. لا تبدأ KH-009 قبل احترام ملكية AI-022 المحددة أعلاه.
+
+### AI-019 والتاريخ
+- AI-019 / PR #127 ACCEPTED/MERGED عند 6dfe80a596744859dbf2abd08cd03e43a439f9fd.
+- PR #144 تصحيح تقرير فقط، HEAD d2168872d46fc03348855951d3a8065e1a2047df، CI #48511023694 SUCCESS، artifact #16387206167؛ التقرير نفسه ما زال يحتاج ملحقاً نهائياً يسجل هذا التشغيل قبل المراجعة/الدمج.
+
+### Prompt 9 وPrompt 17
+- Prompt 9: Grid والبحث/الفرز العام موجودة؛ FileItem.thumbnail متاح من OpenList لكنه غير معروض؛ تفاصيل المسلسل بلا بحث/فرز داخلي؛ FileItem/RemoteEntry لا يحتويان addedAt والفرز الزمني يعتمد modified؛ اختبار تشغيل حقيقي وفشل الاتصال غير مكتمل.
+- Prompt 17 NOT STARTED؛ جهاز فعلي وSAF provider وOpenList live وتشغيل وسائط وترقية/استعادة APK NOT_RUN/DEFERRED.
+- PR #140/#135/#134/#122/#113/#83/#71 محفوظة للمحتوى الفريد؛ لا حذف ولا دمج snapshots قديمة.
+- سالم وحده يقرر ACCEPTED / CHANGES_REQUIRED / REJECTED والدمج النهائي.

@@ -94,3 +94,10 @@
 - الاختبارات تثبت بقاء حساب B وcheckpoint الخاص به عند حذف A، ورفض الحذف أثناء TEMP النشط، ثم نجاحه بعد Cancelled.
 - CI PR #48510909204 SUCCESS على exact KH-004 HEAD؛ main CI #48521640724 SUCCESS على merge SHA بما فيه Signed Release.
 - لا schema version أو migration جديدة؛ لا تغيير في إصدار SQLiteOpenHelper (21). لم يجر اختبار جهاز أو SAF/OpenList live.
+
+## حالة ما بعد دمج KH-004 — 2026-12-10
+
+- KH-004/#137 merged في main؛ حذف فهرس الحساب transactionally مع إعادة التحقق من active scan داخل المعاملة.
+- حالات Running/Paused/Interrupted وTEMP تمنع الحذف؛ child rows تزال حسب run_id؛ عزل الحسابات مثبت بالاختبارات.
+- Main CI #48521640724 SUCCESS بعد دمج KH-004، ثم main CI #48526302431 SUCCESS بعد PR #143 docs merge.
+- لا device/SAF/OpenList live QA مثبت.

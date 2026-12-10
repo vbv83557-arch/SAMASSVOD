@@ -173,3 +173,14 @@
 - AI-022 / PR #147 يملك حصرياً ملفي AccountComparisonIndexPolicyTest.kt وAccountComparisonOperationOwnershipTest.kt وتقرير AI-022. KH-009 لاحقاً يقتصر على فجوات UI/state في ملفات اختبار منفصلة، ولا يحرر الملفين أو يعيد هذه assertions.
 - Prompt 9: Grid والبحث/الفرز العام موجودة؛ FileItem.thumbnail يُقرأ لكنه لا يُعرض؛ تفاصيل المسلسل بلا بحث/فرز داخلي؛ FileItem/RemoteEntry لا يحتويان addedAt والفرز الزمني يعتمد modified؛ اختبارات التشغيل الحي وفشل الاتصال غير مكتملة.
 - Prompt 17 NOT STARTED؛ هاتف فعلي وSAF provider وOpenList live وتشغيل الوسائط والترقية/الاستعادة NOT_RUN/DEFERRED. لا دمج لأي PR من أعمال علي أو خالد في هذا التحديث.
+
+## تصحيح ما بعد دمج PR #143 — 2026-12-10
+
+- main الحالي: 3613e524bb9fc75a39d989f581ad8a15e7880df0؛ PR #143 MERGED. Main CI #48526302431 SUCCESS على exact SHA، بما فيه Signed Release APK. Debug artifact #16398435246، Release artifact #16395481596.
+- KH-004/#137 مدمج؛ KH-003/#136 يحتاج مزامنة main الحالي بدمج عادي وحل MainActivity مع الحفاظ على التغييرين، ثم تقرير وCI جديد.
+- KH-005/#146 تحليل فقط، findings مؤكدة على main الجديد؛ يلزم تحديث التقرير، ولا كود أو ملكية MainActivity.
+- AI-021/#145 وAI-027/#91 وAI-028/#99 متزامنة مع main وCI ناجح؛ التقارير/PR metadata تحتاج تصحيحاً نهائياً.
+- AI-022/#147 test-only، CI #48524030568 SUCCESS؛ ملكية ملفي AccountComparisonIndexPolicyTest.kt وAccountComparisonOperationOwnershipTest.kt لعلي حصرياً، وKH-009 UI/state بملفات منفصلة.
+- PR #144 تقرير AI-019 يحتاج تسجيل CI #48511023694 داخل التقرير نفسه قبل القبول.
+- Prompt 9 gaps: thumbnail لا تعرض، بحث/فرز تفاصيل المسلسل غير موجود، addedAt غير متاح؛ Prompt 17 NOT STARTED والـ live QA NOT_RUN.
+- PRs التاريخية #140/#135/#134/#122/#113/#83/#71 محفوظة للمحتوى الفريد. سالم وحده يقرر القبول والدمج.

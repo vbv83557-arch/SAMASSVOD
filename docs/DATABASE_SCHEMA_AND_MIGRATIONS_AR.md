@@ -149,3 +149,9 @@ ScanDatabase.kt هو المرجع الوحيد لتعريف الجداول وا�
 - الحماية من حذف فهرس أثناء Running/Paused/Interrupted scan، بما في ذلك TEMP، تتم داخل المعاملة قبل أي DELETE.
 - main CI #48521640724 SUCCESS: Lint وUnit/Robolectric وDebug APK وSigned Release APK.
 - يبقى المرجع لتعريف الجداول والترحيلات ScanDatabase.kt واختبارات ScanDatabaseMigrationTest.kt.
+
+## تصحيح ما بعد KH-004 وPR #143 — 2026-12-10
+
+- KH-004 لا يضيف schema أو migration ولا يغير SQLiteOpenHelper version 21؛ ينفذ cleanup للصفوف الموجودة ضمن transaction.
+- PR #143 توثيقي فقط، لا تغييرات schema.
+- main SHA 3613e524bb9fc75a39d989f581ad8a15e7880df0؛ main CI #48526302431 SUCCESS (Lint/Unit/Debug/Signed Release).

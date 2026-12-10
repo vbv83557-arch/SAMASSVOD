@@ -460,3 +460,16 @@
 - فروع علي الثلاثة مبنية على main السابق وتحتاج مزامنة current main بدمج عادي ثم CI نهائي. لا قبول أو دمج قبل مراجعة سالم.
 - Prompt 9 ما زال مفتوحاً: Grid والبحث/الفرز العام موجودة؛ thumbnail rendering وبحث/فرز تفاصيل المسلسل واختبارات التشغيل/الفشل ما زالت فجوات. لا يوجد addedAt في FileItem/RemoteEntry؛ التاريخ المعروض هو modified.
 - Prompt 17 NOT STARTED؛ جهاز فعلي وSAF/OpenList live وتشغيل وسائط وترقية/استعادة APK NOT_RUN/DEFERRED.
+
+## تصحيح ما بعد دمج PR #143 — 2026-12-10
+
+- main الحالي: 3613e524bb9fc75a39d989f581ad8a15e7880df0؛ PR #143 MERGED عند هذا SHA (21 ملفاً توثيقياً، 2,060 إضافة، صفر حذف).
+- Main CI #48526302431 SUCCESS على exact main SHA؛ Lint وUnit/Robolectric وDebug APK وSigned Release APK PASS. Debug artifact #16398435246 (3,857,062 bytes)، Release artifact #16395481596 (2,673,194 bytes).
+- KH-004/#137 مدمج عند af8588652b978bac1f13c7e2c2750d7350774871؛ main CI #48521640724 SUCCESS.
+- AI-021/#145 HEAD 8d85b7028cdc90597afbd93a8a4b27b1538a6473 CI #48523996658 SUCCESS artifact #16394217189؛ AI-027/#91 HEAD d55e854335b93755e9eb776e632c7956e55e42f6 CI #48524007600 SUCCESS artifact #16393917874؛ AI-028/#99 HEAD f406360a513e39b92581ed8a7b77e29ca9fae5a9 CI #48524017418 SUCCESS artifact #16394042226. تقارير هذه المهام تحتاج تصحيحاً نهائياً؛ لا قبول بعد.
+- AI-022/#147 HEAD 44bd7f8cc6337e01a5eea4446bc0862b26a20cd3 CI #48524030568 SUCCESS artifact #16394212570؛ test-only. ملكية ملفي AccountComparisonIndexPolicyTest.kt وAccountComparisonOperationOwnershipTest.kt لعلي حصرياً. KH-009 لخالد يقتصر على UI/state بملفات منفصلة.
+- KH-003/#136 لا يزال على base قديم؛ HEAD 8fa5d7a9... CI #48519779227 SUCCESS على main السابق. مطلوب مزامنة main 3613 بدمج عادي، وحفظ KH-004 وKH-003 في MainActivity، ثم تقرير وCI جديد.
+- KH-005/#146 تحليل فقط على HEAD 7d3df412... CI #48521623851 SUCCESS على main السابق؛ يلزم تحديث التحليل على main الحالي. لا كود أو ملكية MainActivity.
+- AI-019/#127 مدمج؛ PR #144 تقرير تصحيح فقط، HEAD d2168872... CI #48511023694 SUCCESS artifact #16387206167؛ التقرير يحتاج ملحقاً نهائياً.
+- Prompt 9: Grid والبحث/الفرز العام موجودة؛ thumbnail لا يُعرض؛ تفاصيل المسلسل بلا بحث/فرز داخلي؛ addedAt غير موجود؛ QA التشغيل الحي مؤجل. Prompt 17 NOT STARTED، والجهاز/SAF/OpenList/Playback/Upgrade QA NOT_RUN.
+- PRs #140/#135/#134/#122/#113/#83/#71 محفوظة للمحتوى الفريد؛ لا حذف أو دمج snapshots قديمة. سالم وحده يملك قرار القبول والدمج.

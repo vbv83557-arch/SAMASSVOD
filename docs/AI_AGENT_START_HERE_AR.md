@@ -296,3 +296,13 @@ Use docs/STATUS_HANDOFF_2026-12-10_AR.md as the current handoff. The previous 20
 4. KH-005 / PR #146 is analysis-only. No code ownership for MainActivity/Vod*/OpenList/DB until Salem assigns an exclusive scope.
 5. Ali's AI-021/#145, AI-027/#91, AI-028/#99 have successful CI on their current report-bearing heads but still need normal merge of current main and exact-head CI.
 6. Prompt 17 remains NOT STARTED. Real-device, SAF provider, live OpenList, playback, upgrade/restore QA remain NOT_RUN.
+
+## Startup state after PR #143 merge — 2026-12-10
+
+- Current main: 3613e524bb9fc75a39d989f581ad8a15e7880df0; main CI #48526302431 SUCCESS including signed Release.
+- PR #143 documentation reconciliation is MERGED. Do not repeat that work.
+- KH-004/#137 is merged. KH-003/#136 still needs normal merge of current main, careful MainActivity resolution, report correction and exact-head CI.
+- KH-005/#146 remains analysis-only; no code ownership granted.
+- AI-021/#145, AI-027/#91 and AI-028/#99 are synchronized with main and their CI passed; reports/PR metadata remain pending correction.
+- AI-022/#147 is test-only; Ali owns AccountComparisonIndexPolicyTest.kt and AccountComparisonOperationOwnershipTest.kt. KH-009 must use separate UI/state test files.
+- Prompt 17 NOT STARTED; real-device/SAF/OpenList/playback/upgrade QA NOT_RUN.

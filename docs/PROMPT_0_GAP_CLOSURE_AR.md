@@ -64,3 +64,9 @@
 - KH-003 / PR #136 نفذ LogsScreen extraction محدوداً واختبارات query/filter وIME و14dp وRTL/LTR؛ HEAD 8fa5d7a9dce77957d76e415ed5091c603faac568، CI #48519779227 SUCCESS.
 - لا يعتبر KH-003 مقبولاً بعد؛ يجب دمج current main إلى فرعه بدمج عادي، مراجعة دمج MainActivity، تحديث التقرير، ثم CI على exact synchronized HEAD.
 - Prompt 0 لا يغلق بهذه الشريحة وحدها؛ لا اختبار هاتف فعلي أو SAF provider أو OpenList live ضمن هذا PR.
+
+## تصحيح حالة Prompt 0 بعد PR #143 — 2026-12-10
+
+- KH-004 مدمج؛ KH-003 لم يُقبل بعد. HEAD KH-003 القديم 8fa5d7a9... وCI #48519779227 SUCCESS قبل مزامنة main الحالي.
+- يجب مزامنة فرع KH-003 مع main 3613e524...، مراجعة الدمج في MainActivity، تحديث التقرير وCI على exact final HEAD.
+- PR #143 توثيق الحالة مدمج، ولا يثبت إغلاق جميع فجوات Prompt 0.

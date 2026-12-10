@@ -116,3 +116,10 @@ CI PR [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/4764148269
 - KH-003 / PR #136 أضاف LogsScreen.kt وفصل بناء واجهة Logs عن MainActivity مع إبقاء الحالة والتنقل وAppLog في MainActivity. HEAD الحالي 8fa5d7a9dce77957d76e415ed5091c603faac568؛ CI #48519779227 SUCCESS، لكن الفرع يحتاج مزامنة main بعد KH-004 وإعادة CI قبل القبول.
 - بعد المزامنة، راجع الحفاظ على تغييرات Offline Index وLogs في MainActivity وعدم فقد أي callback أو RTL/spacing behavior.
 - لا يبدأ KH-005 تعديل MainActivity حتى قرار ملكية حصري من سالم. مراحل استخراج بقية الشاشات ما زالت مفتوحة؛ لا تدّعِ اكتمال extraction العام.
+
+## تحديث الملكية بعد KH-004 merge — 2026-12-10
+
+- KH-004 Offline Index UI/DB wiring مدمج عند af8588652b978bac1f13c7e2c2750d7350774871.
+- KH-003 LogsScreen extraction ما زال في PR #136 على فرع قديم؛ يجب دمج main الحالي 3613e524... بدمج عادي وحفظ تغييرات KH-004 وKH-003 معاً في MainActivity، ثم CI.
+- KH-005 لا يملك MainActivity؛ تحليل فقط حتى يقرر سالم نطاقاً حصرياً بعد KH-003.
+- لا تعتبر استخراج Logs وحده إكمالاً لخطة فصل MainActivity بالكامل.

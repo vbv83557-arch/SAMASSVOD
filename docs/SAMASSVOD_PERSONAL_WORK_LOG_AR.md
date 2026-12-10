@@ -317,3 +317,12 @@
 - تحققت من main CI #48521640724 SUCCESS على merge SHA، بما فيه Signed Release APK. Debug artifact #16391998792 وRelease artifact #16392361648.
 - أصدرت توجيه مزامنة إلى خالد لـKH-003 وعلي لـAI-021/027/028، ومنعت تداخل KH-005 مع MainActivity.
 - لم يتم تنفيذ اختبار جهاز فعلي أو SAF provider أو OpenList live.
+
+## 2026-12-10 — دمج PR #143 والتحقق بعده
+
+- دمجت PR #143 بعد مراجعة 21 ملفاً توثيقياً additions-only (2,060 إضافة، صفر حذف) ونجاح CI #48525482692 على exact PR HEAD.
+- Merge SHA: 3613e524bb9fc75a39d989f581ad8a15e7880df0.
+- Main CI بعد الدمج #48526302431 SUCCESS على exact main SHA؛ Debug #16398435246، Release #16395481596.
+- لا تغييرات كود أو schema أو migrations ضمن PR #143.
+- ثبتت ملكية AI-022 لعلي في ملفي الاختبار المحددين، مع حصر KH-009 في UI/state منفصل.
+- حافظت على PRs التاريخية #140/#135/#134 وغيرها للمحتوى الفريد؛ لم أحذف branch أو report.
