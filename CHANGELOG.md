@@ -52,3 +52,10 @@
 - Deletion is blocked for unfinished Running/Paused/Interrupted scans, including TEMP; the transaction rechecks active state before deleting.
 - Main CI #48521640724 passed Android Lint, Unit/Robolectric, Debug APK, and Signed Release APK. Debug artifact #16391998792; Release artifact #16392361648.
 - No live-device, SAF-provider, or OpenList-server QA is claimed.
+
+
+## [Unreleased] — 2026-12-10
+
+- Reassigned Prompts 1–5 into ten bounded, non-overlapping task packages across Khaled, Ali and Salem.
+- Preserved already-started tasks and historical branches/PRs; paused unstarted legacy queues without deleting records.
+- Defined Prompt 17 as final QA/verification only; automated CI quality gates remain mandatory for every implementation PR.
