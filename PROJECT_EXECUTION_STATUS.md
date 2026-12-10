@@ -714,3 +714,12 @@
 
 ### حدود التحقق
 لا ادعاء باختبار جهاز فعلي أو خادم OpenList حي أو SAF فعلي أو تشغيل وسائط. لا تتغير قاعدة البيانات أو التوقيع أو applicationId/namespace أو بيانات المستخدم في PR #154. تبقى بوابة Prompt 17 مؤجلة.
+
+
+## تحديث زمني — AI-030 ونتائج CI الأحدث (2026-12-10)
+
+- KH-013/#155: CI #1102 SUCCESS على HEAD `dfb8d8ff2d1de802f7ae116bed697132451c6bf3`، artifact #16425816977 (3,893,094 bytes). القرار لا يزال CHANGES_REQUIRED؛ null storage ما زال يعامل كـNoIndexedStorage.
+- AI-029/#156: CI #1100 SUCCESS على HEAD `533bf70799737209b9ce47f6882d9f9fe6339a27`، artifact #16424882000 (3,903,089 bytes). يلزم تحديث التقرير؛ لا production wiring.
+- SA-001/#157: CI #1104 IN_PROGRESS على report HEAD `933cdbc444ba770ff35c01aed5eefdd502046955`.
+- AI-030: branch مستقل بدأ بثلاثة ملفات UI-only على main الحالي، ولا يلمس MainActivity/backend. Salem أذن به بالتوازي في Issue #77؛ early review رصد duplicate LOAD_MORE ويجب تصحيحه.
+- PR #158: CI #1101 SUCCESS على HEAD سابق، ثم أضيف تحديث حالة لاحق؛ exact final-head CI مطلوب مجدداً.
