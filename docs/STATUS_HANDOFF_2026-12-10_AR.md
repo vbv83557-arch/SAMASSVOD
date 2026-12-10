@@ -270,3 +270,22 @@ Prompt 17 remains NOT STARTED; no physical-device, live SAF-provider or live Ope
 - PR #149 / AI-023: retry CI #48536576626 SUCCESS على HEAD `f52a687fecf60d72351549537f5690cd2b2845b1`; Debug artifact #16402761756 (3,875,565 bytes). التقرير لا يزال CHANGES_REQUIRED لتصحيح ادعاء اكتمال Prompt 14 وتحديد فجوتي KH-010 فقط. مطلوب sync main 457de وCI جديد.
 - KH-003/#136 وKH-005/#146: sync إلى main `457de715207c760617cf7ee84ca19a62804aaa6e` بدمج عادي. KH-005 تحليل فقط.
 - Prompt 17 NOT STARTED؛ الجهاز/SAF/OpenList/Playback/Upgrade/Restore live QA NOT_RUN/DEFERRED.
+
+---
+
+## آخر تسليم بعد تحقق main — 2026-12-10
+
+### Main وCI
+- Main HEAD `457de715207c760617cf7ee84ca19a62804aaa6e`.
+- CI #48538432883 SUCCESS على exact SHA: scope guard، Android Lint، Unit/Robolectric، Debug APK، Signed Release APK PASS.
+- Debug artifact #16401643294 (3,874,366 bytes)؛ Release artifact #16401652690 (2,673,197 bytes).
+
+### Ali
+- #144 / AI-019 report correction ACCEPTED/MERGED.
+- #149 / AI-023 reconciliation: retry CI #48536576626 SUCCESS على HEAD `f52a687fecf60d72351549537f5690cd2b2845b1`, artifact #16402761756. المحتوى CHANGES_REQUIRED؛ مطلوب تضييق التقرير إلى الفجوتين المتبقيتين لـKH-010، sync main 457de، ثم exact-head CI.
+
+### Khaled
+- #136 / KH-003 و#146 / KH-005 يجب أن يزامنا main 457de بدمج عادي. KH-005 تحليل فقط؛ لا production ownership.
+- KH-010 لاحقاً: UI Add Favorite للملف والمجلد، وRecent row label/kind/account/path/opened display فقط.
+
+Prompt 17 NOT STARTED؛ لا ادعاء هاتف/SAF/OpenList/Playback/Upgrade/Restore live QA.
