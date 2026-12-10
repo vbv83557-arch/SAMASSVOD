@@ -93,3 +93,20 @@ No source, tests, database, Gradle, Manifest, signing, credential, or user-data 
 - PR: to be opened after report and contract documentation are both committed.
 - Decision owner: Salem.
 - Delivery is a documentation audit only; no production integration behavior is claimed as newly implemented.
+
+
+## Code-location index (main at base SHA)
+- `Connection.kt:7-23` — RequestCancellation attach/detach/cancel/throwIfCancelled.
+- `Connection.kt:27-45` — HTTPS/loopback policy and same-origin comparison.
+- `Connection.kt:47-104` — API request, Authorization, redirect and HTTP error handling.
+- `Connection.kt:106-133` — download redirect/auth/cancellation behavior.
+- `Connection.kt:135-166` — upload headers, stream cancellation and HTTP status handling.
+- `OpenListApi.kt:11-23` — actual route methods, request fields, raw_url download and JSON envelope handling.
+- `OpenListRepository.kt:7-14` — listing/cache/stale fallback; `15-50` — operation wrappers; `51` — generic ApiResult conversion.
+- `AccountRepository.kt:5-9`; `SecureStore.kt:10-15` — token key derivation and encrypted vault access.
+- `AppErrorMapper.kt:26-80`; `AccountConnectionFailureClassifier.kt:10-19`; `DashboardConnectionPresentation.kt:1-23` — error/session classification.
+- `OperationQueue.kt:52` and `74` — cancellation signal and onCancel bridge.
+- `AppLog.kt:7-12` — redaction patterns and exception logging.
+- Tests: `ConnectionCancellationTest.kt:15-226`; `ConnectionRedirectTest.kt:17-112`; `ConnectionTransportSecurityTest.kt:8-28`; `AppErrorMapperTest.kt:7-51`; `AccountConnectionFailureClassifierTest.kt:7-31`.
+
+These ranges identify the inspected code; they do not imply live-server behavior beyond the test coverage explicitly described above.
