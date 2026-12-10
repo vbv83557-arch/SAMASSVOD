@@ -137,3 +137,13 @@
 - Artifact الصحيح: #16391466868، الاسم `samavod-debug-58e6188961d991ec43b59a6a1afd5cdead8c8739`، الحجم 3,854,777 bytes.
 - أي رقم Artifact مختلف في ملحق سابق كان غير صحيح؛ هذا التصحيح هو المرجع المعتمد ويحافظ على السجل التاريخي.
 - هذا الملحق يغير التقرير؛ يلزم CI جديد على exact report-bearing HEAD الناتج قبل الدمج.
+
+## أحدث مرجع تشغيلي — 2026-12-10 بعد دمج KH-004
+
+- تقرير التسليم: STATUS_HANDOFF_2026-12-10_AR.md
+- سجل التنفيذ: ../PROJECT_EXECUTION_STATUS.md
+- خارطة الطريق: PROJECT_ROADMAP_AR.md
+- سجل المشاكل: ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md
+- توزيع المهام: AI_WORK_ASSIGNMENTS.md
+- خطة ما قبل Prompt 17: PRE_PROMPT_17_REMAINING_WORK_PLAN_AR.md
+- آخر main: af8588652b978bac1f13c7e2c2750d7350774871؛ Main CI #48521640724 SUCCESS (Debug + Signed Release). KH-004 مدمج.
