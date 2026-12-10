@@ -107,3 +107,13 @@
 - Debug artifact `16386738169`، الحجم `3,856,291` bytes؛ SHA-256 `7324757735fd2e81eddfe0233b95e24356aa6be0a2ac1bdf2623718afedc6eda`.
 - Signed Release APK: SKIPPED وفق pull_request workflow.
 - هذا الملحق يغيّر التقرير فقط؛ سيُتحقق من CI جديد على رأس التقرير الناتج قبل اعتبار هذا آخر رأس أخضر.
+
+
+## تصحيح CI النهائي على HEAD التقرير — 2026-12-10
+
+- HEAD التقرير السابق `9f04902b65845b4109572eaf9fc0622c6eb0e7ad` تحقق عبر CI [#48514852502](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48514852502) — **SUCCESS** على exact SHA.
+- Android scope guard وAndroid Lint وUnit/Robolectric وDebug APK ورفع artifact: PASS.
+- Signed Release APK: SKIPPED وفق إعداد pull_request؛ لا أدعي تحقق Release signing من هذا التشغيل.
+- لا اختبارات محلية Gradle أو emulator أو هاتف فعلي أو SAF/OpenList live.
+- هذا الملحق append-only، ويحافظ على ملاحظات الحالة التاريخية السابقة كما كُتبت.
+- بعد إيداع هذا التصحيح، يلزم CI جديد على exact report-bearing HEAD الناتج؛ لا تنتقل نتيجة CI السابق تلقائياً إلى commit التقرير الجديد.
