@@ -719,3 +719,11 @@ This dated block supersedes older task-status snapshots above; preserve those sn
 - خالد: KH-003/#136 sync to current main and finish owned Logs changes, report/PR metadata, exact-head CI. KH-005/#146 analysis-only sync and CI; no production code ownership. Continue KH queue in order only where dependencies/file ownership permit.
 - KH-010 remains narrow: Add Favorite UI for file and folder, plus Recent row metadata display assertions; do not repeat #107 or #91 coverage.
 - Prompt 17 NOT STARTED; live device/SAF/OpenList/playback/install/upgrade/restore QA NOT_RUN.
+
+---
+
+## تحديث ما بعد دمج AI-019 report correction — 2026-12-10
+- PR #144 / AI-019 report-only correction ACCEPTED/MERGED عند `457de715207c760617cf7ee84ca19a62804aaa6e`; exact-head CI #48536555306 SUCCESS، artifact #16401286891.
+- PR #149 / AI-023 report-only reconciliation: retry CI #48536576626 SUCCESS، artifact #16402761756؛ لا قبول بعد. مطلوب تعديل التقرير حسب Salem، ثم merge latest main 457de بدمج عادي وCI على exact HEAD الجديد.
+- KH-003/#136 وKH-005/#146 يجب أن يزامنا main 457de. لا rebase/force-push؛ KH-005 لا يغير production code.
+- Main CI بعد #144: #48538432883 IN_PROGRESS؛ سجّل النتيجة بعد اكتمالها فقط.
