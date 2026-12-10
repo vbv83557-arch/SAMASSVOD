@@ -443,3 +443,13 @@
 - AI-019/#127 مدمج؛ PR #144 تقرير تصحيح فقط، HEAD d2168872... CI #48511023694 SUCCESS artifact #16387206167؛ التقرير يحتاج ملحقاً نهائياً.
 - Prompt 9: Grid والبحث/الفرز العام موجودة؛ thumbnail لا يُعرض؛ تفاصيل المسلسل بلا بحث/فرز داخلي؛ addedAt غير موجود؛ QA التشغيل الحي مؤجل. Prompt 17 NOT STARTED، والجهاز/SAF/OpenList/Playback/Upgrade QA NOT_RUN.
 - PRs #140/#135/#134/#122/#113/#83/#71 محفوظة للمحتوى الفريد؛ لا حذف أو دمج snapshots قديمة. سالم وحده يملك قرار القبول والدمج.
+
+---
+
+## تحقق تغطية الاختبارات بعد دمج 2026-12-10
+- [x] Analytics regression tests: AI-021/#145 merged; exact PR-head CI #48534187548 SUCCESS; main CI #48536320448 SUCCESS.
+- [x] Favorites/Recent database regression tests: AI-027/#91 merged; exact PR-head CI #48534210364 SUCCESS.
+- [x] Dashboard/More UI and Activity recreation tests: AI-028/#99 merged; exact PR-head CI #48534234957 SUCCESS.
+- [x] Account comparison isolation/unknown-state tests: AI-022/#147 merged; exact PR-head CI #48534258422 SUCCESS.
+- [ ] Prompt 14 remaining KH-010 UI tests: Add Favorite for file/folder and Recent row label/kind/account/path/opened display.
+- [ ] Prompt 17 real-device/SAF/OpenList/playback/install-upgrade-restore QA; NOT STARTED/NOT_RUN.
