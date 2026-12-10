@@ -66,7 +66,7 @@ class AccountComparisonOperationOwnershipTest {
     }
 
     @Test
-    fun unknownLegacyOperationKeepsEveryAccountCountUnknown() {
+    fun unscopedOperationKeepsEveryAccountCountUnknown() {
         val database = ScanDatabase(context)
         try {
             database.newTask(
@@ -84,7 +84,7 @@ class AccountComparisonOperationOwnershipTest {
                 accountUrls = listOf("https://b.example")
             )
             val unknown = database.newTask(
-                "Legacy operation without account metadata",
+                "Unscoped operation without account metadata",
                 "/legacy",
                 "/legacy-target",
                 1
