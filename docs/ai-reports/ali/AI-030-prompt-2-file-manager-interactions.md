@@ -2,7 +2,7 @@
 
 ## الحالة
 
-IN_PROGRESS — تنفيذ مستقل لطبقة العرض والاختبارات على fixtures؛ الربط مع Activity وOpenList غير منفذ وينتظر العقود والتفويض المحدد.
+SUBMITTED — مكوّن UI مستقل قابل للمراجعة؛ لا يدّعي إكمال تكامل Prompt 2 الإنتاجي أو QA الحي.
 
 ## التكليف والأساس
 
@@ -61,7 +61,22 @@ IN_PROGRESS — تنفيذ مستقل لطبقة العرض والاختبارا
 
 - Coordination: https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 - Branch: https://github.com/vbv83557-arch/SAMASSVOD/tree/ai/ali/prompt-2-file-manager-interactions
-- PR: قيد الإنشاء؛ سيضاف الرابط بعد فتح Draft PR.
-- Commit SHA: سيُثبت بعد إضافة التقرير وتحديث PR.
-- CI على آخر commit: PENDING.
+- PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/159 (Draft/Open، mergeable=true عند الفحص).
+- Code HEAD قبل تحديث التقرير: `3923833666cfb0a4f47ea1ce9a1ffd9682befb89`.
+- المقارنة مع base main: 18 commits ahead / 0 behind؛ الملفات الخمسة فقط أعلاه في diff.
+- Exact report-bearing HEAD CI: PENDING؛ تم فتح PR لتشغيل CI على الرأس النهائي بعد هذا التحديث.
+- Local `git diff --check`: NOT_RUN لعدم توفر checkout محلي؛ راجعت قائمة الملفات ومحتوى المصادر والتغييرات عبر GitHub.
 - الحالة الحالية: تنفيذ UI مستقل قيد المراجعة الذاتية؛ لا self-approval ولا merge.
+
+
+## ملحق التسليم — 2026-12-10
+
+[VERIFIED] تم فتح Draft PR #159: https://github.com/vbv83557-arch/SAMASSVOD/pull/159
+
+- Branch: `ai/ali/prompt-2-file-manager-interactions`.
+- Base: `main` عند SHA `26b03c9b2180b562bacf830dcfcd2632d6c4f561`.
+- Code HEAD قبل تحديث هذا التقرير: `3923833666cfb0a4f47ea1ce9a1ffd9682befb89`.
+- مقارنة الفرع: 18 commits ahead / 0 behind، وخمسة ملفات فقط ضمن diff.
+- PR حالته Draft/Open؛ GitHub أظهر mergeable=true بعد تحديث metadata.
+- CI على report-bearing HEAD الناتج من هذا التحديث مطلوب؛ لم تُحتسب أي نتيجة سابقة نجاحاً لهذا الرأس.
+- لم يحدث merge أو self-approval. تبقى الحالة SUBMITTED للمراجعة المستقلة.
