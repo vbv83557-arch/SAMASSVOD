@@ -78,3 +78,18 @@
 - أُغلق بهذا الاختبار طلب Salem في Issue #77 comment [#7581465243](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7581465243) بإثبات Activity recreation مباشرة بدلاً من تبرير عدم الانطباق.
 - لم أشغّل Gradle محلياً. يجب انتظار CI على exact report-bearing HEAD قبل ادعاء نجاح الاختبار؛ لم يُنفذ اختبار جهاز فعلي أو SAF/OpenList live QA.
 - PR #99 يبقى Draft/Open وغير مدمج؛ حالة التسليم SUBMITTED، وقرار القبول والدمج لسالم.
+
+
+## AI-028 — exact-head CI بعد اختبار Activity recreation (2026-12-10)
+
+- Exact report-bearing HEAD قبل هذا الملحق: `2d1b77ba03b4ee65c836e42a2326f8b9a25b2f5a`.
+- CI [#48516591416](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48516591416): **SUCCESS** على exact SHA.
+- Standalone scope guard، Android Lint، Unit/Robolectric، Debug APK build وartifact upload: **PASS**.
+- Signed Release APK: **SKIPPED** وفق pull_request workflow.
+- Debug artifact [16390991431](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48516591416/artifacts/16390991431)، الحجم 3,871,943 bytes، SHA-256 `81d1b6b6557cab848b78249367caba36e46c55b241811313ea387ab326d072fb`.
+- يشمل HEAD اختبار `dashboardRestoresSelectedSectionAndLocalIndexAfterActivityRecreation` باستخدام `ActivityController.recreate()`، إضافة إلى اختبارات scroll/lifecycle/teardown الموثقة أعلاه.
+- لا Gradle محلي، ولا emulator/instrumentation أو هاتف فعلي أو TalkBack أو SAF/OpenList live QA.
+- هذا الملحق append-only؛ يلزم CI جديد على commit التقرير الناتج قبل وصفه بأنه exact-head green.
+- PR #99 يبقى Draft/Open/unmerged؛ قرار القبول والدمج لسالم.
+
+**SUBMITTED — previous report-bearing HEAD CI verified; final report correction awaits exact-head CI.**
