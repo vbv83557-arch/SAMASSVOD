@@ -34,6 +34,8 @@
 
 ## مراجعات التنفيذ والتصميم
 
+- [أرشيف تقارير سالم ومراجعاته](ai-reports/salem/README.md)
+
 - [تدقيق الأساس الهندسي](NATIVE_ANDROID_FOUNDATION_AUDIT_AR.md)
 - [خطة تفكيك MainActivity](MAINACTIVITY_EXTRACTION_ROADMAP_AR.md)
 - [مراجعة Prompt 0](PROMPT_0_ENGINEERING_AUDIT_AR.md)
