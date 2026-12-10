@@ -465,3 +465,14 @@
 ## تدقيق امتثال قرار 2026-12-10
 
 تم فصل Prompts 0–16 (تنفيذ + automated CI gates) عن Prompt 17 (final QA/verification only). لا يسمح باختبار هاتف فعلي أو SAF/OpenList live أو playback أو install/upgrade/restore على جهاز قبل Prompt 17. لا يسمح بميزة جديدة أو redesign في Prompt 17؛ كل finding يرجع لمالك Prompt الأصلي في PR إصلاح مستقل. توزيع P1–P5 والملكية والفروع والتقارير في `docs/AI_WORK_ASSIGNMENTS.md` وIssue #77. لا يُعد CI الأخضر وحده قبولاً؛ سالم يراجع diff كاملاً وexact-head CI والأمان وحفظ البيانات قبل الدمج.
+
+
+## تدقيق الامتثال بعد PR #154 — 2026-12-10
+
+- PR #154 وثائقي فقط، يثبت قاعدة العمل المتوازي لعلي وخالد مع narrow dependency gates، وقد دمج عند `26b03c9b2180b562bacf830dcfcd2632d6c4f561`.
+- Main CI #1095 / run `48586087750` SUCCESS على exact merge SHA، بما في ذلك scope guard وLint وUnit/Robolectric وDebug APK وSigned Release APK. Debug artifact #16425370872، Release artifact #16424166733.
+- KH-013/#155: لا قبول بعد؛ current report HEAD `0681d9ffd9839fc70419f5ae23679f2880cb5d6b`، CI #1097 كان IN_PROGRESS. finding null storage state ما زال قائماً.
+- AI-029/#156: لا قبول بعد؛ renderer غير مربوط بالإنتاج، وCI #1092 يخص HEAD سابقاً فقط.
+- SA-001/#157: audit/report + API contract documentation only، CI #1098 كان IN_PROGRESS. لا source/test code changed.
+- لا دليل على live OpenList أو physical device/SAF/playback. تبقى NOT_RUN إلى Prompt 17.
+- Findings KH-001 الأمنية (response-body logging/redaction وSecureStore hash-key collision) تبقى مفتوحة؛ لا تعتبر SA-001 قد أصلحها.
