@@ -114,3 +114,23 @@
 - AI-019 / PR #127 is now ACTIVE / CHANGES_REQUIRED. Ali must merge latest main into `ai/ali/prompt-8-backup-restore-integrity` without rebase/force-push, then close the documented Prompt 8 findings. Preserve AI-018 AtomicBackupFileWriter and use it for baseline rollback.
 - AI-019 requires account metadata/token preservation, automation rule IDs/results integrity, recent_files label/kind, checked restore insert results, appVersion/compatibility, encrypted backup/wrong-password/tamper coverage, and rollback after settings apply.
 - AI-020 must not start until AI-019 is accepted and merged by Salem.
+
+
+---
+
+## Additional Ali assignments AI-027 / AI-028 — 2026-12-10
+
+These tasks were assigned separately after AI-026; this block extends the earlier queue without rewriting its historical task sequence.
+
+### AI-027 — Prompt 14: Favorites & Recent database regression tests
+- PR #91, Issue #138, branch ai/ali/prompt-14-favorites-recent.
+- Scope: DB-test-only and report-only; eight Robolectric database tests. No production/schema/OpenList changes.
+- Exact report-bearing HEAD 21e295fd831a8f4a3589cea8ef06617240be3f32; CI #48506354204 SUCCESS. Artifact #16383522420, 3,853,244 bytes, SHA-256 260494e2f8bd04224e741840a0dfbb2a4de55c5b72da69ef93d4535e11c34ad5.
+- Salem's code review is positive. A stale pending-CI sentence remains in the report; Ali must append a dated correction and rerun CI on the new exact report-bearing HEAD. State: UNDER_PRIMARY_REVIEW, not accepted.
+
+### AI-028 — Prompt 1/5: Dashboard and More navigation UI tests
+- PR #99, Issue #139, branch ai/ali/prompt-1-5-dashboard-more-ui.
+- Remains CHANGES_REQUIRED on HEAD 60868200c635d63dbeaa20b67e285265f392effb.
+- Required: assert actual compact layout scroll range and perform scroll; add an Activity lifecycle/recreation test or document why it does not apply; make teardown failures observable. Keep test-only/report-only scope and synchronize with current main by normal merge when required.
+- Ali must continue automatically after AI-027 is fully submitted with exact-head CI; no self-acceptance or merge.
+
