@@ -577,3 +577,16 @@ P1: KH-013 Dashboard data + AI-029 Dashboard UI. P2: KH-014 File Manager core + 
 **التفعيل:** خالد يواصل KH-013 في فرعه المخصص. علي يبدأ AI-029 الآن بالتوازي، على ملفات UI/presentation/tests منفصلة، باستخدام fixtures تمثل حالات العقد المقترح؛ لا يلمس DashboardData.kt أو مصادر البيانات أو MainActivity.kt المشترك دون تفويض. AI-030 وAI-031 يمكنهما أيضاً تنفيذ أجزاء UI المستقلة بfixtures بالتوازي مع KH-014/KH-016، بينما ينتظر الربط الفعلي العقود المعتمدة.
 
 لا يعاد تفعيل أي مهمة PAUSED/SUPERSEDED بهذا القرار. تقارير علي في docs/ai-reports/ali/ وتقارير خالد في docs/ai-reports/khaled/ وتقارير سالم في docs/ai-reports/salem/.
+
+
+## تحديث خارطة الطريق بعد PR #154 — 2026-12-10
+
+[VERIFIED] تم دمج تصحيح سياسة التوازي في main عند `26b03c9b2180b562bacf830dcfcd2632d6c4f561`، واجتاز Main CI #1095 / run `48586087750` بنجاح على exact SHA (Lint، Unit/Robolectric، Debug، Signed Release).
+
+### الحالة الفعلية
+- **P1 Dashboard:** KH-013 وAI-029 ما زالتا مفتوحتين؛ لا تعتبر الشاشة مكتملة. خالد يصلح عقد البيانات، وعلي سلّم renderer معزولاً لكنه غير موصول بـActivity. سالم يملك قرار التكامل.
+- **P2 OpenList/File Manager:** SA-001 / PR #157 تحليل وتحديث توثيق فقط، CI #1098 كان IN_PROGRESS؛ KH-014 وAI-030 لم يبدآ بعد. لا route غير موجودة في OpenListApi ولا افتراض API جديد.
+- **PR #153:** وثائق قديمة محفوظة للمقارنة؛ يجب نقل أي مادة نافعة إلى فرع نظيف مبني على main، ولا يدمج كما هو.
+- **Prompt 17:** QA نهائي فقط، NOT STARTED.
+
+تبقى قاعدة التوازي: ينفذ كل مالك الأجزاء المستقلة ضمن allowlist منفصل؛ الاعتماد يحجب integration point الذي يحتاج العقد فقط، ولا يبرر تداخل الملفات. لا قبول/دمج دون مراجعة سالم وCI على exact final HEAD.
