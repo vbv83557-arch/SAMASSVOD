@@ -709,3 +709,13 @@ This dated block supersedes older task-status snapshots above; preserve those sn
 - Prompt 17 NOT STARTED؛ جهاز فعلي وSAF provider وOpenList live وتشغيل وسائط وترقية/استعادة APK NOT_RUN/DEFERRED.
 - PR #140/#135/#134/#122/#113/#83/#71 محفوظة للمحتوى الفريد؛ لا حذف ولا دمج snapshots قديمة.
 - سالم وحده يقرر ACCEPTED / CHANGES_REQUIRED / REJECTED والدمج النهائي.
+
+---
+
+## تحديث حالة التكليفات بعد دمج AI-021/022/027/028 — 2026-12-10
+- [VERIFIED] main `43cd331e2ebbc9623bee20d01f958f6a92824cc1`; Main CI #48536320448 SUCCESS مع Lint وUnit/Robolectric وDebug وSigned Release.
+- AI-021/#145 merged `1505ffe29429f20a790f7cae419984a82bf4ff7a`; AI-027/#91 merged `d81dd6508b5123a2d0c67b86641fb9a0ac837159`; AI-028/#99 merged `497c690cdcbf94211a6e1bb837628a859f6c441e`; AI-022/#147 merged `43cd331e2ebbc9623bee20d01f958f6a92824cc1`.
+- علي: #144 report-only synced to current main, CI #48536555306 IN_PROGRESS؛ #149 report-only، run #48536576626 failed due widespread Robolectric MavenArtifactFetcher IOException, retry requested. Update report scope then exact-head CI; no self-approval/merge.
+- خالد: KH-003/#136 sync to current main and finish owned Logs changes, report/PR metadata, exact-head CI. KH-005/#146 analysis-only sync and CI; no production code ownership. Continue KH queue in order only where dependencies/file ownership permit.
+- KH-010 remains narrow: Add Favorite UI for file and folder, plus Recent row metadata display assertions; do not repeat #107 or #91 coverage.
+- Prompt 17 NOT STARTED; live device/SAF/OpenList/playback/install/upgrade/restore QA NOT_RUN.
