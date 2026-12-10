@@ -84,7 +84,8 @@ internal object FileManagerUiPresentation {
     fun present(input: FileManagerUiFixture, arabic: Boolean): FileManagerUiModel {
         val entries = RemoteEntrySorter.sort(input.entries, input.sort.key, input.descending)
         val selectedPaths = input.selectedPaths.toSet()
-        val stateMessage = input.message?.takeIf { it.isNotBlank() }\n            ?: if (input.status == FileManagerUiStatus.CONTENT && entries.isEmpty()) {\n                if (arabic) \"لم يتم تحميل عناصر.\" else \"No entries loaded.\"\n            } else defaultStateMessage(input.status, arabic)
+        val stateMessage = input.message?.takeIf { it.isNotBlank() }
+            ?: if (input.status == FileManagerUiStatus.CONTENT && entries.isEmpty()) {\n                if (arabic) \"لم يتم تحميل عناصر.\" else \"No entries loaded.\"\n            } else defaultStateMessage(input.status, arabic)
         val showEntries = input.status in setOf(
             FileManagerUiStatus.CONTENT,
             FileManagerUiStatus.OFFLINE_CACHED,
@@ -149,8 +150,7 @@ internal object FileManagerUiPresentation {
                 FileManagerAction.DELETE -> count > 0 && input.writable
                 FileManagerAction.DETAILS -> count == 1
                 FileManagerAction.PASTE -> input.clipboardCount > 0 && input.writable
-                FileManagerAction.LOAD_MORE -> input.hasMore
-                else -> true
+                                else -> true
             }
         }
     }
