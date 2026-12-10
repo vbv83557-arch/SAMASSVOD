@@ -7,7 +7,7 @@ SUBMITTED
 ## Reviewed revision
 
 - Base: `6dfe80a596744859dbf2abd08cd03e43a439f9fd` (`origin/main`)
-- Final implementation commit before report update: `8cbdffe`
+- Final implementation commit: `cf19904db201b51523e678956650a00525d25fdd`
 - Branch: `ai/khaled/kh-004-prompt-7-offline-index`
 - Scope: شاشة Offline Index، سياسة freshness، قاعدة بيانات الجرد، واختبارات الفهرس
 
@@ -56,7 +56,7 @@ SUBMITTED
 - Tested: `git diff --check`.
 - Tested by code inspection: عزل الحسابات في `remote_inventory` والجداول keyed by `account_url`، إزالة child rows لكل `run_id`، استبعاد `TEMP` عبر `lastIndexedScan`، حفظ آخر فهرس ناجح بعد فشل لاحق، وعدم عرض الحذف أثناء `INDEXING`.
 - Blocked: تشغيل Gradle محلياً؛ `gradlew` غير موجود ولا توجد أداة `gradle` نظامية في بيئة التنفيذ.
-- CI السابق: run [48361360127](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48361360127) نجح على الرأس السابق `9b48ac3`. يلزم CI جديد على exact final report-bearing HEAD بعد هذا الإصلاح.
+- CI على إصلاح الكود: run [48504300117](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48504300117) نجح على exact implementation HEAD `cf19904db201b51523e678956650a00525d25fdd`. نجح Android Lint، واختبارات الوحدة/Robolectric، وبناء Debug APK. فشل run [48503612156](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48503612156) سابقاً بسبب import ناقص في الاختبار، ثم أُصلح وأُعيد التشغيل بنجاح.
 - Not Tested: جهاز Android فعلي، Instrumentation، مزود SAF حقيقي، أو خادم OpenList حي.
 
 ## Account and language coverage
