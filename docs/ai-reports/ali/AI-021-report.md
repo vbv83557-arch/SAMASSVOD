@@ -156,3 +156,28 @@
 - Synchronized this task branch with current main `af8588652b978bac1f13c7e2c2750d7350774871` using ordinary merge commit `1d4cca4f8d9ad242a8a65619694de4c1702b6129` (first parent: prior report-bearing HEAD `12b5974355953f145c73a0add34d52114cc2b1b2`; second parent: current main). No rebase or force-push.
 - Verified compare against main: 10 commits ahead / 0 behind; merge base is current main. The only task-owned paths remain the Analytics regression test and this report.
 - Exact-head CI for the new synchronized report-bearing commit is pending; no PASS is claimed for it yet. PR #145 remains Draft/Open/unmerged; Salem retains review and merge authority.
+
+
+## تصحيح التسليم بعد مزامنة current main — 2026-12-10
+
+- main عند المزامنة: `af8588652b978bac1f13c7e2c2750d7350774871`.
+- دمج main العادي إلى فرع AI-021: `1d4cca4f8d9ad242a8a65619694de4c1702b6129`؛ HEAD التقرير السابق بعد المزامنة: `8d85b7028cdc90597afbd93a8a4b27b1538a6473`؛ المقارنة 11 ahead / 0 behind.
+- CI [#48523996658](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48523996658) نجح على exact HEAD أعلاه: scope guard وAndroid Lint وUnit/Robolectric وDebug APK وartifact upload PASS. Signed Release SKIPPED في pull_request workflow.
+- Debug artifact [#16394217189](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48523996658/artifacts/16394217189)، الحجم 3,859,191 bytes. لم تُعرض بصمة ZIP SHA-256؛ لا أسجل بصمة غير متاحة.
+
+### مطابقة AI-020 / Prompt 9 التاريخية — الأدلة مقابل معايير الطابور
+
+المهمة AI-020 في طابور علي تشير إلى Prompt 9. التنفيذ الذي يطابق هذا النطاق هو PR #108 المدمج، مع الاحتفاظ باسمه التاريخي AI-016 / Prompt 9؛ لا إعادة تسمية للسجل أو PR.
+
+| معيار Prompt 9 | دليل الاختبار في PR #108 | التغطية المرصودة |
+|---|---|---|
+| تصنيف عربي/تركي/إنجليزي | `VodLibraryPresentationTest.kt` و`VodScannerTest.kt` | أنماط عربية وتركية وعامة، بما فيها أرقام عربية/هندية شرقية؛ لا أدّعي تغطية كل لهجة أو تسمية محتملة. |
+| ambiguous / unclassified | `VodLibraryPresentationTest.kt` | `keepsVideosWithoutMovieOrEpisodeEvidenceInUnclassifiedBucket` و`episodePatternWithoutDefensibleSeriesTitleStaysUnclassified` ورفض استنتاج فيلم من اسم سنة وحده. |
+| multiple seasons / episodes | `VodScannerTest.kt` و`VodLibraryPresentationTest.kt` | تجميع المواسم والحلقات، كشف أرقام الحلقات المفقودة والمكررة دون اختراعها، وتجميع الحلقات المفهرسة عبر المواسم. |
+| exact playback target resolution | `VodPlaybackTargetResolverTest.kt` | الحفاظ على URI المحلي الدقيق ومسار OpenList الدقيق والبيانات الوصفية؛ رفض المسار البعيد عند عدم الاتصال/غياب الحساب. |
+| CI | PR #108 | CI #48003700668 SUCCESS على HEAD `ed4b5eecc78d13cd97df90d91184c27728ef6c1d`؛ 245 اختباراً، 0 failures، 0 skipped وفق وصف PR التاريخي. |
+
+المتبقي غير المغطى هنا: فحص وجود الملف فعلياً وتشغيل المشغل الخارجي، الصور المصغرة الفعلية، وبيانات addedAt غير المتاحة في النموذج؛ تبقى QA الجهاز/OpenList/المشغل ضمن Prompt 17 أو القيود الموثقة، ولا أدّعي اختبارها.
+
+- PR #145 ما زال Draft/Open/unmerged؛ المراجعة والقبول والدمج لسالم.
+- هذا الملحق append-only. CI [#48523996658](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48523996658) يثبت HEAD السابق فقط؛ سيُشغّل CI على report-bearing HEAD الجديد. لا Gradle محلي ولا هاتف/SAF/OpenList live QA.
