@@ -443,3 +443,14 @@
 - [ ] Prompt 17: final QA only; physical-device/live SAF/OpenList/playback/install-upgrade/restore not run before this phase.
 
 لا تعِد بناء الميزات المدمجة في #23/#27/#29/#33/#30/#36/#37/#38/#87. المرجع التفصيلي `docs/AI_WORK_ASSIGNMENTS.md`.
+
+
+## حالة الإغلاق بعد PR #154 — 2026-12-10
+
+- [x] توثيق سياسة التنفيذ المتوازي لعلي وخالد ودمجها في main (#154).
+- [x] Main CI #1095 SUCCESS على merge SHA `26b03c9b2180b562bacf830dcfcd2632d6c4f561` (Lint، Unit/Robolectric، Debug APK، Signed Release APK).
+- [ ] P1 KH-013: إصلاح unavailable-vs-zero في storage contract، تثبيت مصادر البيانات الفعلية، exact-head CI، مراجعة سالم.
+- [ ] P1 AI-029: exact-head CI للتقرير النهائي، production wiring معتمد، الحفاظ على recent files/videos/download progress/partial-data/operations/navigation، اختبارات تفاعل.
+- [ ] SA-001: CI #1098 exact-head، مراجعة تقرير OpenList والعقد المصحح، لا live server claim.
+- [ ] تحديث جميع سجلات التسليم بعد كل merge؛ PR #153 لا يدمج كما هو.
+- [ ] Prompt 17 QA النهائي (physical device, live SAF/OpenList, playback, install/upgrade/restore) — NOT STARTED.
