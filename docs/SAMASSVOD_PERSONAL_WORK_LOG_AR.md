@@ -263,3 +263,15 @@
 - Reviewed PR #144 as documentation-only correction of AI-019/PR #127 historical state; CI #48511023694 was still in progress at this snapshot.
 - Updated the 11 operational documents on Salem's PR #143 branch with a dated correction; previous CI #48510065392 passed on its earlier HEAD, so the new docs HEAD requires fresh CI.
 - No PR was accepted or merged in this pass. No real-device, SAF-provider or live OpenList QA was run or claimed.
+
+
+---
+
+## Salem work log — second CI and queue reconciliation pass, 2026-12-10
+
+- Verified PR #143 exact HEAD `ff3e5820c3ff284e4c4d62103b2076ada7c6d1fd` CI #48512731229 SUCCESS; artifact #16385927932, 3,855,031 bytes, SHA-256 `192637f3ae0bfd6f45fdb9e4d823b6ff049201de8bbaf8bc52bf8fd88eb2da3c`.
+- Independently reviewed AI-021 / PR #145: test-only eight-test slice, no production or Khaled-owned file changes; CI #48511982263 SUCCESS on exact HEAD f0ea45cca52bba9451fc0519709732a33f730356; artifact #16387667052, 3,853,126 bytes. Requested report CI correction and explicit AI-020/PR #108 historical ID mapping.
+- Verified PR #144 CI #48511023694 SUCCESS on exact HEAD d2168872d46fc03348855951d3a8065e1a2047df; artifact #16387206167. Requested report append and final report-bearing CI.
+- Reconfirmed AI-027, AI-028 and KH-004 exact-head CI success but found reports still have stale pending-CI text. Their correction requests remain open.
+- Appended a current dated correction to execution status, issue register, roadmap, agent start, assignments, Ali queue, compliance audit, feature checklist, handoff, team roles and work log. These changes create a new PR #143 HEAD; fresh exact-head CI is required.
+- No PR accepted or merged in this pass; no physical-device, SAF-provider or live OpenList QA was performed or claimed.
