@@ -787,3 +787,11 @@
 - AI-019 / PR #144: تصحيح التقرير append-only مقبول ومُدمج عند `457de715207c760617cf7ee84ca19a62804aaa6e`; CI #48536555306 SUCCESS، artifact #16401286891.
 - AI-023 / PR #149: retry CI #48536576626 SUCCESS، artifact #16402761756؛ التقرير CHANGES_REQUIRED حتى يحدد بوضوح الفجوتين المتبقيتين لـKH-010، ثم مزامنة main 457de وCI جديد.
 - KH-003/#136 وKH-005/#146 ينتظران مزامنة main 457de. Main CI #48538432883 IN_PROGRESS بعد دمج #144.
+
+---
+
+## أحدث main بعد PR #144 — 2026-12-10
+- Main `457de715207c760617cf7ee84ca19a62804aaa6e`; CI #48538432883 SUCCESS، Debug #16401643294، Release #16401652690.
+- AI-019/#144 تصحيح تقرير ACCEPTED/MERGED.
+- AI-023/#149: CI retry #48536576626 SUCCESS، لكن تقريره CHANGES_REQUIRED؛ يلزم تضييق النطاق، sync إلى main 457de وCI جديد.
+- KH-003/#136 وKH-005/#146 ينتظران مزامنة 457de؛ KH-005 تحليل فقط. Prompt 17 NOT STARTED.
