@@ -37,6 +37,7 @@ SUBMITTED — أُنجز الفصل المحدود لشاشة Logs وأُغلق�
 ## الملفات المتغيرة
 
 - `app/src/main/java/com/samavod/vod/LogsScreen.kt`
+- `app/src/main/java/com/samavod/vod/MainActivity.kt` — wiring الخاص بـLogs فقط
 - `app/src/test/java/com/samavod/vod/LogsScreenTest.kt`
 - `docs/ai-reports/khaled/KH-003-prompt-0-foundation-audit.md`
 
@@ -141,4 +142,10 @@ SUBMITTED — أُنجز الفصل المحدود لشاشة Logs وأُغلق�
 - `app/src/test/java/com/samavod/vod/LogsScreenTest.kt`
 - `docs/ai-reports/khaled/KH-003-prompt-0-foundation-audit.md`
 
-هذا يصحح قائمة الملفات الواردة في القسم السابق من التقرير، دون حذف السجل التاريخي. لم تتغير قاعدة البيانات أو OpenList أو Gradle أو Manifest أو signing. سيُشغّل CI مرة واحدة على الرأس النهائي بعد هذا الملحق، ثم تُحدّث بيانات PR وIssue #77 بالرأس والنتيجة الدقيقين.
+هذا يصحح قائمة الملفات الواردة في القسم السابق من التقرير، دون حذف السجل التاريخي. لم تتغير قاعدة البيانات أو OpenList أو Gradle أو Manifest أو signing. CI السابق على الرأس `d7ba9441819bb9dc13d2b58f8b973a652fa92d85` هو run `48562352521` بنجاح، وartifact `16411949283` بحجم `3,885,294` bytes، مع تخطي Signed Release. سيُثبت CI جديد بعد هذا التصحيح على الرأس النهائي للتقرير.
+
+## ملحق تصحيح handoff قبل CI النهائي — 2026-12-10
+
+صُحح القسم الأصلي `الملفات المتغيرة` ليذكر `MainActivity.kt` صراحةً، مع تقييد دوره إلى wiring الخاص بـLogs فقط. كما صُححت العبارة القديمة التي كانت تقول إن CI سيُشغّل لاحقاً، وسُجلت نتيجة CI السابقة على الرأس السابق كما طلب سالم. لا يزال النطاق محصوراً في الملفات الأربعة نفسها، ولم يتغير كود الإنتاج.
+
+سيُشغّل CI واحد على الرأس النهائي الذي يحتوي هذا التصحيح، وستُضاف نتيجته الدقيقة بعد اكتماله.
