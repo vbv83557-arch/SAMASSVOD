@@ -122,6 +122,8 @@ class FileManagerUiRendererTest {
             FileManagerAction.COPY, FileManagerAction.DETAILS,
             FileManagerAction.DELETE, FileManagerAction.CLEAR_SELECTION
         )
+        var toggledPath: String? = null
+        var toggledChecked: Boolean? = null
         val root = FileManagerUiRenderer.render(
             RuntimeEnvironment.getApplication(),
             model(selectedPaths = setOf(file.path), supportedActions = actions, writable = false),
@@ -129,23 +131,20 @@ class FileManagerUiRendererTest {
             onSearchChanged = {},
             onSortChanged = { _, _ -> },
             onToggleSelection = { path, checked ->
-                assertEquals(file.path, path)
-                assertFalse(checked)
+                toggledPath = path
+                toggledChecked = checked
             },
             onSelectionAction = { assertEquals(FileManagerAction.COPY, it) },
             onItemAction = { _, _ -> },
             onEntryClick = {}
         )
 
-        var toggledPath: String? = null
-        var toggledChecked: Boolean? = null
         val checkbox = findByTag(root, FileManagerUiRenderer.selectionTag(file.path)) as CheckBox
         assertTrue(checkbox.isChecked)
         checkbox.performClick()
-        toggledPath = file.path
-        toggledChecked = checkbox.isChecked
         assertEquals(file.path, toggledPath)
         assertEquals(false, toggledChecked)
+        assertFalse(checkbox.isChecked)
         assertNotNull(findByTag(root, FileManagerUiRenderer.selectionActionTag(FileManagerAction.COPY)))
         assertNotNull(findByTag(root, FileManagerUiRenderer.selectionActionTag(FileManagerAction.DETAILS)))
         assertNotNull(findByTag(root, FileManagerUiRenderer.selectionActionTag(FileManagerAction.CLEAR_SELECTION)))
