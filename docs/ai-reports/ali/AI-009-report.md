@@ -132,3 +132,16 @@
 - PR #91 ما زال Draft/Open وغير مدمج، وقرار الاعتماد النهائي بيد سالم.
 
 **SUBMITTED — CI verified on exact report-bearing HEAD 21e295fd831a8f4a3589cea8ef06617240be3f32; this correction now requires a fresh exact-head CI run.**
+
+
+## AI-027 — مزامنة main النهائية بعد PR #142 (2026-12-10)
+
+- بعد CI السابق على HEAD `1c574766e781a303dd864ce5bd367a1ff76a607a`، أكمل run [#48508201743](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48508201743) بحالة **SUCCESS**: Android Lint وUnit/Robolectric وDebug APK ورفع artifact كلها PASS؛ Signed Release SKIPPED.
+- Artifact: `16384658309`، 3,858,690 bytes، SHA-256 `2ac8308b20cebeafe1677af16318b6a7ac6133d501c90d0003843d6fa2f62660`.
+- بناءً على طلب سالم في Issue #77، تمت مزامنة current main `9f9d9814ebe724eaa01df1dfc320c6437568d034` إلى الفرع بدمج عادي ثنائي الوالدين، دون rebase/force-push: merge commit `4203fd65f230d2a451b3ee4cfd714f7797050ce3` (parent task HEAD `1c574766...`, parent main `9f9d981...`).
+- compare `main...branch` بعد المزامنة: 23 ahead / 0 behind؛ merge-base يساوي main الحالي `9f9d981...`.
+- الملفات الخاصة بالمهمة لم تتغير: `FavoritesRecentDatabaseTest.kt` و`docs/ai-reports/ali/AI-009-report.md` فقط، بالإضافة إلى دمج تاريخ main. لا production/schema/OpenList changes.
+- هذا الدمج أنشأ HEAD جديداً؛ CI على exact synchronized/report-bearing HEAD مطلوب ولم تُعلن نتيجته بعد.
+- PR #91 يظل Draft/Open/unmerged وUNDER_PRIMARY_REVIEW؛ سالم وحده يقرر القبول والدمج. لا local Gradle أو real-device/instrumentation/SAF/OpenList live QA.
+
+**SUBMITTED — current-main synchronized; exact final-head CI pending.**
