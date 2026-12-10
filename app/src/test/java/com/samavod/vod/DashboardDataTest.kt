@@ -52,7 +52,7 @@ class DashboardDataTest {
     @Test fun invalidOrMissingFileMetricsAreUnavailableAndNeverInvented() {
         val missing = build(files = DashboardFilesInput(null, 0, 0L))
         assertEquals(DashboardFilesState.Unavailable, missing.files)
-        assertEquals(DashboardStorageState.NoIndexedStorage, missing.storage)
+        assertEquals(DashboardStorageState.Unavailable, missing.storage)
 
         val invalid = build(files = DashboardFilesInput(-1, 2, 3L))
         assertEquals(DashboardFilesState.Unavailable, invalid.files)

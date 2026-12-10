@@ -6,7 +6,8 @@ SUBMITTED
 
 ## Reviewed revision
 
-- Base SHA: `3be0aebb24138d923d5f5df991b2d7d2de3e9b99`
+- Original base SHA: `3be0aebb24138d923d5f5df991b2d7d2de3e9b99`
+- Synchronized main SHA merged normally: `26b03c9b2180b562bacf830dcfcd2632d6c4f561`
 - Branch: `ai/khaled/prompt-1-dashboard-data`
 - Scope: عقد وتجميع بيانات Dashboard واختبارات JVM فقط
 - Owner: Khaled
@@ -34,9 +35,27 @@ SUBMITTED
 - `DashboardIndexState`: Empty وIndexing وUpToDate وStale وFailed وOffline.
 - `DashboardFilesState`: Empty وUnavailable وReady مع file count وfolder count وindexed bytes.
 - `DashboardOperationsState`: None وActive وFailed وCompleted.
-- `DashboardStorageState`: NoIndexedStorage أو IndexedStorage. لا توجد quota أو capacity غير مسندة إلى مصدر.
+- `DashboardStorageState`: Unavailable عند غياب `indexedBytes`، أو NoIndexedStorage عند صفر بايت، أو IndexedStorage عند قيمة موجبة. لا توجد quota أو capacity غير مسندة إلى مصدر.
 
 ترتيب أولوية حالات الفهرس هو Offline ثم Indexing ثم Failed ثم Empty عند غياب فهرسة ناجحة، وبعدها freshness بحسب `staleAfterMillis`. حالات العمليات النشطة تسبق الفشل والإكمال حتى لا تظهر العملية الجارية كعملية مكتملة.
+
+## Source mapping and integration boundary
+
+هذا الإصدار يقدم contract وpure builder فقط. لم ينفذ production aggregation أو wiring داخل `MainActivity.kt`. مصادر التطبيق التي يجب أن يغذي بها integration task العقد هي:
+
+| Contract input | المصدر الفعلي | ملاحظة الصدق |
+|---|---|---|
+| Accounts | `AccountRepository.all()`، مع تحديد active من بيانات الحساب و`activeUrl` | لا يُخترع حساب نشط |
+| Session | `ConnectionState` و`remoteError` عبر `DashboardConnectionPresentation.resolve` | يحافظ على Connected/Connecting/Offline/SessionExpired/Error |
+| Index | `ScanDatabase.lastIndexedScan(account)` و`hasSuccessfulIndexedScan(account)` و`lastSuccessfulIndexedScan(account)` و`hasActiveScan(account)` | لا تستخدم `lastScan()` لإثبات فهرسة ناجحة؛ يجب استبعاد TEMP |
+| Files | `db.count() + db.remoteFileCount()` و`db.remoteFolderCount()` | بيانات فهرس محلية/سحابية، وليست quota |
+| Indexed storage | `db.totalRemoteSizeAll() + db.items().sumOf { it.size }` | indexed metadata فقط، وليست server capacity |
+| Operations | `db.tasks()` | Running/Waiting/Paused نشطة، مع إبقاء Failed/Completed قابلة للعرض |
+| Downloads | `DashboardDownloadPresentation.active(db.tasks())` | الواجهة الحالية تعرض indeterminate progress لـRunning |
+| Recent files/videos | `db.recentFiles()` و`db.recentRemoteVideos(activeUrl)` و`db.recentVideos(12)` | مرتبطة بالحساب والمسار الفعليين |
+| Partial data/alerts | حالة الاتصال مع وجود الفهرس/الملفات المحلية | تُحافظ على alerts الحالية |
+
+سيتم تنفيذ production wiring في مهمة تكامل مستقلة يحدد سالم نطاقها. لا تعدل هذه المهمة `MainActivity.kt` أو `ScanDatabase.kt` أو ملفات علي/سالم.
 
 ## Tests
 
@@ -46,7 +65,7 @@ SUBMITTED
 - الفصل بين TEMP-only/غياب الفهرسة الناجحة وبين الفهرس المتاح.
 - Offline وIndexing وFailed وUpToDate وStale.
 - Empty وUnavailable وReady للملفات.
-- عدم اختلاق storage quota أو أرقام سالبة.
+- الفرق بين storage `Unavailable` عند `indexedBytes == null` و`NoIndexedStorage` عند صفر بايت، مع عدم اختلاق quota أو أرقام سالبة.
 - أولوية Running/Waiting/Paused على Failed وCompleted.
 - قابلية بناء النموذج في حالة Offline دون UI أو شبكة.
 
@@ -55,14 +74,16 @@ SUBMITTED
 - Tested: `git diff --check` على محتوى المستودع الموجود؛ لم تظهر أخطاء whitespace في الملفات المتتبعة.
 - Tested: فحص وجود الملفين الجديدين وحصر `git status` بهما قبل التقرير.
 - Tested in CI run `48576611278` on initial HEAD `ab89f3aa540787b2f363dda1eb9aa94a5ce290e7`: Lint completed, but Unit tests failed because the test expected `IndexedStorage(0L)` while the contract correctly returns `NoIndexedStorage` for zero bytes.
-- Fixed after CI: `DashboardDataTest.invalidOrMissingFileMetricsAreUnavailableAndNeverInvented` now expects `NoIndexedStorage` for zero bytes.
+- Fixed after CI: `DashboardDataTest.invalidOrMissingFileMetricsAreUnavailableAndNeverInvented` now distinguishes `Unavailable` for null bytes from `NoIndexedStorage` for zero bytes.
 - Tested in CI run `48585476707` on exact final HEAD `d7f8bfdb72b69de0d8f2022ac57ad4b88199d5ae`: Android scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
 - Debug artifact: `16425460269`, `samavod-debug-4aaf3a9a8f290e8a4855299e7be0bcb9f2249c22`, 3,895,915 bytes.
 - Tested in CI run `48586565046` on exact report-bearing HEAD `0681d9ffd9839fc70419f5ae23679f2880cb5d6b`: Android scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
 - Debug artifact: `16425361215`, `samavod-debug-d22ecd930f7df59f3ef47e590fc50831593651b1`, 3,899,650 bytes.
+- Tested in CI run `48587965294` on exact HEAD `dfb8d8ff2d1de802f7ae116bed697132451c6bf3`: Android scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
+- Debug artifact: `16425816977`, `samavod-debug-000d1b08393bd0ecdcad1660fdb5fbe0c47d8f12`, 3,893,094 bytes.
 - Not Tested locally: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
 - Not Tested: هاتف Android فعلي، OpenList حي، SAF حي، playback واقعي؛ هذه الاختبارات مؤجلة إلى Prompt 17.
-- Deferred: wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.
+- Deferred: production wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.
 
 ## Ownership and integration boundary
 
@@ -71,7 +92,7 @@ SUBMITTED
 ## Handoff
 
 - Coordination issue: https://github.com/vbv83557-arch/SAMASSVOD/issues/77
-- Base main: `3be0aebb24138d923d5f5df991b2d7d2de3e9b99`
-- Draft PR: سيُفتح بعد commit والمراجعة الذاتية.
+- Base main: `26b03c9b2180b562bacf830dcfcd2632d6c4f561` بعد دمج عادي داخل فرع المهمة.
+- Draft PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/155
 - Decision owner: Salem
 - Delivery state: SUBMITTED، وليست ACCEPTED أو MERGED.

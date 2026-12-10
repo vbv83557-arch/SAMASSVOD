@@ -47,6 +47,7 @@ internal sealed class DashboardOperationsState {
 }
 
 internal sealed class DashboardStorageState {
+    data object Unavailable : DashboardStorageState()
     data object NoIndexedStorage : DashboardStorageState()
     data class IndexedStorage(val indexedBytes: Long) : DashboardStorageState()
 }
@@ -119,7 +120,7 @@ internal object DashboardDataBuilder {
     }
 
     private fun storageState(input: DashboardFilesInput): DashboardStorageState {
-        val bytes = input.indexedBytes ?: return DashboardStorageState.NoIndexedStorage
+        val bytes = input.indexedBytes ?: return DashboardStorageState.Unavailable
         return if (bytes > 0L) DashboardStorageState.IndexedStorage(bytes)
         else DashboardStorageState.NoIndexedStorage
     }
