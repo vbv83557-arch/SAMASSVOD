@@ -7,6 +7,7 @@ SUBMITTED
 ## Reviewed revision
 
 - Base: `6dfe80a596744859dbf2abd08cd03e43a439f9fd` (`origin/main`)
+- Final implementation commit before report update: `8cbdffe`
 - Branch: `ai/khaled/kh-004-prompt-7-offline-index`
 - Scope: شاشة Offline Index، سياسة freshness، قاعدة بيانات الجرد، واختبارات الفهرس
 
@@ -14,7 +15,7 @@ SUBMITTED
 
 كان ربط `OfflineIndexFreshnessPolicy` بالشاشة موجوداً جزئياً على `main`. الشاشة تستخدم `lastIndexedScan` و`lastSuccessfulIndexedScan` بدلاً من `lastScan` لبيانات الفهرس، وتعرض حالات الحساب الست والتحذير عند قدم البيانات. أُكمل المسار الناقص بإضافة حذف صريح للفهرس المحلي لكل حساب مع تأكيد المستخدم، ومنع الحذف أثناء الفهرسة.
 
-عملية الحذف الجديدة تمسح جرد الحساب وسجل فحوصات الفهرس داخل معاملة SQLite واحدة. لا تمس حساباً آخر، ولا تغيّر مخطط قاعدة البيانات، ولا تدّعي وجود مزامنة تفاضلية أو اتصال حي أثناء الاختبارات.
+عملية الحذف الجديدة تمسح جرد الحساب وسجل فحوصات الفهرس، وبيانات `scan_stage` و`inventory_fingerprints` و`temporary_scan`، وجميع صفوف الاستئناف التابعة لـ`run_id` داخل معاملة SQLite واحدة. لا تمس حساباً آخر، ولا تغيّر مخطط قاعدة البيانات، ولا تدّعي وجود مزامنة تفاضلية أو اتصال حي أثناء الاختبارات.
 
 ## Findings and changes
 
@@ -23,7 +24,7 @@ SUBMITTED
 - Classification: Confirmed defect in the existing UI flow
 - Evidence: `MainActivity.offlineIndex()` and `ScanDatabase.clearRemoteInventory()`
 - Impact: حذف `remote_inventory` مع إبقاء سجل `Completed` يجعل سياسة freshness ترى عملية فهرسة ناجحة، رغم عدم وجود بيانات فهرس محلية.
-- Remediation: أضيف `ScanDatabase.clearRemoteIndex(account)` ليحذف جرد الحساب وسجل `scan_runs` الخاص به في معاملة واحدة. زر الواجهة يستخدم العملية الجديدة بعد تأكيد صريح.
+- Remediation: أضيف `ScanDatabase.clearRemoteIndex(account)` ليحدد `run_id` الخاص بالحساب، ويحذف الصفوف التابعة ثم checkpoints وسجل `scan_runs`، إضافة إلى الجداول keyed by `account_url`، في معاملة واحدة. زر الواجهة يستخدم العملية الجديدة بعد تأكيد صريح.
 
 ### [Low] إمكانية الحذف أثناء فحص جارٍ
 
@@ -39,10 +40,11 @@ SUBMITTED
   - تأكيد ثنائي اللغة.
   - منع الحذف أثناء `INDEXING`.
 - `app/src/main/java/com/samavod/vod/ScanDatabase.kt`
-  - `clearRemoteIndex(account)` ذرياً للجرد وسجل الفحص.
+  - `clearRemoteIndex(account)` ذرياً لكل بيانات الفهرسة والاستئناف التابعة للحساب.
 - `app/src/test/java/com/samavod/vod/OfflineIndexFreshnessDatabaseTest.kt`
   - حذف حساب واحد مع الحفاظ على الحساب الآخر.
-  - بقاء الحساب الآخر وسجلّه.
+  - بقاء الحساب الآخر وسجلّه وcheckpoint الخاص به.
+  - إزالة `scan_stage` و`inventory_fingerprints` و`temporary_scan` وصفوف الاستئناف التابعة للحساب المحذوف.
   - إعادة الفهرسة واستبعاد `TEMP` من آخر فهرس ناجح.
 - `app/src/test/java/com/samavod/vod/OfflineIndexFreshnessPolicyTest.kt`
   - لم يتغير منطق الحالات السابق؛ الاختبارات القائمة تغطي `Empty`, `Indexing`, `Up To Date`, `Outdated`, `Sync Failed`, و`Offline`.
@@ -52,9 +54,9 @@ SUBMITTED
 ## Test coverage
 
 - Tested: `git diff --check`.
-- Tested by code inspection: عزل الحسابات في `remote_inventory`، استبعاد `TEMP` عبر `lastIndexedScan`، حفظ آخر فهرس ناجح بعد فشل لاحق، وعدم عرض الحذف أثناء `INDEXING`.
+- Tested by code inspection: عزل الحسابات في `remote_inventory` والجداول keyed by `account_url`، إزالة child rows لكل `run_id`، استبعاد `TEMP` عبر `lastIndexedScan`، حفظ آخر فهرس ناجح بعد فشل لاحق، وعدم عرض الحذف أثناء `INDEXING`.
 - Blocked: تشغيل Gradle محلياً؛ `gradlew` غير موجود ولا توجد أداة `gradle` نظامية في بيئة التنفيذ.
-- CI: run [48360051886](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48360051886) نجح على exact HEAD `3bdc74d632ab90ab11be3c498e9f1e6153bbd894`. نجح Android Lint، واختبارات الوحدة/Robolectric، وبناء Debug APK. Signed release skipped لأنه Draft PR.
+- CI السابق: run [48361360127](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48361360127) نجح على الرأس السابق `9b48ac3`. يلزم CI جديد على exact final report-bearing HEAD بعد هذا الإصلاح.
 - Not Tested: جهاز Android فعلي، Instrumentation، مزود SAF حقيقي، أو خادم OpenList حي.
 
 ## Account and language coverage
