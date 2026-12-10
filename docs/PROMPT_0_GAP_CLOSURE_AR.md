@@ -70,3 +70,10 @@
 - KH-004 مدمج؛ KH-003 لم يُقبل بعد. HEAD KH-003 القديم 8fa5d7a9... وCI #48519779227 SUCCESS قبل مزامنة main الحالي.
 - يجب مزامنة فرع KH-003 مع main 3613e524...، مراجعة الدمج في MainActivity، تحديث التقرير وCI على exact final HEAD.
 - PR #143 توثيق الحالة مدمج، ولا يثبت إغلاق جميع فجوات Prompt 0.
+
+---
+
+## حالة KH-003 بعد تحديث main — 2026-12-10
+- Main الحالي `43cd331e2ebbc9623bee20d01f958f6a92824cc1`؛ KH-003/#136 لم يثبت بعد على هذا الأساس.
+- المطلوب: normal merge لـmain إلى فرع KH-003، الحفاظ على KH-004 merged changes في MainActivity/ScanDatabase، تحديث تقرير KH-003 ووصف PR، ثم CI على exact synchronized HEAD.
+- لا يعتبر Prompt 0 مغلقاً حتى مراجعة سالم للـdiff والاختبارات والوثائق؛ لا جهاز فعلي/SAF/OpenList live ضمن هذه الشريحة.
