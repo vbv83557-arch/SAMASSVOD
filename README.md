@@ -139,3 +139,10 @@ AI-018 / PR #124 على HEAD 013744ac3a52dc4e021a04034f13963e9266d823 مبني �
 - Current main: `43cd331e2ebbc9623bee20d01f958f6a92824cc1`; post-merge CI #48536320448 SUCCESS (Lint, Unit/Robolectric, Debug + Signed Release APK).
 - Four test-only PRs accepted and merged: #145 Analytics, #91 Favorites/Recent DB, #99 Dashboard/More UI, #147 Account Comparison.
 - Prompt 17 remains NOT STARTED; real-device, SAF-provider, live OpenList and playback QA are not claimed.
+
+---
+
+## Latest integration note — 2026-12-10
+- AI-019 report correction PR #144 merged at `457de715207c760617cf7ee84ca19a62804aaa6e`; its exact-head CI #48536555306 passed.
+- Main CI after PR #144 is #48538432883 and remains IN_PROGRESS until verified.
+- AI-023 reconciliation PR #149 retry CI #48536576626 passed, but Salem requested report scope corrections; it is not accepted or merged.
