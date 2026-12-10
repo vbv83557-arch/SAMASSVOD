@@ -55,3 +55,16 @@
 - PR #99 يبقى Draft/Open وغير مدمج؛ القرار النهائي بيد سالم. هذا التحديث يولد report-bearing HEAD جديداً ويتطلب CI جديداً عليه.
 
 **SUBMITTED — code/report HEAD CI verified; report refresh requires exact-head CI.**
+
+
+## AI-028 — مزامنة main النهائية بعد PR #142 (2026-12-10)
+
+- بعد CI السابق على HEAD `30fc1334ddc6a5313f68dd083799c8f9a596a081`، أكمل run [#48508241646](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48508241646) بحالة **SUCCESS**: Android Lint وUnit/Robolectric وDebug APK ورفع artifact كلها PASS؛ Signed Release SKIPPED.
+- Artifact: `16383679089`، 3,866,854 bytes، SHA-256 `47520c7e863b9def1975d91cc7482771a35870d36b7da12e108204b7e58b2fa8`.
+- تمت مزامنة current main `9f9d9814ebe724eaa01df1dfc320c6437568d034` إلى الفرع بدمج عادي ثنائي الوالدين، دون rebase/force-push: merge commit `318fe4d99b96df7ff0a527094d9b8f7acc26d6a1` (parent task HEAD `30fc133...`, parent main `9f9d981...`).
+- compare `main...branch` بعد المزامنة: 29 ahead / 0 behind؛ merge-base يساوي main الحالي `9f9d981...`.
+- ملفات المهمة ما زالت محصورة في `DashboardMoreUiTest.kt` و`docs/ai-reports/ali/AI-011-report.md`، دون production/Manifest/Gradle/Khaled-owned files.
+- هذا الدمج أنشأ HEAD جديداً؛ CI على exact synchronized/report-bearing HEAD مطلوب ولم تُعلن نتيجته بعد.
+- PR #99 يظل Draft/Open/unmerged وCHANGES_REQUIRED حتى CI النهائي ومراجعة سالم. لا local Gradle أو emulator/device/TalkBack/SAF/OpenList live QA.
+
+**SUBMITTED — current-main synchronized; exact final-head CI pending.**
