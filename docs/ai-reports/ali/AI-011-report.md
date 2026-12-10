@@ -93,3 +93,15 @@
 - PR #99 يبقى Draft/Open/unmerged؛ قرار القبول والدمج لسالم.
 
 **SUBMITTED — previous report-bearing HEAD CI verified; final report correction awaits exact-head CI.**
+
+
+## تصحيح نتيجة CI على report-bearing HEAD السابق — 2026-12-10
+
+- Exact report-bearing HEAD السابق: `5ca5c50fbc5e59e5d298318744e00a3fca59cf8b`.
+- GitHub Actions [#48518027630](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48518027630) — **SUCCESS** على exact SHA.
+- Scope guard، Android Lint، Unit/Robolectric، Debug APK build وartifact upload: **PASS**.
+- Signed Release APK: **SKIPPED** وفق pull_request workflow.
+- Debug artifact [16388794124](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48518027630/artifacts/16388794124)، الحجم 3,867,260 bytes. لم تكشف قائمة artifacts عن SHA-256 للـ ZIP؛ لذلك لا أسجل بصمة غير متاحة.
+- لم أشغّل Gradle محلياً، ولم أنفذ emulator أو هاتفاً فعلياً أو SAF/OpenList live QA.
+- هذا الملحق append-only. يتطلب report-bearing HEAD الجديد CI مستقلاً؛ لا تنتقل نتيجة التشغيل السابق تلقائياً إليه.
+- حالة التسليم: **SUBMITTED**؛ PR يظل Draft/Open/unmerged، والاعتماد والدمج لسالم.
