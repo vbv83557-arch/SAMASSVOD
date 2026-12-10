@@ -198,6 +198,18 @@ class FileManagerUiPresentationTest {
     }
 
     @Test
+    fun contentWithNoLoadedEntriesDoesNotClaimTheFolderIsEmpty() {
+        val model = FileManagerUiPresentation.present(
+            fixture(status = FileManagerUiStatus.CONTENT, entries = emptyList(), totalCount = null),
+            arabic = false
+        )
+
+        assertFalse(model.showEntries)
+        assertEquals("No entries loaded.", model.stateMessage)
+        assertEquals("Loaded items: 0", model.summaryLabel)
+    }
+
+    @Test
     fun unsupportedActionsAndLoadMoreNeverAppearWithoutHostSupport() {
         val model = FileManagerUiPresentation.present(
             fixture(entries = listOf(file), hasMore = true, supportedActions = setOf(FileManagerAction.COPY)),
