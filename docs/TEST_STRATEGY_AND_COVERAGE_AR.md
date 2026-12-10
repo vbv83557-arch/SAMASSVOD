@@ -184,3 +184,13 @@
 - PR #144 تقرير AI-019 يحتاج تسجيل CI #48511023694 داخل التقرير نفسه قبل القبول.
 - Prompt 9 gaps: thumbnail لا تعرض، بحث/فرز تفاصيل المسلسل غير موجود، addedAt غير متاح؛ Prompt 17 NOT STARTED والـ live QA NOT_RUN.
 - PRs التاريخية #140/#135/#134/#122/#113/#83/#71 محفوظة للمحتوى الفريد. سالم وحده يقرر القبول والدمج.
+
+---
+
+## تغطية الاختبارات المضافة بعد دمج 2026-12-10
+- AI-021/#145: filter cutoff/unknown dates، folders vs files bytes، empty/partial snapshots، reconciliation of type/size/account breakdowns، recent persisted operations، request-generation concurrency، lifecycle invalidation، worker-thread builders.
+- AI-027/#91: favorite duplicate/update، account isolation، recent file timestamp/metadata refresh، recent folders dedup/account scope، clear-history preservation، stale-path retention، DB recreation.
+- AI-028/#99: Dashboard truth states/navigation/refresh/session expiry، More drawer destinations، Arabic RTL/English LTR، compact scroll range/actual scroll/footer visibility، pause/resume، Activity recreation with local DB persistence.
+- AI-022/#147: reject partial/cancelled/unknown/not-scanned indexes; multi-account operation ownership and unknown unscoped counts.
+- All four PR heads passed exact-head CI; Main CI #48536320448 passed on combined main. No physical-device/SAF/OpenList live QA is inferred.
+- Prompt 14 remaining KH-010 tests: Add Favorite UI for file/folder; Recent row metadata fields label/kind/account/path/opened. Prompt 17 remains NOT STARTED.
