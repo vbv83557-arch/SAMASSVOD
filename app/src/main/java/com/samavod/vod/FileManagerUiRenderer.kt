@@ -35,7 +35,18 @@ internal object FileManagerUiRenderer {
             )
         }
 
-        root.addView(UiKit.text(context, model.title, 22f, Ds.ink(), true))
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = direction
+        }
+        header.addView(UiKit.text(context, model.title, 22f, Ds.ink(), true), LinearLayout.LayoutParams(0, -2, 1f))
+        if (model.refreshEnabled) {
+            header.addView(UiKit.button(context, if (rtl) "تحديث" else "Refresh") {
+                onSelectionAction(FileManagerAction.REFRESH)
+            }.apply { tag = REFRESH_TAG })
+        }
+        root.addView(header)
 
         val search = EditText(context).apply {
             tag = SEARCH_TAG
@@ -256,6 +267,7 @@ internal object FileManagerUiRenderer {
     fun selectionActionTag(action: FileManagerAction) = "file-manager-selection-action:$action"
     fun sortTag(sort: FileManagerSort) = "file-manager-sort:$sort"
 
+    const val REFRESH_TAG = "file-manager-refresh"
     const val SEARCH_TAG = "file-manager-search"
     const val STATUS_TAG = "file-manager-status"
     const val SUMMARY_TAG = "file-manager-summary"
