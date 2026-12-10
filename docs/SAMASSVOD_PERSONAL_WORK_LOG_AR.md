@@ -228,3 +228,13 @@
 - Verified post-merge main CI #48300036401 SUCCESS, including Android Lint, Unit/Robolectric, Debug APK and signed Release APK/artifacts.
 - Reopened AI-019 / PR #127 with explicit findings and acceptance gates in Issue #77; Ali owns implementation and branch synchronization. AI-020 remains blocked until AI-019 acceptance.
 - No physical-device, live SAF provider, or live OpenList QA was performed or claimed.
+
+
+## Salem work log — 2026-12-10
+
+- Reviewed current main, agent instructions, assignment policy, prompt specifications, roadmap, issue register, compliance audit, feature checklist, handoff, and open PR inventory.
+- Independently reviewed AI-027 / PR #91 test code and exact report-bearing CI #48506354204; code review positive. Requested a correction to the report's stale pending-CI statement before acceptance.
+- Reviewed KH-004 / PR #137 transactional deletion, active-scan/TEMP guard, UI feedback and account-isolation tests. CI exposed one test-fixture failure; requested a targeted fixture correction without weakening the production guard.
+- Re-ran the failed pre-PR-142 main CI job; retry #48504076983 succeeded. Reviewed and merged docs-only PR #142 at merge commit 9f9d9814ebe724eaa01df1dfc320c6437568d034. Post-merge main CI #48507248753 was still running at the time of this log.
+- Preserved older documentation PRs and branches; no stale snapshot was merged and no historical branch/report was deleted.
+- No real-device, SAF-provider, or live OpenList QA was performed. Actual work duration was not measured and is not inferred from CI wait time.
