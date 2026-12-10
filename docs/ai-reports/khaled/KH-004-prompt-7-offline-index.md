@@ -6,8 +6,9 @@ SUBMITTED
 
 ## Reviewed revision
 
-- Base: `0c800f4` (`origin/main`, merged into the task branch)
+- Base: `9f9d9814ebe724eaa01df1dfc320c6437568d034` (`origin/main`, merged into the task branch with a normal merge)
 - Final implementation commit before this report update: `b7fdfc46bff31ba6a43906806e97d8bcfdf35d89`
+- Synchronization merge: `40cb208` (no rebase or force-push)
 - Branch: `ai/khaled/kh-004-prompt-7-offline-index`
 - Scope: شاشة Offline Index، سياسة freshness، قاعدة بيانات الجرد، واختبارات الفهرس
 
@@ -60,6 +61,7 @@ SUBMITTED
 - Blocked: تشغيل Gradle محلياً؛ `gradlew` غير موجود ولا توجد أداة `gradle` نظامية في بيئة التنفيذ.
 - CI الأول على guard run [48506122613](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48506122613) فشل لأن اختبار العزل القائم كان يحذف حساب A مع `checkpointA` في حالة `Running`؛ لم يكن فشل compile أو guard.
 - CI على الإصلاح النهائي run [48507070218](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48507070218) نجح على implementation HEAD `b7fdfc46bff31ba6a43906806e97d8bcfdf35d89`: Android Lint، اختبارات الوحدة/Robolectric، وبناء Debug APK. Signed release متخطى لأن PR Draft.
+- بعد ذلك تمت مزامنة الفرع مع `main` الحالي `9f9d9814ebe724eaa01df1dfc320c6437568d034` بدمج عادي في `40cb208`. يلزم CI جديد على الرأس الحامل لهذا التحديث والتقرير قبل اعتبار الأدلة نهائية.
 - Not Tested: جهاز Android فعلي، Instrumentation، مزود SAF حقيقي، أو خادم OpenList حي.
 
 ## Account and language coverage
