@@ -568,3 +568,12 @@
 - Prompt 17 NOT STARTED؛ جهاز فعلي وSAF provider وOpenList live وتشغيل وسائط وترقية/استعادة APK NOT_RUN/DEFERRED.
 - PR #140/#135/#134/#122/#113/#83/#71 محفوظة للمحتوى الفريد؛ لا حذف ولا دمج snapshots قديمة.
 - سالم وحده يقرر ACCEPTED / CHANGES_REQUIRED / REJECTED والدمج النهائي.
+
+---
+
+## تحديث خارطة الطريق بعد دمج اختبارات علي — 2026-12-10
+- Main `43cd331e2ebbc9623bee20d01f958f6a92824cc1`; CI #48536320448 SUCCESS (Lint, Unit/Robolectric, Debug APK, Signed Release APK).
+- أغلقت شرائح الاختبار AI-021/Prompt 10 وAI-027/Prompt 14 DB وAI-028/Dashboard-More UI وAI-022/Prompt 11 بعد المراجعة والدمج. لا تغييرات production أو schema في هذه الشرائح.
+- Prompt 14 لا يغلق بالكامل: KH-010 يختبر فقط UI add favorite file/folder وRecent row metadata display، دون تكرار PR #107 أو AI-027.
+- KH-003/#136 هو عمل خالد النشط؛ KH-005/#146 تحليل فقط. علي ينتظر مراجعة #144/#149 ولا يبدأ AI-024/025/026 بسبب تعارض الملكية.
+- Prompt 9 gaps ما زالت: thumbnails لا تُعرض، بحث/فرز داخلي في series detail غير متوفر، addedAt غير موجود؛ Prompt 17 NOT STARTED.
