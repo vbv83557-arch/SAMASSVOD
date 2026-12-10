@@ -125,3 +125,14 @@
 - Synchronized this task branch with current main `af8588652b978bac1f13c7e2c2750d7350774871` using ordinary merge commit `4eba158581d43031ab443426df30bdecf9317665` (first parent: prior report-bearing HEAD `b234d71668f8548fe644a30780648f66f94beacd`; second parent: current main). No rebase or force-push.
 - Verified compare against main: 36 commits ahead / 0 behind; merge base is current main. The only task-owned paths remain the Dashboard/More Robolectric test and this report.
 - Exact-head CI for the new synchronized report-bearing commit is pending; no PASS is claimed for it yet. PR #99 remains Draft/Open/unmerged; Salem retains review and merge authority.
+
+
+## تصحيح التقرير بعد current-main sync — AI-028 / 2026-12-10
+
+- main عند المزامنة: `af8588652b978bac1f13c7e2c2750d7350774871`.
+- merge commit العادي: `4eba158581d43031ab443426df30bdecf9317665`؛ HEAD التقرير السابق: `f406360a513e39b92581ed8a7b77e29ca9fae5a9`؛ المقارنة 37 ahead / 0 behind.
+- CI [#48524017418](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48524017418) SUCCESS على exact HEAD السابق: scope guard وAndroid Lint وUnit/Robolectric وDebug APK وartifact upload PASS. Signed Release SKIPPED في pull_request workflow.
+- Debug artifact [#16394042226](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48524017418/artifacts/16394042226)، الحجم 3,873,586 bytes؛ لا ZIP SHA-256 متاح في artifact listing.
+- تغطية Activity recreation موجودة عبر `ActivityController.recreate()` في `dashboardRestoresSelectedSectionAndLocalIndexAfterActivityRecreation`؛ كما تغطي الشريحة compact scroll range/actual scrolling وFooter visibility وteardown observable. نطاق التغيير test-only/report-only.
+- هذا الملحق append-only؛ يلزم CI جديد على report-bearing HEAD الناتج. لا Gradle محلي أو emulator/جهاز فعلي/SAF/OpenList live QA.
+- PR #99 يظل Draft/Open/unmerged وUNDER_PRIMARY_REVIEW؛ قرار القبول والدمج لسالم.
