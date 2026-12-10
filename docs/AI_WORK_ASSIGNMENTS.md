@@ -757,3 +757,17 @@ This dated block supersedes older task-status snapshots above; preserve those sn
 **التفعيل:** خالد يواصل KH-013 في فرعه المخصص. علي يبدأ AI-029 الآن بالتوازي، على ملفات UI/presentation/tests منفصلة، باستخدام fixtures تمثل حالات العقد المقترح؛ لا يلمس DashboardData.kt أو مصادر البيانات أو MainActivity.kt المشترك دون تفويض. AI-030 وAI-031 يمكنهما أيضاً تنفيذ أجزاء UI المستقلة بfixtures بالتوازي مع KH-014/KH-016، بينما ينتظر الربط الفعلي العقود المعتمدة.
 
 لا يعاد تفعيل أي مهمة PAUSED/SUPERSEDED بهذا القرار. تقارير علي في docs/ai-reports/ali/ وتقارير خالد في docs/ai-reports/khaled/ وتقارير سالم في docs/ai-reports/salem/.
+
+
+## تحديث ملكية المهام بعد PR #154 — 2026-12-10
+
+[VERIFIED] سياسة العمل المتوازي أصبحت مدمجة في main عبر PR #154 عند `26b03c9b2180b562bacf830dcfcd2632d6c4f561`، وMain CI #1095 SUCCESS على exact SHA.
+
+| Task | Owner | Current state | Next gate |
+|---|---|---|---|
+| KH-013 / PR #155 | Khaled | CHANGES_REQUIRED; report HEAD `0681d9ffd9839fc70419f5ae23679f2880cb5d6b`; CI #1097 in progress at last check | Fix unavailable-vs-zero storage, evidence-backed data-source seam, final report and exact-head CI |
+| AI-029 / PR #156 | Ali | UNDER_PRIMARY_REVIEW; report HEAD `9d32bc41660f03e392f39f5ed72a0d9e0943e2d1`; no final-head CI observed | Keep draft; no MainActivity edit; await KH-013 contract and Salem integration decision |
+| SA-001 / PR #157 | Salem | SUBMITTED; HEAD `85d83ade6911da552b43f58b3e12f20d8ddc6a19`; CI #1098 in progress at last check | Exact-head CI, review API contract correction and audit report |
+| PR #153 | Salem/docs history | Preserved Draft, stale base | Do not merge; reconcile unique content on a clean current-main branch |
+
+No shared-file concurrent edits. Ali/Khaled may continue independent work only within their existing allowlists. Salem retains all acceptance/merge decisions. Prompt 17 remains QA-only and NOT STARTED.
