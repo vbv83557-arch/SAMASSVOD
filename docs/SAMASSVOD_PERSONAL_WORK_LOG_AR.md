@@ -331,3 +331,13 @@
 - لا تغييرات تطبيقية في #149. تبقى فجوتا KH-010 فقط ضمن ملكية خالد: UI Add Favorite للملف/المجلد، وRecent row metadata assertions للـlabel/kind/account/path/opened timestamp.
 - AI-023 لم يعد مهمة نشطة؛ لا يبدأ AI-029 قبل إغلاق KH-003/#136 وKH-005/#146 ومراجعة توثيقات سالم PR #151، ثم بوابة Prompt 1.
 - آخر main بعد الدمج: `6595b5e314e8abb80e4876390168b1b0b54f28ad`؛ يجب إعادة التحقق من CI على هذا SHA قبل تسجيل main post-merge PASS.
+
+
+## 2026-12-10 — دمج سياسة التوازي ومراجعة Prompt 1 وتدقيق OpenList
+
+- راجعت PR #154 كلياً (ستة ملفات تشغيلية، append-only، دون كود تطبيق)، وتحققت من CI #1087 SUCCESS على exact PR HEAD ثم دمجته بدمج عادي عند `26b03c9b2180b562bacf830dcfcd2632d6c4f561`.
+- تحققت من Main CI #1095 SUCCESS على merge SHA؛ Debug artifact #16425370872 وRelease artifact #16424166733.
+- راجعت independently diff والكود والاختبارات لتسليم KH-013/#155 وAI-029/#156. KH-013: CHANGES_REQUIRED بسبب null storage conflation ونقص إثبات source aggregation؛ AI-029: UNDER_PRIMARY_REVIEW لأن renderer غير مربوط بالإنتاج. القرارات سجلت في Issue #77.
+- بدأت SA-001 على فرع `ai/salem/prompt-2-openlist-integration`؛ أنشأت PR #157 لتصحيح `docs/OPENLIST_API_CONTRACT_AR.md` وإضافة تقرير `docs/ai-reports/salem/SA-001-prompt-2-openlist-integration.md`. التدقيق static فقط، ولا source/test code changed ولا live-server claim.
+- لا تزال KH-013/#155 وSA-001/#157 CI exact-head قيد التنفيذ عند آخر تحقق؛ AI-029/#156 يحتاج CI على التقرير النهائي. لم يدمج أي منها.
+- Prompt 17 لم يبدأ؛ لا جهاز فعلي أو OpenList/SAF live أو playback أو install/upgrade/restore.
