@@ -101,3 +101,10 @@
 - [خارطة الطريق](PROJECT_ROADMAP_AR.md)
 - [سجل المشاكل](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)
 - [سياسة توزيع العمل والملكية الحالية](AI_WORK_ASSIGNMENTS.md)
+
+
+## CI evidence for the 2026-12-10 status handoff
+
+- Main post-PR-142 CI #48507248753: SUCCESS.
+- Current status documentation PR #143: CI #48508471555 SUCCESS on its earlier HEAD 00b138c3048ed48db268177fc3a830da408e70e9; the branch is being updated with a newer evidence delta and needs a new exact-head CI.
+- See [latest status handoff](STATUS_HANDOFF_2026-12-10_AR.md) and [live issue register](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md).
