@@ -20,4 +20,24 @@ class AccountComparisonIndexPolicyTest {
         assertFalse(AccountComparisonIndexPolicy.canCompare("Paused", "Completed"))
         assertFalse(AccountComparisonIndexPolicy.canCompare("Interrupted", "Completed"))
     }
+
+    @Test
+    fun rejectsPartialCancelledAndUnknownIndexes() {
+        listOf(
+            "Completed With Errors",
+            "Cancelled",
+            "Unknown",
+            "not_scanned",
+            ""
+        ).forEach { status ->
+            assertFalse(
+                "An index in state '$status' must not be compared",
+                AccountComparisonIndexPolicy.canCompare(status, "Completed")
+            )
+            assertFalse(
+                "An index in state '$status' must not be compared",
+                AccountComparisonIndexPolicy.canCompare("Completed", status)
+            )
+        }
+    }
 }
