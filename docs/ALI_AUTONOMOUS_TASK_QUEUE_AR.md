@@ -350,3 +350,10 @@ These tasks were assigned separately after AI-026; this block extends the earlie
 - PR #149 هو تقرير تسوية فقط. لا يُعتمد ادعاء اكتمال Prompt 14 كله: تبقى لـKH-010 فجوتان محددتان، اختبار UI لإضافة favorite لملف ومجلد، واختبار عرض Recent row لحقول label/kind/account/path/opened.
 - AI-024/Prompt 15 وAI-025/Prompt 16 يتداخلان مع KH-011/KH-012؛ AI-026/Prompt 0 يتداخل مع KH-003. لا يبدأ علي أياً منها دون قرار ملكية جديد. إذا لم يوجد تكليف مستقل، يبقى على تقارير التسوية والمراجعة فقط.
 - لا يُسجل Prompt 14 مغلقاً بالكامل قبل معالجة KH-010 للفجوتين وPrompt 17 للـ live QA.
+
+---
+
+## أحدث main وقرار AI-023 — 2026-12-10
+- Latest main `457de715207c760617cf7ee84ca19a62804aaa6e`; Main CI #48538432883 SUCCESS.
+- PR #149 retry CI #48536576626 SUCCESS على HEAD السابق `f52a687fecf60d72351549537f5690cd2b2845b1`, artifact #16402761756. لا قبول بعد: يجب تعديل التقرير حسب ملاحظات سالم، مزامنة main 457de بدمج عادي، ثم CI exact-head جديد.
+- AI-023 كتطبيق مستقل لعلي متجاوز بالتغطية الموجودة في PR #107 وAI-027/#91. فجوتا KH-010 فقط: UI Add Favorite للملف/المجلد، وRecent row metadata display. لا يبدأ علي AI-024/025/026 المتداخلة.
