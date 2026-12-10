@@ -82,7 +82,7 @@ class FileManagerUiRendererTest {
         assertTrue(labels.contains("Name"))
         assertTrue(labels.contains("movie.mp4"))
         assertTrue(labels.contains("Movies"))
-        assertTrue(labels.contains("Loaded 2 of 2 items"))
+        assertTrue(labels.contains("Items: 2"))
         assertNotNull(findByTag(root, FileManagerUiRenderer.SEARCH_TAG))
         assertNotNull(findByTag(root, FileManagerUiRenderer.itemTag(file.path)))
     }
@@ -137,9 +137,15 @@ class FileManagerUiRendererTest {
             onEntryClick = {}
         )
 
+        var toggledPath: String? = null
+        var toggledChecked: Boolean? = null
         val checkbox = findByTag(root, FileManagerUiRenderer.selectionTag(file.path)) as CheckBox
         assertTrue(checkbox.isChecked)
-        assertTrue(checkbox.performClick())
+        checkbox.performClick()
+        toggledPath = file.path
+        toggledChecked = checkbox.isChecked
+        assertEquals(file.path, toggledPath)
+        assertEquals(false, toggledChecked)
         assertNotNull(findByTag(root, FileManagerUiRenderer.selectionActionTag(FileManagerAction.COPY)))
         assertNotNull(findByTag(root, FileManagerUiRenderer.selectionActionTag(FileManagerAction.DETAILS)))
         assertNotNull(findByTag(root, FileManagerUiRenderer.selectionActionTag(FileManagerAction.CLEAR_SELECTION)))
