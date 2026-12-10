@@ -703,3 +703,12 @@
 - Main CI بعد دمج #144: #48538432883 IN_PROGRESS عند إعداد هذا الملحق؛ لا يسجل PASS قبل اكتماله.
 - PR #149 retry CI #48536576626 SUCCESS على HEAD `f52a687fecf60d72351549537f5690cd2b2845b1`, artifact #16402761756 (3,875,565 bytes). PR #149 ما زال CHANGES_REQUIRED لتضييق تقرير AI-023، ثم مزامنة main 457de وإعادة CI.
 - KH-003/#136 وKH-005/#146 يجب أن يزامنا main 457de بدمج عادي؛ KH-005 تحليل فقط.
+
+---
+
+## [VERIFIED] أحدث main بعد PR #144 — 2026-12-10
+- Current main: `457de715207c760617cf7ee84ca19a62804aaa6e` (دمج تصحيح تقرير AI-019 فقط).
+- Main CI [#48538432883](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48538432883) SUCCESS على exact SHA: scope guard، Android Lint، Unit/Robolectric، Debug APK، Signed Release APK كلها PASS.
+- Debug artifact #16401643294 (3,874,366 bytes)؛ Release artifact #16401652690 (2,673,197 bytes).
+- PR #149 retry CI #48536576626 SUCCESS، لكنه CHANGES_REQUIRED لمحتوى التقرير؛ يجب sync إلى 457de ثم exact-head CI.
+- KH-003/#136 وKH-005/#146 ما زالا بحاجة إلى sync على main 457de بدمج عادي.
