@@ -712,3 +712,14 @@
 - Debug artifact #16401643294 (3,874,366 bytes)؛ Release artifact #16401652690 (2,673,197 bytes).
 - PR #149 retry CI #48536576626 SUCCESS، لكنه CHANGES_REQUIRED لمحتوى التقرير؛ يجب sync إلى 457de ثم exact-head CI.
 - KH-003/#136 وKH-005/#146 ما زالا بحاجة إلى sync على main 457de بدمج عادي.
+
+
+## تحديث حاكم — إعادة توزيع Prompts 1–5 وتأجيل QA الحي إلى Prompt 17 (2026-12-10)
+
+- main: `457de715207c760617cf7ee84ca19a62804aaa6e`; main CI #48538432883 SUCCESS على exact SHA.
+- الأعمال التي بدأت وتستمر: KH-003/#136، KH-005/#146 (analysis-only)، AI-023/#149 (report-only)، وSalem docs PR #148.
+- KH-006..KH-012 وAI-024..AI-026 القديمة غير المبدوءة PAUSED. لا حذف لأي تاريخ أو فرع.
+- التوزيع الجديد: KH-013..KH-017 (5 مهام Prompts 1–5)، AI-029..AI-031 (3 مهام)، SA-001..SA-002 (مهمتان). راجع مصفوفة الملكية والاعتماديات في `docs/AI_WORK_ASSIGNMENTS.md`.
+- Prompt 1 يتطلب KH-013 + AI-029؛ Prompt 2 KH-014 + SA-001 + AI-030؛ Prompt 3 KH-015 + SA-002؛ Prompt 4 KH-016 + AI-031؛ Prompt 5 KH-017.
+- لا إعادة بناء لما دُمج سابقاً: #23/#27، #29/#33، #37، #30/#38/#87، #36. PR #86 مغلق وغير مدمج، مرجع فقط.
+- الاختبارات الآلية وCI/Lint/compile/Debug build تظل PR gates. اختبارات الهاتف الفعلي وSAF/OpenList الحي والـ playback والترقية/الاستعادة مؤجلة حصراً إلى Prompt 17، الذي لا ينفذ feature coding.
