@@ -223,3 +223,10 @@ Prompt 17: NOT STARTED. اختبارات الجهاز الحقيقي وSAF/OpenL
 - AI-023/#149: retry CI #48536576626 SUCCESS على HEAD `f52a687fecf60d72351549537f5690cd2b2845b1`, لكنه CHANGES_REQUIRED لتصحيح نطاق التقرير. يجب مزامنة main 457de ثم exact-head CI جديد.
 - KH-003/#136 وKH-005/#146: الأساس المطلوب الآن main 457de، لا 43cd. خالد يزامن بدمج عادي؛ KH-005 تحليل فقط.
 - Main CI #48538432883 بعد PR #144 ما زال IN_PROGRESS عند هذا التحديث.
+
+---
+
+## آخر تحديث بعد تحقق main — 2026-12-10
+- main `457de715207c760617cf7ee84ca19a62804aaa6e`; CI #48538432883 SUCCESS (Lint/Unit/Robolectric/Debug/Signed Release).
+- AI-019/#144 report correction merged. AI-023/#149 retry CI passed, but Salem's CHANGES_REQUIRED review remains until report scope is corrected and branch syncs 457de.
+- KH-003/#136 and KH-005/#146 must sync this latest main. KH-005 stays analysis-only. KH-010 remains limited to Add Favorite file/folder UI and Recent row metadata display; no overlap with #107/#91.
