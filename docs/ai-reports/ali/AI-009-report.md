@@ -192,3 +192,14 @@
 - Synchronized this task branch with current main `af8588652b978bac1f13c7e2c2750d7350774871` using ordinary merge commit `22d6e5af1046053dc7534afbc9db32c5af7ceb3e` (first parent: prior report-bearing HEAD `c1498de00f904e724986fc0d683385e6f3575a67`; second parent: current main). No rebase or force-push.
 - Verified compare against main: 28 commits ahead / 0 behind; merge base is current main. The only task-owned paths remain the Favorites/Recent DB regression test and this report.
 - Exact-head CI for the new synchronized report-bearing commit is pending; no PASS is claimed for it yet. PR #91 remains Draft/Open/unmerged; Salem retains review and merge authority.
+
+
+## تصحيح التقرير بعد current-main sync — AI-027 / 2026-12-10
+
+- main عند المزامنة: `af8588652b978bac1f13c7e2c2750d7350774871`.
+- merge commit العادي: `22d6e5af1046053dc7534afbc9db32c5af7ceb3e`؛ HEAD التقرير السابق: `d55e854335b93755e9eb776e632c7956e55e42f6`؛ المقارنة 29 ahead / 0 behind.
+- CI [#48524007600](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48524007600) SUCCESS على exact HEAD السابق: scope guard وAndroid Lint وUnit/Robolectric وDebug APK وartifact upload PASS. Signed Release SKIPPED في pull_request workflow.
+- Debug artifact [#16393917874](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48524007600/artifacts/16393917874)، الحجم 3,857,636 bytes؛ لا ZIP SHA-256 متاح في artifact listing.
+- أصلحنا في الشريحة السابقة اختبار timestamp بزرع sentinel ثابت `opened=1` ثم التحقق من قيمة أحدث، دون `Thread.sleep` أو clock override. تبقى الاختبارات الثمانية test-only؛ لا production/schema/OpenList changes.
+- هذا الملحق append-only. يلزم CI على report-bearing HEAD الجديد. لم أشغّل Gradle محلياً ولم أنفذ جهازاً فعلياً أو instrumentation أو SAF/OpenList live QA.
+- PR #91 يظل Draft/Open/unmerged وUNDER_PRIMARY_REVIEW؛ القرار النهائي لسالم.
