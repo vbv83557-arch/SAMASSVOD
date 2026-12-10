@@ -454,3 +454,13 @@
 - [ ] SA-001: CI #1098 exact-head، مراجعة تقرير OpenList والعقد المصحح، لا live server claim.
 - [ ] تحديث جميع سجلات التسليم بعد كل merge؛ PR #153 لا يدمج كما هو.
 - [ ] Prompt 17 QA النهائي (physical device, live SAF/OpenList, playback, install/upgrade/restore) — NOT STARTED.
+
+
+## تحديث متابعة الإغلاق — 2026-12-10
+
+- [x] KH-013 exact-head CI #1102 PASS؛ [ ] إصلاح storage null-vs-zero ومصدر inputs ما زال مطلوباً.
+- [x] AI-029 exact-head CI #1100 PASS؛ [ ] تحديث التقرير؛ [ ] production integration.
+- [ ] SA-001 exact report-head CI #1104.
+- [ ] AI-030 UI-only branch: complete renderer tests/report and remove duplicate LOAD_MORE before PR.
+- [ ] PR #158 exact final docs-head CI after latest append.
+- [ ] Prompt 17 QA only — NOT STARTED.
