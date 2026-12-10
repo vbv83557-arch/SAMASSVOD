@@ -118,3 +118,11 @@ These ranges identify the inspected code; they do not imply live-server behavior
 - Debug artifact #16426547589, `samavod-debug-15577e66c1855b8e2cc5a840edcc199d786707b7`, 3,884,156 bytes.
 - Signed Release APK: SKIPPED normally for pull_request.
 - This report update creates a new commit; CI must run again on the new report-bearing HEAD before acceptance.
+
+
+## Final-head CI verification — 2026-12-10
+- [VERIFIED] CI #1104 / run `48589312264` SUCCESS on exact report-bearing HEAD `933cdbc444ba770ff35c01aed5eefdd502046955`.
+- Android scope guard, Lint, Unit/Robolectric, Debug APK and artifact upload: SUCCESS.
+- Debug artifact #16426635781, `samavod-debug-714eebe6d90564eee1785a99b77792001d163a78`, 3,882,133 bytes.
+- Signed Release APK: SKIPPED normally for pull_request.
+- This entry is appended after the successful run; the report-bearing HEAD changes and requires another exact-head CI before acceptance.
