@@ -68,3 +68,13 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 - PR: سيُسجل بعد فتحه.
 - Final HEAD وCI/artifact: سيُستكملان بملحق بعد فتح PR وتشغيل CI.
 - Decision owner: Salem فقط؛ الحالة SUBMITTED وليست ACCEPTED أو MERGED.
+
+
+## ملحق التسليم — 2026-12-10
+
+- Draft PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/156
+- بعد المراجعة الذاتية، تم تثبيت أن حالة None/Failed/Completed تعني صفراً معروفاً للعمليات النشطة، بينما تبقى القيمة السالبة غير صالحة/Unavailable. أضيفت assertions لذلك، كما أصبح Refresh يتجاهل active account ID غير الموجود ضمن الحسابات المحفوظة ويختار أول حساب محفوظ صالح.
+- مقارنة GitHub مع main: التغيير محصور في ملفات العرض والاختبارات والتقرير الخمسة أعلاه؛ 0 commits behind عند آخر مقارنة.
+- CI #1089 / run `48577691216` أُلغي أثناء تحديثات الفرع، وكان `head_sha` المسجل له `c18daa201649d69903d172ff84c9c49171481204`، وليس الرأس النهائي الحالي؛ لذلك لا يُحتسب تحققاً لهذا التسليم.
+- Exact final-head CI: PENDING، ولا أسجل PASS قبل ظهور تشغيل مكتمل على SHA النهائي.
+- Local `git diff --check` وGradle لم يُنفذا في بيئة هذه الجولة؛ لا أزعم نجاحهما. يلزم اعتماد CI النهائي لتغطية compile/Lint/Unit/Robolectric/Debug.
