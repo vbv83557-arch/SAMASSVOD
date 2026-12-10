@@ -727,3 +727,11 @@ This dated block supersedes older task-status snapshots above; preserve those sn
 - PR #149 / AI-023 report-only reconciliation: retry CI #48536576626 SUCCESS، artifact #16402761756؛ لا قبول بعد. مطلوب تعديل التقرير حسب Salem، ثم merge latest main 457de بدمج عادي وCI على exact HEAD الجديد.
 - KH-003/#136 وKH-005/#146 يجب أن يزامنا main 457de. لا rebase/force-push؛ KH-005 لا يغير production code.
 - Main CI بعد #144: #48538432883 IN_PROGRESS؛ سجّل النتيجة بعد اكتمالها فقط.
+
+---
+
+## أحدث مرجع main وتحقق CI — 2026-12-10
+- Current main `457de715207c760617cf7ee84ca19a62804aaa6e`; Main CI #48538432883 SUCCESS على exact SHA، بما في ذلك Signed Release.
+- Debug artifact #16401643294 (3,874,366 bytes)، Release artifact #16401652690 (2,673,197 bytes).
+- علي: PR #149 يحتاج تصحيح التقرير ثم sync current main 457de وCI exact-head؛ PR #144 مدمج. لا يبدأ AI-024/025/026 بسبب تعارض الملكية.
+- خالد: KH-003/#136 وKH-005/#146 يجب أن يزامنا 457de بدمج عادي؛ KH-005 تحليل فقط. KH-010 لاحقاً فجوتا UI المحددتان فقط.
