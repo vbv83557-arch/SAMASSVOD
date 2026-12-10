@@ -92,3 +92,12 @@
 - PR #124 HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS.
 - اجتاز الكود مراجعة سالم على traversal iterative وcombined-state وatomic backup/ScheduledBackupService tests؛ ينتظر تحديث التقرير وCI النهائي على exact report-bearing HEAD.
 - راجع سجل التنفيذ وسجل المشاكل لتفاصيل AI-019 المتوقف وملاحظات الاستعادة.
+
+
+## Latest operational handoff — 2026-12-10
+
+- [تقرير التسليم والحالة الحالية — 2026-12-10](STATUS_HANDOFF_2026-12-10_AR.md)
+- [سجل التنفيذ Prompts 0–17](../PROJECT_EXECUTION_STATUS.md)
+- [خارطة الطريق](PROJECT_ROADMAP_AR.md)
+- [سجل المشاكل](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)
+- [سياسة توزيع العمل والملكية الحالية](AI_WORK_ASSIGNMENTS.md)
