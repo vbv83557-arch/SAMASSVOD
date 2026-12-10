@@ -239,3 +239,56 @@
 - PR #127 ما زال Draft/Open وغير مدمج؛ لم أطلب اعتماد التقرير نيابة عن سالم ولم أدمج PR.
 - تم التحقق من run #48345306768 على exact HEAD الذي يحتوي التقرير الحالي؛ تفاصيل النتيجة والـ artifact أعلاه. PR #127 يبقى Draft/Open وغير مدمج، والقرار النهائي لسالم.
 
+
+
+## تصحيح ما بعد الدمج — AI-019 / PR #127 (2026-12-10)
+
+**[VERIFIED] الحالة النهائية:** ACCEPTED / MERGED بواسطة سالم. هذا الملحق يصحح الحالة التاريخية السابقة التي كانت تصف PR بأنه Draft/Open، ويحافظ على السجل القديم دون حذفه.
+
+### الدمج والمراجعة
+- PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/127
+- Merge commit على main: `6dfe80a596744859dbf2abd08cd03e43a439f9fd`.
+- Exact accepted report-bearing PR HEAD: `5f3dbfca04080ec4096c624cd0c9d80a18d872bd`.
+- قرار سالم المستقل: **ACCEPTED** بعد مراجعة تغييرات Backup/Restore وrollback والحسابات وincremental metadata والتوافق والإعدادات.
+
+### CI على PR head المقبول
+- GitHub Actions [#48346939235](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48346939235): **SUCCESS** على exact accepted HEAD أعلاه.
+- Android scope guard: PASS؛ Android Lint: PASS؛ Unit/Robolectric + Debug APK: PASS؛ artifact upload: PASS.
+- الاختبارات: **347 passed, 0 failures, 0 skipped**؛ منها BackupRestoreIntegrityTest: **24 passed, 0 failures, 0 skipped**.
+- Debug artifact `16305937218`، الاسم `samavod-debug-4b5d26269644932e7f3b33a6dd2ccda5fb8bed6d`، الحجم 3,854,711 bytes، SHA-256 `c19eb518e937d3384246f67d0b86303a00d7fa448a5bb9fcdd7c2df6d9cac455`.
+- Signed Release APK: SKIPPED في pull_request workflow؛ لا يُنسب نجاح توقيع إلى هذا التشغيل.
+
+### CI بعد الدمج على main
+- GitHub Actions [#48350627529](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48350627529): **SUCCESS** على merge SHA `6dfe80a596744859dbf2abd08cd03e43a439f9fd`.
+- Android Lint، Unit/Robolectric، Debug APK، وSigned Release APK: PASS.
+- Debug artifact `16307774521`، 3,853,500 bytes، SHA-256 `ce745dbe43594e325a6a488e129a2d1bc4e1a541c55195948f86c3013464b201`.
+- Signed Release artifact `16307838861`، 2,671,905 bytes، SHA-256 `f77e0974842ad65298df8e2c6a3ad67a23eb09ce18c6f39e5e467b869282c9c3`.
+
+### الحدود المتبقية
+- لا تشغيل Gradle محلياً في هذه البيئة.
+- لا اختبار هاتف Android فعلي أو SAF provider حي أو OpenList live؛ تبقى هذه البنود ضمن Prompt 17.
+- النسخ Full المشفرة مدعومة؛ incremental portable exports ليست ضمن تغطية التشفير، كما أوضح قرار المراجعة.
+- لا تغييرات schema/migrations ضمن هذا العمل.
+
+**SUBMITTED — documentation-only post-merge correction.**
+
+
+## تحقق CI لتصحيح ما بعد الدمج — 2026-12-10
+
+**[VERIFIED]** اكتمل تشغيل CI الخاص بتحديث التقرير فقط على HEAD السابق `2c4ff1f249ad5cf373c76e8d59f9cf5b0749fc26`:
+
+- GitHub Actions [Run #48509946867](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48509946867): **SUCCESS** على exact HEAD أعلاه.
+- Android scope guard: PASS.
+- Android Lint: PASS.
+- Unit tests + Robolectric + Debug APK build: PASS.
+- Artifact upload: PASS.
+- Signed Release APK: **SKIPPED** في pull_request workflow؛ لا يُسجل كنجاح لتوقيع Release.
+- Debug artifact ID: `16386081429`.
+- Artifact name: `samavod-debug-3b4b59f3414932175fb97f6a9c67b9cf72b81487`.
+- ZIP size: `3,853,511 bytes`.
+- Artifact ZIP SHA-256: `90a4b6350ca218517fdd324de082e60a8808be109752d2c6353358994cb8133f`.
+- Artifact expires: `2027-01-09T09:04:10Z`.
+
+هذا التشغيل يثبت نجاح HEAD السابق الذي احتوى تصحيح التقرير. إضافة هذا الملحق تنشئ commit توثيقياً جديداً؛ لذلك يلزم CI جديد على exact report-bearing HEAD الناتج قبل اعتبار التسليم الحالي متحققاً بالكامل.
+
+**حدود التحقق:** لم يُشغّل Gradle محلياً، ولم يُختبر جهاز Android حقيقي أو SAF provider حي أو OpenList live. PR #144 يبقى Draft/Open وغير مدمج، والقرار النهائي لسالم.
