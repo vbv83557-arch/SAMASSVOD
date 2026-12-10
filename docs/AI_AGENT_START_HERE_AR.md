@@ -301,3 +301,12 @@ Use docs/STATUS_HANDOFF_2026-12-10_AR.md as the current handoff. The previous 20
 ## نقطة البدء الحاكمة — 2026-12-10
 
 اقرأ current main وIssue #77 قبل أي عمل. آخر main موثق `457de715207c760617cf7ee84ca19a62804aaa6e` وCI #48538432883 SUCCESS. استمر في المهام التي بدأت فقط: KH-003/#136 (يلزم sync main عادي وCI جديد)، KH-005/#146 (analysis-only، CI #48546258880 كان جارياً)، AI-023/#149 (report-only، CI #48546343962 SUCCESS)، وتحديث توثيقات سالم عبر الفرع النظيف الحالي. لا تبدأ KH-013 أو AI-029 أو SA-001 أو أي تكليف جديد قبل إغلاق الأعمال النشطة السابقة وبوابة المالك. تفاصيل التوزيع والاعتماديات والاختبارات في `docs/AI_WORK_ASSIGNMENTS.md` وIssue #77. Prompt 17 QA-only؛ اختبارات الهاتف والخدمات الحية مؤجلة له، بينما CI الآلي مطلوب لكل PR.
+
+
+## تصحيح حالة AI-023 بعد الدمج — 2026-12-10
+
+- PR #149 / AI-023 قُبل كتقرير تسوية فقط بعد مراجعة سالم ودمج بدمج عادي عند `6595b5e314e8abb80e4876390168b1b0b54f28ad`.
+- Exact-head CI #48546343962 SUCCESS على `273f3c5bae6b56d8c859df06e09fa1a581ab9789`؛ Debug artifact #16405244872 (3,878,952 bytes). Signed Release SKIPPED في PR workflow.
+- لا تغييرات تطبيقية في #149. تبقى فجوتا KH-010 فقط ضمن ملكية خالد: UI Add Favorite للملف/المجلد، وRecent row metadata assertions للـlabel/kind/account/path/opened timestamp.
+- AI-023 لم يعد مهمة نشطة؛ لا يبدأ AI-029 قبل إغلاق KH-003/#136 وKH-005/#146 ومراجعة توثيقات سالم PR #151، ثم بوابة Prompt 1.
+- آخر main بعد الدمج: `6595b5e314e8abb80e4876390168b1b0b54f28ad`؛ يجب إعادة التحقق من CI على هذا SHA قبل تسجيل main post-merge PASS.
