@@ -201,3 +201,10 @@
 - Test code baseline remains main `43cd331e2ebbc9623bee20d01f958f6a92824cc1`; subsequent PR #144 is report-only. Current main is `457de715207c760617cf7ee84ca19a62804aaa6e`.
 - Main CI #48538432883 SUCCESS على current main، بما في ذلك Unit/Robolectric وLint وDebug وSigned Release.
 - PR #149 retry CI #48536576626 SUCCESS, but its report still needs the Salem-requested scope correction. No device/live QA is implied.
+
+
+## سياسة الاختبارات النهائية — قرار 2026-12-10
+
+- Unit/Robolectric/Lint/compile/Debug build اللازمة للتحقق من كل PR تبقى ضمن CI قبل الدمج؛ أضف regression tests عند الحاجة لحماية التغيير.
+- يمنع اختبار جهاز حقيقي أو SAF provider حي أو OpenList live أو playback واقعي أو install/upgrade/restore على جهاز ضمن Prompts 0–16.
+- Prompt 17 هو مرحلة الاختبارات والتحقق النهائي فقط، بلا feature coding: يشغل الاختبارات المجمعة وinstrumentation/UI والاختبارات الحية على الهاتف والخادم ومزود SAF، ويثبت upgrade/restore/data preservation والتوقيع والـ artifacts. تسجل كل نتيجة بدليل، وكل غير منفذ NOT_RUN. أي عيب يرجع إلى مالك Prompt الأصلي في PR إصلاح منفصل.
