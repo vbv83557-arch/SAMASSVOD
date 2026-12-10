@@ -590,3 +590,10 @@ P1: KH-013 Dashboard data + AI-029 Dashboard UI. P2: KH-014 File Manager core + 
 - **Prompt 17:** QA نهائي فقط، NOT STARTED.
 
 تبقى قاعدة التوازي: ينفذ كل مالك الأجزاء المستقلة ضمن allowlist منفصل؛ الاعتماد يحجب integration point الذي يحتاج العقد فقط، ولا يبرر تداخل الملفات. لا قبول/دمج دون مراجعة سالم وCI على exact final HEAD.
+
+
+## تصحيح حالة التنفيذ المتوازي — 2026-12-10
+
+AI-030 / P2 بدأ بالفعل على فرع علي `ai/ali/prompt-2-file-manager-interactions` بعد تصريح سالم، كطبقة UI مستقلة فقط (3 ملفات في أول snapshot، 3 commits ahead / 0 behind). لا ينتظر دمج KH-014/SA-001 في presentation/fixtures، لكن الربط الفعلي والعمليات تبقى محجوبة حتى اعتماد العقود. يجب إزالة duplicate LOAD_MORE action قبل التسليم.
+
+آخر نتائج CI: KH-013 #1102 SUCCESS على HEAD `dfb8d8ff...` مع بقاء finding null storage؛ AI-029 #1100 SUCCESS على HEAD `533bf707...` لكن integration غير منفذ؛ SA-001 #1104 IN_PROGRESS على HEAD `933cdbc...`. لا دمج لأي منها حالياً.
