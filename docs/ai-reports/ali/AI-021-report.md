@@ -89,3 +89,21 @@
 - **حالة التسليم:** SUBMITTED؛ PR #145 ما زال Draft/Open/unmerged، والمراجعة والاعتماد والدمج لسالم.
 - **الخطوة التالية:** مراجعة سالم المستقلة؛ أي طلب Activity-level يتطلب أولاً تسوية ملكية MainActivity مع فروع خالد.
 
+
+
+## توضيح ترقيم AI-020 / Prompt 9 — منع إسقاط المهمة من الطابور
+
+ورد في الطابور المعتمد أن **AI-020** هو **Prompt 9: Movies & Series scanner and library correctness**. التنفيذ الذي يحقق هذا النطاق موجود في PR سالم **#108**، لكن عنوانه/وسمه التاريخي في GitHub هو **AI-016 / Prompt 9**. لذلك فالمطابقة هنا على أساس رقم الـ Prompt ونطاق القبول، لا على أساس تطابق رقم AI الداخلي:
+- PR #108: [Build searchable Movies and Series library on current main](https://github.com/vbv83557-arch/SAMASSVOD/pull/108).
+- PR #108 يذكر صراحة Prompt 9 / AI-016، ويغطي التصنيف، parsing للمواسم والحلقات، العرض والفرز، playback target resolution واختبارات Robolectric/JVM.
+- PR #108 مدمج عند `f524a944821b1469cc843935ab296e1e9f54cf0b`، وCI #48003700668 نجح على HEAD `ed4b5eecc78d13cd97df90d91184c27728ef6c1d`.
+- PR #108 ليس مهمة Prompt 9 مغايرة؛ اختلاف AI-016 مقابل AI-020 هو اختلاف ترقيم داخلي بين سجل PR التاريخي وطابور علي المتتابع. وبذلك لم تُسقط مهمة AI-020 ولم أفتح تنفيذاً مكرراً.
+- يلزم عند تحديث الطابور الرئيسي تسجيل هذا الربط صراحةً: `AI-020 (queue) = Prompt 9 = PR #108 (historical AI-016)`.
+
+## تحقق exact-head بعد ملحق CI السابق
+
+- Commit التقرير السابق `07c8b2b0bba0b9e10260f15c664eb83544c35e89` تحقق عبر CI [#48513792041](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48513792041) — **SUCCESS** على exact HEAD.
+- Android Lint، Unit/Robolectric، Debug APK build وartifact upload: PASS.
+- Debug artifact `16386738169`، الحجم `3,856,291` bytes؛ SHA-256 `7324757735fd2e81eddfe0233b95e24356aa6be0a2ac1bdf2623718afedc6eda`.
+- Signed Release APK: SKIPPED وفق pull_request workflow.
+- هذا الملحق يغيّر التقرير فقط؛ سيُتحقق من CI جديد على رأس التقرير الناتج قبل اعتبار هذا آخر رأس أخضر.
