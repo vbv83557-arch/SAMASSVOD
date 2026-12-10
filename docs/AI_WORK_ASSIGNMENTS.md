@@ -737,3 +737,78 @@ This dated block supersedes older task-status snapshots above; preserve those sn
 ## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
 
 [VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.
+
+
+## تحديث تشغيل CI وتسريع Gradle — 2026-12-10
+
+- PR #152: https://github.com/vbv83557-arch/SAMASSVOD/pull/152 — ACCEPTED/MERGED بعد مراجعة diff كاملة (ملف واحد فقط: .github/workflows/android-ci.yml).
+- التغيير: جمع lintDebug وtestDebugUnitTest وassembleDebug في استدعاء Gradle واحد؛ لم يُحذف أي فحص أو اختبار أو بناء APK.
+- PR exact validation: CI #1065 / Run ID 48555229540 SUCCESS؛ Debug artifact #16410986458، الحجم 3,877,929 bytes. Signed Release SKIPPED في PR لأن التغيير اختُبر قبل الدمج.
+- Merge commit: 51df6ce89f0b5a37c7bedd7af389e606ad6cad11.
+- Main post-merge CI #1066 / Run ID 48556700557: Signed Release APK ورفع Release artifact PASS؛ artifact #16410783295، الحجم 2,673,193 bytes. Unit/Robolectric + Debug APK كانت IN_PROGRESS عند آخر توثيق؛ لا يُسجل نجاح Main CI الكامل حتى اكتمالها.
+- KH-003 / PR #136 وKH-005 / PR #146 ما زالا OPEN/Draft وعلى رؤوس قديمة؛ كلاهما متأخر 48 commit عن main بعد PR #152. طُلب من خالد normal merge sync (دون rebase/force-push)، تحديث التقرير append-only، ثم CI واحد على exact final HEAD. لا قبول/دمج قبل المراجعة المستقلة.
+- تم تسجيل سياسة الاستمرار التلقائي في Issue #77 وتعليقات PR #136/#146: لا ACK جديد بين المهام، مع احترام ترتيب Prompts والاعتماديات وملكية الملفات؛ سالم وحده يراجع ويعتمد ويدمج.
+
+### سياسة تقليل تشغيلات CI
+
+1. اجمع تغييرات الكود والاختبارات والتقرير ومزامنة main قبل Push النهائي؛ لا Push لكل تعديل وسيط.
+2. شغّل CI مرة واحدة على exact final PR HEAD بعد اكتمال كل التغييرات.
+3. لا تعِد تشغيل CI على الرأس نفسه إذا كانت النتيجة ناجحة؛ عند فشل jobs دون تغيير الكود، أعد تشغيل jobs الفاشلة فقط إن أمكن.
+4. أي commit جديد بعد CI يبطل دليل exact-head السابق ويتطلب CI جديداً.
+5. يبقى PR CI الآلي إلزامياً لكل PR، ويبقى فحص main بعد الدمج قائماً مؤقتاً لحماية التكامل. لا يُعطل push-to-main أو أي required check قبل التحقق من Branch Protection/Rulesets؛ أداة GitHub المتاحة في جلسة سالم لا تعرض إعدادات الحماية، لذلك لم يُجرَ تغيير محفوف بالمخاطر في triggers.
+6. CI #1065 هو تحقق PR، و#1066 هو تحقق ما بعد الدمج؛ هما حدثان مختلفان، وليس تكراراً لنفس رأس PR.
+
+
+## تصحيح نتيجة Main post-merge CI #1066 — [VERIFIED] — 2026-12-10
+
+اكتمل CI #1066 / Run ID 48556700557 بنجاح على main SHA 51df6ce89f0b5a37c7bedd7af389e606ad6cad11. جميع الخطوات PASS: scope guard، Android Lint، Unit/Robolectric، Debug APK، Signed Release APK، ورفع Artifacts.
+- Debug artifact #16410789224 — 3,877,472 bytes.
+- Signed Release artifact #16410783295 — 2,673,193 bytes.
+- هذا يثبت CI على main بعد الدمج فقط؛ لا يثبت اختبار هاتف أو OpenList/SAF live.
+
+
+## تصحيح حالة KH-003 وKH-005 وبوابة Dashboard — [VERIFIED] — 2026-12-10
+
+المرجع الحالي لـmain: `51df6ce89f0b5a37c7bedd7af389e606ad6cad11`. اكتمل Main CI #1066 بنجاح على هذا SHA، بما في ذلك Lint وUnit/Robolectric وDebug APK وSigned Release APK؛ أدلة artifacts مسجلة أعلاه.
+
+### KH-003 / PR #136 — ما زال تحت المراجعة
+- الفرع متزامن مع main: 20 ahead / 0 behind؛ HEAD الحالي وقت هذا التصحيح: `d7ba9441819bb9dc13d2b58f8b973a652fa92d85`.
+- النطاق: `LogsScreen.kt` و`MainActivity.kt` (Logs wiring فقط) و`LogsScreenTest.kt` وتقرير KH-003.
+- CI #1071 / run `48562352521` نجح على هذا الرأس: Android Lint وUnit/Robolectric وDebug APK PASS؛ Signed Release SKIPPED. Debug artifact #16411949283، 3,885,294 bytes.
+- ما زال تسليم التقرير غير مكتمل: يجب أن يعكس قسم changed files ملف MainActivity، وأن يضاف ملحق exact-head CI/artifact إلى التقرير نفسه. لذلك لا يُعد PR مقبولاً أو مدموجاً، ولا يُنقل دليل CI إلى رأس لاحق.
+
+### KH-005 / PR #146 — ما زال تحت المراجعة
+- الفرع متزامن مع main: 9 ahead / 0 behind؛ HEAD الحالي وقت هذا التصحيح: `5aa4cd09183456584369b8e8145b0c4b5b9b06a0`.
+- النطاق تقرير KH-005 فقط، دون تغييرات إنتاجية.
+- CI #1070 / run `48560504192` نجح على هذا الرأس: Unit/Robolectric وDebug APK PASS؛ Signed Release SKIPPED. Artifact #16411378830، 3,875,277 bytes، SHA-256 `ff35117855d8b9ad8a4a112f1460c365e8ac2b4a4dbdfd4a7d5f1fb9c6b2bffc`.
+- ما زال التقرير يحتاج ملحق exact-head CI/artifact وتصحيح عبارة CI pending، ثم CI جديد على الرأس الذي يحمل التقرير النهائي. لا قبول أو دمج حتى اكتمال ذلك والمراجعة المستقلة.
+
+### بوابة KH-013 / AI-029
+- لم يظهر فرع تنفيذ KH-013 `ai/khaled/prompt-1-dashboard-data` ولا فرع AI-029 `ai/ali/prompt-1-dashboard-ui` في فحص الفروع الحالي.
+- بعد اكتمال تسليم KH-003 وKH-005 بالتقرير وCI النهائيين، يبدأ خالد KH-013 تلقائياً، وينشر على Issue #77 قائمة الملفات المسموح بها، عقد البيانات، خطة الاختبار وحدود الملكية قبل التنفيذ.
+- علي يواصل التحليل read-only فقط؛ يبدأ AI-029 بعد توفر عقد KH-013 وحدود ملفات غير متداخلة. لا تعديل على MainActivity المشترك أو ملفات خالد قبل توثيق seam والملكية.
+- سالم وحده يراجع ويقرر ACCEPTED/CHANGES_REQUIRED/REJECTED ويدمج. لا ادعاء باختبار جهاز أو OpenList/SAF حي؛ تلك الاختبارات تبقى NOT_RUN حتى بوابة Prompt 17.
+
+
+## أحدث تصحيح تسليم KH-003 وKH-005 وفتح KH-013 — [VERIFIED] — 2026-12-10
+
+هذا التصحيح أحدث من ملحق حالة التسليم السابق أعلاه، وي supersedes حالة انتظار تصحيح التقارير. تم التحقق من رؤوس PRs ونتائج GitHub Actions على exact HEAD:
+
+### KH-003 / PR #136
+- Final report-bearing HEAD: `97e64fd104aa956a3daa6ab5a9e1c8c451ff2be9`.
+- CI #1078 / run `48568457532`: SUCCESS على exact HEAD؛ Unit/Robolectric + Android Lint + Debug APK PASS، Signed Release SKIPPED.
+- Debug artifact #16417705511، 3,885,529 bytes، SHA-256 `0165d8b614f21b377bd2a57de93df2134ee16cbcda4db8c137e05049bd575d27`.
+- نطاق diff: LogsScreen.kt، MainActivity.kt (Logs wiring فقط)، LogsScreenTest.kt، وتقرير KH-003. لا اختبار هاتف/SAF/OpenList حي.
+
+### KH-005 / PR #146
+- Final report-bearing HEAD: `fcd8a424aa7190188ad21d8f16f0081d78d43f70`.
+- CI #1079 / run `48569831646`: SUCCESS على exact HEAD؛ Unit/Robolectric + Android Lint + Debug APK PASS، Signed Release SKIPPED.
+- Debug artifact #16417292409، 3,873,516 bytes، SHA-256 `c39ad383620f61dc4d895a343255495466b60163d79d338cfc14391074f9d412`.
+- النطاق تقرير تحليل فقط، دون تعديل كود إنتاجي أو اختبارات. لا اختبار هاتف/OpenList/تشغيل وسائط حي.
+
+### القرار والمرحلة التالية
+- اكتملت متطلبات تسليم التقرير وCI لكلا العملين؛ كلا PR لا يزال Draft/Open وتحت مراجعة سالم المستقلة، ولم يُقبل أو يُدمج بعد.
+- كُلّف خالد ببدء KH-013 / Prompt 1 تلقائياً: branch `ai/khaled/prompt-1-dashboard-data`، report `docs/ai-reports/khaled/KH-013-prompt-1-dashboard-data.md`.
+- قبل التنفيذ، ينشر خالد file allowlist وdata contract وtest plan وحدود الملكية في Issue #77، مع فحص PRs Dashboard السابقة #23/#26/#27/#99.
+- علي يبقى read-only حتى مراجعة عقد خالد، ثم يبدأ AI-029 في branch `ai/ali/prompt-1-dashboard-ui` بملفات UI منفصلة دون ملكية data aggregation أو تداخل MainActivity.
+- لا self-approval/merge؛ سالم وحده يقرر المراجعة والدمج.
