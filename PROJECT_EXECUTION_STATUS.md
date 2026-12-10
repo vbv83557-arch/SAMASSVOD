@@ -699,3 +699,18 @@
 **التفعيل:** خالد يواصل KH-013 في فرعه المخصص. علي يبدأ AI-029 الآن بالتوازي، على ملفات UI/presentation/tests منفصلة، باستخدام fixtures تمثل حالات العقد المقترح؛ لا يلمس DashboardData.kt أو مصادر البيانات أو MainActivity.kt المشترك دون تفويض. AI-030 وAI-031 يمكنهما أيضاً تنفيذ أجزاء UI المستقلة بfixtures بالتوازي مع KH-014/KH-016، بينما ينتظر الربط الفعلي العقود المعتمدة.
 
 لا يعاد تفعيل أي مهمة PAUSED/SUPERSEDED بهذا القرار. تقارير علي في docs/ai-reports/ali/ وتقارير خالد في docs/ai-reports/khaled/ وتقارير سالم في docs/ai-reports/salem/.
+
+
+## [SALEM] الحالة التشغيلية بعد PR #154 — 2026-12-10
+
+[VERIFIED] Main = `26b03c9b2180b562bacf830dcfcd2632d6c4f561`; PR #154 merged. Main CI #1095 / run `48586087750` SUCCESS على exact SHA، وشمل scope guard وLint وUnit/Robolectric وDebug APK وSigned Release APK. Artifacts: Debug #16425370872 (3,884,295 bytes)، Release #16424166733 (2,675,159 bytes).
+
+### المراجعة والمهام النشطة
+- KH-013 / PR #155 — CHANGES_REQUIRED؛ current report HEAD `0681d9ffd9839fc70419f5ae23679f2880cb5d6b`، CI #1097 IN_PROGRESS عند آخر تحقق. CI #1093 SUCCESS يخص HEAD السابق `d7f8bfdb72b69de0d8f2022ac57ad4b88199d5ae`. لا تزال حالة storage null ملتبسة مع zero؛ أضف Unavailable واختباراً مستقلاً.
+- AI-029 / PR #156 — UNDER_PRIMARY_REVIEW؛ HEAD `9d32bc41660f03e392f39f5ed72a0d9e0943e2d1` بلا CI مرصود على exact HEAD عند آخر تحقق. CI #1092 يخص HEAD سابقاً. UI renderer غير مربوط بالإنتاج؛ MainActivity wiring محجوب حتى استقرار العقد وتفويض منفصل.
+- SA-001 / PR #157 — تقرير وتحديث عقد OpenList فقط، HEAD `85d83ade6911da552b43f58b3e12f20d8ddc6a19`، CI #1098 IN_PROGRESS عند آخر تحقق.
+- PR #153 محفوظ Draft ومتباعد؛ لا دمج.
+- سياسة التنفيذ المتوازي والاعتماد الضيق أصبحت موثقة عبر PR #154 المدمج. سالم وحده يراجع ويقبل ويدمج.
+
+### حدود التحقق
+لا ادعاء باختبار جهاز فعلي أو خادم OpenList حي أو SAF فعلي أو تشغيل وسائط. لا تتغير قاعدة البيانات أو التوقيع أو applicationId/namespace أو بيانات المستخدم في PR #154. تبقى بوابة Prompt 17 مؤجلة.
