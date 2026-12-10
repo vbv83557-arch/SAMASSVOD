@@ -48,6 +48,7 @@ internal data class FileManagerUiModel(
     val entries: List<RemoteEntry>,
     val selectedPaths: Set<String>,
     val selectionActions: List<FileManagerAction>,
+    val refreshEnabled: Boolean,
     val itemActions: Map<String, List<FileManagerAction>>,
     val hasMore: Boolean
 )
@@ -77,8 +78,6 @@ internal object FileManagerUiPresentation {
         FileManagerAction.DETAILS,
         FileManagerAction.EXPORT,
         FileManagerAction.DELETE,
-        FileManagerAction.LOAD_MORE,
-        FileManagerAction.REFRESH,
         FileManagerAction.CLEAR_SELECTION
     )
 
@@ -113,6 +112,7 @@ internal object FileManagerUiPresentation {
             entries = if (showEntries) entries else emptyList(),
             selectedPaths = selectedPaths,
             selectionActions = availableSelectionActions(input),
+            refreshEnabled = FileManagerAction.REFRESH in input.supportedActions,
             itemActions = if (showEntries) entries.associate { it.path to availableItemActions(it, input) } else emptyMap(),
             hasMore = input.hasMore && FileManagerAction.LOAD_MORE in input.supportedActions
         )
