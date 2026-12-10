@@ -481,3 +481,11 @@
 - Prompt 11: AI-022/#147 يضيف حالات partial/cancelled/unknown index وmulti-account operation ownership وunknown scope؛ لا يثبت OpenList live أو UI selectors على جهاز.
 - Prompt 14: PR #107 وAI-027/#91 يغطيان معظم UI/DB acceptance. ما زال KH-010 مطلوباً لاختبار إضافة favorite من UI للملف/المجلد وعرض Recent row metadata. لا يغلق Prompt 14 بالكامل بعد.
 - Prompt 17 NOT STARTED؛ real device, SAF provider, live OpenList, playback, install/upgrade/restore QA NOT_RUN.
+
+---
+
+## أحدث تحقق بعد PR #144 — 2026-12-10
+- Main `457de715207c760617cf7ee84ca19a62804aaa6e`; CI #48538432883 SUCCESS including signed release build.
+- Prompt 14 remains not fully closed: existing PR #107 + AI-027/#91 cover most behavior; KH-010 owns only Add Favorite file/folder UI and Recent row metadata assertions.
+- AI-023 is superseded as a separate Ali implementation task; PR #149 remains report-only/CHANGES_REQUIRED pending corrected report and sync.
+- Prompt 17 NOT STARTED; no physical-device/SAF/OpenList/playback/upgrade/restore live QA claimed.
