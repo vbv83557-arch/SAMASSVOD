@@ -119,3 +119,9 @@
 - إيداع هذا الملحق ينشئ HEAD جديداً؛ يلزم CI جديد على exact report-bearing HEAD الناتج قبل اعتباره آخر رأس أخضر.
 - PR #99 يظل Draft/Open/unmerged؛ Salem وحده يراجع ويعتمد ويدمج.
 - الحالة: **SUBMITTED**.
+
+
+## Current-main reconciliation — 2026-12-10
+- Synchronized this task branch with current main `af8588652b978bac1f13c7e2c2750d7350774871` using ordinary merge commit `4eba158581d43031ab443426df30bdecf9317665` (first parent: prior report-bearing HEAD `b234d71668f8548fe644a30780648f66f94beacd`; second parent: current main). No rebase or force-push.
+- Verified compare against main: 36 commits ahead / 0 behind; merge base is current main. The only task-owned paths remain the Dashboard/More Robolectric test and this report.
+- Exact-head CI for the new synchronized report-bearing commit is pending; no PASS is claimed for it yet. PR #99 remains Draft/Open/unmerged; Salem retains review and merge authority.
