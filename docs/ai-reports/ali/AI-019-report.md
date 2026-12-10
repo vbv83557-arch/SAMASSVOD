@@ -271,3 +271,24 @@
 - لا تغييرات schema/migrations ضمن هذا العمل.
 
 **SUBMITTED — documentation-only post-merge correction.**
+
+
+## تحقق CI لتصحيح ما بعد الدمج — 2026-12-10
+
+**[VERIFIED]** اكتمل تشغيل CI الخاص بتحديث التقرير فقط على HEAD السابق `2c4ff1f249ad5cf373c76e8d59f9cf5b0749fc26`:
+
+- GitHub Actions [Run #48509946867](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48509946867): **SUCCESS** على exact HEAD أعلاه.
+- Android scope guard: PASS.
+- Android Lint: PASS.
+- Unit tests + Robolectric + Debug APK build: PASS.
+- Artifact upload: PASS.
+- Signed Release APK: **SKIPPED** في pull_request workflow؛ لا يُسجل كنجاح لتوقيع Release.
+- Debug artifact ID: `16386081429`.
+- Artifact name: `samavod-debug-3b4b59f3414932175fb97f6a9c67b9cf72b81487`.
+- ZIP size: `3,853,511 bytes`.
+- Artifact ZIP SHA-256: `90a4b6350ca218517fdd324de082e60a8808be109752d2c6353358994cb8133f`.
+- Artifact expires: `2027-01-09T09:04:10Z`.
+
+هذا التشغيل يثبت نجاح HEAD السابق الذي احتوى تصحيح التقرير. إضافة هذا الملحق تنشئ commit توثيقياً جديداً؛ لذلك يلزم CI جديد على exact report-bearing HEAD الناتج قبل اعتبار التسليم الحالي متحققاً بالكامل.
+
+**حدود التحقق:** لم يُشغّل Gradle محلياً، ولم يُختبر جهاز Android حقيقي أو SAF provider حي أو OpenList live. PR #144 يبقى Draft/Open وغير مدمج، والقرار النهائي لسالم.
