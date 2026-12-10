@@ -50,11 +50,8 @@ jobs:
       - name: Configure Android SDK path
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Run Android Lint
-        run: gradle lintDebug --stacktrace
-
-      - name: Run unit tests and build debug APK (Robolectric mirror)
-        run: gradle testDebugUnitTest assembleDebug --continue --stacktrace
+      - name: Run Android Lint, unit tests, and build debug APK (Robolectric mirror)
+        run: gradle lintDebug testDebugUnitTest assembleDebug --continue --stacktrace
 
       - name: Upload debug APK and test reports
         if: always()
