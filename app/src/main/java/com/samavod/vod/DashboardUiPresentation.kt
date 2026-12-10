@@ -146,8 +146,11 @@ internal object DashboardUiPresentation {
         val folderValue = input.indexedFolderCount?.takeIf { it >= 0 }?.toString()
         val sizeValue = input.indexedBytes?.takeIf { it >= 0L }?.let(::formatIndexedBytes)
         val duplicateValue = input.duplicateGroupCount?.takeIf { it >= 0 }?.toString()
-        val activeValue = (input.operations as? DashboardUiOperations.Active)
-            ?.count?.takeIf { it >= 0 }?.toString()
+        val activeValue = when (val state = input.operations) {
+            DashboardUiOperations.None -> "0"
+            is DashboardUiOperations.Active -> state.count.takeIf { it >= 0 }?.toString()
+            is DashboardUiOperations.Failed, is DashboardUiOperations.Completed -> "0"
+        }
 
         return listOf(
             DashboardUiMetric(
