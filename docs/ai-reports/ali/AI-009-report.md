@@ -105,3 +105,18 @@
 - PR #91 يبقى Draft/Open/unmerged؛ لا اعتماد أو دمج ذاتي.
 
 **الحالة: SUBMITTED — pending exact-head CI and independent review.**
+
+
+## AI-027 — نتيجة CI بعد التصحيح الحتمي (2026-12-10)
+
+- CI exact HEAD `4cb68b484cad2e6e1886938e9a712b651ec10aa2`: [run #48505558913](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48505558913) — **SUCCESS**.
+- Android Lint: PASS.
+- Unit/Robolectric: `:app:testDebugUnitTest` PASS؛ Gradle BUILD SUCCESSFUL.
+- Debug APK build and artifact upload: PASS.
+- Artifact `16384355190`، الحجم 3,853,097 bytes، SHA-256 `3ef23e18bec660013516dae44b3b6d0adf1f53d15bf35b285ff302ba1909dbe0`.
+- Signed Release APK: SKIPPED في PR workflow.
+- PR #91 ما زال Draft/Open وغير مدمج، بانتظار المراجعة المستقلة من سالم. لا اعتماد أو دمج ذاتي.
+- لا Gradle محلي؛ لم تُنفذ اختبارات emulator/instrumentation أو جهاز حقيقي أو SAF/OpenList live QA.
+- هذا الملحق يثبت نجاح CI على HEAD الكود/التقرير `4cb68b4`. تحديث التقرير نفسه يولد commit توثيقياً جديداً ويطلق CI جديداً؛ لا يُدّعى نجاحه قبل اكتماله.
+
+**SUBMITTED — code/report HEAD CI verified; documentation-only follow-up CI pending.**
