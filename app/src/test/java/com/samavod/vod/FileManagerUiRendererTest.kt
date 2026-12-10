@@ -77,6 +77,7 @@ class FileManagerUiRendererTest {
             onEntryClick = {}
         )
 
+        assertEquals(View.LAYOUT_DIRECTION_LTR, root.layoutDirection)
         val labels = allText(root)
         assertTrue(labels.contains("File manager"))
         assertTrue(labels.contains("Name"))
@@ -229,6 +230,53 @@ class FileManagerUiRendererTest {
         assertNotNull(refresh)
         assertTrue(refresh!!.performClick())
         assertTrue(refreshed)
+    }
+
+    @Test
+    fun longPressDelegatesSelectionWithoutNavigating() {
+        var selectedPath: String? = null
+        var selected: Boolean? = null
+        var opened: RemoteEntry? = null
+        val root = FileManagerUiRenderer.render(
+            RuntimeEnvironment.getApplication(),
+            model(),
+            rtl = false,
+            onSearchChanged = {},
+            onSortChanged = { _, _ -> },
+            onToggleSelection = { path, checked -> selectedPath = path; selected = checked },
+            onSelectionAction = {},
+            onItemAction = { _, _ -> },
+            onEntryClick = { opened = it }
+        )
+
+        val item = findByTag(root, FileManagerUiRenderer.itemTag(file.path))
+        assertNotNull(item)
+        assertTrue(item!!.performLongClick())
+        assertEquals(file.path, selectedPath)
+        assertEquals(true, selected)
+        assertEquals(null, opened)
+    }
+
+    @Test
+    fun loadMoreIsOneSeparateHostSupportedControl() {
+        var requestedAction: FileManagerAction? = null
+        val root = FileManagerUiRenderer.render(
+            RuntimeEnvironment.getApplication(),
+            model(hasMore = true, supportedActions = setOf(FileManagerAction.LOAD_MORE)),
+            rtl = false,
+            onSearchChanged = {},
+            onSortChanged = { _, _ -> },
+            onToggleSelection = { _, _ -> },
+            onSelectionAction = { requestedAction = it },
+            onItemAction = { _, _ -> },
+            onEntryClick = {}
+        )
+
+        val loadMore = findByTag(root, FileManagerUiRenderer.LOAD_MORE_TAG)
+        assertNotNull(loadMore)
+        assertEquals(null, findByTag(root, FileManagerUiRenderer.selectionActionTag(FileManagerAction.LOAD_MORE)))
+        assertTrue(loadMore!!.performClick())
+        assertEquals(FileManagerAction.LOAD_MORE, requestedAction)
     }
 
     @Test
