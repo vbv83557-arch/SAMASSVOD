@@ -322,3 +322,8 @@ Use docs/STATUS_HANDOFF_2026-12-10_AR.md as the current handoff. The previous 20
 - Main CI #48538432883 SUCCESS على exact SHA؛ Lint وUnit/Robolectric وDebug APK وSigned Release APK PASS.
 - Debug artifact #16401643294، Release artifact #16401652690.
 - PR #149 لا يزال CHANGES_REQUIRED رغم نجاح إعادة CI؛ اقرأ Issue #77 قبل بدء AI-023 أو أي مهمة متداخلة. Prompt 17 NOT STARTED.
+
+
+## قرار التشغيل الأحدث — 2026-12-10
+
+عند استئناف العمل، اقرأ أحدث main وIssue #77. الأعمال التي بدأت KH-003/#136 وKH-005/#146 وAI-023/#149 وSalem PR #148 تستمر حتى التسليم. الطوابير القديمة غير المبدوءة KH-006..KH-012 وAI-024..AI-026 متوقفة. التكليف الجديد Prompts 1–5 هو 5 مهام لخالد KH-013..017، و3 لعلي AI-029..031، ومهمتان لسالم SA-001..002. المرجع الكامل والنطاق والاعتماديات في `docs/AI_WORK_ASSIGNMENTS.md` و`docs/AI_TEAM_ROLES_AND_TASKS_AR.md` وIssue #77. لا يبدأ التنفيذ الجديد قبل اكتمال predecessor النشط وظهور التكليف في main. Prompt 17 اختبار/تحقق نهائي فقط؛ فحوصات CI الآلية تظل مطلوبة في PRs، أما الهاتف وSAF/OpenList الحي والـ playback والترقية/الاستعادة فتؤجل إلى 17.
