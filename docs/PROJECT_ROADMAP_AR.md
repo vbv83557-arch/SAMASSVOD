@@ -536,3 +536,10 @@
 - Grid والبحث/الفرز العام للأفلام والمسلسلات موجودة. FileItem.thumbnail يقرأ من OpenList لكنه لا يُعرض في بطاقات Grid؛ تفاصيل المسلسل لا توفر بحثاً/فرزاً داخلياً؛ FileItem/RemoteEntry لا يحتويان addedAt، والفرز الزمني يعتمد modified؛ اختبار التشغيل الحقيقي وفشل الاتصال غير مكتمل.
 - Prompt 17 NOT STARTED؛ هاتف فعلي وSAF provider وOpenList live وتشغيل الوسائط والترقية/الاستعادة NOT_RUN/DEFERRED.
 - لا دمج لأي PR من أعمال علي أو خالد في هذا التحديث. سالم وحده يقرر القبول والدمج.
+
+
+## خارطة التنفيذ المعتمدة — Prompts 1–5 (2026-12-10)
+
+P1: KH-013 Dashboard data + AI-029 Dashboard UI. P2: KH-014 File Manager core + SA-001 OpenList contract + AI-030 File Manager UI. P3: KH-015 Duplicate detection + SA-002 cleanup safety. P4: KH-016 Operations lifecycle + AI-031 Operations UI. P5: KH-017 More hub. لا يبدأ أي Prompt لاحق قبل إغلاق السابق. المهام gap-closure فقط مع الحفاظ على التنفيذ المدمج؛ راجع `docs/AI_WORK_ASSIGNMENTS.md` للتفاصيل والفروع والتقارير.
+
+الأعمال النشطة السابقة KH-003/#136 وKH-005/#146 وAI-023/#149 تستمر حتى التسليم والمراجعة. لا تبدأ الطوابير القديمة غير المبدوءة KH-006..012 وAI-024..026. Prompt 17 مرحلة QA/verification فقط؛ لا feature coding. CI الآلي يبقى مطلوباً لكل PR، والاختبارات الحية والجهاز مؤجلة إلى 17.
