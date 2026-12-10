@@ -73,3 +73,14 @@
 - Draft PR opened: [#147](https://github.com/vbv83557-arch/SAMASSVOD/pull/147).
 - Initial report-bearing HEAD `5c28e4eb99baeec955647f7227fa9aad3b4479d0`; initial exact-head CI [#48523152493](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48523152493) was still running when this append-only correction was prepared. No PASS is inherited or claimed for the new report commit.
 - This documentation-only correction triggers a fresh exact-head CI run; PR remains Draft/Open/unmerged, with Salem retaining review and merge authority.
+
+
+## تصحيح نتيجة CI والتسجيل النهائي — AI-022 / 2026-12-10
+
+- Draft PR: [#147](https://github.com/vbv83557-arch/SAMASSVOD/pull/147)، الفرع `ai/ali/prompt-11-account-comparison-isolation`.
+- Exact report-bearing HEAD السابق: `44bd7f8cc6337e01a5eea4446bc0862b26a20cd3`؛ main الأساسي `af8588652b978bac1f13c7e2c2750d7350774871`؛ الفرع 4 ahead / 0 behind.
+- CI [#48524030568](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48524030568) SUCCESS على exact HEAD السابق: Android scope guard وLint وUnit/Robolectric وDebug APK وartifact upload PASS. Signed Release SKIPPED في pull_request workflow.
+- Debug artifact [#16394212570](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48524030568/artifacts/16394212570)، الحجم 3,855,888 bytes؛ لا ZIP SHA-256 متاح في artifact listing.
+- يظل نطاق AI-022 test-only/report-only. يملك AI-022 حصرياً ملفي الاختبار `AccountComparisonIndexPolicyTest.kt` و`AccountComparisonOperationOwnershipTest.kt` والتقرير؛ KH-009 محصور في ملفات UI/state اختبارية منفصلة.
+- لا Gradle محلي ولا device/instrumentation/SAF/OpenList live QA. PR #147 يظل Draft/Open/unmerged وUNDER_PRIMARY_REVIEW؛ سالم يحتفظ بقرار القبول والدمج.
+- هذا الملحق append-only؛ CI السابق يثبت HEAD المذكور فقط، ويلزم CI جديد على report-bearing HEAD الناتج.
