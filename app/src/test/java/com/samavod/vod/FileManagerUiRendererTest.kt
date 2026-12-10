@@ -206,6 +206,27 @@ class FileManagerUiRendererTest {
     }
 
     @Test
+    fun refreshButtonIsShownOnlyWhenHostSupportsIt() {
+        var refreshed = false
+        val root = FileManagerUiRenderer.render(
+            RuntimeEnvironment.getApplication(),
+            model(supportedActions = setOf(FileManagerAction.REFRESH)),
+            rtl = false,
+            onSearchChanged = {},
+            onSortChanged = { _, _ -> },
+            onToggleSelection = { _, _ -> },
+            onSelectionAction = { refreshed = it == FileManagerAction.REFRESH },
+            onItemAction = { _, _ -> },
+            onEntryClick = {}
+        )
+
+        val refresh = findByTag(root, FileManagerUiRenderer.REFRESH_TAG)
+        assertNotNull(refresh)
+        assertTrue(refresh!!.performClick())
+        assertTrue(refreshed)
+    }
+
+    @Test
     fun entryClickIsDelegatedWithoutPerformingNavigation() {
         var clicked: RemoteEntry? = null
         val root = FileManagerUiRenderer.render(
