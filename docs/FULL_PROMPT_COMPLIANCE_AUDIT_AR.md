@@ -473,3 +473,11 @@
 - AI-019/#127 مدمج؛ PR #144 تقرير تصحيح فقط، HEAD d2168872... CI #48511023694 SUCCESS artifact #16387206167؛ التقرير يحتاج ملحقاً نهائياً.
 - Prompt 9: Grid والبحث/الفرز العام موجودة؛ thumbnail لا يُعرض؛ تفاصيل المسلسل بلا بحث/فرز داخلي؛ addedAt غير موجود؛ QA التشغيل الحي مؤجل. Prompt 17 NOT STARTED، والجهاز/SAF/OpenList/Playback/Upgrade QA NOT_RUN.
 - PRs #140/#135/#134/#122/#113/#83/#71 محفوظة للمحتوى الفريد؛ لا حذف أو دمج snapshots قديمة. سالم وحده يملك قرار القبول والدمج.
+
+---
+
+## تحديث المطابقة بعد دمج شرائح الاختبار — 2026-12-10
+- Prompt 10: AI-021/#145 يضيف اختبارات دقة الفلاتر والتجميع وempty/partial/recent activity وgeneration lifecycle وworker thread؛ لا يدعي قياس أداء جهاز فعلي.
+- Prompt 11: AI-022/#147 يضيف حالات partial/cancelled/unknown index وmulti-account operation ownership وunknown scope؛ لا يثبت OpenList live أو UI selectors على جهاز.
+- Prompt 14: PR #107 وAI-027/#91 يغطيان معظم UI/DB acceptance. ما زال KH-010 مطلوباً لاختبار إضافة favorite من UI للملف/المجلد وعرض Recent row metadata. لا يغلق Prompt 14 بالكامل بعد.
+- Prompt 17 NOT STARTED؛ real device, SAF provider, live OpenList, playback, install/upgrade/restore QA NOT_RUN.
