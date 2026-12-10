@@ -518,6 +518,28 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
     fun localDuplicateCount():Int=readableDatabase.rawQuery("SELECT COALESCE(SUM(n-1),0) FROM (SELECT COUNT(*) n FROM media WHERE hash IS NOT NULL AND hash<>'' GROUP BY hash HAVING COUNT(*)>1)",null).use{if(it.moveToFirst())it.getInt(0)else 0}
     fun recentRemoteVideos(account:String,limit:Int=12):List<FileItem>{val out=mutableListOf<FileItem>();readableDatabase.rawQuery("SELECT name,path,is_dir,size,modified,mime,hash FROM remote_inventory WHERE account_url=? AND mime LIKE 'video/%' ORDER BY scanned DESC LIMIT ?",arrayOf(account,limit.coerceIn(1,100).toString())).use{while(it.moveToNext())out+=FileItem(it.getString(0)?:"",it.getString(1)?:"",it.getInt(2)!=0,it.getLong(3),it.getString(4)?:"",hash=it.getString(6))};return out}
     fun clearRemoteInventory(account:String){writableDatabase.delete("remote_inventory","account_url=?",arrayOf(account))}
+    fun hasActiveScan(account:String):Boolean=readableDatabase.rawQuery("SELECT 1 FROM scan_runs WHERE account_url=? AND finished=0 AND status IN ('Running','Paused','Interrupted') LIMIT 1",arrayOf(account)).use{it.moveToFirst()}
+    fun clearRemoteIndex(account:String){
+        val db=writableDatabase
+        db.beginTransaction()
+        try{
+            if(db.rawQuery("SELECT 1 FROM scan_runs WHERE account_url=? AND finished=0 AND status IN ('Running','Paused','Interrupted') LIMIT 1",arrayOf(account)).use{it.moveToFirst()})throw IllegalStateException("Cannot delete an index while a scan is active")
+            val runIds=mutableListOf<Long>()
+            db.rawQuery("SELECT id FROM scan_runs WHERE account_url=?",arrayOf(account)).use{cursor->while(cursor.moveToNext())runIds+=cursor.getLong(0)}
+            db.rawQuery("SELECT run_id FROM remote_scan_checkpoint WHERE account_url=?",arrayOf(account)).use{cursor->while(cursor.moveToNext())if(cursor.getLong(0) !in runIds)runIds+=cursor.getLong(0)}
+            runIds.forEach{runId->
+                val args=arrayOf(runId.toString())
+                listOf("remote_scan_pending","remote_scan_visited","remote_scan_page_items","remote_scan_items","remote_scan_fingerprints").forEach{table->db.delete(table,"run_id=?",args)}
+                db.delete("remote_scan_checkpoint","run_id=?",args)
+            }
+            db.delete("remote_inventory","account_url=?",arrayOf(account))
+            db.delete("scan_stage","account_url=?",arrayOf(account))
+            db.delete("inventory_fingerprints","account_url=?",arrayOf(account))
+            db.delete("temporary_scan","account_url=?",arrayOf(account))
+            db.delete("scan_runs","account_url=?",arrayOf(account))
+            db.setTransactionSuccessful()
+        }finally{db.endTransaction()}
+    }
     fun removeRemoteInventory(account:String,path:String){writableDatabase.delete("remote_inventory","account_url=? AND path=?",arrayOf(account,path))}
     fun removeRemoteInventoryTree(account:String,path:String){writableDatabase.delete("remote_inventory","account_url=? AND (path=? OR substr(path,1,length(?)+1)=?||'/')",arrayOf(account,path,path,path))}
     fun beginScan(account:String,mode:String):Long=writableDatabase.insert("scan_runs",null,ContentValues().apply{put("account_url",account);put("mode",mode);put("started",System.currentTimeMillis());put("status","Running")})
