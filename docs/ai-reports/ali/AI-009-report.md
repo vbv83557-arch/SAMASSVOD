@@ -45,3 +45,20 @@
 - لا يزال PR بانتظار مراجعة سالم؛ لا اعتماد أو دمج ذاتي.
 
 **الحالة: SUBMITTED** — بعد تحديث PR description وتشغيل CI على exact final HEAD، تُرسل نتيجة CI/artifact إلى Issue #77.
+
+
+## AI-027 — تصحيح فشل ترجمة CI وإعادة التحقق (2026-12-10)
+
+**نتيجة المحاولة السابقة:** CI #48503509943 — FAILURE على report-bearing HEAD `6ffbe936bba28ef04d57c872ea50589e41994e61`.
+- Android Lint: PASS.
+- تجميع الاختبارات فشل بسبب `RobolectricTestRunner` غير المستورد ونداء API غير موجود `ShadowSystemClock.setCurrentTimeMillis`.
+- تم استخراج الأسباب من سجل job #149003554133؛ لم يكن فشل assertion أو runtime.
+
+**الإصلاح:**
+- إضافة import صريح لـ `org.robolectric.RobolectricTestRunner`.
+- استخدام API المدعوم في Robolectric 4.14.1: `ShadowSystemClock.advanceBy(Duration.ofMillis(1_000L))`.
+- تثبيت baseline من `System.currentTimeMillis()` وقت الإدخال الأول، ثم assert exact timestamp بعد تقدم الساعة 1000ms.
+- Commit الإصلاح: `044ac17710e64ddc6972e17bd118f2461c418018`.
+- لا تغييرات إنتاج.
+
+**التحقق الجديد:** سيُسجل بعد تشغيل CI على الرأس الذي يتضمن هذا التحديث والتقرير. لا تُعد المحاولة السابقة PASS، ولا تُعتبر المهمة مكتملة قبل CI أخضر على exact report-bearing HEAD.
