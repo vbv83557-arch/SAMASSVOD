@@ -760,3 +760,23 @@
 - Prompt 17 NOT STARTED؛ جهاز فعلي وSAF provider وOpenList live وتشغيل وسائط وترقية/استعادة APK NOT_RUN/DEFERRED.
 - PR #140/#135/#134/#122/#113/#83/#71 محفوظة للمحتوى الفريد؛ لا حذف ولا دمج snapshots قديمة.
 - سالم وحده يقرر ACCEPTED / CHANGES_REQUIRED / REJECTED والدمج النهائي.
+
+---
+
+## تحديث سجل المشاكل بعد دمج AI-021/022/027/028 — 2026-12-10
+
+### Prompt 10 — Analytics
+- **الحالة:** الاختبارات الأساسية المفقودة أضيفت في AI-021/#145 (ACCEPTED/MERGED). تغطي inclusive period cutoff/unknown dates/folder bytes/empty-partial/breakdown reconciliation/recent activity/generation concurrency/invalidation/worker thread.
+- **المتبقي:** لا قياس أداء على جهاز أو dataset حي؛ live/device QA ضمن Prompt 17.
+
+### Prompt 11 — Account Comparison
+- **الحالة:** تغطية index partial/cancelled/unknown وoperation ownership متعددة الحسابات أضيفت في AI-022/#147 (ACCEPTED/MERGED).
+- **المتبقي:** اختبار UI selectors/real account switching وترقية قاعدة على جهاز وOpenList live ضمن Prompt 17.
+
+### Prompt 14 — Favorites & Recent
+- **الحالة:** PR #107 المدمج يغطي UI search/sort/type/empty/remove/clear/account isolation/RTL/LTR/unavailable-path actions؛ AI-027/#91 يغطي DB duplicate/update/timestamp/account scope/clear/recreation/stale paths.
+- **المتبقي لـKH-010:** اختبار UI لاختيار Add Favorite من remoteItemMenu للملف والمجلد؛ واختبار عرض Recent row لحقول label/kind/account/path/opened timestamp. لا تكرر ملفات PR #107 أو AI-027. فتح OpenList حي واختبار نقل/حذف فعلي يبقيان ضمن Prompt 17.
+
+### حالة التكامل
+- Main `43cd331e2ebbc9623bee20d01f958f6a92824cc1`; Main CI #48536320448 SUCCESS، Debug #16401069546، Release #16400739884.
+- PR #144 و#149 تقارير مفتوحة؛ لا تعتبر مقبولة قبل exact-head CI ومراجعة سالم. KH-003/#136 وKH-005/#146 يحتاجان sync للـ main الحالي.
