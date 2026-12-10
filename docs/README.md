@@ -161,3 +161,12 @@
 - `AI_WORK_ASSIGNMENTS.md`: مرجع الملكية والتوزيع الجديد KH-013..017 / AI-029..031 / SA-001..002 وترتيب P1–P5.
 - `TEST_STRATEGY_AND_COVERAGE_AR.md`: سياسة automated CI في كل PR وفصل QA الحي إلى Prompt 17.
 - `STATUS_HANDOFF_2026-12-10_AR.md`: حالة الأعمال النشطة والفرع التوثيقي النظيف.
+
+
+## تصحيح حالة AI-023 بعد الدمج — 2026-12-10
+
+- PR #149 / AI-023 قُبل كتقرير تسوية فقط بعد مراجعة سالم ودمج بدمج عادي عند `6595b5e314e8abb80e4876390168b1b0b54f28ad`.
+- Exact-head CI #48546343962 SUCCESS على `273f3c5bae6b56d8c859df06e09fa1a581ab9789`؛ Debug artifact #16405244872 (3,878,952 bytes). Signed Release SKIPPED في PR workflow.
+- لا تغييرات تطبيقية في #149. تبقى فجوتا KH-010 فقط ضمن ملكية خالد: UI Add Favorite للملف/المجلد، وRecent row metadata assertions للـlabel/kind/account/path/opened timestamp.
+- AI-023 لم يعد مهمة نشطة؛ لا يبدأ AI-029 قبل إغلاق KH-003/#136 وKH-005/#146 ومراجعة توثيقات سالم PR #151، ثم بوابة Prompt 1.
+- آخر main بعد الدمج: `6595b5e314e8abb80e4876390168b1b0b54f28ad`؛ يجب إعادة التحقق من CI على هذا SHA قبل تسجيل main post-merge PASS.
