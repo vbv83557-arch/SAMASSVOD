@@ -249,3 +249,17 @@
 - KH-004 / PR #137: report-bearing HEAD `7263acbde8250a822701f7b2d1d08fb602783762`; CI #48508293946 SUCCESS; artifact #16384839781 (3,855,514 bytes; SHA-256 611bc1de6d52f2811e376d209452a187cff3b4d7861e907278711ea149d18ea2). Branch remains 11 ahead / 2 behind; merge current main and rerun CI before acceptance.
 - AI-028 / PR #99 and KH-003 / PR #136 remain CHANGES_REQUIRED. Prompt 17 remains NOT STARTED.
 - No real-device, live SAF-provider, or live OpenList QA is claimed.
+
+
+---
+
+## Salem work log — live review pass, 2026-12-10
+
+- Rechecked main SHA and PR heads/runs directly through GitHub.
+- Independently reviewed AI-027 Favorites/Recent DB test source: eight DB regression tests, deterministic timestamp sentinel, no production changes. Exact synchronized HEAD CI #48509430396 SUCCESS; requested correction to stale report and PR metadata before acceptance.
+- Independently reviewed AI-028 Dashboard/More UI tests: actual compact scroll ranges and interactions, footer visibility, pause/resume state assertions, and teardown exceptions surfaced. Exact HEAD CI #48509437529 SUCCESS. Requested explicit Activity recreation test or evidence-based non-applicability; status remains CHANGES_REQUIRED.
+- Independently reviewed KH-004 transaction-level active scan guard, TEMP behavior, child-row cleanup by run_id, account isolation and bilingual UI. Exact synchronized HEAD CI #48510909204 SUCCESS. Requested report/PR body correction because they still cite an older run and INDEXING-only wording.
+- Identified same-file ownership overlap: KH-003 and KH-004 both touch MainActivity.kt. Asked Khaled to pause KH-003 MainActivity edits until KH-004 is finalized, then sync main and continue KH-003 findings.
+- Reviewed PR #144 as documentation-only correction of AI-019/PR #127 historical state; CI #48511023694 was still in progress at this snapshot.
+- Updated the 11 operational documents on Salem's PR #143 branch with a dated correction; previous CI #48510065392 passed on its earlier HEAD, so the new docs HEAD requires fresh CI.
+- No PR was accepted or merged in this pass. No real-device, SAF-provider or live OpenList QA was run or claimed.
