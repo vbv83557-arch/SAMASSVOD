@@ -91,3 +91,13 @@
 ### قاعدة حفظ الوثائق
 
 هذه الخطة كانت موجودة في PR #113 وPR #83 ولم تكن ضمن PR #126 المدمج؛ لذلك نُقلت كملف مستقل دون إسقاط محتواها التاريخي. لا يُغلق #113 أو #83 لمجرد وجود هذا الملف؛ يجب مقارنة بقية التغييرات والاحتفاظ بكل سجل أو معلومة فريدة.
+
+
+---
+
+## Status update — 2026-12-10
+
+- PR #142 merged the Salem report archive link; current main is 9f9d9814ebe724eaa01df1dfc320c6437568d034 and post-merge CI #48507248753 is pending.
+- Prompt 0 / KH-003 and Prompt 7 / KH-004 remain CHANGES_REQUIRED pending their specific test/report fixes and exact-head CI.
+- Prompt 14 / AI-027 database tests have passed code review and CI #48506354204, but final acceptance awaits correction of stale report status and a new exact-head CI. AI-028 UI tests remain CHANGES_REQUIRED.
+- Prompt 17 remains NOT STARTED. Real-device, live SAF, live OpenList, installation/update, signing verification on device, and data-preservation QA must remain NOT_RUN until performed with evidence.
