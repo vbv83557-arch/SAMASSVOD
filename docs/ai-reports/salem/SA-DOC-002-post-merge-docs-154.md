@@ -26,3 +26,11 @@ Eight operational documents listed above plus this report. Historical content is
 
 ## Limits
 No source/test/Gradle/Manifest/DB/signing/user data changes. No physical device, live OpenList, live SAF, playback, install/upgrade/restore claims.
+
+
+## Later status correction before PR review — 2026-12-10
+- KH-013 CI #1102 / run `48587965294` SUCCESS on `dfb8d8ff2d1de802f7ae116bed697132451c6bf3`; artifact #16425816977 (3,893,094 bytes). Code review remains CHANGES_REQUIRED because null indexedBytes still maps to NoIndexedStorage.
+- AI-029 CI #1100 / run `48587681790` SUCCESS on `533bf70799737209b9ce47f6882d9f9fe6339a27`; artifact #16424882000 (3,903,089 bytes). Report evidence update and another exact-head CI remain required; production renderer wiring is not done.
+- SA-001 CI #1103 succeeded on previous HEAD; current report HEAD `933cdbc444ba770ff35c01aed5eefdd502046955` waits on CI #1104.
+- Ali started AI-030 on an independent UI-only branch under Salem's corrected authorization. Early review identified duplicate LOAD_MORE presentation; it must be fixed before submission.
+- PR #158's earlier CI #1101 succeeded on its earlier HEAD; this later append requires a new exact-head CI.
