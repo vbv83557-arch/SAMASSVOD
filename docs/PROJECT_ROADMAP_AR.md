@@ -363,3 +363,16 @@
 - **Prompt 8:** PARTIAL / ACTIVE. AI-019 PR #127 is reactivated. Remaining integrity work: account metadata/token preservation, automation rule IDs and item-result replacement, recent_files metadata, restore insert failure handling, manifest compatibility, encrypted backup/password validation, and rollback after settings apply.
 - Ali must sync PR #127 with current main by merge (not rebase/force-push) and submit exact-head CI. Salem independently reviews before acceptance.
 - Prompts 0–16 remain under review; Prompt 17 has NOT STARTED until all code/spec gaps are closed. Device, SAF-provider, OpenList-live, install/update, and data-preservation QA remain final-stage gates.
+
+
+---
+
+## Roadmap update — 2026-12-10 (after PR #142)
+
+- Current main: 9f9d9814ebe724eaa01df1dfc320c6437568d034; PR #142 merged the Salem archive link into docs/README.md.
+- Post-merge main CI #48507248753 is IN_PROGRESS. Pre-merge retry #48504076983 completed SUCCESS after a first attempt failed due to MavenArtifactFetcher dependency-download IOExceptions.
+- Prompt 14 / AI-027: eight DB regression tests are in PR #91. Code review is positive and exact report-bearing CI #48506354204 is SUCCESS, but the report's final pending-CI statement must be corrected and revalidated before acceptance. Prompt 14 UI coverage remains separate under AI-028 / PR #99 and is CHANGES_REQUIRED.
+- Prompt 7 / KH-004: account-local atomic deletion and active TEMP scan guard are implemented in PR #137; CI #48506122613 found one failing test fixture because account A's scan was left active. Fix the fixture without weakening the guard, update the report/PR body, and rerun exact-head CI. Prompt 7 remains PARTIAL.
+- Prompt 0 / KH-003: PR #136 remains CHANGES_REQUIRED for filtering/submit assertions, 14dp spacing and report synchronization.
+- PR #140 remains divergent from current main (28 ahead / 7 behind); do not merge until the entire docs diff is reconciled. Historical docs PRs remain preserved.
+- Prompt 17 remains NOT STARTED; live Android, SAF-provider, OpenList, upgrade and release QA remain final-stage gates.
