@@ -34,3 +34,11 @@ No source/test/Gradle/Manifest/DB/signing/user data changes. No physical device,
 - SA-001 CI #1103 succeeded on previous HEAD; current report HEAD `933cdbc444ba770ff35c01aed5eefdd502046955` waits on CI #1104.
 - Ali started AI-030 on an independent UI-only branch under Salem's corrected authorization. Early review identified duplicate LOAD_MORE presentation; it must be fixed before submission.
 - PR #158's earlier CI #1101 succeeded on its earlier HEAD; this later append requires a new exact-head CI.
+
+
+## Exact final-head CI verification — 2026-12-10
+- [VERIFIED] CI #1111 / run `48589780403` SUCCESS on exact docs HEAD `d185e10029f7fcf3c0fad118cd7e0bbe7f2351a0`.
+- Scope guard, Android Lint, Unit/Robolectric, Debug APK and artifact upload: SUCCESS.
+- Debug artifact #16426840643, `samavod-debug-4508212141fa60edc1372b51b431a43017c0a8a5`, 3,885,132 bytes.
+- Signed Release APK: SKIPPED normally for pull_request.
+- This evidence update changes the report-bearing docs branch HEAD; a new exact-head CI run is required before acceptance/merge.
