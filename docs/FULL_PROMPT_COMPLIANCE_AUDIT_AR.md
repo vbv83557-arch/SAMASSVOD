@@ -327,3 +327,22 @@
 - Prompt 6 remains PARTIAL for remote scanner/service end-to-end resume and real-device/live SAF/OpenList QA.
 - Prompt 8 remains PARTIAL. AI-019 / PR #127 is ACTIVE / CHANGES_REQUIRED; its findings and reactivation are recorded in Issue #77. Required coverage includes account metadata/token safety, automation rule IDs/results, recent_files metadata, fail-fast inserts, manifest compatibility, encrypted backup/wrong-password/tamper, and rollback after settings apply.
 - Reuse AI-018 AtomicBackupFileWriter. Do not treat a green CI run as acceptance of Prompt 8 or as evidence of live device/server QA.
+
+
+---
+
+## Compliance audit addendum — 2026-12-10
+
+### Prompt 0 / KH-003
+- PR #136 remains CHANGES_REQUIRED. Filtering must be asserted against actual rendered entries, IME submit must be observed, 14dp card spacing must be restored, and report/PR metadata must match the final HEAD and CI.
+
+### Prompt 7 / KH-004
+- PR #137 contains account-scoped transactional cleanup and a DB-level active-scan guard that includes TEMP, Paused and Interrupted states. UI deletion is blocked during active scans and provides Arabic/English feedback.
+- CI #48506122613 failed one database test because the test fixture left account A's scan active before deletion. This is a fixture issue to correct without weakening production protection. Prompt 7 remains PARTIAL until exact-head CI and independent review pass.
+
+### Prompt 14 / AI-027 / AI-028
+- AI-027 / PR #91: eight DB tests and deterministic timestamp update reviewed positively; exact report-bearing HEAD 21e295fd831a8f4a3589cea8ef06617240be3f32 passed CI #48506354204. The report still contains a stale pending-CI sentence; a correction and new exact-head CI are required before acceptance.
+- AI-028 / PR #99: remains CHANGES_REQUIRED for actual scroll range/interaction and lifecycle/recreation/teardown observability.
+
+### Prompt 17
+- NOT STARTED. CI/Robolectric does not establish physical-device, real SAF-provider, live OpenList, upgrade/install or external-player behavior. These remain NOT_RUN until actually executed.
