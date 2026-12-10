@@ -62,3 +62,46 @@
 - لا تغييرات إنتاج.
 
 **التحقق الجديد:** سيُسجل بعد تشغيل CI على الرأس الذي يتضمن هذا التحديث والتقرير. لا تُعد المحاولة السابقة PASS، ولا تُعتبر المهمة مكتملة قبل CI أخضر على exact report-bearing HEAD.
+
+
+## AI-027 — تصحيح فشل assertion وإعادة مزامنة main (2026-12-10)
+
+**نتيجة CI #48504447516 على HEAD السابق d846c07d34b42f31941b21cca4d7e08a26ffdbdc: FAILURE.**
+- Android Lint: PASS.
+- Unit/Robolectric: 355 tests completed, 1 failed؛ الفشل الوحيد FavoritesRecentDatabaseTest.addingRecentFileAgainRefreshesTimestampAndMetadataWithoutDuplicates عند السطر 81.
+- Debug APK بُني ورُفع رغم فشل الاختبارات؛ Artifact 16383525798، الحجم 3,858,442 bytes، SHA-256 9235e418829b77e760b90842d5c553262371d7573bcf6725e4e9f3a06c97ceef. لا يُعد هذا artifact دليلاً على نجاح CI.
+- التشخيص: مساواة timestamp مع wall-clock قبل استدعاء DB وافتراض أن ShadowSystemClock.advanceBy(Duration) سيطابق توقيت System.currentTimeMillis() لم يصمدا في الاختبار. لم يكن الفشل compilation.
+
+**إعادة المزامنة مع main**
+- main الحالي قبل المزامنة: 0c800f4b46ac13dd858671085fbaafe727190a64.
+- compare قبل المزامنة: 17 commits ahead / 7 behind، merge-base 6dfe80a596744859dbf2abd08cd03e43a439f9fd.
+- أُنشئ merge commit عادي بوالدين (فرع المهمة ثم main) دون rebase أو force-push: e54738b9b4abaf00ec6417575a19edeb689d1edc.
+- بقيت الشريحة محصورة في ملف اختبار DB وتقرير AI-009؛ لم تُضف تغييرات production/schema.
+
+**التصحيح الحتمي**
+- أزيل ShadowSystemClock وDuration بالكامل من الاختبار.
+- بعد إدخال صف Recent، يضبط الاختبار recent_files.opened إلى sentinel ثابت 1 عبر writableDatabase باستخدام account/path محددين.
+- يتحقق من تطبيق sentinel، ثم يعيد addRecentFile مع label/kind جديدين.
+- يتحقق من بقاء صف واحد، وتحديث label وkind، وأن timestamp الجديد أكبر من 1. لا Thread.sleep ولا انتظار أو اعتماد على clock advancement.
+- Commit إصلاح الاختبار بعد المزامنة: 6e94cffd478faa9017e5fd3e38c9e66f4b49cea8.
+- لا تغييرات production.
+
+**الملفات المتغيرة**
+1. app/src/test/java/com/samavod/vod/FavoritesRecentDatabaseTest.kt
+2. docs/ai-reports/ali/AI-009-report.md
+
+**Git / CI**
+- Branch: ai/ali/prompt-14-favorites-recent
+- PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/91
+- Issue: https://github.com/vbv83557-arch/SAMASSVOD/issues/138
+- آخر commit كود قبل هذا الملحق: 6e94cffd478faa9017e5fd3e38c9e66f4b49cea8.
+- تحديث هذا التقرير سيُنشئ commit جديداً؛ يلزم التحقق من HEAD الفعلي وCI على exact report-bearing HEAD.
+- لم تُشغّل Gradle محلياً في هذه البيئة.
+- لم تُنفذ اختبارات جهاز حقيقي أو instrumentation أو SAF/OpenList live.
+
+**المتبقي**
+- التحقق من CI الكامل على exact report-bearing HEAD بعد مزامنة main والتعديل الحتمي.
+- AI-027 لا يُعد مكتملاً قبل نجاح CI ومراجعة سالم.
+- PR #91 يبقى Draft/Open/unmerged؛ لا اعتماد أو دمج ذاتي.
+
+**الحالة: SUBMITTED — pending exact-head CI and independent review.**
