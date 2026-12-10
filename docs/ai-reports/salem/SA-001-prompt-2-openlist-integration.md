@@ -110,3 +110,11 @@ No source, tests, database, Gradle, Manifest, signing, credential, or user-data 
 - Tests: `ConnectionCancellationTest.kt:15-226`; `ConnectionRedirectTest.kt:17-112`; `ConnectionTransportSecurityTest.kt:8-28`; `AppErrorMapperTest.kt:7-51`; `AccountConnectionFailureClassifierTest.kt:7-31`.
 
 These ranges identify the inspected code; they do not imply live-server behavior beyond the test coverage explicitly described above.
+
+
+## CI evidence — report revision before this update
+- [VERIFIED] CI #1103 / run `48588161092` SUCCESS on exact HEAD `32310c14dee589f154760e90af885b153edb11da`.
+- Android scope guard, Android Lint, Unit/Robolectric, Debug APK and artifact upload: SUCCESS.
+- Debug artifact #16426547589, `samavod-debug-15577e66c1855b8e2cc5a840edcc199d786707b7`, 3,884,156 bytes.
+- Signed Release APK: SKIPPED normally for pull_request.
+- This report update creates a new commit; CI must run again on the new report-bearing HEAD before acceptance.
