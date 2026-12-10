@@ -173,3 +173,11 @@
 - AI-022 / PR #147 يملك حصرياً ملفي AccountComparisonIndexPolicyTest.kt وAccountComparisonOperationOwnershipTest.kt وتقرير AI-022. KH-009 لاحقاً يقتصر على فجوات UI/state في ملفات اختبار منفصلة، ولا يحرر الملفين أو يعيد هذه assertions.
 - Prompt 9: Grid والبحث/الفرز العام موجودة؛ FileItem.thumbnail يُقرأ لكنه لا يُعرض؛ تفاصيل المسلسل بلا بحث/فرز داخلي؛ FileItem/RemoteEntry لا يحتويان addedAt والفرز الزمني يعتمد modified؛ اختبارات التشغيل الحي وفشل الاتصال غير مكتملة.
 - Prompt 17 NOT STARTED؛ هاتف فعلي وSAF provider وOpenList live وتشغيل الوسائط والترقية/الاستعادة NOT_RUN/DEFERRED. لا دمج لأي PR من أعمال علي أو خالد في هذا التحديث.
+
+
+## فصل الاختبارات — قرار 2026-12-10
+
+- Prompts 0–16: أبقِ CI الآلي لكل PR (compile، Android Lint، Unit/Robolectric، Debug build) كحاجز دمج. أضف regression tests آلية مرتبطة بالتغيير عند الحاجة.
+- لا تنفذ اختبار Android فعلي أو SAF provider حي أو OpenList live أو playback واقعي أو تثبيت/ترقية/استعادة على جهاز في Prompts 0–16. لا تخلط CI/Robolectric مع إثبات الجهاز الحقيقي.
+- Prompt 17: QA/verification نهائي فقط بلا تعديل إنتاجي أو redesign. نفّذ مصفوفة regression/integration/UI/instrumentation، اختبارات الهاتف الفعلي، SAF/OpenList live، playback، install/upgrade، backup/restore/data preservation، وفحوصات signing/release artifacts. سجل الدليل والبيئة والنتيجة لكل اختبار، وأبقِ غير المنفذ NOT_RUN مع السبب.
+- كل عيب يعود إلى مالك Prompt الأصلي في PR إصلاح منفصل؛ لا تُخفَ إصلاحات كود داخل Prompt 17.
