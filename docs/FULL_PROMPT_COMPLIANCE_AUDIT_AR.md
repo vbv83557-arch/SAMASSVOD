@@ -460,3 +460,8 @@
 - فروع علي الثلاثة مبنية على main السابق وتحتاج مزامنة current main بدمج عادي ثم CI نهائي. لا قبول أو دمج قبل مراجعة سالم.
 - Prompt 9 ما زال مفتوحاً: Grid والبحث/الفرز العام موجودة؛ thumbnail rendering وبحث/فرز تفاصيل المسلسل واختبارات التشغيل/الفشل ما زالت فجوات. لا يوجد addedAt في FileItem/RemoteEntry؛ التاريخ المعروض هو modified.
 - Prompt 17 NOT STARTED؛ جهاز فعلي وSAF/OpenList live وتشغيل وسائط وترقية/استعادة APK NOT_RUN/DEFERRED.
+
+
+## تدقيق امتثال قرار 2026-12-10
+
+تم فصل Prompts 0–16 (تنفيذ + automated CI gates) عن Prompt 17 (final QA/verification only). لا يسمح باختبار هاتف فعلي أو SAF/OpenList live أو playback أو install/upgrade/restore على جهاز قبل Prompt 17. لا يسمح بميزة جديدة أو redesign في Prompt 17؛ كل finding يرجع لمالك Prompt الأصلي في PR إصلاح مستقل. توزيع P1–P5 والملكية والفروع والتقارير في `docs/AI_WORK_ASSIGNMENTS.md` وIssue #77. لا يُعد CI الأخضر وحده قبولاً؛ سالم يراجع diff كاملاً وexact-head CI والأمان وحفظ البيانات قبل الدمج.
