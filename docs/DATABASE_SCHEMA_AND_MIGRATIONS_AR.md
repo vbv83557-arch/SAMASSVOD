@@ -155,3 +155,10 @@ ScanDatabase.kt هو المرجع الوحيد لتعريف الجداول وا�
 - KH-004 لا يضيف schema أو migration ولا يغير SQLiteOpenHelper version 21؛ ينفذ cleanup للصفوف الموجودة ضمن transaction.
 - PR #143 توثيقي فقط، لا تغييرات schema.
 - main SHA 3613e524bb9fc75a39d989f581ad8a15e7880df0؛ main CI #48526302431 SUCCESS (Lint/Unit/Debug/Signed Release).
+
+---
+
+## تحقق بعد دمج AI-021/022/027/028 — 2026-12-10
+- الشرائح الأربع المدمجة إضافات اختبارية وتقارير فقط؛ لم تُضف أو تعدل schema أو migration أو DB production code.
+- AI-027/#91 يضيف Robolectric assertions لسلوك Favorites/Recent الحالي، ولا ينشئ ترحيلاً جديداً. اختبارات migration القائمة تبقى المرجع لسلامة ترقية الجداول.
+- Main CI #48536320448 SUCCESS على `43cd331e2ebbc9623bee20d01f958f6a92824cc1`; لا يثبت ترقية قاعدة بيانات على جهاز فعلي. تبقى ترقية/استعادة جهاز حقيقي ضمن Prompt 17.
