@@ -296,3 +296,8 @@ Use docs/STATUS_HANDOFF_2026-12-10_AR.md as the current handoff. The previous 20
 4. KH-005 / PR #146 is analysis-only. No code ownership for MainActivity/Vod*/OpenList/DB until Salem assigns an exclusive scope.
 5. Ali's AI-021/#145, AI-027/#91, AI-028/#99 have successful CI on their current report-bearing heads but still need normal merge of current main and exact-head CI.
 6. Prompt 17 remains NOT STARTED. Real-device, SAF provider, live OpenList, playback, upgrade/restore QA remain NOT_RUN.
+
+
+## نقطة البدء الحاكمة — 2026-12-10
+
+اقرأ current main وIssue #77 قبل أي عمل. آخر main موثق `457de715207c760617cf7ee84ca19a62804aaa6e` وCI #48538432883 SUCCESS. استمر في المهام التي بدأت فقط: KH-003/#136 (يلزم sync main عادي وCI جديد)، KH-005/#146 (analysis-only، CI #48546258880 كان جارياً)، AI-023/#149 (report-only، CI #48546343962 SUCCESS)، وتحديث توثيقات سالم عبر الفرع النظيف الحالي. لا تبدأ KH-013 أو AI-029 أو SA-001 أو أي تكليف جديد قبل إغلاق الأعمال النشطة السابقة وبوابة المالك. تفاصيل التوزيع والاعتماديات والاختبارات في `docs/AI_WORK_ASSIGNMENTS.md` وIssue #77. Prompt 17 QA-only؛ اختبارات الهاتف والخدمات الحية مؤجلة له، بينما CI الآلي مطلوب لكل PR.
