@@ -471,3 +471,26 @@
 - Debug artifact #16410789224 — 3,877,472 bytes.
 - Signed Release artifact #16410783295 — 2,673,193 bytes.
 - هذا يثبت CI على main بعد الدمج فقط؛ لا يثبت اختبار هاتف أو OpenList/SAF live.
+
+
+## تصحيح حالة KH-003 وKH-005 وبوابة Dashboard — [VERIFIED] — 2026-12-10
+
+المرجع الحالي لـmain: `51df6ce89f0b5a37c7bedd7af389e606ad6cad11`. اكتمل Main CI #1066 بنجاح على هذا SHA، بما في ذلك Lint وUnit/Robolectric وDebug APK وSigned Release APK؛ أدلة artifacts مسجلة أعلاه.
+
+### KH-003 / PR #136 — ما زال تحت المراجعة
+- الفرع متزامن مع main: 20 ahead / 0 behind؛ HEAD الحالي وقت هذا التصحيح: `d7ba9441819bb9dc13d2b58f8b973a652fa92d85`.
+- النطاق: `LogsScreen.kt` و`MainActivity.kt` (Logs wiring فقط) و`LogsScreenTest.kt` وتقرير KH-003.
+- CI #1071 / run `48562352521` نجح على هذا الرأس: Android Lint وUnit/Robolectric وDebug APK PASS؛ Signed Release SKIPPED. Debug artifact #16411949283، 3,885,294 bytes.
+- ما زال تسليم التقرير غير مكتمل: يجب أن يعكس قسم changed files ملف MainActivity، وأن يضاف ملحق exact-head CI/artifact إلى التقرير نفسه. لذلك لا يُعد PR مقبولاً أو مدموجاً، ولا يُنقل دليل CI إلى رأس لاحق.
+
+### KH-005 / PR #146 — ما زال تحت المراجعة
+- الفرع متزامن مع main: 9 ahead / 0 behind؛ HEAD الحالي وقت هذا التصحيح: `5aa4cd09183456584369b8e8145b0c4b5b9b06a0`.
+- النطاق تقرير KH-005 فقط، دون تغييرات إنتاجية.
+- CI #1070 / run `48560504192` نجح على هذا الرأس: Unit/Robolectric وDebug APK PASS؛ Signed Release SKIPPED. Artifact #16411378830، 3,875,277 bytes، SHA-256 `ff35117855d8b9ad8a4a112f1460c365e8ac2b4a4dbdfd4a7d5f1fb9c6b2bffc`.
+- ما زال التقرير يحتاج ملحق exact-head CI/artifact وتصحيح عبارة CI pending، ثم CI جديد على الرأس الذي يحمل التقرير النهائي. لا قبول أو دمج حتى اكتمال ذلك والمراجعة المستقلة.
+
+### بوابة KH-013 / AI-029
+- لم يظهر فرع تنفيذ KH-013 `ai/khaled/prompt-1-dashboard-data` ولا فرع AI-029 `ai/ali/prompt-1-dashboard-ui` في فحص الفروع الحالي.
+- بعد اكتمال تسليم KH-003 وKH-005 بالتقرير وCI النهائيين، يبدأ خالد KH-013 تلقائياً، وينشر على Issue #77 قائمة الملفات المسموح بها، عقد البيانات، خطة الاختبار وحدود الملكية قبل التنفيذ.
+- علي يواصل التحليل read-only فقط؛ يبدأ AI-029 بعد توفر عقد KH-013 وحدود ملفات غير متداخلة. لا تعديل على MainActivity المشترك أو ملفات خالد قبل توثيق seam والملكية.
+- سالم وحده يراجع ويقرر ACCEPTED/CHANGES_REQUIRED/REJECTED ويدمج. لا ادعاء باختبار جهاز أو OpenList/SAF حي؛ تلك الاختبارات تبقى NOT_RUN حتى بوابة Prompt 17.
