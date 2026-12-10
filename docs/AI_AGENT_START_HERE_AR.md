@@ -287,3 +287,12 @@ Use docs/STATUS_HANDOFF_2026-12-10_AR.md as the current handoff. The previous 20
 - Artifact الصحيح: #16391466868، الاسم `samavod-debug-58e6188961d991ec43b59a6a1afd5cdead8c8739`، الحجم 3,854,777 bytes.
 - أي رقم Artifact مختلف في ملحق سابق كان غير صحيح؛ هذا التصحيح هو المرجع المعتمد ويحافظ على السجل التاريخي.
 - هذا الملحق يغير التقرير؛ يلزم CI جديد على exact report-bearing HEAD الناتج قبل الدمج.
+
+## Latest startup state — 2026-12-10 after KH-004 merge
+
+1. Current main: af8588652b978bac1f13c7e2c2750d7350774871; main CI #48521640724 SUCCESS including signed Release.
+2. KH-004 / PR #137 is ACCEPTED and merged. Do not reopen or duplicate it.
+3. KH-003 / PR #136 remains under Salem review; sync current main by normal merge, preserve both KH-004 Offline Index and KH-003 Logs changes in MainActivity, then exact-head CI.
+4. KH-005 / PR #146 is analysis-only. No code ownership for MainActivity/Vod*/OpenList/DB until Salem assigns an exclusive scope.
+5. Ali's AI-021/#145, AI-027/#91, AI-028/#99 have successful CI on their current report-bearing heads but still need normal merge of current main and exact-head CI.
+6. Prompt 17 remains NOT STARTED. Real-device, SAF provider, live OpenList, playback, upgrade/restore QA remain NOT_RUN.
