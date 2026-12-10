@@ -751,3 +751,27 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 ## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
 
 [VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.
+
+
+## [SALEM] تحديث حاكم بعد دمج PR #154 — 2026-12-10
+
+[VERIFIED] PR #154 لتصحيح سياسة العمل المتوازي قُبل ودمج بدمج عادي:
+- Merge SHA: `26b03c9b2180b562bacf830dcfcd2632d6c4f561`.
+- Main post-merge CI #1095 / run `48586087750`: SUCCESS على exact merge SHA.
+- Android scope guard، Lint، Unit/Robolectric، Debug APK وSigned Release APK كلها PASS.
+- Debug artifact #16425370872، 3,884,295 bytes؛ Release artifact #16424166733، 2,675,159 bytes.
+- هذا CI الآلي لا يثبت اختبار هاتف أو OpenList/SAF حي.
+
+### حالة مهام Prompt 1 وما يتصل بها وقت التحديث
+- **KH-013 / PR #155:** Draft/Open، report-bearing HEAD `0681d9ffd9839fc70419f5ae23679f2880cb5d6b`. CI #1097 / run `48586565046` IN_PROGRESS عند آخر تحقق. CI #1093 نجح على HEAD سابق `d7f8bfdb72b69de0d8f2022ac57ad4b88199d5ae` فقط، ولا يغلق exact-head gate الحالي. Finding سالم باقٍ: `indexedBytes == null` يتحول إلى `NoIndexedStorage` بدلاً من Unavailable. الحالة CHANGES_REQUIRED؛ لا دمج.
+- **AI-029 / PR #156:** Draft/Open، report-bearing HEAD `9d32bc41660f03e392f39f5ed72a0d9e0943e2d1`. CI #1092 نجح على HEAD سابق `f8fa3f3d6edb8307d79f3e41253c3d0c0284979c` فقط؛ لم يظهر CI على HEAD النهائي عند آخر تحقق. Renderer غير مربوط بـMainActivity، لذا تبقى UNDER_PRIMARY_REVIEW / BLOCKED-INTEGRATION؛ لا دمج ولا إذن لعلي بتعديل MainActivity.
+- **SA-001 / PR #157:** Draft/Open، HEAD `85d83ade6911da552b43f58b3e12f20d8ddc6a19`. CI #1098 / run `48587075391` IN_PROGRESS عند آخر تحقق. تغيير توثيقي فقط: تقرير سالم وتصحيح عقد OpenList؛ لا تغييرات مصدرية أو ادعاء اتصال حي.
+- **PR #153:** يبقى Draft محفوظاً على base قديم `51df6ce89f0b5a37c7bedd7af389e606ad6cad11`؛ لا دمج ولا حذف. أي محتوى مفيد يعاد تسويته على فرع نظيف من main.
+- **PR #140** وفروع الوثائق التاريخية المتباعدة تبقى محفوظة دون دمج.
+
+### قرار القبول
+- KH-013: CHANGES_REQUIRED.
+- AI-029: UNDER_PRIMARY_REVIEW؛ تكامل الإنتاج غير منفذ.
+- SA-001: UNDER_PRIMARY_REVIEW حتى CI exact-head ومراجعة سالم.
+- لا دمج اعتماداً على CI أخضر لنسخة قديمة أو تقرير المنفذ وحده.
+- Prompt 17 ما زال NOT STARTED؛ الهاتف الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى NOT_RUN.
