@@ -186,3 +186,9 @@
 - إيداع هذا الملحق ينشئ HEAD جديداً؛ يلزم CI جديد على exact report-bearing HEAD الناتج قبل اعتباره آخر رأس أخضر.
 - PR #91 يظل Draft/Open/unmerged؛ Salem وحده يراجع ويعتمد ويدمج.
 - الحالة: **SUBMITTED**.
+
+
+## Current-main reconciliation — 2026-12-10
+- Synchronized this task branch with current main `af8588652b978bac1f13c7e2c2750d7350774871` using ordinary merge commit `22d6e5af1046053dc7534afbc9db32c5af7ceb3e` (first parent: prior report-bearing HEAD `c1498de00f904e724986fc0d683385e6f3575a67`; second parent: current main). No rebase or force-push.
+- Verified compare against main: 28 commits ahead / 0 behind; merge base is current main. The only task-owned paths remain the Favorites/Recent DB regression test and this report.
+- Exact-head CI for the new synchronized report-bearing commit is pending; no PASS is claimed for it yet. PR #91 remains Draft/Open/unmerged; Salem retains review and merge authority.
