@@ -77,3 +77,8 @@
 - Main الحالي `43cd331e2ebbc9623bee20d01f958f6a92824cc1`؛ KH-003/#136 لم يثبت بعد على هذا الأساس.
 - المطلوب: normal merge لـmain إلى فرع KH-003، الحفاظ على KH-004 merged changes في MainActivity/ScanDatabase، تحديث تقرير KH-003 ووصف PR، ثم CI على exact synchronized HEAD.
 - لا يعتبر Prompt 0 مغلقاً حتى مراجعة سالم للـdiff والاختبارات والوثائق؛ لا جهاز فعلي/SAF/OpenList live ضمن هذه الشريحة.
+
+
+## قرار ترتيب ما بعد Prompt 0 — 2026-12-10
+
+يستمر KH-003/#136 حتى التسليم والمراجعة. بعد إغلاق الأعمال النشطة، ينتقل طابور خالد الجديد إلى KH-013 / Prompt 1 ثم KH-014 / Prompt 2 ثم KH-015 / Prompt 3 ثم KH-016 / Prompt 4 ثم KH-017 / Prompt 5. لا تبدأ المهام القديمة KH-006..012 غير المبدوءة. راجع Issue #77 و`docs/AI_WORK_ASSIGNMENTS.md`.
