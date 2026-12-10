@@ -474,3 +474,31 @@
 - Ali must update `docs/ai-reports/ali/AI-019-report.md`, PR body, exact final HEAD, CI and artifacts. Report state remains SUBMITTED; Salem owns ACCEPTED/CHANGES_REQUIRED/REJECTED and merge.
 - **AI-020 remains blocked** until Salem accepts and merges AI-019. No work on AI-020 in parallel with unresolved restore integrity.
 - Salem must not edit Ali's implementation branch or report; all coordination and findings are in Issue #77 and PR #127.
+
+
+---
+
+## Current team ownership and live assignments — 2026-12-10
+
+This dated block supersedes older task-status snapshots above; preserve those snapshots as history.
+
+### Salem — project lead and final integration authority
+- Owns roadmap ordering, prompt coordination, independent reviews, documentation integration and all ACCEPTED / CHANGES_REQUIRED / REJECTED and merge decisions.
+- Salem implementation branches use ai/salem/<prompt>-<task>; Salem reports live only in docs/ai-reports/salem/.
+- Current docs task: reconcile the complete current status across execution status, issue register, roadmap, agent handoff, autonomous queues, feature checklist and compliance audit after PR #142.
+
+### Ali — same assistant identity formerly named secondary-chatgpt
+- New reports use docs/ai-reports/ali/ only. The retired secondary-chatgpt path is historical and read-only.
+- AI-027 / PR #91: code review positive; exact report-bearing HEAD 21e295fd831a8f4a3589cea8ef06617240be3f32 has CI #48506354204 SUCCESS. Correct the stale pending-CI sentence in the report, run exact-head CI again, then wait for Salem's acceptance decision.
+- AI-028 / PR #99: continue the assigned test-only/report-only work. Close actual compact scroll-range/scroll behavior, Activity lifecycle/recreation, and teardown observability findings. No production changes.
+
+### Khaled — independent implementation owner
+- New reports use docs/ai-reports/khaled/ only. Keep KH branches separate from Ali and Salem.
+- KH-003 / PR #136: CHANGES_REQUIRED; add real filtered-result and IME submit assertions, restore 14dp bottom spacing, refresh report and PR body, then exact-head CI.
+- KH-004 / PR #137: active-scan/TEMP guard and atomic cleanup are present, but CI #48506122613 found one fixture failure. Mark checkpointA's run inactive while retaining its checkpoint rows before deleting A; keep B active and preserve B's resumable assertion. Refresh report/PR body and rerun CI on the final report-bearing HEAD.
+- Continue only within authorized non-overlapping scopes. No self-approval or merge.
+
+### Merge and evidence gates
+- Main is 9f9d9814ebe724eaa01df1dfc320c6437568d034 after PR #142; post-merge CI #48507248753 is pending.
+- No merge based only on a green CI: review full diff, exact final HEAD, tests, data isolation, security and compatibility first.
+- Prompt 17 remains NOT STARTED; do not claim live device/SAF/OpenList QA.
