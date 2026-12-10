@@ -235,3 +235,29 @@ Prompt 17 remains NOT STARTED; no physical-device, live SAF-provider or live Ope
 - PR #143 دمج بعد مراجعة كامل diff: 21 ملفاً توثيقياً، 2,060 إضافة، صفر حذف.
 - CI على exact PR HEAD #48525482692 SUCCESS؛ main CI بعد الدمج #48526302431 SUCCESS على merge SHA 3613e524bb9fc75a39d989f581ad8a15e7880df0.
 - Debug artifact #16398435246 (3,857,062 bytes)، Signed Release artifact #16395481596 (2,673,194 bytes).
+
+---
+
+## أحدث تسليم موثق — 2026-12-10 بعد دمج AI-021/022/027/028
+
+### Main وCI
+- Main HEAD: `43cd331e2ebbc9623bee20d01f958f6a92824cc1`.
+- PR #145 merge `1505ffe29429f20a790f7cae419984a82bf4ff7a`; PR #91 merge `d81dd6508b5123a2d0c67b86641fb9a0ac837159`; PR #99 merge `497c690cdcbf94211a6e1bb837628a859f6c441e`; PR #147 merge `43cd331e2ebbc9623bee20d01f958f6a92824cc1`.
+- Main CI #48536320448 SUCCESS: Lint، Unit/Robolectric، Debug APK، Signed Release APK. Debug artifact #16401069546 (3,877,918 bytes)؛ Release #16400739884 (2,673,196 bytes).
+
+### Ali
+- AI-021/#145، AI-027/#91، AI-028/#99، AI-022/#147 ACCEPTED/MERGED؛ تغييرات اختبارية وتقارير فقط.
+- AI-019 report correction/#144: current HEAD `e246db21b12c2df9ef11b66c8eb3bbd2fb45f468`; CI #48536555306 IN_PROGRESS؛ لا commit تقرير إضافي، سجّل النتيجة في PR body وIssue #77.
+- AI-023 reconciliation/#149: current HEAD `f52a687fecf60d72351549537f5690cd2b2845b1`; CI #48536576626 فشل بسبب IOException من Robolectric MavenArtifactFetcher في 146 اختباراً؛ rerun للـfailed job طُلب. التقرير مطلوب أن يحدد AI-023 كمتجاوز بالنسبة للتغطية المدمجة، ويترك فجوتي KH-010 المحددتين فقط.
+
+### Khaled
+- KH-003/#136: المهمة النشطة؛ يجب مزامنة main `43cd331e2ebbc9623bee20d01f958f6a92824cc1` بدمج عادي، حفظ LogsScreen/KH-004، تحديث التقرير/PR، ثم CI exact-head.
+- KH-005/#146: تحليل Prompt 9 فقط؛ sync main وتصحيح التقرير وتشغيل CI، بلا تنفيذ production أو ملكية MainActivity.
+- KH-010/Prompt 14 لاحقاً: UI Add Favorite file/folder وRecent row metadata display فقط؛ لا تكرار PR #107/AI-027.
+
+### Prompt 9 وPrompt 17
+- Prompt 9 gaps: thumbnails لا تُعرض؛ series detail بلا بحث/فرز داخلي؛ FileItem/RemoteEntry لا يملكان addedAt؛ live playback/failure QA لم ينفذ.
+- Prompt 17 NOT STARTED؛ physical device، SAF provider، live OpenList، playback، install/upgrade/restore QA NOT_RUN/DEFERRED.
+
+### بوابة التوثيق
+- PR #148 يحمل توثيق ما بعد PR #143، ويحتاج تحديثه بهذا الملحق ثم CI على exact docs HEAD قبل الدمج. حافظ على جميع snapshots التاريخية؛ لا تحذف branches/reports.
