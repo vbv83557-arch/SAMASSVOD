@@ -308,3 +308,12 @@
 - Artifact الصحيح: #16391466868، الاسم `samavod-debug-58e6188961d991ec43b59a6a1afd5cdead8c8739`، الحجم 3,854,777 bytes.
 - أي رقم Artifact مختلف في ملحق سابق كان غير صحيح؛ هذا التصحيح هو المرجع المعتمد ويحافظ على السجل التاريخي.
 - هذا الملحق يغير التقرير؛ يلزم CI جديد على exact report-bearing HEAD الناتج قبل الدمج.
+
+## 2026-12-10 — مراجعة ودمج KH-004
+
+- راجعت PR #137 diff كاملاً: active scan guard، transaction قبل الحذف، حذف checkpoint child rows حسب run_id، عزل الحسابات، وTEMP protection.
+- تحققت من CI #48510909204 على exact PR HEAD وartifact #16386357729.
+- حوّلت PR إلى Ready for review ثم دمجته بالـ merge method بعد اكتمال المراجعة؛ merge SHA af8588652b978bac1f13c7e2c2750d7350774871.
+- تحققت من main CI #48521640724 SUCCESS على merge SHA، بما فيه Signed Release APK. Debug artifact #16391998792 وRelease artifact #16392361648.
+- أصدرت توجيه مزامنة إلى خالد لـKH-003 وعلي لـAI-021/027/028، ومنعت تداخل KH-005 مع MainActivity.
+- لم يتم تنفيذ اختبار جهاز فعلي أو SAF provider أو OpenList live.
