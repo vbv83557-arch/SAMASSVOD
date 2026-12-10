@@ -105,3 +105,17 @@
 - لم أشغّل Gradle محلياً، ولم أنفذ emulator أو هاتفاً فعلياً أو SAF/OpenList live QA.
 - هذا الملحق append-only. يتطلب report-bearing HEAD الجديد CI مستقلاً؛ لا تنتقل نتيجة التشغيل السابق تلقائياً إليه.
 - حالة التسليم: **SUBMITTED**؛ PR يظل Draft/Open/unmerged، والاعتماد والدمج لسالم.
+
+
+## توثيق نجاح CI على HEAD التقرير الحالي — 2026-12-10
+
+- Exact report-bearing HEAD قبل هذا الملحق: `961967966b425a1ebafec497ceb9173a2185c25e`.
+- GitHub Actions [#48519737912](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48519737912) — **SUCCESS** على exact SHA (المحاولة المكتملة).
+- Standalone scope guard، Android Lint، Unit/Robolectric، Debug APK build وartifact upload: **PASS**.
+- Signed Release APK: **SKIPPED** في pull_request workflow؛ لا أدعي signed-release validation.
+- Debug artifact [16392466475](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48519737912/artifacts/16392466475)، الحجم 3,867,703 bytes. لم تعرض قائمة GitHub artifact بصمة ZIP SHA-256؛ لا أدرج بصمة غير متاحة.
+- لم أشغّل Gradle محلياً، ولم أنفذ emulator أو هاتفاً فعلياً أو SAF/OpenList live QA.
+- هذا التصحيح append-only ويحافظ على كل السجل السابق، بما فيه حالات الانتظار التاريخية.
+- إيداع هذا الملحق ينشئ HEAD جديداً؛ يلزم CI جديد على exact report-bearing HEAD الناتج قبل اعتباره آخر رأس أخضر.
+- PR #99 يظل Draft/Open/unmerged؛ Salem وحده يراجع ويعتمد ويدمج.
+- الحالة: **SUBMITTED**.
