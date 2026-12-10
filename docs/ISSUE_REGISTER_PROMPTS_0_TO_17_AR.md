@@ -771,3 +771,11 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 4. أي commit جديد بعد CI يبطل دليل exact-head السابق ويتطلب CI جديداً.
 5. يبقى PR CI الآلي إلزامياً لكل PR، ويبقى فحص main بعد الدمج قائماً مؤقتاً لحماية التكامل. لا يُعطل push-to-main أو أي required check قبل التحقق من Branch Protection/Rulesets؛ أداة GitHub المتاحة في جلسة سالم لا تعرض إعدادات الحماية، لذلك لم يُجرَ تغيير محفوف بالمخاطر في triggers.
 6. CI #1065 هو تحقق PR، و#1066 هو تحقق ما بعد الدمج؛ هما حدثان مختلفان، وليس تكراراً لنفس رأس PR.
+
+
+## تصحيح نتيجة Main post-merge CI #1066 — [VERIFIED] — 2026-12-10
+
+اكتمل CI #1066 / Run ID 48556700557 بنجاح على main SHA 51df6ce89f0b5a37c7bedd7af389e606ad6cad11. جميع الخطوات PASS: scope guard، Android Lint، Unit/Robolectric، Debug APK، Signed Release APK، ورفع Artifacts.
+- Debug artifact #16410789224 — 3,877,472 bytes.
+- Signed Release artifact #16410783295 — 2,673,193 bytes.
+- هذا يثبت CI على main بعد الدمج فقط؛ لا يثبت اختبار هاتف أو OpenList/SAF live.
