@@ -75,7 +75,9 @@ class LogsScreen(private val context: Context) {
                 setTextColor(Ds.ink())
             })
         }
-        root.addView(card, LinearLayout.LayoutParams(-1, -2))
+        root.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = UiKit.dp(context, 14)
+        })
         return root
     }
 

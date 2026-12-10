@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
+import android.view.inputmethod.EditorInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -47,6 +48,39 @@ class LogsScreenTest {
         assertEquals(listOf("failed"), queries)
         findText(root) { it == "Error" }!!.performClick()
         assertEquals(listOf("Error"), filters)
+
+        val filteredRoot = LogsScreen(activity).view(
+            entries = entries,
+            selectedFilter = "Error",
+            query = "",
+            onQueryChanged = {},
+            onQuerySubmitted = {},
+            onFilterSelected = {},
+            onCopy = {},
+            onShare = {},
+            onClear = {}
+        )
+        assertNotNull(findText(filteredRoot) { it == "[Error] Request failed" })
+        assertTrue(findText(filteredRoot) { it == "[API] GET /" } == null)
+        assertTrue(findText(filteredRoot) { it == "[Warning] Slow response" } == null)
+
+        val queryRoot = LogsScreen(activity).view(
+            entries = entries,
+            selectedFilter = "all",
+            query = "failed",
+            onQueryChanged = {},
+            onQuerySubmitted = {},
+            onFilterSelected = {},
+            onCopy = {},
+            onShare = {},
+            onClear = {}
+        )
+        assertNotNull(findText(queryRoot) { it == "[Error] Request failed" })
+        assertTrue(findText(queryRoot) { it == "[API] GET /" } == null)
+        assertTrue(findText(queryRoot) { it == "[Warning] Slow response" } == null)
+
+        val card = (queryRoot as ViewGroup).getChildAt(3)
+        assertEquals(UiKit.dp(activity, 14), (card.layoutParams as android.widget.LinearLayout.LayoutParams).bottomMargin)
     }
 
     @Test
@@ -74,6 +108,38 @@ class LogsScreenTest {
         assertEquals(emptyList<String>(), copied)
         assertEquals(emptyList<String>(), shared)
         assertTrue(cleared)
+    }
+
+    @Test
+    fun imeSearchSubmitsOnceAndRebuildsFilteredResults() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        var query = ""
+        var submitted = 0
+        var rendered: View? = null
+
+        fun render() {
+            rendered = LogsScreen(activity).view(
+                entries = entries,
+                selectedFilter = "all",
+                query = query,
+                onQueryChanged = { query = it },
+                onQuerySubmitted = { submitted++; render() },
+                onFilterSelected = {},
+                onCopy = {},
+                onShare = {},
+                onClear = {}
+            )
+        }
+
+        render()
+        val search = findEditText(rendered!!)
+        assertNotNull(search)
+        search!!.setText("failed")
+        assertTrue(search.onEditorAction(EditorInfo.IME_ACTION_SEARCH))
+        assertEquals(1, submitted)
+        assertNotNull(findText(rendered!!) { it == "[Error] Request failed" })
+        assertTrue(findText(rendered!!) { it == "[API] GET /" } == null)
+        assertTrue(findText(rendered!!) { it == "[Warning] Slow response" } == null)
     }
 
     @Test
