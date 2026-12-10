@@ -173,3 +173,18 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 4. AI-019 branch is `ai/ali/prompt-8-backup-restore-integrity`; current submitted HEAD `01bff4c0b0d5b4296fa4e59916e68ba5b2067544`; sync with current main by merge only, not rebase/force-push.
 5. Do not start AI-020 until Salem accepts and merges AI-019.
 6. Prompt 17 has NOT STARTED. Real-device, SAF-provider, OpenList-live, upgrade/restore, RTL and install/update QA remain pending.
+
+
+---
+
+## Latest operational handoff — 2026-12-10
+
+Use docs/STATUS_HANDOFF_2026-12-10_AR.md as the current handoff. The previous 2026-12-09 status blocks are historical.
+
+- Main: 9f9d9814ebe724eaa01df1dfc320c6437568d034 after PR #142; post-merge CI #48507248753 is still running. The previous main retry #48504076983 passed after an artifact-download IO failure on its first attempt.
+- PR #142 is merged; docs/README.md now links docs/ai-reports/salem/README.md.
+- Ali AI-027 / PR #91: final report-bearing HEAD 21e295fd831a8f4a3589cea8ef06617240be3f32 and CI #48506354204 SUCCESS. Salem's code review is positive, but the report contains an outdated pending-CI sentence; Ali must append a dated correction and run CI on the new exact HEAD. Do not mark ACCEPTED yet.
+- Ali AI-028 / PR #99 remains CHANGES_REQUIRED: actual scroll range/scroll interaction, lifecycle/recreation and observable teardown findings remain open.
+- Khaled KH-003 / PR #136 remains CHANGES_REQUIRED. Khaled KH-004 / PR #137 has a correct active-TEMP deletion guard but CI #48506122613 failed one test because the test fixture leaves account A's scan active. Correct the fixture, refresh report/PR body, then exact-head CI.
+- Keep Ali, Khaled and Salem report paths separate. No task owner may self-accept or merge.
+- Prompt 17 remains NOT STARTED; live device, SAF and OpenList QA remain NOT_RUN.
