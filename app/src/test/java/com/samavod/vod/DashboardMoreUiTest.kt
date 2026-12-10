@@ -37,23 +37,44 @@ class DashboardMoreUiTest {
 
     @After
     fun cleanAfter() {
-        controller?.let {
-            val current = it.get()
+        var teardownFailure: Throwable? = null
+        fun recordFailure(error: Throwable) {
+            val previous = teardownFailure
+            if (previous == null) {
+                teardownFailure = error
+            } else {
+                previous.addSuppressed(error)
+            }
+        }
+
+        controller?.let { currentController ->
             try {
+                val current = currentController.get()
                 field(current, "db", required = false)?.let { db ->
                     if (db is ScanDatabase) db.close()
                 }
-            } catch (_: Exception) {
+            } catch (error: Throwable) {
+                recordFailure(error)
             }
             try {
-                it.pause().stop().destroy()
-            } catch (_: Exception) {
+                currentController.pause().stop().destroy()
+            } catch (error: Throwable) {
+                recordFailure(error)
             }
         }
         controller = null
-        val app = RuntimeEnvironment.getApplication()
-        app.deleteDatabase("samavod.db")
-        app.getSharedPreferences("samavod_settings", 0).edit().clear().commit()
+
+        try {
+            val app = RuntimeEnvironment.getApplication()
+            app.deleteDatabase("samavod.db")
+            app.getSharedPreferences("samavod_settings", 0).edit().clear().commit()
+        } catch (error: Throwable) {
+            recordFailure(error)
+        }
+
+        teardownFailure?.let {
+            throw AssertionError("Activity/database teardown failed; see cause and suppressed exceptions", it)
+        }
     }
 
     private fun launch(language: String = "en") {
@@ -335,18 +356,143 @@ class DashboardMoreUiTest {
         assertFalse("Arabic drawer must close on back; popupShowing=${popup.isShowing}; ${diagnostics(drawer)}", popup.isShowing)
     }
 
+    private fun layoutWindowToDisplayBounds() {
+        val decor = activity.window.decorView
+        val width = activity.resources.displayMetrics.widthPixels
+        val height = activity.resources.displayMetrics.heightPixels
+        decor.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+        )
+        decor.layout(0, 0, width, height)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
     @Test
     @Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, qualifiers = "w320dp-h480dp")
     fun compactDashboardAndDrawerKeepFooterAndScrollableNavigationAvailable() {
         launch()
         assertTrue("Test must run with compact screen qualifiers",
             activity.resources.configuration.screenWidthDp <= 360)
+        layoutWindowToDisplayBounds()
+
         val body = field(activity, "body") as ViewGroup
-        assertTrue("Dashboard content must remain hosted in a scroll container",
-            (0 until body.childCount).any { body.getChildAt(it) is ScrollView })
+        val bodyScroll = (0 until body.childCount)
+            .mapNotNull { body.getChildAt(it) as? ScrollView }
+            .singleOrNull()
+        assertNotNull("Dashboard body must contain exactly one ScrollView; children=\${body.childCount}", bodyScroll)
+        val dashboardScroll = bodyScroll!!
+        val dashboardContent = dashboardScroll.getChildAt(0)
+        assertTrue("Dashboard ScrollView must be laid out; height=\${dashboardScroll.height}",
+            dashboardScroll.height > 0)
+        assertTrue(
+            "Dashboard content must exceed the compact viewport; contentHeight=\${dashboardContent.height}, viewport=\${dashboardScroll.height}",
+            dashboardContent.height > dashboardScroll.height
+        )
+        assertTrue("Dashboard must expose a downward scroll range", dashboardScroll.canScrollVertically(1))
+        dashboardScroll.scrollTo(0, dashboardContent.height)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("Dashboard scroll gesture must move the content; scrollY=\${dashboardScroll.scrollY}",
+            dashboardScroll.scrollY > 0)
+        assertTrue("Dashboard must be able to scroll back toward its start",
+            dashboardScroll.canScrollVertically(-1))
+        dashboardScroll.scrollTo(0, 0)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val footer = field(activity, "footer") as ViewGroup
+        assertEquals("Footer must expose four primary destinations and More", 5, footer.childCount)
+        val footerBounds = android.graphics.Rect()
+        assertTrue("Footer must remain visible after dashboard scrolling", footer.getGlobalVisibleRect(footerBounds))
+        assertTrue("Footer must occupy visible viewport pixels; bounds=\$footerBounds", footerBounds.height() > 0)
+        assertTrue("Footer must remain inside the compact display; bounds=\$footerBounds", footerBounds.bottom <= activity.resources.displayMetrics.heightPixels)
+
         val popup = openMore()
-        assertTrue("More drawer must remain scrollable on a compact screen", popup.contentView is ScrollView)
-        assertEquals(5, (field(activity, "footer") as ViewGroup).childCount)
+        val drawer = popup.contentView as? ScrollView
+        assertNotNull("More must open a ScrollView drawer", drawer)
+        val drawerScroll = drawer!!
+        val groupTitles = listOf("Library", "Library tools", "Organize", "Index & backup", "System")
+        groupTitles.forEach { title ->
+            val toggle = textView(drawerScroll) { it.contains(title) && it.startsWith("⌄") }
+            assertTrue("Drawer group \$title must expand", toggle.performClick())
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val displayWidth = activity.resources.displayMetrics.widthPixels
+        val displayHeight = activity.resources.displayMetrics.heightPixels
+        val drawerWidth = (displayWidth * 0.84f).toInt()
+        drawerScroll.measure(
+            View.MeasureSpec.makeMeasureSpec(drawerWidth, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(displayHeight, View.MeasureSpec.EXACTLY)
+        )
+        drawerScroll.layout(0, 0, drawerWidth, displayHeight)
+        val drawerContent = drawerScroll.getChildAt(0)
+        assertTrue("Drawer must be laid out on a compact screen; height=\${drawerScroll.height}",
+            drawerScroll.height > 0)
+        assertTrue(
+            "Expanded drawer content must exceed the compact viewport; contentHeight=\${drawerContent.height}, viewport=\${drawerScroll.height}",
+            drawerContent.height > drawerScroll.height
+        )
+        assertTrue("Expanded drawer must expose a downward scroll range", drawerScroll.canScrollVertically(1))
+        drawerScroll.scrollTo(0, drawerContent.height)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("Drawer scroll gesture must move content; scrollY=\${drawerScroll.scrollY}",
+            drawerScroll.scrollY > 0)
+        assertTrue("Drawer must be able to scroll back toward its start",
+            drawerScroll.canScrollVertically(-1))
+        assertTrue("Expanded drawer must still contain the Settings destination",
+            texts(drawerScroll).any { it.endsWith("Settings") })
+
+        val footerWhileDrawerOpen = android.graphics.Rect()
+        assertTrue("More footer must remain visible while drawer is open",
+            footer.getGlobalVisibleRect(footerWhileDrawerOpen))
+        assertTrue("More footer must remain inside the compact viewport; bounds=\$footerWhileDrawerOpen",
+            footerWhileDrawerOpen.bottom <= displayHeight)
+        invoke(activity, "handleBack")
+        assertFalse("Back must close the compact-screen drawer", popup.isShowing)
+    }
+
+    @Test
+    fun dashboardAndMoreRemainConsistentAcrossActivityPauseAndResume() {
+        launch()
+        val db = field(activity, "db") as ScanDatabase
+        db.put("lifecycle-evidence.mp4", "content://samavod/test/lifecycle-evidence.mp4", 2048L, "video/mp4", 1L, "")
+        assertEquals("Lifecycle fixture must start with one local item", 1, db.count())
+
+        setField(activity, "connectionState", enumValue("ERROR"))
+        setField(activity, "remoteError", "HTTP 500 Server error")
+        invoke(activity, "renderSection")
+        val operationsShortcut = textView(field(activity, "root") as View) { it.endsWith("Operations") }
+        assertTrue("Dashboard Operations shortcut must be clickable", operationsShortcut.performClick())
+        assertEquals("OPERATIONS", sectionName())
+
+        val beforePause = activity
+        controller!!.pause().resume()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals("Pause/resume must retain the same Activity instance", beforePause, controller!!.get())
+        assertEquals("Pause/resume must preserve the selected section", "OPERATIONS", sectionName())
+        assertNotNull("Activity root must remain available after resume", field(activity, "root"))
+        assertTrue("Activity root must remain visible after resume", (field(activity, "root") as View).isShown)
+        assertEquals("Connection state must not be fabricated during pause/resume",
+            "ERROR", field(activity, "connectionState").toString())
+        assertEquals("Connection error detail must survive pause/resume",
+            "HTTP 500 Server error", field(activity, "remoteError"))
+        assertEquals("Pause/resume must not duplicate local database rows", 1, db.count())
+
+        setSection("HOME")
+        val dashboardTexts = texts(field(activity, "root") as View)
+        assertTrue("Dashboard must still present the connection error after resume",
+            dashboardTexts.any { it.contains("CONNECTION ERROR") })
+        assertFalse("Dashboard must not claim a connection after resume",
+            dashboardTexts.contains("CONNECTED"))
+
+        val popup = openMore()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("More drawer must still render after resume",
+            texts(popup.contentView).contains("Your cloud library"))
+        invoke(activity, "handleBack")
+        assertFalse("Back must close the drawer after resume", popup.isShowing)
+        assertEquals("Drawer open/close must not duplicate local database rows", 1, db.count())
     }
 
     @Test
