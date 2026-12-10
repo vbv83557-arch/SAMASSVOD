@@ -117,3 +117,29 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 
 - كود العرض اختُبر في CI #1092 / run `48578246038` بنجاح على `f8fa3f3d6edb8307d79f3e41253c3d0c0284979c`، مع Signed Release SKIPPED في PR workflow.
 - هذا التحديث توثيقي فقط. الرأس الجديد بعده يحتاج تشغيل CI جديداً على exact HEAD؛ لا يُنقل نجاح #1092 تلقائياً إلى commit التقرير الجديد.
+
+
+
+## تحديث مزامنة main والتحقق — 2026-12-10
+
+[VERIFIED] تمت مزامنة فرع AI-029 مع أحدث `main` بدمج عادي دون rebase أو force-push:
+
+- Main قبل المزامنة: `26b03c9b2180b562bacf830dcfcd2632d6c4f561` (دمج PR #154، تحديث سياسة العمل المتوازي).
+- Merge commit على فرع علي: `508b7e3db692e807b0130bc405de51c51f1c6ac4`.
+- Parents: branch HEAD السابق `9d32bc41660f03e392f39f5ed72a0d9e0943e2d1` ثم main `26b03c9b2180b562bacf830dcfcd2632d6c4f561`.
+- المقارنة بعد المزامنة: 14 commits ahead / 0 behind؛ بقيت الملفات الخمسة نفسها فقط ضمن diff، ولم تتغير ملفات خالد أو سالم.
+- PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/156 — Draft/Open، دون دمج.
+
+### CI evidence
+
+- [VERIFIED] CI #1096 / run [48586189325](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48586189325) SUCCESS على exact code/report HEAD السابق `9d32bc41660f03e392f39f5ed72a0d9e0943e2d1`.
+- Android scope guard: SUCCESS.
+- Android Lint + Unit/Robolectric + Debug APK: SUCCESS.
+- Debug artifact #16425210841، `samavod-debug-1cc2e4fe92101245880f378fec9741ed7000a57c`، الحجم 3,900,802 bytes.
+- Signed Release APK: SKIPPED لحدث pull_request؛ لا أدعي نجاح توقيع إصدار.
+- بعد مزامنة main بدأ CI #1099 على merge HEAD `508b7e3db692e807b0130bc405de51c51f1c6ac4`؛ كان IN_PROGRESS عند تحديث هذا التقرير. تحديث التقرير الحالي يغيّر HEAD مرة أخرى، ولذلك يلزم CI على exact report-bearing HEAD النهائي قبل التسليم النهائي.
+- Gradle محلياً: NOT_RUN لعدم توفر checkout محلي مع `gradlew` أو Gradle نظامية. الهاتف الفعلي وOpenList/SAF الحي وتشغيل الوسائط: NOT_RUN، مؤجلة إلى Prompt 17.
+
+### حدود التكامل
+
+[BLOCKED] لا يزال ربط Renderer بواجهة Activity الإنتاجية خارج التفويض الحالي. لم يُعدّل `MainActivity.kt` أو أي ملف من نطاق KH-013. لا يبدأ AI-030 من هذا الفرع، ولا يُعلن Prompt 1 مكتملاً، قبل قرار سالم بخصوص allowlist/نقطة الربط أو قبول هذه الشريحة كمكوّن UI مستقل محدود النطاق.
