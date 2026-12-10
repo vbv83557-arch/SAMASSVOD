@@ -289,3 +289,9 @@ Prompt 17 remains NOT STARTED; no physical-device, live SAF-provider or live Ope
 - KH-010 لاحقاً: UI Add Favorite للملف والمجلد، وRecent row label/kind/account/path/opened display فقط.
 
 Prompt 17 NOT STARTED؛ لا ادعاء هاتف/SAF/OpenList/Playback/Upgrade/Restore live QA.
+
+
+
+## تسلسل التنفيذ الملزم — Prompts 1–5 (2026-12-10)
+
+التنفيذ متسلسل بين البرومبتات: P1 (KH-013 + AI-029) ثم P2 (KH-014 + SA-001 + AI-030) ثم P3 (KH-015 + SA-002) ثم P4 (KH-016 + AI-031) ثم P5 (KH-017). لا يبدأ أي مالك Prompt لاحقاً قبل إغلاق Prompt السابق؛ يبدأ تلقائياً فور إغلاق البوابة دون طلب موافقة بينية. التحليل غير المعدل للكود مسموح أثناء انتظار dependency. المرجع Issue #77 comment #7585729052.
