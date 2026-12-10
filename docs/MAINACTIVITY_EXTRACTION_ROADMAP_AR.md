@@ -109,3 +109,10 @@ CI PR [47641482693](https://github.com/SACM871/SAMASSVOD/actions/runs/4764148269
 - PR #125 أضاف اختباراً فقط، ولم يغير `MainActivity.kt`؛ يظل قياس 336,243 بايت من لقطة e550 تاريخياً حتى إعادة قياس blob على main الحالي.
 - تعديل `MainActivity.startScan()` لعرض partial/error/cancelled عبر `LocalScanResultPresenter` موجود في PR #124 فقط، وليس في main بعد.
 - لا تستنتج اكتمال استخراج MainActivity من حجم الملف؛ حافظ على خطة الاستخراج التدريجي والاختبارات قبل كل نقل مسؤولية.
+
+## تحديث خارطة استخراج MainActivity بعد KH-004 وKH-003 — 2026-12-10
+
+- KH-004 / PR #137 أضاف عرض freshness وحذف Offline Index إلى MainActivity مع عمليات SQLite محمية؛ تم دمجه عند af8588652b978bac1f13c7e2c2750d7350774871. هذا ليس استخراج شاشة من MainActivity.
+- KH-003 / PR #136 أضاف LogsScreen.kt وفصل بناء واجهة Logs عن MainActivity مع إبقاء الحالة والتنقل وAppLog في MainActivity. HEAD الحالي 8fa5d7a9dce77957d76e415ed5091c603faac568؛ CI #48519779227 SUCCESS، لكن الفرع يحتاج مزامنة main بعد KH-004 وإعادة CI قبل القبول.
+- بعد المزامنة، راجع الحفاظ على تغييرات Offline Index وLogs في MainActivity وعدم فقد أي callback أو RTL/spacing behavior.
+- لا يبدأ KH-005 تعديل MainActivity حتى قرار ملكية حصري من سالم. مراحل استخراج بقية الشاشات ما زالت مفتوحة؛ لا تدّعِ اكتمال extraction العام.

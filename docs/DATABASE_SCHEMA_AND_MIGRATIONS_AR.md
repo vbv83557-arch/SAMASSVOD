@@ -141,3 +141,11 @@ ScanDatabase.kt هو المرجع الوحيد لتعريف الجداول وا�
 - PR #125 أضاف اختباراً فقط ولم يغير schema أو migration.
 - تعديلات `ScanDatabase.kt` في PR #127 (فحص أخطاء إدخال restore) غير مدمجة؛ لا تعتبرها جزءاً من مخطط main.
 - لا توجد migration جديدة ضمن تحديث التوثيق الحالي.
+
+## تحديث بعد KH-004 / PR #137 — 2026-12-10
+
+- دمج KH-004 في main commit af8588652b978bac1f13c7e2c2750d7350774871.
+- التغيير حذف بيانات الفهرس وسجل الفحص والحالات التابعة للحساب داخل transaction؛ لا يغير schema أو SQLiteOpenHelper version 21 ولا يضيف migration.
+- الحماية من حذف فهرس أثناء Running/Paused/Interrupted scan، بما في ذلك TEMP، تتم داخل المعاملة قبل أي DELETE.
+- main CI #48521640724 SUCCESS: Lint وUnit/Robolectric وDebug APK وSigned Release APK.
+- يبقى المرجع لتعريف الجداول والترحيلات ScanDatabase.kt واختبارات ScanDatabaseMigrationTest.kt.
