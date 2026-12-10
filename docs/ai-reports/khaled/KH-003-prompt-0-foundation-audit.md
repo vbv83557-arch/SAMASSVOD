@@ -9,7 +9,7 @@ SUBMITTED — أُنجز الفصل المحدود لشاشة Logs وأُغلق�
 - Base الحالي: `origin/main` عند `9f9d9814ebe724eaa01df1dfc320c6437568d034`.
 - تمت مزامنة الفرع بدمج عادي `--no-ff`، دون rebase أو force-push.
 - فرع التنفيذ: `ai/khaled/kh-003-prompt-0-foundation-audit`.
-- Commit التنفيذ بعد المزامنة والإصلاحات: `10b019136c381df24cfc19472322bef0ab09231d`.
+- Commit التنفيذ بعد المزامنة والإصلاحات: `6ab7f0de59264626ca0ea86eb690482e17952505`.
 - Draft PR: [#136](https://github.com/vbv83557-arch/SAMASSVOD/pull/136).
 - قناة التنسيق: [Issue #77](https://github.com/vbv83557-arch/SAMASSVOD/issues/77).
 
@@ -73,8 +73,8 @@ SUBMITTED — أُنجز الفصل المحدود لشاشة Logs وأُغلق�
 - Blocked locally: `./gradlew testDebugUnitTest` و`./gradlew lintDebug` و`./gradlew assembleDebug`، لأن `gradlew` غير موجود ولا توجد Gradle نظامية.
 - Not Tested: Instrumentation، Emulator/هاتف حقيقي، SAF provider حقيقي، وOpenList live.
 - Deferred: QA الهاتف الحقيقي وSAF/OpenList الحي واختبار الأداء، وتبقى ضمن Prompt 17.
-- CI Tested: Android Lint وUnit/Robolectric وDebug APK نجحت على `10b019136c381df24cfc19472322bef0ab09231d` عبر [run 48517995480](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48517995480). Artifact Debug رقم `16391198591`، بحجم `3,859,695` bytes.
-- CI note: Signed Release skipped لأن PR Draft. بعد هذا التحديث الوثائقي سيُعاد تشغيل CI على رأس التقرير الجديد.
+- CI Tested: Android Lint وUnit/Robolectric وDebug APK نجحت على `6ab7f0de59264626ca0ea86eb690482e17952505` عبر [run 48518903053](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48518903053). Artifact Debug رقم `16388859533`، بحجم `3,866,971` bytes.
+- CI note: Signed Release skipped لأن PR Draft.
 
 ## المخاطر والقيود
 
