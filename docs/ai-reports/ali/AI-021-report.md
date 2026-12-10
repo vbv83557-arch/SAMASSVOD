@@ -117,3 +117,11 @@
 - لا اختبارات محلية Gradle أو emulator أو هاتف فعلي أو SAF/OpenList live.
 - هذا الملحق append-only، ويحافظ على ملاحظات الحالة التاريخية السابقة كما كُتبت.
 - بعد إيداع هذا التصحيح، يلزم CI جديد على exact report-bearing HEAD الناتج؛ لا تنتقل نتيجة CI السابق تلقائياً إلى commit التقرير الجديد.
+
+
+## بيانات Artifact للتشغيل #48514852502
+
+- Debug artifact: [16387339836](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48514852502/artifacts/16387339836).
+- الحجم: 3,858,598 bytes.
+- SHA-256: `ad90ca6b24c4c2fd23024aa143a98589ad5d59114bcf2cf7904d048c5f439058`.
+- artifact مرتبط بالتشغيل #48514852502 على HEAD `9f04902b65845b4109572eaf9fc0622c6eb0e7ad` فقط؛ لا يثبت نجاح commit التقرير اللاحق.
