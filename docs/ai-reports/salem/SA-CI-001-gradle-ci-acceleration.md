@@ -53,3 +53,11 @@
 - انتظار اكتمال Unit/Robolectric وDebug في CI #1066.
 - مراجعة KH-003/#136 وKH-005/#146 بعد normal sync إلى main 51df6ce، ثم قرار سالم المستقل.
 - لا ادعاء باختبار هاتف أو OpenList/SAF live؛ هذه خارج نطاق PR #152.
+
+
+## تصحيح نتيجة Main post-merge CI #1066 — [VERIFIED] — 2026-12-10
+
+اكتمل CI #1066 / Run ID 48556700557 بنجاح على main SHA 51df6ce89f0b5a37c7bedd7af389e606ad6cad11. جميع الخطوات PASS: scope guard، Android Lint، Unit/Robolectric، Debug APK، Signed Release APK، ورفع Artifacts.
+- Debug artifact #16410789224 — 3,877,472 bytes.
+- Signed Release artifact #16410783295 — 2,673,193 bytes.
+- هذا يثبت CI على main بعد الدمج فقط؛ لا يثبت اختبار هاتف أو OpenList/SAF live.
