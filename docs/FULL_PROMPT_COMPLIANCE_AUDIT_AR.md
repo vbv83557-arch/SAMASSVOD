@@ -476,3 +476,12 @@
 - SA-001/#157: audit/report + API contract documentation only، CI #1098 كان IN_PROGRESS. لا source/test code changed.
 - لا دليل على live OpenList أو physical device/SAF/playback. تبقى NOT_RUN إلى Prompt 17.
 - Findings KH-001 الأمنية (response-body logging/redaction وSecureStore hash-key collision) تبقى مفتوحة؛ لا تعتبر SA-001 قد أصلحها.
+
+
+## متابعة بوابات CI والملكية — 2026-12-10
+
+- KH-013 #155: exact-head CI #1102 SUCCESS، لكن finding source-level null-vs-zero ما زال قائماً؛ CI green لا يعني قبول.
+- AI-029 #156: exact-head CI #1100 SUCCESS؛ integration blocker قائم، والتقرير يحتاج تحديث evidence.
+- SA-001 #157: CI #1104 IN_PROGRESS على أحدث تقرير.
+- AI-030: تم السماح بالعمل المتوازي ضمن ملفات UI-only منفصلة؛ لا MainActivity/API/DB.
+- PR #158: CI #1101 SUCCESS على النسخة السابقة من تحديث الوثائق؛ بعد هذا الملحق يلزم CI جديد.
