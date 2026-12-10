@@ -728,3 +728,26 @@
 - Grid والبحث/الفرز العام للأفلام والمسلسلات موجودة. FileItem.thumbnail يقرأ من OpenList لكنه لا يُعرض في بطاقات Grid؛ تفاصيل المسلسل لا توفر بحثاً/فرزاً داخلياً؛ FileItem/RemoteEntry لا يحتويان addedAt، والفرز الزمني يعتمد modified؛ اختبار التشغيل الحقيقي وفشل الاتصال غير مكتمل.
 - Prompt 17 NOT STARTED؛ هاتف فعلي وSAF provider وOpenList live وتشغيل الوسائط والترقية/الاستعادة NOT_RUN/DEFERRED.
 - لا دمج لأي PR من أعمال علي أو خالد في هذا التحديث. سالم وحده يقرر القبول والدمج.
+
+
+## سجل قرار 2026-12-10 — توزيع Prompts 1–5 وفصل QA
+
+Current main `457de715207c760617cf7ee84ca19a62804aaa6e`; Main CI #48538432883 SUCCESS. الأعمال التي بدأت: KH-003/#136 (sync main + CI مطلوب)، KH-005/#146 (analysis-only، CI #48546258880 جارٍ وقت التحديث)، AI-023/#149 (report-only، CI #48546343962 SUCCESS). PR #148 محفوظ غير مدمج لتباعد التاريخ؛ فرع التوثيق النظيف هو البديل الجاري.
+
+الطوابير القديمة غير المبدوءة KH-006..012 وAI-024..026 متوقفة دون حذف التاريخ. التوزيع الجديد: KH-013..017، AI-029..031، SA-001..002. الترتيب العام P1→P2→P3→P4→P5 إلزامي، والملكية والاعتماديات في `docs/AI_WORK_ASSIGNMENTS.md`. PR #86 مغلق/غير مدمج ومرجع فقط.
+
+Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ الهاتف الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore NOT_RUN حتى Prompt 17.
+
+
+## تصحيح حالة AI-023 بعد الدمج — 2026-12-10
+
+- PR #149 / AI-023 قُبل كتقرير تسوية فقط بعد مراجعة سالم ودمج بدمج عادي عند `6595b5e314e8abb80e4876390168b1b0b54f28ad`.
+- Exact-head CI #48546343962 SUCCESS على `273f3c5bae6b56d8c859df06e09fa1a581ab9789`؛ Debug artifact #16405244872 (3,878,952 bytes). Signed Release SKIPPED في PR workflow.
+- لا تغييرات تطبيقية في #149. تبقى فجوتا KH-010 فقط ضمن ملكية خالد: UI Add Favorite للملف/المجلد، وRecent row metadata assertions للـlabel/kind/account/path/opened timestamp.
+- AI-023 لم يعد مهمة نشطة؛ لا يبدأ AI-029 قبل إغلاق KH-003/#136 وKH-005/#146 ومراجعة توثيقات سالم PR #151، ثم بوابة Prompt 1.
+- آخر main بعد الدمج: `6595b5e314e8abb80e4876390168b1b0b54f28ad`؛ يجب إعادة التحقق من CI على هذا SHA قبل تسجيل main post-merge PASS.
+
+
+## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
+
+[VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.
