@@ -81,6 +81,7 @@ SUBMITTED
 - Debug artifact: `16425361215`, `samavod-debug-d22ecd930f7df59f3ef47e590fc50831593651b1`, 3,899,650 bytes.
 - Tested in CI run `48587965294` on exact HEAD `dfb8d8ff2d1de802f7ae116bed697132451c6bf3`: Android scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
 - Debug artifact: `16425816977`, `samavod-debug-000d1b08393bd0ecdcad1660fdb5fbe0c47d8f12`, 3,893,094 bytes.
+- CI run `48595293994` exposed a fixture error in `DashboardDataTest`: the test named null-vs-zero passed `0L` while expecting `Unavailable`. The fixture now passes `null`, while the separate zero-byte test expects `NoIndexedStorage`.
 - Not Tested locally: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
 - Not Tested: هاتف Android فعلي، OpenList حي، SAF حي، playback واقعي؛ هذه الاختبارات مؤجلة إلى Prompt 17.
 - Deferred: production wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.
