@@ -78,3 +78,10 @@
 - Main after AI-019 report correction PR #144: `457de715207c760617cf7ee84ca19a62804aaa6e`.
 - CI #48538432883 SUCCESS: Lint, Unit/Robolectric, Debug APK and Signed Release APK; Debug #16401643294, Release #16401652690.
 - PR #144 changed only Ali's historical report; no application behavior/schema change.
+
+
+## [Unreleased] — 2026-12-10
+
+- Reassigned Prompts 1–5 into ten bounded tasks across Khaled, Ali and Salem.
+- Preserved active work and paused unstarted legacy queues without deleting historical records.
+- Defined Prompt 17 as final QA/verification only; automated CI remains required for each implementation PR.
