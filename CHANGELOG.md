@@ -174,3 +174,8 @@
 - Added fail-closed local SAF snapshot/hash revalidation, duplicate-only deletion guardrails, cloud duplicate revalidation and disjoint outcome reporting; 30 targeted tests passed.
 - Post-merge main CI 48780177959 passed on 254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23, including Signed Release APK.
 
+
+
+## Unreleased — 2026-12-11
+
+- SA-002 / PR #162 hardened local/cloud duplicate cleanup: fail-closed revalidation, explicit outcome classification, conservative hash-confirmed cloud selection, per-item failure continuation and cancellation checkpoints. Merged at `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`; post-merge main CI #48780177959 passed on that exact SHA. Live provider race limitations remain documented for Prompt 17.
