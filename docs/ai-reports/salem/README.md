@@ -182,3 +182,7 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 ## تحديث 2026-12-11
 
 - [SA-CI-003 — ترحيل CI العام وحالة دفعة الفريق](SA-CI-003-live-ci-migration-and-team-status-2026-12-11.md): توثيق exact-SHA webhook smoke test، حدود CI العام مقابل Signed Release الخاص، حالة PRs علي وخالد وسعود، والقيود المفتوحة في poller وKV dedup.
+
+
+## تقارير الحالة والتقدم
+- [لوحة تقدم الفريق Prompts 0–16 — 2026-12-11](SA-PROGRESS-DASHBOARD-2026-12-11.md): حالة main، تقدم كل Prompt، مهام علي وخالد وسعود وسالم، CI exact-head، التعارضات والبوابات.
