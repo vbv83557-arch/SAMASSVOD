@@ -2523,6 +2523,47 @@ class MainActivity:Activity(){
     private fun organize(target:Uri){val items=db.items().filter{it.uri in selected};Thread{val done=items.count{files.copy(it,target,organizingMove)};runOnUiThread{selected.clear();Toast.makeText(this,"$done ${Tr.text(this,"done")}",Toast.LENGTH_SHORT).show();renderSection()}}.start()}
     private fun startScan(uri:Uri){scanning=true;scanPaused=false;scanCount=0;scanLastUiUpdate=0L;section=Sections.SCAN;renderSection();engine.scan(uri,{n,name->scanCount=n;val now=android.os.SystemClock.elapsedRealtime();if(now-scanLastUiUpdate>=300L||n==1){scanLastUiUpdate=now;runOnUiThread{body.findViewWithTag<TextView>("scan_progress")?.text="$n • $name"}}},{result->runOnUiThread{scanning=false;scanPaused=false;val ar=LanguageManager.rtl(this);val message=LocalScanResultPresenter.present(result,ar).message;Toast.makeText(this,message,Toast.LENGTH_LONG).show();renderSection()}})}
     private fun confirmDelete(uris:Set<String>){AlertDialog.Builder(this).setMessage(Tr.text(this,"confirmDelete")).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"delete")){_,_->val safe=DuplicateCleanupPolicy.safeSelection(cleanup.groups(),uris);val protectedCount=uris.size-safe.size;val n=cleanup.remove(uris);selected.clear();val detail=if(protectedCount>0)" • $protectedCount kept" else "";Toast.makeText(this,"$n ${Tr.text(this,"done")}$detail",Toast.LENGTH_SHORT).show();renderSection()}.show()}
+    private fun confirmDuplicateDelete(uris:Set<String>){
+        if(uris.isEmpty())return
+        val ar=LanguageManager.rtl(this)
+        val plan=cleanup.previewDuplicates(uris)
+        val current=db.items().associateBy{it.uri}
+        val deleting=plan.deletableUris.mapNotNull{current[it]}
+        val retained=plan.retainedUris.mapNotNull{current[it]}
+        if(deleting.isEmpty()){
+            Toast.makeText(this,if(ar)"لم تعد العناصر المحددة ضمن مجموعة مكررات قابلة للحذف." else "The selection is no longer part of a deletable duplicate group.",Toast.LENGTH_LONG).show()
+            return
+        }
+        val paths=deleting.joinToString("\\n"){ "${it.name}\\n${it.uri}" }
+        val kept=retained.joinToString("\\n"){ "${it.name}\\n${it.uri}" }
+        val message=if(ar)
+            "سيتم حذف ${deleting.size} عنصر بعد إعادة التحقق من وجوده ومن بقاء نسخة أخرى.\\n\\nالعناصر المحددة:\\n$paths\\n\\nالنسخ التي ستبقى:\\n$kept\\n\\nالعناصر القديمة/غير الموجودة في مجموعات المكررات الحالية: ${plan.staleUris.size}"
+        else
+            "${deleting.size} item(s) will be deleted only after rechecking each document and retaining a verified copy.\\n\\nSelected items:\\n$paths\\n\\nCopies to retain:\\n$kept\\n\\nStale/non-duplicate selections skipped: ${plan.staleUris.size}"
+        AlertDialog.Builder(this).setTitle(if(ar)"تأكيد تنظيف المكررات" else "Confirm duplicate cleanup")
+            .setMessage(message).setNegativeButton(Tr.text(this,"cancel"),null)
+            .setPositiveButton(Tr.text(this,"delete")){_,_->
+                Thread{
+                    val result=cleanup.removeDuplicates(uris)
+                    runOnUiThread{
+                        dupeSelected.clear()
+                        val failed=result.failedUris.mapNotNull{current[it]}.joinToString("\\n"){ "${it.name}\\n${it.uri}" }
+                        val skipped=result.skippedUris.mapNotNull{current[it]}.joinToString("\\n"){ "${it.name}\\n${it.uri}" }
+                        val summary=if(ar)
+                            "حُذف: ${result.deletedUris.size}\\nفشل: ${result.failedUris.size}\\nتم التجاوز/تعذر التحقق: ${result.skippedUris.size}\\nنسخ محفوظة: ${result.retainedUris.size}"+
+                                (if(failed.isNotBlank())"\\n\\nالعناصر التي فشل حذفها:\\n$failed" else "")+
+                                (if(skipped.isNotBlank())"\\n\\nالعناصر التي تم تجاوزها:\\n$skipped" else "")
+                        else
+                            "Deleted: ${result.deletedUris.size}\\nFailed: ${result.failedUris.size}\\nSkipped/unverified: ${result.skippedUris.size}\\nCopies retained: ${result.retainedUris.size}"+
+                                (if(failed.isNotBlank())"\\n\\nFailed items:\\n$failed" else "")+
+                                (if(skipped.isNotBlank())"\\n\\nSkipped items:\\n$skipped" else "")
+                        AlertDialog.Builder(this).setTitle(if(ar)"نتيجة تنظيف المكررات" else "Duplicate cleanup result")
+                            .setMessage(summary).setPositiveButton(Tr.text(this,"done"),null).show()
+                        renderSection()
+                    }
+                }.start()
+            }.show()
+    }
     private fun renameSelected(){val item=db.items().find{it.uri in selected}?:return;val input=EditText(this).apply{setText(item.name);UiKit.styleInput(this)};AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"إعادة تسمية" else "Rename").setView(input).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"done")){_,_->if(files.rename(item,input.text.toString())){selected.clear();renderSection()}}.show()}
     private fun duplicates(){
         val ar=LanguageManager.rtl(this);val p=page(Tr.text(this,"duplicates"),if(ar)"لن يحذف التطبيق شيئًا إلا بعد تحديدك وتأكيدك." else "Nothing is deleted until you select it and confirm.")
@@ -2530,11 +2571,11 @@ class MainActivity:Activity(){
         Thread{val local=cleanup.groups();val cloud=accountsRepo.all().flatMap{account->db.remoteInventory(account.baseUrl).map{account to it}};cloud.groupBy{it.first}.forEach{(account,rows)->cacheIndexedSizes(account,rows.map{it.second})};val groups=DuplicateManager().remoteGroups(cloud);runOnUiThread{
             content.removeAllViews();content.addView(UiKit.text(this,if(ar)"الملفات المحلية المتطابقة" else "Exact local duplicates",17f,Ds.ink(),true))
             if(local.isEmpty())content.addView(UiKit.text(this,Tr.text(this,"noDupes"),14f,Ds.muted()))
-            local.forEach{group->val card=UiKit.card(this);card.addView(UiKit.text(this,"${group.size} × ${group.first().name}",15f,Ds.ink(),true));card.addView(UiKit.text(this,"${insights.readable(cleanup.reclaimable(group))} recoverable",12f,Ds.teal()));group.forEach{item->val line=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL};val box=CheckBox(this).apply{isChecked=item.uri in dupeSelected;buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->if(checked)dupeSelected.add(item.uri)else dupeSelected.remove(item.uri)}};line.addView(box);line.addView(UiKit.text(this@MainActivity,"${item.name}  •  ${insights.readable(item.size)}",13f,Ds.muted()));card.addView(line)};addCard(content,card)}
-            if(local.isNotEmpty()){content.addView(UiKit.button(this,Tr.text(this,"select")){dupeSelected.clear();local.forEach{dupeSelected.addAll(cleanup.autoSelect(it))};renderSection()});content.addView(UiKit.button(this,"⌫  ${Tr.text(this,"clean")} (${dupeSelected.size})",true){confirmDelete(dupeSelected.toSet());dupeSelected.clear()})}
+            local.forEach{group->val card=UiKit.card(this);card.addView(UiKit.text(this,"${group.size} × ${group.first().name}",15f,Ds.ink(),true));card.addView(UiKit.text(this,"${insights.readable(cleanup.reclaimable(group))} recoverable",12f,Ds.teal()));group.forEach{item->val line=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL};val box=CheckBox(this).apply{isChecked=item.uri in dupeSelected;buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->if(checked)dupeSelected.add(item.uri)else dupeSelected.remove(item.uri)}};line.addView(box);line.addView(UiKit.text(this@MainActivity,"${item.name}  •  ${insights.readable(item.size)}\\n${item.uri}",12f,Ds.muted()).apply{setTextIsSelectable(true)});card.addView(line)};addCard(content,card)}
+            if(local.isNotEmpty()){content.addView(UiKit.button(this,Tr.text(this,"select")){dupeSelected.clear();local.forEach{dupeSelected.addAll(cleanup.autoSelect(it))};renderSection()});content.addView(UiKit.button(this,"⌫  ${Tr.text(this,"clean")} (${dupeSelected.size})",true){confirmDuplicateDelete(dupeSelected.toSet())})}
             space(content,16);content.addView(UiKit.text(this,if(ar)"التكرارات السحابية • ملفات ومجلدات" else "Cloud duplicates • files and folders",17f,Ds.ink(),true))
             if(cloud.isEmpty())content.addView(UiKit.text(this,if(ar)"افحص مكتبات الحسابات لاكتشاف الملفات." else "Scan account libraries to find duplicates.",13f,Ds.muted()))
-            groups.forEach{group->val card=UiKit.card(this);card.addView(UiKit.text(this,"${if(group.folder)"📁" else "${group.items.size} ×"}  ${group.signature}",15f,Ds.ink(),true));val confidenceLabel=when(group.confidence){"hash match"->if(ar)"تطابق مؤكد • بصمة المحتوى" else "Confirmed match • content hash";"normalized name + size"->if(ar)"تطابق قوي • الاسم والحجم" else "Strong match • normalized name + size";else->if(ar)"تطابق محتمل • يلزم فحص المحتوى" else "Possible match • inspect contents"};card.addView(UiKit.text(this,"$confidenceLabel • ${if(group.folder)if(ar)"تطابق اسم فقط" else "name only; review contents" else insights.readable(group.items.firstOrNull()?.let{indexedSize(it.account,it.file)}?:0)}",12f,Ds.teal()));group.items.forEach{candidate->val key=candidate.account.baseUrl+"::"+candidate.file.path;val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL};val protected=AccountSafety.isProtected(candidate.account);val box=CheckBox(this).apply{isChecked=key in cloudDuplicateSelected;buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->if(checked)cloudDuplicateSelected.add(key)else cloudDuplicateSelected.remove(key)}};row.addView(box);row.addView(UiKit.text(this@MainActivity,"${candidate.account.name}${if(protected)" 🔒" else ""}\n${candidate.file.path}  •  ${insights.readable(indexedSize(candidate.account,candidate.file))}  •  ${candidate.file.modified}",12f,Ds.muted()),LinearLayout.LayoutParams(0,-2,1f));card.addView(row)};card.addView(UiKit.button(this,if(ar)"مراجعة آمنة للمجموعة" else "Review group safely"){showDuplicateGroupReview(group)});addCard(content,card)}
+            groups.forEach{group->val card=UiKit.card(this);card.addView(UiKit.text(this,"${if(group.folder)"📁" else "${group.items.size} ×"}  ${group.signature}",15f,Ds.ink(),true));val confidenceLabel=when{group.folder->if(ar)"مجلدات • تطابق اسم فقط؛ لا حذف من اقتراحات المكررات" else "Folders • name-only match; cleanup disabled";group.confidence=="hash match"->if(ar)"تطابق مؤكد • بصمة المحتوى" else "Confirmed match • content hash";group.confidence=="normalized name + size"->if(ar)"تطابق محتمل • الاسم والحجم فقط" else "Possible match • normalized name + size";else->if(ar)"تطابق محتمل • يلزم فحص المحتوى" else "Possible match • inspect contents"};card.addView(UiKit.text(this,"$confidenceLabel • ${if(group.folder)if(ar)"تطابق اسم فقط" else "name only; review contents" else insights.readable(group.items.firstOrNull()?.let{indexedSize(it.account,it.file)}?:0)}",12f,Ds.teal()));group.items.forEach{candidate->val key=candidate.account.baseUrl+"::"+candidate.file.path;val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL};val protected=AccountSafety.isProtected(candidate.account);val box=CheckBox(this).apply{isEnabled=!group.folder;isChecked=!group.folder&&key in cloudDuplicateSelected;buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->if(group.folder){isChecked=false;cloudDuplicateSelected.remove(key)}else if(checked)cloudDuplicateSelected.add(key)else cloudDuplicateSelected.remove(key)}};row.addView(box);row.addView(UiKit.text(this@MainActivity,"${candidate.account.name}${if(protected)" 🔒" else ""}\n${candidate.file.path}  •  ${insights.readable(indexedSize(candidate.account,candidate.file))}  •  ${candidate.file.modified}",12f,Ds.muted()),LinearLayout.LayoutParams(0,-2,1f));card.addView(row)};card.addView(UiKit.button(this,if(ar)"مراجعة آمنة للمجموعة" else "Review group safely"){showDuplicateGroupReview(group)});addCard(content,card)}
             if(groups.isNotEmpty()){content.addView(UiKit.button(this,if(ar)"تحديد النسخ الأقدم" else "Select older copies"){cloudDuplicateSelected.clear();cloudDuplicateSelected.addAll(CloudDuplicateCleanupPolicy.olderKeys(groups));renderSection()});content.addView(UiKit.button(this,if(ar)"حذف المحدد (${cloudDuplicateSelected.size})" else "Delete selected (${cloudDuplicateSelected.size})",true){confirmCloudDuplicateDelete(groups,cloudDuplicateSelected.toSet())})}
         }}.start()
     }
@@ -2553,12 +2594,21 @@ class MainActivity:Activity(){
     private fun List<RemoteDuplicateGroup>.flattenItems(keys:Set<String>):List<CloudDuplicateItem> = flatMap{it.items}.filter{it.account.baseUrl+"::"+it.file.path in keys}
     private fun confirmCloudDuplicateDelete(groups:List<RemoteDuplicateGroup>,requestedKeys:Set<String>){
         val plan=CloudDuplicateCleanupPolicy.plan(groups,requestedKeys)
-        val candidates=groups.flatMap{it.items}.associateBy{it.account.baseUrl+"::"+it.file.path}
+        val candidates=groups.flatMap{it.items}.associateBy{CloudDuplicateCleanupPolicy.key(it)}
         val items=plan.deletableKeys.mapNotNull{candidates[it]}
         val retained=plan.retainedKeys.mapNotNull{candidates[it]}
-        if(items.isEmpty())return
+        if(items.isEmpty()){
+            if(plan.reviewOnlyKeys.isNotEmpty())Toast.makeText(this,if(LanguageManager.rtl(this))"مجموعات المجلدات للمراجعة فقط؛ لا يمكن حذفها من اقتراحات المكررات." else "Folder groups are review-only and cannot be deleted from duplicate suggestions.",Toast.LENGTH_LONG).show()
+            return
+        }
         val ar=LanguageManager.rtl(this)
-        val message="${items.size} items • ${insights.readable(items.sumOf{indexedSize(it.account,it.file)})}\n${if(ar)"نسخ محفوظة محمية من الحذف" else "Copies protected and retained"}: ${retained.size}${if(items.any{it.file.isDirectory})if(ar)"\nسيحذف OpenList محتوى المجلدات المحددة." else "\nOpenList will delete selected folders recursively." else ""}\n\n${if(ar)"الحسابات المكتملة تتطلب تأكيداً إضافياً بكتابة اسم الحساب قبل الحذف." else "Completed accounts require typing the account name before deletion."}"
+        val paths=items.joinToString("\\n\\n"){ "${it.account.name}\\n${it.file.path}" }
+        val kept=retained.joinToString("\\n\\n"){ "${it.account.name}\\n${it.file.path}" }
+        val message="${items.size} items • ${insights.readable(items.sumOf{indexedSize(it.account,it.file)})}\\n"+
+            "${if(ar)"نسخ محفوظة" else "Copies retained"}: ${retained.size}\\n\\n"+
+            "${if(ar)"المسارات التي ستُحذف بعد إعادة التحقق:" else "Paths to delete after revalidation:"}\\n$paths\\n\\n"+
+            "${if(ar)"المسارات التي ستبقى:" else "Paths to retain:"}\\n$kept\\n\\n"+
+            "${if(ar)"الحسابات المكتملة تتطلب تأكيداً إضافياً بكتابة اسم الحساب قبل الحذف." else "Completed accounts require typing the account name before deletion."}"
         AlertDialog.Builder(this).setTitle(if(ar)"مراجعة حذف النسخ المحددة" else "Review selected duplicate deletion")
             .setMessage(message).setNegativeButton(Tr.text(this,"cancel"),null)
             .setPositiveButton(Tr.text(this,"delete")){_,_->
@@ -2567,25 +2617,34 @@ class MainActivity:Activity(){
                     operationQueue.enqueue("Delete cloud duplicates","${items.size} selected","",items.size,accountUrls=items.map{it.account.baseUrl}.toSet()){ctx->
                         val repositories=mutableMapOf<String,OpenListRepository>()
                         fun repositoryFor(candidate:CloudDuplicateItem):OpenListRepository{
-                            val profile=profiles[candidate.account.baseUrl]?:throw IllegalStateException("Account is no longer saved")
+                            val profile=profiles[candidate.account.baseUrl]?:throw IllegalStateException("Account is no longer saved: ${candidate.account.baseUrl}")
                             return repositories.getOrPut(profile.baseUrl){OpenListRepository(OpenListApi(ConnectionConfig(profile.baseUrl,accountsRepo.token(profile))),cache,profile.baseUrl)}
                         }
-                        (retained+items).forEach{candidate->
+                        fun verifyCandidate(candidate:CloudDuplicateItem){
                             ctx.checkpoint()
-                            val detail=repositoryFor(candidate).details(candidate.file.path)
-                            if(detail !is ApiResult.Success)throw IllegalStateException((detail as? ApiResult.Failure)?.message?:"Item could not be verified")
-                            if(detail.value.item.isDirectory!=candidate.file.isDirectory||(!candidate.file.isDirectory&&detail.value.item.size!=candidate.file.size)||(candidate.file.hash!=null&&detail.value.item.hash!=candidate.file.hash))throw IllegalStateException("Duplicate changed since the scan: ${candidate.file.path}")
+                            when(val detail=repositoryFor(candidate).details(candidate.file.path)){
+                                is ApiResult.Success->if(!CloudDuplicateCleanupPolicy.matchesSnapshot(candidate,detail.value.item))throw IllegalStateException("Duplicate changed since the scan: ${candidate.file.path}")
+                                is ApiResult.Failure->throw IllegalStateException("Could not revalidate ${candidate.file.path}: ${detail.message}")
+                                else->throw IllegalStateException("Could not revalidate ${candidate.file.path}")
+                            }
                         }
+                        (retained+items).distinctBy{CloudDuplicateCleanupPolicy.key(it)}.forEach(::verifyCandidate)
                         items.forEachIndexed{index,candidate->
                             ctx.checkpoint()
+                            val candidateKey=CloudDuplicateCleanupPolicy.key(candidate)
+                            val group=groups.firstOrNull{!it.folder&&it.items.any{CloudDuplicateCleanupPolicy.key(it)==candidateKey}}
+                                ?:throw IllegalStateException("Duplicate group is no longer available: ${candidate.file.path}")
+                            val survivor=group.items.firstOrNull{CloudDuplicateCleanupPolicy.key(it) in plan.retainedKeys}
+                                ?:throw IllegalStateException("No retained copy is recorded for duplicate group: ${candidate.file.path}")
+                            verifyCandidate(survivor)
+                            verifyCandidate(candidate)
                             val repo=repositoryFor(candidate)
                             val parent=candidate.file.path.substringBeforeLast('/').ifBlank{"/"}
-                            when(val result=repo.delete(parent,listOf(candidate.file.name))){
-                                is ApiResult.Success->{if(candidate.file.isDirectory)db.removeRemoteInventoryTree(candidate.account.baseUrl,candidate.file.path)else db.removeRemoteInventory(candidate.account.baseUrl,candidate.file.path)}
-                                is ApiResult.Failure->throw IllegalStateException(result.message)
-                                else->throw IllegalStateException("Delete failed")
+                            when(val result=repo.deleteIfPresent(parent,candidate.file.name)){
+                                is ApiResult.Success->{db.removeRemoteInventory(candidate.account.baseUrl,candidate.file.path);ctx.progress(index+1)}
+                                is ApiResult.Failure->throw IllegalStateException("Delete failed for ${candidate.file.path}: ${result.message}")
+                                else->throw IllegalStateException("Delete failed for ${candidate.file.path}")
                             }
-                            ctx.progress(index+1)
                         }
                     }
                     cloudDuplicateSelected.clear();section=Sections.OPERATIONS;renderSection()
