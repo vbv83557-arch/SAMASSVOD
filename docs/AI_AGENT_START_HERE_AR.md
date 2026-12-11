@@ -472,3 +472,13 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - KH-015 remains NOT_STARTED / BLOCKED until KH-014 completes and is accepted. AI-031 is merged; KH-016 remains pending. KH-017 remains Khaled-owned and pending. Prompt 17 remains NOT_STARTED.
 - Official coordination and acceptance decisions remain in GitHub Issue #77. Salem retains final review, acceptance and merge authority.
 
+
+
+## أحدث تصحيح تشغيلي — 2026-12-11
+
+[VERIFIED] current main = `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`; post-merge Main CI #48780177959 SUCCESS على exact SHA، بما يشمل Signed Release. SHA `719722c945a7e838eb55bc7cff4f19c31be400a5` هو baseline السابق قبل SA-002، وليس main الحالي.
+
+- SA-002 / PR #162 مدمج ومقبول؛ KH-015 discovery ما زال مفتوحاً.
+- KH-014 مفوض لخالد على base 254bf64 الحالي وفق Issue #77 comment 7620214799.
+- AI-032 / PR #171 Draft/CHANGES_REQUIRED؛ exact HEAD 713104dd... اجتاز CI #48776743842، لكن accessibility grouping واختبار empty-category واختبار 320x480dp والتقرير تحتاج إغلاقاً قبل القبول.
+- راجع Issue #77 وآخر main قبل كل commit؛ إذا تقدم main، ادمجه عادياً ولا تستخدم rebase/force-push.
