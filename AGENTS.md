@@ -147,3 +147,26 @@ This dated owner decision supersedes any older sentence in this file that makes 
 - This decision does not reactivate paused/superseded task IDs or change report/branch ownership.
 
 The binding decision is recorded in GitHub Issue #77 comment 7590368466.
+
+## Latest operational handoff — 2026-12-11
+
+## Latest operational status — 2026-12-11 (supersedes earlier dated snapshots)
+
+- Current main: `fb6b6756399bdef864a46080d22e61e81a2d6d9f`; main post-merge CI `48753877228` SUCCESS, including Debug and Signed Release.
+- Official coordination: [GitHub Issue #77](https://github.com/vbv83557-arch/SAMASSVOD/issues/77).
+
+### Active work
+- KH-013 / [PR #155](https://github.com/vbv83557-arch/SAMASSVOD/pull/155): contract only, exactly three files; normal main sync completed. Report-bearing HEAD `5656728dbb6153105c473f46922e0e40a2e723d7`; exact-head CI rerun `48757452262` is IN_PROGRESS after a prior cancellation. No acceptance until exact-head SUCCESS and Salem review.
+- AI-029 / [PR #156](https://github.com/vbv83557-arch/SAMASSVOD/pull/156): CI `48754577116` SUCCESS on HEAD `05b544a50afe939b2fc1e5894f9c3eba5656f59c`, but CHANGES_REQUIRED. Preserve Active Operations = Running+Waiting+Paused when all are known; retain Duplicate groups as host-owned UI metric input only (not KH-013); remove duplicate host-owned header/status/account/Operations cards from Renderer. No MainActivity wiring.
+- SA-002 / [PR #162](https://github.com/vbv83557-arch/SAMASSVOD/pull/162): current report-bearing HEAD `140e562d0fb29d53bf9c10152337c596c906ed62`; CI `48757628609` IN_PROGRESS. 23 targeted tests. Per-item Cloud cleanup failures continue safely; cancellation stops the batch.
+- Documentation reconciliation / [PR #160](https://github.com/vbv83557-arch/SAMASSVOD/pull/160): 14+ documentation/record files on a branch synced with current main; current diff and CI must be rechecked before merge.
+
+### Completed, limited scope
+- AI-031 / PR #161 merged as independent Operations UI tests only; it does not close Prompt 4/KH-016.
+- AI-030 / PR #159 and SA-001 / PR #157 merged within their previously recorded limited scopes.
+
+### Not started / not tested
+- KH-014 File Manager core and KH-016 Operations lifecycle remain not started at this status check.
+- Prompt 17 remains NOT_STARTED.
+- Physical device, live SAF/OpenList, playback, install/upgrade/restore remain NOT_RUN/DEFERRED.
+- Signed Release is PASS only on the main push CI noted above; pull_request runs skip it.
