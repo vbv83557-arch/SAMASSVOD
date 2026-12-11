@@ -97,3 +97,18 @@
 - Commit الاختبارات: `127e77cb2e34a5d6f88ffae32e642dcaa142ae04`.
 - CI #1150 السابق يثبت HEAD السابق ذي الاختبارات الست فقط، ولا يُنسب إلى هذين الاختبارين.
 - CI على الرأس الجديد، بما فيه هذا التقرير بعد تحديثه، مطلوب؛ حالته PENDING حتى اكتمال GitHub Actions.
+
+
+## 11. نتيجة CI النهائية على نسخة الاختبارات الثمانية — 2026-12-11
+
+[VERIFIED] اكتمل CI على exact HEAD `a29163893a8f5f5c31a324a454f2e6938ee8e676` بنجاح:
+
+- Android CI run **#1156 / 48748961418**: SUCCESS.
+- Android scope guard: PASS.
+- Android Lint + Unit/Robolectric tests + Debug APK: PASS.
+- Debug artifact **#16502589374**، الاسم `samavod-debug-8851f3677a9c1aa81622d485aa80c94484c4cfb9`، الحجم **3,909,452 bytes**.
+- Signed Release APK: SKIPPED في حدث pull_request، وليس نجاحاً.
+- الاختبار المحلي: NOT_RUN.
+- هاتف فعلي وSAF/OpenList live: NOT_RUN، مؤجل إلى Prompt 17.
+
+هذا يثبت CI للنسخة ذات 8 اختبارات على الرأس المذكور. تحديث التقرير الحالي توثيقي فقط؛ سيُشغّل CI جديد على الرأس الناتج لتأكيد التقرير المحدث. الحالة SUBMITTED / بانتظار مراجعة سالم، ولا يعني نجاح CI قبول المهمة أو إغلاق Prompt 4.
