@@ -11,6 +11,9 @@ class FileOps(private val context:Context,private val db:ScanDatabase) {
      * is insufficient: metadata and the small-file SHA-256 must still match before deletion.
      */
     fun exists(item:MediaItem):Boolean=try{
+        // ScanEngine only indexes SHA-256 for local files up to 8 MiB. Be conservative for
+        // restored/legacy rows too: never stream an arbitrarily large file during cleanup.
+        if(item.hash.isBlank()||item.size>8L*1024*1024)return false
         val uri=Uri.parse(item.uri)
         val projection=arrayOf(
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -24,6 +27,8 @@ class FileOps(private val context:Context,private val db:ScanDatabase) {
             val mime=cursor.getString(1)?:"application/octet-stream"
             val size=cursor.getLong(2).coerceAtLeast(0)
             val modified=cursor.getLong(3)
+            // Reject metadata changes before opening and hashing the content stream.
+            if(name!=item.name||mime!=item.mime||size!=item.size||modified!=item.modified)return false
             val hash=context.contentResolver.openInputStream(uri)?.use{input->
                 val digest=MessageDigest.getInstance("SHA-256")
                 val buffer=ByteArray(32*1024)
