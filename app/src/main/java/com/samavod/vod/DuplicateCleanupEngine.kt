@@ -73,6 +73,7 @@ class DuplicateCleanupEngine(
                 // Recheck the survivor immediately before each delete. If it disappeared,
                 // promote another still-existing copy and remove it from the delete queue.
                 if (survivor.uri == candidate.uri || !ops.exists(survivor)) {
+                    retained.remove(survivor.uri)
                     val alternative = group
                         .filterNot { it.uri == candidate.uri || it.uri in deleted }
                         .sortedWith(compareByDescending<MediaItem> { it.modified }.thenByDescending { it.uri })
