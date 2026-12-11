@@ -363,3 +363,21 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - CI `48775821248`: IN_PROGRESS عند إنشاء هذا الملحق؛ لا يحتسب PASS.
 - بعد هذا الملحق يتغير report-bearing HEAD؛ يلزم CI ناجح على exact report-bearing HEAD قبل القبول والدمج.
 - Signed Release في PR workflow يبقى SKIPPED؛ Local Gradle/Lint NOT_RUN؛ physical device/live SAF/OpenList NOT_RUN إلى Prompt 17.
+
+## Local SAF snapshot verification and bounded hashing — 2026-12-11
+
+[VERIFIED] تمت إضافة تحقق snapshot محلي حقيقي داخل `FileOps.exists` وليس مجرد اختبار سياسة معزول:
+- يقرأ الاسم وMIME والحجم ووقت التعديل من SAF، ويرفض أي اختلاف عن سجل الفهرس قبل فتح stream.
+- يحسب SHA-256 ويقارنه ببصمة الفهرس قبل اعتبار النسخة موجودة وصالحة للحذف.
+- ScanEngine يخزن hash للملفات المحلية حتى 8 MiB فقط؛ لذلك أضيف حد صريح في FileOps لرفض الملفات الأكبر أو السجلات التي لا تحتوي hash، حتى لا يبدأ cleanup بقراءة ملف كبير بالكامل أو يعتبره صالحاً دون دليل hash.
+- يظل فشل query/stream/metadata/hash تحققاً غير ناجح يؤدي إلى skip، وليس fallback إلى الحذف.
+- سياسة `matchesSnapshot` مغطاة باختبار تطابق كامل واختبار رفض تغيّر الاسم/MIME/الحجم/التاريخ/hash.
+- تحسين إضافي: يتم رفض اختلاف metadata قبل فتح stream وحساب SHA-256 لتجنب قراءة المحتوى عند فشل التحقق المبكر.
+
+### جرد الاختبارات بعد إضافات snapshot ونتيجة العنصر
+- Local policy: 9.
+- Local engine: 8.
+- Cloud policy/executor: 12.
+- **الإجمالي: 29 اختباراً مستهدفاً.**
+
+هذا التعديل يغيّر FileOps والتقرير ويستلزم exact report-bearing CI جديداً؛ لا قبول قبل نجاحه ومراجعة سالم النهائية. لا يوجد اختبار SAF provider حي أو هاتف فعلي؛ ذلك مؤجل إلى Prompt 17.
