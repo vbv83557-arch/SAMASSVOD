@@ -306,4 +306,26 @@ class OperationQueueTest {
         assertEquals(0, secondStarted.get())
         assertEquals("Cancelled", database!!.tasks().first { it.id == secondId }.status)
     }
+
+    @Test
+    fun identicalActiveOperationsReuseExistingTaskButDifferentTargetIsQueued() {
+        val firstStarted = CountDownLatch(1)
+        val releaseFirst = CountDownLatch(1)
+        val dbQueue = newQueue()
+        val work: OperationWork = OperationWork {
+            firstStarted.countDown()
+            releaseFirst.await(5, TimeUnit.SECONDS)
+            it.progress(1)
+        }
+
+        val firstId = dbQueue.enqueue("Download", "/remote/same", "content://same", 1, work = work)
+        assertTrue(firstStarted.await(5, TimeUnit.SECONDS))
+        val duplicateId = dbQueue.enqueue("Download", "/remote/same", "content://same", 1, work = work)
+        val differentTargetId = dbQueue.enqueue("Download", "/remote/same", "content://other", 1, work = work)
+
+        assertEquals(firstId, duplicateId)
+        assertTrue(firstId != differentTargetId)
+        assertEquals(2, database!!.tasks().size)
+        releaseFirst.countDown()
+    }
 }

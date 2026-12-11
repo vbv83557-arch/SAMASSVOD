@@ -18,6 +18,7 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
     private val safeRetryAfterProgress=ConcurrentHashMap.newKeySet<Long>()
     private val retryInFlight=ConcurrentHashMap.newKeySet<Long>()
     private val retryOriginByTask=ConcurrentHashMap<Long,Long>()
+    private val activeKeys=ConcurrentHashMap<String,Long>()
     @Volatile private var recoveryResolver:((FileOperation)->OperationWork?)?=null
     init { db.markInterruptedTasks() }
 
@@ -27,7 +28,17 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
         enqueueInternal(type,source,target,total,retrySafeAfterProgress,resumePayload,accountUrls,accountScopeKnown,null,work)
 
     private fun enqueueInternal(type:String,source:String,target:String,total:Int,retrySafeAfterProgress:Boolean,resumePayload:String,accountUrls:Set<String>,accountScopeKnown:Boolean,retryOriginId:Long?,work:OperationWork):Long{
+        val key=operationKey(type,source,target,resumePayload,accountUrls)
+        activeKeys[key]?.let{return it}
+        db.tasks().firstOrNull { task ->
+            task.status in setOf("Waiting","Running","Paused") &&
+                operationKey(task.type,task.source,task.target,task.resumePayload,db.operationAccounts(task.id).toSet())==key
+        }?.let { existing ->
+            activeKeys.putIfAbsent(key,existing.id)
+            return existing.id
+        }
         val id=db.newTask(type,source,target,total,resumePayload,accountUrls,accountScopeKnown)
+        activeKeys[key]=id
         if(retryOriginId!=null)retryOriginByTask[id]=retryOriginId;val stop=AtomicBoolean(false);val hold=AtomicBoolean(false)
         cancelled[id]=stop;paused[id]=hold;retryable[id]=work;if(retrySafeAfterProgress)safeRetryAfterProgress.add(id)
         val future=FutureTask<Unit>(Runnable {
@@ -41,7 +52,7 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
             }catch(e:Exception){
                 if(stop.get()||e is InterruptedException){db.updateTask(id,"Cancelled",error="Stopped between operation steps");AppLog.info("queue:$type","Cancelled between steps")}
                 else{db.updateTask(id,"Failed",error=e.message?:"Operation failed");AppLog.error("queue:$type",e)};onUpdate(id)
-            }finally{activeContexts.remove(id);running.remove(id);cancelled.remove(id);paused.remove(id);retryOriginByTask.remove(id)?.let{retryInFlight.remove(it)}}
+            }finally{activeContexts.remove(id);running.remove(id);cancelled.remove(id);paused.remove(id);activeKeys.remove(key,id);retryOriginByTask.remove(id)?.let{retryInFlight.remove(it)}}
         }, Unit)
         running[id]=future
         executor.execute(future)
@@ -49,7 +60,7 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
     }
     fun pause(id:Long):Boolean{val flag=paused[id]?:return false;if(db.tasks().find{it.id==id}?.status!="Running")return false;flag.set(true);db.updateTask(id,"Paused");onUpdate(id);return true}
     fun resume(id:Long):Boolean{val flag=paused[id]?:return false;if(db.tasks().find{it.id==id}?.status!="Paused")return false;flag.set(false);db.updateTask(id,"Running");onUpdate(id);return true}
-    fun cancel(id:Long):Boolean{val flag=cancelled[id]?:return false;flag.set(true);paused[id]?.set(false);activeContexts[id]?.signalCancellation();if(db.tasks().find{it.id==id}?.status=="Waiting"){val future=running[id];if(future?.cancel(false)==true){db.updateTask(id,"Cancelled");running.remove(id);cancelled.remove(id);paused.remove(id);retryOriginByTask.remove(id)?.let{retryInFlight.remove(it)};onUpdate(id)}};return true}
+    fun cancel(id:Long):Boolean{val flag=cancelled[id]?:return false;flag.set(true);paused[id]?.set(false);activeContexts[id]?.signalCancellation();val task=db.tasks().find{it.id==id};if(task?.status=="Waiting"){val future=running[id];if(future?.cancel(false)==true){activeKeys.remove(operationKey(task.type,task.source,task.target,task.resumePayload,db.operationAccounts(id).toSet()),id);db.updateTask(id,"Cancelled");running.remove(id);cancelled.remove(id);paused.remove(id);retryOriginByTask.remove(id)?.let{retryInFlight.remove(it)};onUpdate(id)}};return true}
     private fun workFor(task:FileOperation):OperationWork?=retryable[task.id]?:recoveryResolver?.invoke(task)
     private fun persistedRetryIsSafe(task:FileOperation):Boolean=try{org.json.JSONObject(task.resumePayload).optBoolean("safeRetryAfterProgress")}catch(_:Exception){false}
     fun canRetry(id:Long):Boolean{val task=db.tasks().firstOrNull{it.id==id}?:return false;if(task.status!="Failed"&&task.status!="Cancelled")return false;if(id !in safeRetryAfterProgress&&!persistedRetryIsSafe(task))return false;return try{workFor(task)!=null}catch(_:Exception){false}}
@@ -66,6 +77,8 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
         }
     }
     fun close(){executor.shutdown()}
+    private fun operationKey(type:String,source:String,target:String,resumePayload:String,accountUrls:Set<String>):String =
+        listOf(type,source,target,resumePayload,accountUrls.toList().sorted().joinToString(",")).joinToString("\u0000")
 }
 
 fun interface OperationWork{fun run(context:OperationContext)}
