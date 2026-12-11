@@ -64,7 +64,8 @@ class DuplicateCleanupEngineTest {
             .removeDuplicates(setOf(old.uri, newest.uri))
 
         assertTrue(result.deletedUris.isEmpty())
-        assertEquals(setOf(old.uri, newest.uri), result.skippedUris)
+        assertEquals(setOf(newest.uri), result.skippedUris)
+        assertEquals(setOf(old.uri), result.retainedUris)
         assertEquals(2, current.size)
     }
 
@@ -95,4 +96,35 @@ class DuplicateCleanupEngineTest {
         val known = listOf(item("content://old", 100), item("content://new", 200))
         assertEquals(setOf("content://old"), engine(known.toMutableList()).autoSelect(known))
     }
+
+    @Test
+    fun refreshesDuplicateMembershipBeforeEveryCandidateDelete() {
+        val old = item("content://old", 100)
+        val middle = item("content://middle", 200)
+        val newest = item("content://newest", 300)
+        val current = mutableListOf(old, middle, newest)
+        val cleanup = DuplicateCleanupEngine(
+            groupsProvider = {
+                current.filter { it.hash.isNotBlank() }
+                    .groupBy { it.hash }
+                    .values
+                    .map { it.distinctBy { item -> item.uri } }
+                    .filter { it.size > 1 }
+            },
+            itemsProvider = { current.toList() },
+            existsItem = { candidate -> current.any { it.uri == candidate.uri } },
+            deleteItem = { candidate ->
+                current.removeAll { it.uri == candidate.uri || it.uri == middle.uri }
+                true
+            },
+        )
+
+        val result = cleanup.removeDuplicates(setOf(old.uri, middle.uri))
+
+        assertEquals(setOf(old.uri), result.deletedUris)
+        assertEquals(setOf(middle.uri), result.skippedUris)
+        assertTrue(result.retainedUris.contains(newest.uri))
+        assertEquals(listOf(newest.uri), current.map { it.uri })
+    }
+
 }
