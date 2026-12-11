@@ -2630,22 +2630,46 @@ class MainActivity:Activity(){
                             }
                         }
                         (retained+items).distinctBy{CloudDuplicateCleanupPolicy.key(it)}.forEach(::verifyCandidate)
-                        items.forEachIndexed{index,candidate->
+                        val failures = mutableListOf<String>()
+                        var deletedCount = 0
+                        items.forEachIndexed { index, candidate ->
                             ctx.checkpoint()
-                            val candidateKey=CloudDuplicateCleanupPolicy.key(candidate)
-                            val group=groups.firstOrNull{!it.folder&&it.items.any{CloudDuplicateCleanupPolicy.key(it)==candidateKey}}
-                                ?:throw IllegalStateException("Duplicate group is no longer available: ${candidate.file.path}")
-                            val survivor=group.items.firstOrNull{CloudDuplicateCleanupPolicy.key(it) in plan.retainedKeys}
-                                ?:throw IllegalStateException("No retained copy is recorded for duplicate group: ${candidate.file.path}")
-                            verifyCandidate(survivor)
-                            verifyCandidate(candidate)
-                            val repo=repositoryFor(candidate)
-                            val parent=candidate.file.path.substringBeforeLast('/').ifBlank{"/"}
-                            when(val result=repo.deleteIfPresent(parent,candidate.file.name)){
-                                is ApiResult.Success->{db.removeRemoteInventory(candidate.account.baseUrl,candidate.file.path);ctx.progress(index+1)}
-                                is ApiResult.Failure->throw IllegalStateException("Delete failed for ${candidate.file.path}: ${result.message}")
-                                else->throw IllegalStateException("Delete failed for ${candidate.file.path}")
+                            val failure = try {
+                                val candidateKey = CloudDuplicateCleanupPolicy.key(candidate)
+                                val group = groups.firstOrNull {
+                                    !it.folder && it.items.any { CloudDuplicateCleanupPolicy.key(it) == candidateKey }
+                                } ?: throw IllegalStateException("Duplicate group is no longer available: \${candidate.file.path}")
+                                val survivor = group.items.firstOrNull {
+                                    CloudDuplicateCleanupPolicy.key(it) in plan.retainedKeys
+                                } ?: throw IllegalStateException("No retained copy is recorded for duplicate group: \${candidate.file.path}")
+                                verifyCandidate(survivor)
+                                verifyCandidate(candidate)
+                                val repo = repositoryFor(candidate)
+                                val parent = candidate.file.path.substringBeforeLast('/').ifBlank { "/" }
+                                when (val result = repo.deleteIfPresent(parent, candidate.file.name)) {
+                                    is ApiResult.Success -> {
+                                        db.removeRemoteInventory(candidate.account.baseUrl, candidate.file.path)
+                                        deletedCount++
+                                        null
+                                    }
+                                    is ApiResult.Failure -> result.message
+                                    ApiResult.Cancelled -> throw InterruptedException("Cancelled by user")
+                                    ApiResult.Loading -> "Delete did not finish"
+                                }
+                            } catch (cancelled: InterruptedException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                error.message ?: "Delete failed"
                             }
+                            if (failure != null) {
+                                failures += "\${candidate.account.name} • \${candidate.file.path}: $failure"
+                            }
+                            ctx.progress(index + 1)
+                        }
+                        if (failures.isNotEmpty()) {
+                            throw IllegalStateException(
+                                "Deleted $deletedCount of \${items.size}; failed \${failures.size}:\\n\${failures.joinToString("\\n")}"
+                            )
                         }
                     }
                     cloudDuplicateSelected.clear();section=Sections.OPERATIONS;renderSection()
