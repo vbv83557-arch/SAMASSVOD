@@ -2603,7 +2603,16 @@ class MainActivity:Activity(){
             return
         }
         val ar=LanguageManager.rtl(this)
-        val paths=items.joinToString("\n\n"){ "${it.account.name}\n${it.file.path}" }
+        val confidenceByKey=groups.flatMap{group->group.items.map{CloudDuplicateCleanupPolicy.key(it) to group.confidence}}.toMap()
+        val paths=items.joinToString("\n\n"){item->
+            val confidence=confidenceByKey[CloudDuplicateCleanupPolicy.key(item)]
+            val note=when(confidence){
+                "hash match"->if(ar)"تطابق مؤكد ببصمة المحتوى" else "Confirmed content-hash match"
+                "normalized name + size"->if(ar)"تطابق محتمل: الاسم والحجم فقط؛ المحتوى غير مثبت" else "Possible match: name + size only; content is not verified"
+                else->if(ar)"تطابق يحتاج مراجعة" else "Match requires review"
+            }
+            "${item.account.name}\n${item.file.path}".let{"$note\n$it"}
+        }
         val kept=retained.joinToString("\n\n"){ "${it.account.name}\n${it.file.path}" }
         val message="${items.size} items • ${insights.readable(items.sumOf{indexedSize(it.account,it.file)})}\n"+
             "${if(ar)"نسخ محفوظة" else "Copies retained"}: ${retained.size}\n\n"+
