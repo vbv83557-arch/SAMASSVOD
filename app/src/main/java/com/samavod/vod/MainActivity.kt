@@ -2632,10 +2632,13 @@ class MainActivity:Activity(){
                         }
                         fun verifyCandidate(candidate:CloudDuplicateItem){
                             ctx.checkpoint()
-                            when(val detail=repositoryFor(candidate).details(candidate.file.path)){
+                            val detail = repositoryFor(candidate).details(candidate.file.path)
+                            CloudDuplicateCleanupPolicy.throwIfCancelled(detail)
+                            when(detail){
                                 is ApiResult.Success->if(!CloudDuplicateCleanupPolicy.matchesSnapshot(candidate,detail.value.item))throw IllegalStateException("Duplicate changed since the scan: ${candidate.file.path}")
                                 is ApiResult.Failure->throw IllegalStateException("Could not revalidate ${candidate.file.path}: ${detail.message}")
-                                else->throw IllegalStateException("Could not revalidate ${candidate.file.path}")
+                                ApiResult.Loading->throw IllegalStateException("Could not revalidate ${candidate.file.path}: request is still loading")
+                                ApiResult.Cancelled->throw InterruptedException("Cloud duplicate verification cancelled")
                             }
                         }
                         val failures = mutableListOf<String>()
