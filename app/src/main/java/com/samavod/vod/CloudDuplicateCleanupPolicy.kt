@@ -61,3 +61,29 @@ internal object CloudDuplicateCleanupPolicy {
             current.modified == candidate.file.modified &&
             (candidate.file.hash.isNullOrBlank() || current.hash == candidate.file.hash)
 }
+
+/**
+ * Executes each cloud duplicate deletion independently. A failed revalidation or delete is
+ * reported for that candidate without preventing later safe candidates from being attempted.
+ * Cancellation is control flow and must stop the batch immediately.
+ */
+internal object CloudDuplicateCleanupExecutor {
+    fun <T> execute(
+        candidates: List<T>,
+        attempt: (T) -> String?,
+        onFailure: (T, String) -> Unit,
+        onProgress: (Int) -> Unit
+    ) {
+        candidates.forEachIndexed { index, candidate ->
+            val failure = try {
+                attempt(candidate)
+            } catch (cancelled: InterruptedException) {
+                throw cancelled
+            } catch (error: Exception) {
+                error.message ?: "Delete failed"
+            }
+            if (failure != null) onFailure(candidate, failure)
+            onProgress(index + 1)
+        }
+    }
+}
