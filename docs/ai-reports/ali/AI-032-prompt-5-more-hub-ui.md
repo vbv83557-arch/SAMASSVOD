@@ -175,3 +175,23 @@ PR #171 is already open as Draft. Await Android scope guard/Lint/Unit-Robolectri
 [VERIFIED] انتقل مسار CI اليومي بقرار سالم في Issue #77 comment 7632417658 إلى `vbv83557-arch/SAMASSVOD_CI` عبر push relay، مع checkout للـexact source SHA. هذا المسار يثبت Android Lint + Unit/Robolectric + Debug APK فقط؛ لا يثبت Signed Release. لا تزال اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore = **NOT_RUN**.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ لا self-approval ولا merge. قرار القبول والدمج لسالم.
+
+
+## نتيجة CI النهائي على report-bearing HEAD — 2026-12-11
+
+[VERIFIED] اكتمل SAMASSVOD_CI run **48861428415** بنتيجة **SUCCESS**. عنوان التشغيل يسجل فرع المهمة وsource SHA الدقيق `5aa3772ed311c5f79e95a9f1d91b58421507ba46`، كما تؤكد خطوات التشغيل نجاح `Checkout exact private source revision` و`Record and verify exact source commit` قبل بناء Android.
+
+نجحت جميع الخطوات الأساسية في Android job: JDK 21، Gradle 9.9.3، تثبيت Android platform/build tools، إعداد SDK، تحقق Gradle/project، ثم **Android Lint + unit tests + Debug APK build**، وأخيراً **Upload Debug APK**.
+
+Artifact الناتج من التشغيل نفسه:
+- Artifact ID: **16561729521**.
+- الاسم: `samavod-debug-5aa3772ed311c5f79e95a9f1d91b58421507ba46`.
+- الحجم: **3,636,879 bytes**.
+- SHA-256: `a69a57d7c77669bcf7103fe03c1fd2994ef30b4944caad20e082a74cd17d8c9e`.
+- غير منتهي الصلاحية وقت التحقق.
+
+رابط التشغيل: https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48861428415
+
+**دقة الرأس:** هذا النجاح يخص exact report-bearing HEAD `5aa3772ed311c5f79e95a9f1d91b58421507ba46` قبل هذا الملحق. إضافة نتيجة CI إلى هذا التقرير تنشئ HEAD جديداً؛ لذلك يجب إعادة تشغيل push relay على commit التقرير الناتج والتحقق من SHA الجديد قبل إعلان اكتمال exact-final-HEAD validation. لا أستخدم التشغيل السابق لتغطية التعديل اللاحق.
+
+الحالة المرحلية: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ لا self-approval ولا merge. اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى **NOT_RUN**، وSigned Release خارج نطاق هذا PR workflow.
