@@ -166,3 +166,14 @@
 - SD-010: Prompt 8 format/encryption/compatibility.
 
 SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إلى خالد تحت KH-008..KH-012. لا يعيد سعود تنفيذ Prompt 10/11/14/15/16 ولا يلمس نطاقات خالد KH-014 وما بعدها أو AI-032 أو PR #160. لكل مهمة تقرير وPR منفصل، والحالة SUBMITTED/UNDER_PRIMARY_REVIEW فقط؛ القبول والدمج لسالم حصراً. التنسيق الرسمي في Issue #77.
+
+## [2026-12-11] قرار المالك — التوازي الكامل واستبدال طابور سعود
+
+[VERIFIED] Issue #77 comment 7621591125 يجيز لعلي وخالد وسعود تنفيذ المهام المستقلة بالتوازي دون انتظار بعضهم أو ACK/قبول سالم. يمكن فتح فروع متعددة لكل مالك إذا لم تتداخل الملفات؛ عند dependency يتوقف الربط فقط وتستمر الأجزاء المستقلة بfixtures/fakes اختبارية موثقة. لا كتابة متزامنة على الملف نفسه.
+
+- علي: يكمل AI-032 / PR #171 مع تحديث التقرير وCI على exact HEAD، ثم AI-029/030/031 إن بقيت غير مكتملة بعد فحص PRs والفروع؛ UI/presentation/tests المستقلة مسموحة بfixtures، دون backend أو ملفات خالد. Prompt 17 محجوب حتى اكتمال Prompts 0–16.
+- خالد: يكمل KH-014..KH-017 بالتوازي بفروع مستقلة؛ KH-014 وفق Issue #77 comment 7620214799. يمنع تداخل MainActivity/Sections/SideDrawer وOperationQueue وScanEngine؛ يعزل الجزء المتداخل أو يسجله BLOCKED. لا يكرر منطق SA-002.
+- سعود: ثلاث مهام READ-ONLY فقط: SD-006 Prompt 6 scan correctness؛ SD-007 Prompt 6 backup execution/atomicity/scheduling؛ SD-008 Prompt 8 backup/restore integrity/privacy/compatibility. تقاريرها بالترتيب في docs/ai-reports/saud/SD-006-prompt-6-scan-correctness.md وSD-007-prompt-6-backup-execution.md وSD-008-prompt-8-backup-restore-integrity.md. قائمة SD-006..SD-010 السابقة superseded؛ SD-009/SD-010 جُمعتا ضمن SD-008. لكل مهمة فرع وPR مستقل، ولا انتظار لمراجعة السابقة لبدء التالية.
+- سالم يؤجل بدء دفعة الدمج حتى يعلن الثلاثة اكتمال جميع مهامهم وتسليم PRs والتقارير وCI. يحق له المتابعة والمراجعة المبكرة وإرسال الملاحظات دون دمج. بعد اكتمال الدفعة يراجع ويدمج PR واحداً في كل مرة بدمج عادي وMain CI SUCCESS على كل merge SHA.
+
+لا self-approval/merge من المنفذين. حافظ على ثوابت التطبيق والبيانات وOpenList/auth/session واللغتين وRTL، ولا تحذف التاريخ أو تستخدم force-push/rebase. اختبارات الجهاز وSAF/OpenList الحية والوسائط والترقية/الاستعادة تبقى NOT_RUN حتى Prompt 17 والتنفيذ الفعلي.
