@@ -465,3 +465,30 @@
 ## تدقيق امتثال قرار 2026-12-10
 
 تم فصل Prompts 0–16 (تنفيذ + automated CI gates) عن Prompt 17 (final QA/verification only). لا يسمح باختبار هاتف فعلي أو SAF/OpenList live أو playback أو install/upgrade/restore على جهاز قبل Prompt 17. لا يسمح بميزة جديدة أو redesign في Prompt 17؛ كل finding يرجع لمالك Prompt الأصلي في PR إصلاح مستقل. توزيع P1–P5 والملكية والفروع والتقارير في `docs/AI_WORK_ASSIGNMENTS.md` وIssue #77. لا يُعد CI الأخضر وحده قبولاً؛ سالم يراجع diff كاملاً وexact-head CI والأمان وحفظ البيانات قبل الدمج.
+
+
+## تصحيح الحالة التشغيلية — 2026-12-11 بعد دمج AI-030
+
+[VERIFIED] main أصبح عند `517b0ed728014fe754e48c53efd85c2adda0bb53` بدمج PR #159. CI post-merge run `48742113144` كان IN_PROGRESS عند إعداد هذا التحديث؛ لا تسجل نجاح main بعد الدمج حتى يكتمل على هذا SHA.
+
+### AI-030 / PR #159 — ACCEPTED / MERGED ضمن نطاق معزول
+- Exact report-bearing HEAD قبل الدمج: `0f3d7f003843ffbae82eac81a5d5dc98762937a3`.
+- CI #1134 / run `48737199045`: SUCCESS على exact HEAD؛ scope guard وAndroid Lint و9 JVM + 9 Robolectric وDebug APK وartifact upload PASS.
+- Artifact #16496534312، 3,907,123 bytes، SHA-256 `c85f329461fa05fb156c7b145073b117175714828a62a26bec82db759f23aa2e`.
+- Merge SHA: `517b0ed728014fe754e48c53efd85c2adda0bb53`. الملفات الخمسة كانت محصورة في FileManagerUiPresentation/Renderer واختباراتهما وتقرير علي. لم يتغير MainActivity أو API/Repository/DB أو ملفات خالد.
+- القبول محدود بطبقة UI/presentation مستقلة؛ لا production wiring أو live OpenList/SAF/device QA. تكامل Prompt 2 ما زال ينتظر KH-014 ونقطة ربط مصرحاً بها.
+
+### P1 — لا يزال مفتوحاً
+- KH-013 / PR #155: exact report-bearing HEAD `61e852b44762c8288a5ac3916c6924f6852892df`; CI run `48737280798` SUCCESS، artifact #16496954912 (3,898,313 bytes). إصلاح negative/null/zero موثق ومراجع. لكن الفرع لا يزال متفرعاً من merge-base `26b03c9b2180b562bacf830dcfcd2632d6c4f561` وليس main الحالي؛ يلزم normal merge لـmain `517b0ed728014fe754e48c53efd85c2adda0bb53` ثم تحديث PR/report وCI جديد على exact final HEAD.
+- AI-029 / PR #156: exact report-bearing HEAD `7e026d97e3fc03ebd66144b37e2551fb8d9ff421`; CI run `48737503625` SUCCESS، artifact #16496863931 (3,906,318 bytes). إصلاح stale active-account والاختبار موجودان، وBackup route موثق. الفرع أيضاً مبني على merge-base `26b03c9...`؛ يلزم normal merge لـmain `517b0ed728014fe754e48c53efd85c2adda0bb53` ثم PR/report refresh وCI جديد على exact final HEAD.
+- لا merge لأي من #155/#156 قبل المزامنة والمراجعة النهائية.
+
+### P2
+- SA-001 مقبول ومدمج في main عند `202a7228...`.
+- AI-030 مدمج كمكوّن مستقل فقط.
+- KH-014 (File Manager core: browsing/path/breadcrumb/pagination/stale-request/cancellation) لم يكن له فرع نشط عند آخر فحص؛ لم يبدأ بعد. لا يبدأ تكامل production أو Prompt 3 قبل إغلاق بوابة P1 وترتيب الملكية.
+
+### QA والقيود
+- Prompt 17: NOT STARTED. الهاتف الفعلي وSAF provider الحي وOpenList الحي وتنزيل/تشغيل الوسائط والترقية/الاستعادة: NOT_RUN/DEFERRED.
+- Signed Release في PR workflows: SKIPPED بصورة متوقعة، وليس PASS.
+- لا تغيير في applicationId/namespace/version/signing/DB schema أو بيانات المستخدم ضمن PR #159.
