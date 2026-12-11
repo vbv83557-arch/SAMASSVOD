@@ -156,3 +156,21 @@ SUBMITTED — مكوّن UI مستقل قابل للمراجعة؛ لا يدّع
 هذا الملحق يوثق نتيجة #1130 على SHA أعلاه فقط. وبما أن تحديث التقرير نفسه ينشئ commit جديداً، فإن CI على الرأس الناتج هو الذي يثبت التقرير النهائي؛ تسجل نتيجته في PR body وتعليق Issue #77 بعد التحقق، دون ادعاء أن #1130 اختبر commit لم يكن موجوداً وقت تشغيله.
 
 الحالة: SUBMITTED / بانتظار CI على report-bearing HEAD الجديد ومراجعة سالم المستقلة. لا قبول ذاتي ولا دمج.
+
+
+
+## ملحق نتيجة CI للرأس التقريرّي السابق — 2026-12-11
+
+[VERIFIED] اكتمل CI #1132 / run [48735931011](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48735931011) بنجاح على exact report-bearing HEAD السابق `136f40e0c77401b1bf08cb2adf3df8b6af639bd6`.
+
+- Android scope guard: PASS.
+- Android Lint: PASS.
+- Unit/Robolectric: PASS؛ 9 JVM + 9 Robolectric tests.
+- Debug APK build: PASS.
+- Debug artifact upload: PASS.
+- Artifact #16496952681، الاسم `samavod-debug-47643323496814191bba218072bf343b73705ef6`، الحجم 3,906,994 bytes، SHA-256 `3bcc82714745715fc62b5b2e5d4c92bcdc15d99b5cb93f0fed2d8e4b3c0f2269`.
+- Signed Release APK: SKIPPED بصورة متوقعة في pull_request؛ لا أسجلها PASS.
+- Local Gradle/Lint: NOT_RUN في بيئة التنفيذ؛ CI هو دليل التشغيل.
+- Physical Android device، live SAF provider، live OpenList، real download/playback: NOT_RUN/DEFERRED إلى Prompt 17.
+
+هذا التشغيل يثبت SHA أعلاه فقط. تحديث التقرير ووصف PR ينشئان رأساً جديداً؛ لذلك يلزم CI آخر على exact final report-bearing HEAD قبل التسليم النهائي. الحالة تبقى SUBMITTED، ولا self-approval أو merge.
