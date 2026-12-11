@@ -134,3 +134,15 @@
 - SA-002 / Prompt 3: [SA-002-prompt-3-duplicate-safety.md](SA-002-prompt-3-duplicate-safety.md) — ACCEPTED/MERGED عند `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`; Main CI #48780177959 SUCCESS على exact SHA.
 - SA-MERGE-003 (AI-030) وSA-REVIEW-004 (AI-029) تقريران منفصلان تاريخيان؛ لا تخلطهما مع تقارير علي أو خالد.
 - تقارير سالم تبقى حصراً في `docs/ai-reports/salem/`.
+
+
+## أحدث تصحيح لحالة AI-032 — 2026-12-11 (بعد مزامنة Ali مع main)
+
+[VERIFIED] PR #171 / AI-032 على HEAD `cbf12be481a159b1a737864f901b63399239ac7f` بعد دمج main `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23` بدمج عادي `d9f3781b9266ce5a889faf3ba7ec2f056fb25688`. Compare: 21 ahead / 0 behind؛ diff خمسة ملفات فقط.
+
+- تم إصلاح accessibility grouping، وإضافة empty-category Presentation test واختبار 320×480dp scroll/no-clipping.
+- بقي اختبار Robolectric مستقل لبطاقة UNAVAILABLE يثبت أنها عقدة وصول واحدة قابلة للاكتشاف مع الوصف الكامل، وأن descendants مخفية، وأن البطاقة disabled/non-clickable ولا تنفذ callback.
+- CI #1323 / run `48782354560` IN_PROGRESS على exact HEAD؛ لا PASS حتى يكتمل. تقرير علي ما زال قديماً ويحتاج تحديث HEAD/test inventory/CI ثم تشغيل exact report-bearing CI جديد.
+- PR #171 يبقى Draft / CHANGES_REQUIRED؛ لا self-approval أو merge. KH-017 ملك خالد.
+
+هذا التصحيح يحل محل ملحق AI-032 السابق الذي ذكر ثلاث نقاط مفتوحة، مع حفظ التاريخ.
