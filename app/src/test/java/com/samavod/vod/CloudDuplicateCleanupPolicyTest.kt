@@ -118,4 +118,65 @@ class CloudDuplicateCleanupPolicyTest {
         assertEquals(emptySet<String>(), CloudDuplicateCleanupPolicy.olderKeys(listOf(unknown, tied)))
     }
 
+
+    @Test
+    fun continuesAfterIndividualCloudCandidateFailure() {
+        val attempted = mutableListOf<String>()
+        val failures = mutableListOf<String>()
+        val progress = mutableListOf<Int>()
+
+        CloudDuplicateCleanupExecutor.execute(
+            candidates = listOf("stale-copy", "delete-failed-copy", "safe-copy"),
+            attempt = { candidate ->
+                attempted += candidate
+                when (candidate) {
+                    "stale-copy" -> "Could not revalidate stale path"
+                    "delete-failed-copy" -> throw IllegalStateException("Permission denied")
+                    else -> null
+                }
+            },
+            onFailure = { candidate, message -> failures += "$candidate: $message" },
+            onProgress = { progress += it }
+        )
+
+        assertEquals(
+            listOf("stale-copy", "delete-failed-copy", "safe-copy"),
+            attempted
+        )
+        assertEquals(
+            listOf(
+                "stale-copy: Could not revalidate stale path",
+                "delete-failed-copy: Permission denied"
+            ),
+            failures
+        )
+        assertEquals(listOf(1, 2, 3), progress)
+    }
+
+    @Test
+    fun cloudCleanupCancellationStopsFurtherCandidates() {
+        val attempted = mutableListOf<String>()
+        val failures = mutableListOf<String>()
+        var cancelled = false
+
+        try {
+            CloudDuplicateCleanupExecutor.execute(
+                candidates = listOf("first", "cancel", "third"),
+                attempt = { candidate ->
+                    attempted += candidate
+                    if (candidate == "cancel") throw InterruptedException("cancelled")
+                    null
+                },
+                onFailure = { candidate, message -> failures += "$candidate: $message" },
+                onProgress = {}
+            )
+        } catch (_: InterruptedException) {
+            cancelled = true
+        }
+
+        assertTrue(cancelled)
+        assertEquals(listOf("first", "cancel"), attempted)
+        assertTrue(failures.isEmpty())
+    }
+
 }
