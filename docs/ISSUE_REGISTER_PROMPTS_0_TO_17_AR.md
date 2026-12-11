@@ -1038,3 +1038,16 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 
 ### بوابات الجودة والثوابت
 كل PR مستقل وله self-review واختبارات مناسبة وCI على exact HEAD وتقرير محدث. لا merge قبل مراجعة الكود والبيانات والأمان والتوافق. لا حذف لفروع/تقارير تاريخية، ولا force-push/rebase. تحافظ جميع المهام على applicationId/namespace/signing/version وDB/migrations وبيانات المستخدم وOpenList/auth/session واللغتين وRTL. Prompt 17 وحده يملك اختبارات الجهاز/SAF/OpenList الحية/playback/install-upgrade/restore الواقعية؛ تبقى NOT_RUN قبل تنفيذها فعلياً.
+
+
+## [2026-12-11] قرار المالك — التوازي الكامل واستبدال طابور سعود
+
+[VERIFIED] Issue #77 comment 7621591125 هو المرجع الحاكم: علي وخالد وسعود يعملون بالتوازي ولا ينتظر أي منفذ الآخر أو ACK/قبول سالم لبدء مهمة مستقلة. يمكن فتح فروع متعددة لكل مالك إذا لم تتداخل الملفات؛ عند dependency يتوقف الربط المعتمد عليها فقط وتستمر الأجزاء المستقلة باستخدام fixtures/fakes اختبارية موثقة. لا تعديل متزامن على الملف نفسه.
+
+- علي: إكمال AI-032 / PR #171 مع تقرير وCI على exact HEAD، ثم إكمال AI-029/AI-030/AI-031 إن بقيت غير مكتملة بعد التحقق من PRs والفروع. يسمح بإنجاز UI/presentation/tests المستقلة بfixtures دون انتظار عقود خالد، مع منع تعديل backend أو KH-014..KH-017 والملفات المشتركة خارج allowlist. Prompt 17 يبقى محجوباً حتى اكتمال Prompts 0–16.
+- خالد: إكمال KH-014..KH-017 بالتوازي على فروع مستقلة متى لم تتداخل الملفات. KH-014 وفق Issue #77 comment 7620214799. لا كتابة متزامنة على MainActivity/Sections/SideDrawer أو OperationQueue أو ScanEngine؛ يعزل النطاق أو يسجل BLOCKED للجزء المتداخل. لا يعيد منطق الحذف الآمن المدمج في SA-002.
+- سعود: supersede قائمة SD-006..SD-010 السابقة بثلاث مهام فقط: SD-006 Prompt 6 scan correctness (docs/ai-reports/saud/SD-006-prompt-6-scan-correctness.md)؛ SD-007 Prompt 6 backup execution/atomicity/scheduling (docs/ai-reports/saud/SD-007-prompt-6-backup-execution.md)؛ SD-008 Prompt 8 backup/restore integrity/privacy/compatibility (يجمع النطاقات السابقة؛ docs/ai-reports/saud/SD-008-prompt-8-backup-restore-integrity.md). الثلاث READ-ONLY audits، لكل واحدة فرع وPR مستقل، ويبدأ التالية دون انتظار مراجعة السابقة. SD-009/SD-010 ليستا مهمتين مستقلتين الآن.
+
+**دفعة الدمج:** سالم يؤجل بدء الدمج النهائي حتى يعلن علي وخالد وسعود اكتمال جميع مهامهم وتسليم PRs والتقارير وCI. أثناء التنفيذ يمكنه المراقبة والمراجعة المبكرة وإرسال ملاحظات وتحديث الوثائق دون دمج. بعد اكتمال الدفعة يراجع كل diff وCI exact HEAD ومخاطر البيانات والأمان والتوافق، ثم يدمج PR واحداً في كل مرة بدمج عادي وينتظر Main CI SUCCESS على كل merge SHA قبل التالي. لا self-approval أو merge من المنفذين.
+
+تظل ثوابت التطبيق والبيانات وOpenList/auth/session واللغتين وRTL محفوظة؛ لا حذف للتاريخ أو force-push/rebase. اختبارات الجهاز وSAF/OpenList الحية وplayback/install-upgrade/restore الواقعية تبقى NOT_RUN حتى Prompt 17 والتنفيذ الفعلي.
