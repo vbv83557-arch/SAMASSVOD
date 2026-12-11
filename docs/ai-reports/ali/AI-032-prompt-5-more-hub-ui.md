@@ -138,3 +138,14 @@ PR #171 is already open as Draft. Await Android scope guard/Lint/Unit-Robolectri
 - هذه نتيجة CI تثبت Android scope guard/Lint/Unit-Robolectric/Debug APK وفق workflow، ولا تثبت اختبار جهاز فعلي أو SAF/OpenList live أو production navigation.
 
 هذا الملحق يغيّر report-bearing HEAD؛ لذلك يلزم CI جديد على HEAD الناتج بعد هذا التحديث. تبقى الحالة **SUBMITTED / UNDER_PRIMARY_REVIEW**، وPR #171 Draft، دون self-approval أو merge.
+
+
+## عائق تشغيل CI على التقرير النهائي — 2026-12-11
+
+[BLOCKED] شُغّل Android CI على report-bearing HEAD `64b191dcd21f167582366b96daa5e4b58ba81321` عبر run `48813522562` (run attempt 1 ثم إعادة تشغيل الوظائف الفاشلة attempt 2). انتهت المحاولتان `failure` قبل تنفيذ أي خطوة:
+- وظيفة Unit tests and debug APK انتهت خلال ثوانٍ، وGitHub Jobs API أظهر `runner_id: 0` و`runner_name: ""` و`steps: []`.
+- وظيفة Signed release APK كانت `skipped` كما هو متوقع لحدث pull_request.
+- لم ينتج Debug artifact لهذا التشغيل؛ لذلك لا يوجد دليل جديد على نجاح الاختبارات أو بناء APK على HEAD `64b191d...`.
+- لا أصف ذلك بأنه فشل اختبار برمجي؛ لا يوجد Runner ولم تبدأ خطوات Lint/Unit/Debug.
+
+تم توثيق المشكلة في PR body. البديل المشترك `SAMASSVOD_CI` ما زال يحتاج تفعيل مدخل source_ref/commit SHA عبر PR #1 ومراجعة/دمج سالم له؛ لا أغيّر مستودع CI أو أدمج PR يملكه سالم. بعد توفر Runner أو مسار CI بديل يقبل exact SHA، يجب تشغيله على أحدث report-bearing HEAD وتسجيل النتيجة والـartifact. الحالة تبقى **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED ON EXACT-HEAD CI INFRASTRUCTURE**، دون self-approval أو merge.
