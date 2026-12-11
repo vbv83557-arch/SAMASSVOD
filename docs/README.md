@@ -181,6 +181,7 @@
 
 - [تقرير التسليم التشغيلي 2026-12-11](STATUS_HANDOFF_2026-12-11_AR.md)
 - [تقرير سالم: مراجعة ودمج AI-030](ai-reports/salem/SA-MERGE-003-ai030-file-manager-ui.md)
+- [تقرير سالم: SA-002 — سلامة تنظيف المكررات](ai-reports/salem/SA-002-prompt-3-duplicate-safety.md)
 - [تقرير علي: AI-031 — اختبارات واجهة مركز العمليات](ai-reports/ali/AI-031-prompt-4-operations-ui.md)
 - [سجل التنفيذ](../PROJECT_EXECUTION_STATUS.md) · [توزيع المهام](AI_WORK_ASSIGNMENTS.md) · [خارطة الطريق](PROJECT_ROADMAP_AR.md) · [سجل المشكلات](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)
 
