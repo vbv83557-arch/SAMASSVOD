@@ -113,10 +113,13 @@ internal object DashboardUiPresentation {
         val count = input.savedAccountCount
             ?: return if (ar) "الحسابات المحفوظة: غير متاح" else "Saved accounts: Unavailable"
         val active = input.activeAccountName
+        val activeAccountIsSaved = input.activeAccountId != null &&
+            input.activeAccountId in input.accountIds
         return when {
             count < 0 -> if (ar) "الحسابات المحفوظة: غير متاح" else "Saved accounts: Unavailable"
             count == 0 -> if (ar) "لا توجد حسابات محفوظة" else "No saved accounts"
-            active.isNullOrBlank() -> if (ar) "لا يوجد حساب نشط" else "No active account"
+            !activeAccountIsSaved || active.isNullOrBlank() ->
+                if (ar) "لا يوجد حساب نشط" else "No active account"
             else -> if (ar) "الحساب النشط: $active" else "Active account: $active"
         }
     }
