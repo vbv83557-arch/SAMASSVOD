@@ -313,3 +313,14 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - اختبارات التنظيف المستهدفة: 26 (7 + 7 + 12).
 
 هذا الملحق يوثق نتيجة CI ويغيّر report-bearing HEAD؛ لذلك يلزم CI نهائي جديد على الرأس الناتج بعد هذا التحديث قبل القبول والدمج. لم تُجرَ اختبارات Local Gradle أو جهاز فعلي أو SAF/OpenList حي؛ تبقى NOT_RUN/DEFERRED إلى Prompt 17.
+
+## CI النهائي على report-bearing HEAD بعد تسجيل نتيجة المزامنة — 2026-12-11
+
+[VERIFIED] اجتاز report-bearing HEAD `99e00e3dd4c37585ae3462eadb4b30c7fdc3c05f` GitHub Actions run `48773621051` بنجاح:
+- Standalone scope guard: PASS.
+- Android Lint + Unit/Robolectric + Debug APK + artifact upload: PASS.
+- Debug artifact `16518201573`, `samavod-debug-f5438c15ac640e85ba4add3ee36517788cb4819b`, الحجم 3,962,632 bytes.
+- Signed Release APK: SKIPPED في pull_request workflow.
+- الاختبارات المستهدفة: 26 (7 local policy + 7 local engine + 12 cloud policy/executor).
+
+إضافة هذا السجل تغيّر report-bearing HEAD مرة أخرى؛ يلزم CI نهائي جديد على exact HEAD الناتج قبل قرار ACCEPTED/merge. لا يُدعى نجاح Signed Release أو Local Gradle أو اختبار جهاز/SAF/OpenList حي؛ هذه NOT_RUN/DEFERRED إلى Prompt 17.
