@@ -14,6 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, packageName = "com.samavod.vod")
@@ -187,4 +189,53 @@ class OperationsCenterUiTest {
         assertNotNull(labelView(root, "إلغاء"))
         assertNotNull(labelView(root, "إخفاء التفاصيل"))
     }
+
+    private fun awaitCondition(description: String, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!condition() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10)
+        }
+        assertTrue(description, condition())
+    }
+
+    @Test
+    fun cancelButtonCancelsTheRunningQueueTask() {
+        val started = CountDownLatch(1)
+        val id = queue.enqueue(
+            type = "Download",
+            source = "https://openlist.example/root/source.mp4",
+            target = "content://downloads/source.mp4",
+            total = 1
+        ) { operation ->
+            started.countDown()
+            while (!operation.isCancelled) Thread.sleep(10)
+            operation.checkpoint()
+        }
+
+        assertTrue("Operation should start before cancellation", started.await(5, TimeUnit.SECONDS))
+        val root = center()
+        labelView(root, "Cancel").performClick()
+
+        awaitCondition("Cancel action should persist the Cancelled state") {
+            database.tasks().firstOrNull { it.id == id }?.status == "Cancelled"
+        }
+    }
+
+    @Test
+    fun retryButtonRunsOnlyThePersistentlySafeRecoveryAction() {
+        val originalId = task(status = "Failed", total = 2, error = "interrupted", safeRetry = true)
+        queue.setRecoveryResolver { OperationWork { operation -> operation.progress(operation.total) } }
+
+        val root = center()
+        labelView(root, "Retry").performClick()
+
+        awaitCondition("Retry should mark the original operation as Retried") {
+            database.tasks().firstOrNull { it.id == originalId }?.status == "Retried"
+        }
+        assertTrue(
+            "A successful recovery task should be persisted",
+            database.tasks().any { it.id != originalId && it.status == "Completed" }
+        )
+    }
+
 }
