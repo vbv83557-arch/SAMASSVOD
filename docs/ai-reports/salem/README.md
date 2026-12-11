@@ -70,3 +70,9 @@
 - SA-001 / PR #157: merged.
 - SA-002 / PR #162: UNDER_PRIMARY_REVIEW؛ current code HEAD `3ff6d9f33f92de118d2fb43785351f99ed230d1a`؛ CI `48765810159` IN_PROGRESS؛ 25 tests. لا يوجد تقرير نهائي مقبول بعد.
 - SA-MERGE-003 / AI-030: تقرير مراجعة ودمج محدود محفوظ؛ لا يثبت إغلاق Prompt 2 بالكامل.
+
+## أحدث حالة تقارير سالم بعد تدقيق KH-014 — 2026-12-11
+
+- SA-001 / PR #157: merged.
+- SA-002 / PR #162: UNDER_PRIMARY_REVIEW؛ code CI `48768247193` SUCCESS على code HEAD `b0752e5b2ff14ee3f798ed3a189562d1472faa49`; 26 targeted tests؛ report-bearing HEAD `5a4fa53ea848c7f5f89ea8c42f6b2972d3e5e2d3` وCI `48769091001` IN_PROGRESS.
+- KH-014 audit: ACCEPTED؛ implementation NOT_STARTED حتى دمج SA-002. الفجوات والـallowlist المقترحة مسجلة في Issue #77.
