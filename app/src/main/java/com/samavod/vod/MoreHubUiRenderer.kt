@@ -59,10 +59,13 @@ internal object MoreHubUiRenderer {
                         }
                     }
                     card.addView(UiKit.text(context, feature.title, 16f, Ds.ink(), true).apply {
-                        contentDescription = feature.title
+                        tag = "more-hub-feature-title-" + feature.id
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                         layoutDirection = direction
                     }, LinearLayout.LayoutParams(-1, -2))
                     card.addView(UiKit.text(context, feature.description, 13f, Ds.muted()).apply {
+                        tag = "more-hub-feature-description-" + feature.id
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                         layoutDirection = direction
                     }, LinearLayout.LayoutParams(-1, -2).apply {
                         topMargin = UiKit.dp(context, 3)
@@ -72,7 +75,8 @@ internal object MoreHubUiRenderer {
                     } else feature.availabilityLabel + " — " + feature.unavailableReason
                     card.addView(UiKit.text(context, status, 12f,
                         if (feature.isEnabled) Ds.teal() else Ds.muted()).apply {
-                        contentDescription = status
+                        tag = "more-hub-feature-status-" + feature.id
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                         layoutDirection = direction
                     }, LinearLayout.LayoutParams(-1, -2).apply {
                         topMargin = UiKit.dp(context, 5)
