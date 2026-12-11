@@ -192,3 +192,10 @@ UNDER_PRIMARY_REVIEW — الكود وCI على رأس التنفيذ متحقق
 - CI على هذا الرأس بعد إصلاح batch continuation: PENDING؛ يجب تسجيله على exact report-bearing HEAD النهائي.
 - Local Gradle/Lint: NOT_RUN. Live SAF/OpenList/physical device: NOT_RUN، مؤجل إلى Prompt 17.
 - الحالة: UNDER_PRIMARY_REVIEW؛ لا merge حتى CI exact-head ومراجعة diff النهائية.
+
+
+## متابعة إلغاء CI وإعادة التشغيل — 2026-12-11
+
+- CI #1212 / run `48756868276` على exact HEAD `c90b0d349f9ebe3470d93396cfac12cc953d74f4` انتهى بحالة CANCELLED أثناء خطوة Android Lint/Unit/Robolectric/Debug APK؛ لا يُحتسب PASS.
+- أُرسل طلب rerun للـAndroid job، لكن آخر قراءة من GitHub ظلت تُظهر run #1212 بحالة CANCELLED؛ لذلك لا أدعي نجاح إعادة التشغيل.
+- هذا التحديث يغيّر report-bearing HEAD؛ يجب انتظار CI جديد على exact HEAD الناتج. لا merge قبل SUCCESS كامل.
