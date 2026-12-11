@@ -199,7 +199,7 @@ class DashboardUiPresentationTest {
                 indexedFileCount = null,
                 indexedFolderCount = 0,
                 indexedBytes = 0L,
-                operations = DashboardUiOperations(runningCount = 0)
+                operations = DashboardUiOperations(runningCount = 0, waitingCount = 0, pausedCount = 0)
             ),
             DashboardUiLanguage.ENGLISH
         )

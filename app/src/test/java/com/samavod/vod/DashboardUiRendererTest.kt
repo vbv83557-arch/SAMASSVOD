@@ -97,7 +97,7 @@ class DashboardUiRendererTest {
         val root = render(onNavigate = { destinations += it })
 
         assertTrue(findByTag(root, DashboardUiDestination.COMPARE)!!.performClick())
-        assertTrue(findByTag(root, DashboardUiRenderer.OPERATIONS_SUMMARY_TAG)!!.performClick())
+        assertTrue(findByTag(root, DashboardUiDestination.OPERATIONS)!!.performClick())
         assertEquals(
             listOf(DashboardUiDestination.COMPARE, DashboardUiDestination.OPERATIONS),
             destinations
