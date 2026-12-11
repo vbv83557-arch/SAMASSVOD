@@ -179,3 +179,8 @@
 ## Unreleased — 2026-12-11
 
 - SA-002 / PR #162 hardened local/cloud duplicate cleanup: fail-closed revalidation, explicit outcome classification, conservative hash-confirmed cloud selection, per-item failure continuation and cancellation checkpoints. Merged at `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`; post-merge main CI #48780177959 passed on that exact SHA. Live provider race limitations remain documented for Prompt 17.
+
+
+## 2026-12-11 — Parallel execution directive
+
+Activated parallel independent execution for Ali, Khaled and Saud per GitHub Issue #77 comment 7621591125. Saud's previous five-item audit queue is superseded by three READ-ONLY tasks: SD-006 Prompt 6 scan correctness; SD-007 Prompt 6 backup execution/atomicity/scheduling; SD-008 Prompt 8 backup/restore integrity/privacy/compatibility. Ali continues AI-032 and remaining AI-029/030/031 work if still open; Khaled continues KH-014..KH-017 on isolated branches. Each owner may advance independent work without waiting for another owner or Salem's ACK. Salem defers the final merge wave until all owners declare their assigned queues complete and deliver PRs/reports/exact-head CI; early review/feedback and documentation work may continue. No shared-file concurrent edits, no self-merge, and all quality/data/security/compatibility gates remain mandatory.
