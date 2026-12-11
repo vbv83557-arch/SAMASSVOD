@@ -2638,12 +2638,12 @@ class MainActivity:Activity(){
                                 else->throw IllegalStateException("Could not revalidate ${candidate.file.path}")
                             }
                         }
-                        (retained+items).distinctBy{CloudDuplicateCleanupPolicy.key(it)}.forEach(::verifyCandidate)
                         val failures = mutableListOf<String>()
                         var deletedCount = 0
-                        items.forEachIndexed { index, candidate ->
-                            ctx.checkpoint()
-                            val failure = try {
+                        CloudDuplicateCleanupExecutor.execute(
+                            candidates = items,
+                            attempt = { candidate ->
+                                ctx.checkpoint()
                                 val candidateKey = CloudDuplicateCleanupPolicy.key(candidate)
                                 val group = groups.firstOrNull {
                                     !it.folder && it.items.any { CloudDuplicateCleanupPolicy.key(it) == candidateKey }
@@ -2665,16 +2665,12 @@ class MainActivity:Activity(){
                                     ApiResult.Cancelled -> throw InterruptedException("Cancelled by user")
                                     ApiResult.Loading -> "Delete did not finish"
                                 }
-                            } catch (cancelled: InterruptedException) {
-                                throw cancelled
-                            } catch (error: Exception) {
-                                error.message ?: "Delete failed"
-                            }
-                            if (failure != null) {
+                            },
+                            onFailure = { candidate, failure ->
                                 failures += "${candidate.account.name} • ${candidate.file.path}: $failure"
-                            }
-                            ctx.progress(index + 1)
-                        }
+                            },
+                            onProgress = { completed -> ctx.progress(completed) }
+                        )
                         if (failures.isNotEmpty()) {
                             throw IllegalStateException(
                                 "Deleted $deletedCount of ${items.size}; failed ${failures.size}:\n${failures.joinToString("\n")}"
