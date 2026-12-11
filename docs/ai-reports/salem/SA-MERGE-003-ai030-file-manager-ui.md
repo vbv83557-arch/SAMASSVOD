@@ -142,3 +142,20 @@ CI run `48754577116` SUCCESS على HEAD السابق `05b544a50afe939b2fc1e5894
 - الفجوات المؤكدة: refresh failure bypasses stale cache after clearing current list; repeated/empty page can leave Load more without progress; no MainActivity host integration tests for breadcrumb/open/parent/refresh/search/load-more/account-switch.
 - KH-014 implementation NOT_STARTED until SA-002 merge; MainActivity remains owned by Salem meanwhile.
 - AI-030 UI renderer/fixtures remain separate owner scope; Khaled must not edit FileManagerUiPresentation/Renderer or OpenList API routes/auth.
+
+## الحالة الحاكمة الأحدث — 2026-12-11 (بعد دمج AI-029 ومزامنة SA-002)
+
+هذه اللقطة هي المرجع التشغيلي الأحدث، وتعلو على أي snapshots أقدم داخل هذا الملف. راجع Issue #77 وGitHub قبل كل تغيير.
+
+- **main:** `719722c945a7e838eb55bc7cff4f19c31be400a5`; Main CI `48769750152` SUCCESS على exact merge SHA، Debug وSigned Release artifacts موجودان.
+- **KH-013 / PR #155:** MERGED؛ قبول عقد DashboardData فقط، لا production adapter.
+- **AI-029 / PR #156:** ACCEPTED / MERGED عند `719722c945a7e838eb55bc7cff4f19c31be400a5`. القبول خمسة ملفات presentation/renderer/tests/report فقط؛ لا MainActivity wiring، ولا إغلاق Prompt 1 الإنتاجي.
+- **SA-002 / PR #162:** UNDER_PRIMARY_REVIEW؛ synchronized code HEAD `1c3707ce4771bc16b6c84f2ec3321413c84acea8`; 56 ahead / 0 behind main. CI `48770915717` SUCCESS؛ Scope Guard/Lint/Unit-Robolectric/Debug artifact PASS، Signed Release SKIPPED. Artifact #16516761962 (3,964,931 bytes). Targeted tests 26. report-bearing HEAD `a1473cd3f95d16318cc5d5993d77c5b3d8f421c8`; exact-head CI `48772610178` IN_PROGRESS.
+- **KH-014 / Prompt 2:** تدقيق خالد read-only مقبول؛ التنفيذ NOT_STARTED ومحجوب عن MainActivity حتى دمج SA-002. الفجوات: refresh stale-cache fallback، pagination no-progress، host/controller integration tests؛ نطاق Prompt 2 الكامل مسجل في Issue #77.
+- **SA-001 / PR #157، AI-030 / PR #159، AI-031 / PR #161:** MERGED ضمن النطاقات المحدودة؛ لا يعني ذلك إكمال Prompt 2 أو Prompt 4.
+- **KH-015 / KH-016 / KH-017:** NOT_STARTED. **Prompt 17:** NOT_STARTED.
+- **QA الواقعي:** هاتف فعلي، SAF/OpenList live، playback، install/upgrade/restore = NOT_RUN / DEFERRED إلى Prompt 17.
+- **Docs PR #160:** HEAD قبل هذه الإضافات `dbeb8184369208319df27e40a827e4530df7339a`; CI على predecessor `d76e9787ebd3802958e3606dfb7af4cdb21ed544` run `48771469419` SUCCESS، Debug artifact #16516898769 (3,940,445 bytes). هذه الإضافات تتطلب exact-head CI جديداً.
+- PRs الوثائق القديمة #158/#153/#140/#135/#134 محفوظة تاريخياً وليست مهاماً نشطة.
+
+لا دمج لمجرد CI أخضر. سالم وحده يراجع diff كاملاً، exact-head CI، سلامة البيانات والأمان والتوافق، ويقرر القبول والدمج. لا تحذف فروعاً أو تقارير تاريخية.
