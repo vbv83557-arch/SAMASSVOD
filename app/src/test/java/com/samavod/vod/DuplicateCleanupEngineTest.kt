@@ -158,4 +158,19 @@ class DuplicateCleanupEngineTest {
         assertEquals(listOf(newest.uri), current.map { it.uri })
     }
 
+    @Test
+    fun resultSeparatesDeletedFailedSkippedAndRetainedUris() {
+        val old = item("content://old", 100)
+        val middle = item("content://middle", 200)
+        val newest = item("content://newest", 300)
+        val current = mutableListOf(old, middle, newest)
+        val result = engine(current, failedUris = setOf(old.uri))
+            .removeDuplicates(setOf(old.uri, middle.uri, "content://stale"))
+
+        assertEquals(setOf(middle.uri), result.deletedUris)
+        assertEquals(setOf(old.uri), result.failedUris)
+        assertEquals(setOf("content://stale"), result.skippedUris)
+        assertEquals(setOf(newest.uri), result.retainedUris)
+    }
+
 }
