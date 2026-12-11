@@ -28,7 +28,7 @@ class DuplicateCleanupEngine(
         group.distinctBy { it.uri }
             .maxWithOrNull(compareBy<MediaItem> { it.modified }.thenBy { it.uri })?.uri
 
-    fun previewDuplicates(uris: Set<String>): LocalDuplicateCleanupPlan =
+    internal fun previewDuplicates(uris: Set<String>): LocalDuplicateCleanupPlan =
         DuplicateCleanupPolicy.plan(groupsProvider(), uris)
 
     /**
@@ -36,7 +36,7 @@ class DuplicateCleanupEngine(
      * current duplicate group and verifies both candidate and survivor before every deletion.
      * A stale selection is skipped; one failed item does not stop other safe deletions.
      */
-    fun removeDuplicates(uris: Set<String>): DuplicateCleanupResult {
+    internal fun removeDuplicates(uris: Set<String>): DuplicateCleanupResult {
         val deleted = linkedSetOf<String>()
         val failed = linkedSetOf<String>()
         val skipped = linkedSetOf<String>()
