@@ -118,6 +118,9 @@ SUBMITTED
 - Contract follow-up added `savedAccountCount` and `savedAccountIds` to `DashboardData`, derived directly from the builder's `accounts` input; JVM coverage now includes zero, one, and multiple accounts with a consistent active account.
 - Code/test commit for this contract follow-up: `6ca602068cb5bb0449666aa4eeadb57f2423c59b`. The report-bearing HEAD is the subsequent commit containing this verification note.
 - Final exact-head CI for the report-bearing HEAD is required and pending; the prior CI evidence above does not cover this new contract follow-up.
+- CI run `48753632789` passed on exact code/report predecessor `f1dd9317154bef4aa040c423d66e53820a732371`: scope guard, Android Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
+- Debug artifact: `16505860387`, `samavod-debug-f2e28b1a1981be5c39f8accad4d020a5531dca0e`, 3,917,675 bytes.
+- Because this CI evidence is now recorded in the report, a final exact-head CI is required on the subsequent report-bearing commit.
 - Not Tested locally: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
 - Not Tested: هاتف Android فعلي، OpenList حي، SAF حي، playback واقعي؛ هذه الاختبارات مؤجلة إلى Prompt 17.
 - Deferred: production wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.
