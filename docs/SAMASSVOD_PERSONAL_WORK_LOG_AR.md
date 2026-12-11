@@ -560,3 +560,8 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - 21 tests: 9 Presentation JVM + 12 Renderer Robolectric. Debug artifact `16520163836`; Signed Release SKIPPED.
 - Empty-category omission and 320×480dp scrolling tests are present; actionable-card accessibility grouping is verified.
 - One remaining review item: a separate unavailable-card single-node TalkBack test proving full contentDescription/reason, hidden descendants, disabled/non-clickable state and no callback. PR #171 remains Draft / CHANGES_REQUIRED.
+
+
+## 2026-12-11 — Parallel execution directive
+
+Activated parallel independent execution for Ali, Khaled and Saud per GitHub Issue #77 comment 7621591125. Saud's previous five-item audit queue is superseded by three READ-ONLY tasks: SD-006 Prompt 6 scan correctness; SD-007 Prompt 6 backup execution/atomicity/scheduling; SD-008 Prompt 8 backup/restore integrity/privacy/compatibility. Ali continues AI-032 and remaining AI-029/030/031 work if still open; Khaled continues KH-014..KH-017 on isolated branches. Each owner may advance independent work without waiting for another owner or Salem's ACK. Salem defers the final merge wave until all owners declare their assigned queues complete and deliver PRs/reports/exact-head CI; early review/feedback and documentation work may continue. No shared-file concurrent edits, no self-merge, and all quality/data/security/compatibility gates remain mandatory.
