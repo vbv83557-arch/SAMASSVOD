@@ -219,3 +219,11 @@
 - [PR #162 — SA-002 Duplicate cleanup safety (قيد مراجعة سالم)](https://github.com/vbv83557-arch/SAMASSVOD/pull/162)
 - [PR #160 — توثيق حالة المشروع](https://github.com/vbv83557-arch/SAMASSVOD/pull/160)
 - [Issue #77 — التنسيق والتكليفات الرسمية](https://github.com/vbv83557-arch/SAMASSVOD/issues/77)
+
+## روابط الحالة التشغيلية الحالية — 2026-12-11
+
+- [PR #155 — KH-013 DashboardData (MERGED)](https://github.com/vbv83557-arch/SAMASSVOD/pull/155)
+- [PR #156 — AI-029 Dashboard UI (CI pending/review)](https://github.com/vbv83557-arch/SAMASSVOD/pull/156)
+- [PR #162 — SA-002 Duplicate cleanup safety (report CI pending)](https://github.com/vbv83557-arch/SAMASSVOD/pull/162)
+- [PR #160 — توثيق الحالة وخارطة الطريق](https://github.com/vbv83557-arch/SAMASSVOD/pull/160)
+- [Issue #77 — التكليفات والتسليمات الرسمية](https://github.com/vbv83557-arch/SAMASSVOD/issues/77)
