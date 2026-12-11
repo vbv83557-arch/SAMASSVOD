@@ -67,3 +67,19 @@
 ## 8. الخطوة التالية
 
 تسليم PR الاختبارات لسالم للمراجعة المستقلة. بعد استقرار KH-016 وتحديد ملكية الملفات المشتركة، يُستكمل فقط adapter/action wiring الذي يدعمه العقد المعتمد، مع اختبارات lifecycle وCI على exact final HEAD.
+
+
+## 9. تصحيح أدلة CI على رأس التنفيذ — 2026-12-11
+
+[VERIFIED] بعد مراجعة PR #161 وملف الاختبارات والحدود المعلنة، اكتمل CI على exact implementation HEAD التالي:
+
+- **Implementation HEAD:** `a51d45f00a2b50b732eb36c1d322133d98ef0916`.
+- **GitHub Actions:** [Run #1150 / 48746882981](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48746882981) — SUCCESS.
+- **الوظائف:** Android scope guard، Android Lint، Unit/Robolectric، Debug APK، ورفع artifact — كلها SUCCESS.
+- **Debug artifact:** [#16502097423](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48746882981/artifacts/16502097423)، الاسم `samavod-debug-79d1d1c903aa53067c907fe818e2f4dad70771f6`، الحجم 3,912,917 bytes.
+- **Signed Release APK:** SKIPPED في حدث pull_request؛ لا أسجل ذلك نجاحاً.
+- **الملفات المتغيرة في PR:** ملف اختبار Robolectric واحد وهذا التقرير فقط؛ 2 files، 259 additions، 0 deletions.
+- **التشغيل المحلي:** NOT_RUN؛ لم يتوفر checkout/Gradle محلي في بيئة التنفيذ.
+- **الهاتف الفعلي وOpenList/SAF الحي:** NOT_RUN، مؤجل إلى Prompt 17.
+
+هذا الملحق يغير التقرير ويولد commit توثيقياً جديداً؛ لذلك يجب أن يكتمل CI مرة أخرى على report-bearing HEAD الجديد قبل التسليم النهائي. لا يغير هذا التحديث نطاق الكود أو ملكية الملفات. تبقى المهمة SUBMITTED وبانتظار مراجعة سالم المستقلة.
