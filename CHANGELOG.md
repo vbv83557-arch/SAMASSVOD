@@ -85,3 +85,13 @@
 ### Verification
 - PR #159 merged at `517b0ed728014fe754e48c53efd85c2adda0bb53` بعد CI #1134 / run `48737199045` SUCCESS على exact pre-merge HEAD `0f3d7f003843ffbae82eac81a5d5dc98762937a3`.
 - Main post-merge CI run `48742113144` كان IN_PROGRESS عند آخر تحديث؛ لا يسجل PASS حتى اكتماله.
+
+
+## [Unreleased] — 2026-12-11 (متابعة)
+
+### Added
+- دمج AI-031 / PR #161: ثمانية اختبارات Robolectric مستقلة لـOperations Center (عرض التقدم والحالات، RTL، وعمليتا cancel/retry عبر queue). القبول اختبار-only؛ لا يعلن اكتمال Prompt 4 أو تكامل KH-016.
+
+### Verification
+- PR #161 exact-head CI #1158 / run `48750083081` SUCCESS على `9dbddc2d9c882549fffcd4dff77e946ad6432e10`.
+- Main merge SHA `fb6b6756399bdef864a46080d22e61e81a2d6d9f` اجتاز CI #1184 / run `48753877228` بما في ذلك Signed Release.
