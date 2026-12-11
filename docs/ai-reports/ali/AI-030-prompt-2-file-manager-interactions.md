@@ -139,3 +139,20 @@ SUBMITTED — مكوّن UI مستقل قابل للمراجعة؛ لا يدّع
 - CI على report-bearing HEAD: PENDING حتى اكتمال التشغيل الجديد.
 - المخاطر/المتبقي: production adapter/wiring غير منفذ وغير مصرح؛ live QA مؤجل؛ Signed Release غير مشمول في PR workflow.
 - الخطوة التالية: انتظار CI على exact report-bearing HEAD، ثم تسليم سالم لمراجعة نهائية؛ لا يبدأ AI-031 قبل بوابة Prompt 2 على مستوى المشروع وقرار سالم.
+
+
+## ملحق نتيجة CI النهائي للرأس السابق — 2026-12-11
+
+[VERIFIED] اكتمل CI #1130 / run [48734998077](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48734998077) بنجاح على exact report-bearing HEAD السابق `d7955de7bb75e04ad4c6764a020803555d46c445`.
+
+- Android scope guard: PASS.
+- Android Lint: PASS.
+- Unit + Robolectric tests: PASS (التغطية المسجلة 9 JVM + 9 Robolectric).
+- Debug APK build: PASS.
+- Debug artifact upload: PASS.
+- Artifact #16496737105، الاسم `samavod-debug-2c7546eb659a0ba0be6b71fe317bf9e26a9c0ea3`، الحجم 3,902,372 bytes، SHA-256 `304a78ce8b7de634a38f1d4b09fa3623824ff0b7291e1607abffb2a770d909d9`.
+- Signed Release APK: SKIPPED في pull_request workflow، وليس PASS.
+
+هذا الملحق يوثق نتيجة #1130 على SHA أعلاه فقط. وبما أن تحديث التقرير نفسه ينشئ commit جديداً، فإن CI على الرأس الناتج هو الذي يثبت التقرير النهائي؛ تسجل نتيجته في PR body وتعليق Issue #77 بعد التحقق، دون ادعاء أن #1130 اختبر commit لم يكن موجوداً وقت تشغيله.
+
+الحالة: SUBMITTED / بانتظار CI على report-bearing HEAD الجديد ومراجعة سالم المستقلة. لا قبول ذاتي ولا دمج.
