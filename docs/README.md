@@ -283,3 +283,10 @@
 - [SA-002 duplicate-cleanup safety report](ai-reports/salem/SA-002-prompt-3-duplicate-safety.md) — ACCEPTED / MERGED in PR #162.
 - Official task coordination: GitHub Issue #77.
 
+
+
+## أحدث تصحيح للفهرس التشغيلي — 2026-12-11
+
+- current main: `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`; Main CI #48780177959 SUCCESS على exact SHA.
+- تقرير التسليم الحالي: [STATUS_HANDOFF_2026-12-11_AR.md](STATUS_HANDOFF_2026-12-11_AR.md)، ويحتوي تصحيح SA-002 merge وKH-014 authorization وحالة AI-032.
+- قناة القرارات والتكليفات: [GitHub Issue #77](https://github.com/vbv83557-arch/SAMASSVOD/issues/77).
