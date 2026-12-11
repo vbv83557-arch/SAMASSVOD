@@ -13,23 +13,23 @@ class DashboardUiPresentationTest {
         accountIds: List<Long> = listOf(7L),
         activeAccountId: Long? = 7L,
         activeAccountName: String? = "Primary",
+        dataState: DashboardUiDataState = DashboardUiDataState.Success,
         index: DashboardUiIndex = DashboardUiIndex.UP_TO_DATE,
         indexedFileCount: Int? = 12,
         indexedFolderCount: Int? = 3,
         indexedBytes: Long? = 1536L,
-        duplicateGroupCount: Int? = 2,
-        operations: DashboardUiOperations = DashboardUiOperations.Active(1)
+        operations: DashboardUiOperations = DashboardUiOperations(runningCount = 1)
     ) = DashboardUiFixture(
         connection = connection,
         savedAccountCount = savedAccountCount,
         accountIds = accountIds,
         activeAccountId = activeAccountId,
         activeAccountName = activeAccountName,
+        dataState = dataState,
         index = index,
         indexedFileCount = indexedFileCount,
         indexedFolderCount = indexedFolderCount,
         indexedBytes = indexedBytes,
-        duplicateGroupCount = duplicateGroupCount,
         operations = operations
     )
 
@@ -60,6 +60,52 @@ class DashboardUiPresentationTest {
                 fixture(connection = state), DashboardUiLanguage.ARABIC
             ).connectionLabel)
         }
+    }
+
+    @Test
+    fun dataLoadingSuccessEmptyErrorAndPartialStatesAreExplicit() {
+        val expectedEnglish = mapOf(
+            DashboardUiDataState.Loading to "Loading dashboard data",
+            DashboardUiDataState.Success to "Dashboard data loaded",
+            DashboardUiDataState.Empty to "No dashboard data",
+            DashboardUiDataState.Error to "Dashboard data unavailable",
+            DashboardUiDataState.PartialData to "Some dashboard data is unavailable"
+        )
+        val expectedArabic = mapOf(
+            DashboardUiDataState.Loading to "جارٍ تحميل بيانات اللوحة",
+            DashboardUiDataState.Success to "تم تحميل بيانات اللوحة",
+            DashboardUiDataState.Empty to "لا توجد بيانات للوحة",
+            DashboardUiDataState.Error to "تعذر تحميل بيانات اللوحة",
+            DashboardUiDataState.PartialData to "بعض بيانات اللوحة غير متاحة"
+        )
+
+        expectedEnglish.forEach { (state, label) ->
+            assertEquals(label, DashboardUiPresentation.present(
+                fixture(dataState = state), DashboardUiLanguage.ENGLISH
+            ).dataStateLabel)
+        }
+        expectedArabic.forEach { (state, label) ->
+            assertEquals(label, DashboardUiPresentation.present(
+                fixture(dataState = state), DashboardUiLanguage.ARABIC
+            ).dataStateLabel)
+        }
+    }
+
+    @Test
+    fun offlineAndSessionExpiredRemainConnectionStatesNotDataStateAliases() {
+        val offline = DashboardUiPresentation.present(
+            fixture(connection = DashboardUiConnection.OFFLINE, dataState = DashboardUiDataState.PartialData),
+            DashboardUiLanguage.ENGLISH
+        )
+        val expired = DashboardUiPresentation.present(
+            fixture(connection = DashboardUiConnection.SESSION_EXPIRED, dataState = DashboardUiDataState.Error),
+            DashboardUiLanguage.ENGLISH
+        )
+
+        assertEquals("OFFLINE", offline.connectionLabel)
+        assertEquals("Some dashboard data is unavailable", offline.dataStateLabel)
+        assertEquals("SESSION EXPIRED", expired.connectionLabel)
+        assertEquals("Dashboard data unavailable", expired.dataStateLabel)
     }
 
     @Test
@@ -118,16 +164,15 @@ class DashboardUiPresentationTest {
     }
 
     @Test
-    fun metricCardsExposeStableDestinationsAndSixShortcuts() {
+    fun metricCardsExposeFiveStableDestinationsAndSixShortcuts() {
         val model = DashboardUiPresentation.present(fixture(), DashboardUiLanguage.ENGLISH)
         val destinations = model.metrics.associate { it.id to it.destination }
 
-        assertEquals(6, model.metrics.size)
+        assertEquals(5, model.metrics.size)
         assertEquals(DashboardUiDestination.SOURCES, destinations[DashboardUiMetricId.SAVED_ACCOUNTS])
         assertEquals(DashboardUiDestination.FILE_MANAGER, destinations[DashboardUiMetricId.INDEXED_FILES])
         assertEquals(DashboardUiDestination.FILE_MANAGER, destinations[DashboardUiMetricId.INDEXED_FOLDERS])
         assertEquals(DashboardUiDestination.ANALYTICS, destinations[DashboardUiMetricId.INDEXED_FILE_SIZE])
-        assertEquals(DashboardUiDestination.DUPLICATES, destinations[DashboardUiMetricId.DUPLICATE_GROUPS])
         assertEquals(DashboardUiDestination.OPERATIONS, destinations[DashboardUiMetricId.ACTIVE_OPERATIONS])
         assertEquals(6, model.shortcuts.size)
         assertEquals(
@@ -141,6 +186,7 @@ class DashboardUiPresentationTest {
             ),
             model.shortcuts.map { it.destination }
         )
+        assertFalse(model.metrics.any { it.label.contains("Duplicate", ignoreCase = true) })
     }
 
     @Test
@@ -150,8 +196,7 @@ class DashboardUiPresentationTest {
                 indexedFileCount = null,
                 indexedFolderCount = 0,
                 indexedBytes = 0L,
-                duplicateGroupCount = -1,
-                operations = DashboardUiOperations.None
+                operations = DashboardUiOperations(runningCount = 0)
             ),
             DashboardUiLanguage.ENGLISH
         )
@@ -160,10 +205,44 @@ class DashboardUiPresentationTest {
         assertNull(values[DashboardUiMetricId.INDEXED_FILES])
         assertEquals("0", values[DashboardUiMetricId.INDEXED_FOLDERS])
         assertEquals("0 B", values[DashboardUiMetricId.INDEXED_FILE_SIZE])
-        assertNull(values[DashboardUiMetricId.DUPLICATE_GROUPS])
         assertEquals("0", values[DashboardUiMetricId.ACTIVE_OPERATIONS])
         assertTrue(model.metrics.first { it.id == DashboardUiMetricId.INDEXED_FILE_SIZE }.label.contains("Indexed"))
         assertFalse(model.metrics.first { it.id == DashboardUiMetricId.INDEXED_FILE_SIZE }.label.contains("capacity", true))
+    }
+
+    @Test
+    fun activeOperationsUsesRunningCountWithoutAggregatingWaitingOrPaused() {
+        val model = DashboardUiPresentation.present(
+            fixture(
+                operations = DashboardUiOperations(
+                    runningCount = 2,
+                    waitingCount = 5,
+                    pausedCount = 3,
+                    failedCount = 4,
+                    completedCount = 8
+                )
+            ),
+            DashboardUiLanguage.ENGLISH
+        )
+
+        assertEquals("Running operations: 2", model.operationsSummary)
+        assertEquals("2", model.metrics.first { it.id == DashboardUiMetricId.ACTIVE_OPERATIONS }.value)
+        assertEquals(5, fixture(operations = DashboardUiOperations(
+            runningCount = 2, waitingCount = 5, pausedCount = 3
+        )).operations.waitingCount)
+        assertEquals(3, fixture(operations = DashboardUiOperations(
+            runningCount = 2, waitingCount = 5, pausedCount = 3
+        )).operations.pausedCount)
+    }
+
+    @Test
+    fun unavailableRunningCountIsNotPresentedAsZero() {
+        val model = DashboardUiPresentation.present(
+            fixture(operations = DashboardUiOperations(runningCount = null, waitingCount = 2, pausedCount = 1)),
+            DashboardUiLanguage.ENGLISH
+        )
+        assertEquals("Running operations: Unavailable", model.operationsSummary)
+        assertNull(model.metrics.first { it.id == DashboardUiMetricId.ACTIVE_OPERATIONS }.value)
     }
 
     @Test
@@ -179,28 +258,19 @@ class DashboardUiPresentationTest {
             fixture(accountIds = listOf(3L, 7L), activeAccountId = 7L),
             DashboardUiLanguage.ENGLISH
         )
-        assertEquals(
-            DashboardUiRefreshDecision.ConnectAccount(7L),
-            active.refreshDecision
-        )
+        assertEquals(DashboardUiRefreshDecision.ConnectAccount(7L), active.refreshDecision)
 
         val fallback = DashboardUiPresentation.present(
             fixture(accountIds = listOf(3L, 7L), activeAccountId = null, activeAccountName = null),
             DashboardUiLanguage.ENGLISH
         )
-        assertEquals(
-            DashboardUiRefreshDecision.ConnectAccount(3L),
-            fallback.refreshDecision
-        )
+        assertEquals(DashboardUiRefreshDecision.ConnectAccount(3L), fallback.refreshDecision)
 
         val staleActive = DashboardUiPresentation.present(
             fixture(accountIds = listOf(3L), activeAccountId = 99L, activeAccountName = null),
             DashboardUiLanguage.ENGLISH
         )
-        assertEquals(
-            DashboardUiRefreshDecision.ConnectAccount(3L),
-            staleActive.refreshDecision
-        )
+        assertEquals(DashboardUiRefreshDecision.ConnectAccount(3L), staleActive.refreshDecision)
 
         val none = DashboardUiPresentation.present(
             fixture(accountIds = emptyList(), activeAccountId = null, activeAccountName = null),
@@ -208,24 +278,6 @@ class DashboardUiPresentationTest {
         )
         assertTrue(none.refreshEnabled)
         assertTrue(none.refreshDecision is DashboardUiRefreshDecision.NoSavedAccount)
-    }
-
-    @Test
-    fun operationSummaryPreservesActiveFailedCompletedAndEmptyStates() {
-        val cases = listOf(
-            DashboardUiOperations.None to "No recent operations",
-            DashboardUiOperations.Active(2) to "Active operations: 2",
-            DashboardUiOperations.Failed(1) to "Failed operations: 1",
-            DashboardUiOperations.Completed(4) to "Completed operations: 4",
-            DashboardUiOperations.Active(-1) to "Unavailable"
-        )
-        cases.forEach { (state, label) ->
-            val model = DashboardUiPresentation.present(fixture(operations = state), DashboardUiLanguage.ENGLISH)
-            assertEquals(label, model.operationsSummary)
-            if (state !is DashboardUiOperations.Active) {
-                assertEquals("0", model.metrics.first { it.id == DashboardUiMetricId.ACTIVE_OPERATIONS }.value)
-            }
-        }
     }
 
     @Test
