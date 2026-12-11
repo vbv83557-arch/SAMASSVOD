@@ -119,3 +119,9 @@
 - **تقارير علي:** تبقى في `docs/ai-reports/ali/` ويملك علي محتواها؛ قرارات سالم تحفظ في `docs/ai-reports/salem/` وIssue #77.
 
 لا merge لمجرد CI أخضر. سالم وحده يراجع diff وCI exact-head ومخاطر البيانات والأمان ويصدر قرار القبول والدمج. تحفظ الفروع والتقارير التاريخية.
+
+## Latest Salem decision — 2026-12-11
+
+- [SA-002 Prompt 3 duplicate-cleanup safety](SA-002-prompt-3-duplicate-safety.md): ACCEPTED / MERGED in PR #162 at 254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23; exact report-bearing CI and post-merge main CI passed.
+- KH-014 is authorized to Khaled after the SA-002 MainActivity ownership conflict was removed. Khaled's report remains under docs/ai-reports/khaled/.
+- AI-032 remains Ali-owned and CHANGES_REQUIRED; do not place Ali reports in this directory.

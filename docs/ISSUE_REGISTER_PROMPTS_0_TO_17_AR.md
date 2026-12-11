@@ -950,3 +950,11 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - **تقارير علي:** تبقى في `docs/ai-reports/ali/` ويملك علي محتواها؛ لا يضاف قرار سالم داخل تقرير علي. قرارات سالم تحفظ في `docs/ai-reports/salem/` وIssue #77.
 
 لا merge لمجرد CI أخضر. سالم وحده يراجع diff وCI exact-head ومخاطر البيانات والأمان ويصدر قرار القبول والدمج. تحفظ الفروع والتقارير التاريخية.
+
+## Latest verified issue/status update — 2026-12-11
+
+- SA-002 is accepted and merged as PR #162 at 254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23; exact report-bearing CI and post-merge main CI passed.
+- KH-014 audit is accepted; implementation authorized to Khaled on ai/khaled/prompt-2-file-manager-core with the exclusive allowlist and acceptance contract recorded in Issue #77. Implementation remains NOT_STARTED until a branch commit is verified.
+- AI-032 PR #171 passed CI on its submitted HEAD but remains CHANGES_REQUIRED for accessibility grouping, empty-category omission test and narrow-screen scrolling test.
+- KH-015 waits for KH-014 acceptance. KH-016 and KH-017 remain pending. Prompt 17 remains NOT_STARTED.
+

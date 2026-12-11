@@ -653,3 +653,12 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - **تقارير علي:** تبقى في `docs/ai-reports/ali/` ويملك علي محتواها؛ لا يضاف قرار سالم داخل تقرير علي. قرارات سالم تحفظ في `docs/ai-reports/salem/` وIssue #77.
 
 لا merge لمجرد CI أخضر. سالم وحده يراجع diff وCI exact-head ومخاطر البيانات والأمان ويصدر قرار القبول والدمج. تحفظ الفروع والتقارير التاريخية.
+
+## Verified completion checkpoint — 2026-12-11
+
+- [x] SA-002 duplicate-cleanup safety merged; 30 targeted tests and post-merge CI passed.
+- [ ] KH-014 file-manager refresh/cache/pagination/host integration — authorized, not yet implemented.
+- [ ] KH-015 duplicate discovery/orchestration — blocked until KH-014 acceptance.
+- [ ] AI-032 More Hub UI slice — changes required; does not replace KH-017 integration.
+- [ ] KH-016 / KH-017 and Prompt 17 device/live-service QA remain pending.
+

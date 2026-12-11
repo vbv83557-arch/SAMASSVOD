@@ -276,3 +276,10 @@
 - **تقارير علي:** تبقى في `docs/ai-reports/ali/` ويملك علي محتواها؛ قرارات سالم تحفظ في `docs/ai-reports/salem/` وIssue #77.
 
 لا merge لمجرد CI أخضر. سالم وحده يراجع diff وCI exact-head ومخاطر البيانات والأمان ويصدر قرار القبول والدمج. تحفظ الفروع والتقارير التاريخية.
+
+## Latest verified handoff — 2026-12-11
+
+- [Current operational handoff](STATUS_HANDOFF_2026-12-11_AR.md)
+- [SA-002 duplicate-cleanup safety report](ai-reports/salem/SA-002-prompt-3-duplicate-safety.md) — ACCEPTED / MERGED in PR #162.
+- Official task coordination: GitHub Issue #77.
+

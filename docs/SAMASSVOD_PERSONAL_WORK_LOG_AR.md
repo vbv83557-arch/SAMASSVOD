@@ -527,3 +527,11 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - **تقارير علي:** تبقى في `docs/ai-reports/ali/` ويملك علي محتواها؛ لا يضاف قرار سالم داخل تقرير علي. قرارات سالم تحفظ في `docs/ai-reports/salem/` وIssue #77.
 
 لا merge لمجرد CI أخضر. سالم وحده يراجع diff وCI exact-head ومخاطر البيانات والأمان ويصدر قرار القبول والدمج. تحفظ الفروع والتقارير التاريخية.
+
+## 2026-12-11 — Salem execution log
+
+- Reviewed SA-002 PR #162 independently, corrected Kotlin compile failure and two result-category overlap cases, verified 30 targeted tests and exact report-bearing CI, then accepted and merged using normal merge commit 254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23.
+- Verified post-merge main CI 48780177959 SUCCESS, including signed release artifact.
+- Authorized KH-014 to Khaled after MainActivity ownership became free; detailed allowlist/denylist and acceptance contract recorded in Issue #77.
+- Kept AI-032 in CHANGES_REQUIRED despite its earlier CI pass; required accessibility, empty-category and narrow-screen regression coverage.
+

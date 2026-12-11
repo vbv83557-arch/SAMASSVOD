@@ -784,3 +784,13 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - **تقارير علي:** تبقى في `docs/ai-reports/ali/` ويملك علي محتواها؛ لا يضاف قرار سالم داخل تقرير علي. قرارات سالم تحفظ في `docs/ai-reports/salem/` وIssue #77.
 
 لا merge لمجرد CI أخضر. سالم وحده يراجع diff وCI exact-head ومخاطر البيانات والأمان ويصدر قرار القبول والدمج. تحفظ الفروع والتقارير التاريخية.
+
+## Roadmap checkpoint — 2026-12-11
+
+- Prompt 1: complete in the previously accepted scope.
+- Prompt 2: SA-001 and AI-030 are merged; KH-014 implementation is now authorized after SA-002 removed the MainActivity ownership conflict. Prompt 2 remains open until KH-014 is accepted.
+- Prompt 3: SA-002 is ACCEPTED / MERGED; KH-015 remains blocked until Prompt 2 closes.
+- Prompt 4: AI-031 is merged; KH-016 remains pending.
+- Prompt 5: AI-032 is a bounded presentation/renderer slice only and remains CHANGES_REQUIRED; KH-017 production integration remains pending.
+- Prompt 17: not started; physical device, live SAF/OpenList, playback and install/upgrade/restore validation remain outstanding.
+

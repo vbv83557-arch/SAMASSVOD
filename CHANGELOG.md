@@ -167,3 +167,10 @@
 - **تقارير علي:** تبقى في `docs/ai-reports/ali/` ويملك علي محتواها؛ قرارات سالم تحفظ في `docs/ai-reports/salem/` وIssue #77.
 
 لا merge لمجرد CI أخضر. سالم وحده يراجع diff وCI exact-head ومخاطر البيانات والأمان ويصدر قرار القبول والدمج. تحفظ الفروع والتقارير التاريخية.
+
+## 2026-12-11 — SA-002 merged
+
+- Merged SA-002 / Prompt 3 duplicate-cleanup safety in PR #162 using normal merge commit 254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23.
+- Added fail-closed local SAF snapshot/hash revalidation, duplicate-only deletion guardrails, cloud duplicate revalidation and disjoint outcome reporting; 30 targeted tests passed.
+- Post-merge main CI 48780177959 passed on 254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23, including Signed Release APK.
+

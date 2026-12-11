@@ -663,3 +663,13 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - **تقارير علي:** تبقى في `docs/ai-reports/ali/` ويملك علي محتواها؛ لا يضاف قرار سالم داخل تقرير علي. قرارات سالم تحفظ في `docs/ai-reports/salem/` وIssue #77.
 
 لا merge لمجرد CI أخضر. سالم وحده يراجع diff وCI exact-head ومخاطر البيانات والأمان ويصدر قرار القبول والدمج. تحفظ الفروع والتقارير التاريخية.
+
+## Current verified operational state — 2026-12-11
+
+- SA-002 / Prompt 3 accepted and merged in PR #162 at 254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23; exact report-bearing CI 48779135484 and post-merge main CI 48780177959 passed.
+- 30 targeted tests passed: 9 local policy, 9 local engine, 12 cloud policy/executor.
+- Prompt 3 live SAF/OpenList and physical-device validation remains NOT_RUN until Prompt 17.
+- KH-014 / Prompt 2 audit accepted; implementation authorized to Khaled, not yet started.
+- AI-032 is a bounded presentation slice only; PR #171 remains CHANGES_REQUIRED for accessibility grouping, explicit empty-category test and narrow-screen/scroll test.
+- KH-015 waits for KH-014 acceptance; KH-016 and KH-017 remain pending. Prompt 17 NOT_STARTED.
+

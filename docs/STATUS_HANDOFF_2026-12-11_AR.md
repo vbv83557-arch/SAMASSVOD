@@ -187,3 +187,20 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - **تقارير علي:** تبقى في `docs/ai-reports/ali/` ويملك علي محتواها؛ لا يضاف قرار سالم داخل تقرير علي. قرارات سالم تحفظ في `docs/ai-reports/salem/` وIssue #77.
 
 لا merge لمجرد CI أخضر. سالم وحده يراجع diff وCI exact-head ومخاطر البيانات والأمان ويصدر قرار القبول والدمج. تحفظ الفروع والتقارير التاريخية.
+
+## Current verified operational state — 2026-12-11
+
+- Current main: 254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23; post-merge main CI 48780177959 SUCCESS, including Signed Release APK.
+- SA-002 / Prompt 3: ACCEPTED / MERGED (PR #162, normal merge). Exact report-bearing CI 48779135484 passed; 30 targeted tests (9 local policy + 9 local engine + 12 cloud policy/executor).
+- KH-014 / Prompt 2: Khaled audit accepted; implementation authorized on ai/khaled/prompt-2-file-manager-core, but no implementation commit yet.
+- AI-032 / More Hub UI: PR #171 remains Draft / CHANGES_REQUIRED after CI pass on 713104ddf8e174ba64a694626efd6cc478f3dab2. Remaining: single-node TalkBack grouping, explicit empty-category test, narrow-screen/scroll test.
+- KH-015 blocked until KH-014 acceptance; KH-016 pending; KH-017 pending; Prompt 17 NOT_STARTED.
+
+## Next execution sequence
+
+1. Khaled begins KH-014 on the authorized branch and reports progress in Issue #77.
+2. Salem reviews every KH-014 code diff, tests and exact-head CI before acceptance.
+3. KH-015 starts only after KH-014 acceptance; keep discovery/grouping ownership separate from cleanup execution.
+4. Ali completes AI-032 review corrections on its own branch; Salem reviews independently.
+5. Keep Prompt 17 device/live-service QA outstanding until actually executed.
+

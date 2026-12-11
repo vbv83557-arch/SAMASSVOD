@@ -461,3 +461,14 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - **تقارير علي:** تبقى في `docs/ai-reports/ali/` ويملك علي محتواها؛ لا يضاف قرار سالم داخل تقرير علي. قرارات سالم تحفظ في `docs/ai-reports/salem/` وIssue #77.
 
 لا merge لمجرد CI أخضر. سالم وحده يراجع diff وCI exact-head ومخاطر البيانات والأمان ويصدر قرار القبول والدمج. تحفظ الفروع والتقارير التاريخية.
+
+## Current verified operational state — 2026-12-11
+
+- Current main: 254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23.
+- Post-merge main CI run 48780177959 SUCCESS on this exact SHA: Scope Guard, Android Lint, Unit/Robolectric, Debug APK and Signed Release APK all PASS.
+- SA-002 / Prompt 3: PR #162 ACCEPTED and merged by normal merge commit 254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23. Exact report-bearing HEAD 2231f32b11ffa0694404a75baf2b4250cb71d528 passed CI run 48779135484; 30 targeted tests (9 local policy + 9 local engine + 12 cloud policy/executor). Live SAF/OpenList and physical-device QA remain NOT_RUN until Prompt 17.
+- KH-014 / Prompt 2: Khaled's audit is ACCEPTED. Implementation is authorized on branch ai/khaled/prompt-2-file-manager-core, report docs/ai-reports/khaled/KH-014-prompt-2-file-manager-core.md; no implementation commit has yet been verified.
+- AI-032 / More Hub UI: PR #171 remains Draft / CHANGES_REQUIRED. Submitted HEAD 713104ddf8e174ba64a694626efd6cc478f3dab2 passed CI 48776743842 (18 tests), but requires single-node TalkBack grouping, an explicit empty-category omission test, and a narrow-screen/scroll test. It does not complete KH-017 or production navigation.
+- KH-015 remains NOT_STARTED / BLOCKED until KH-014 completes and is accepted. AI-031 is merged; KH-016 remains pending. KH-017 remains Khaled-owned and pending. Prompt 17 remains NOT_STARTED.
+- Official coordination and acceptance decisions remain in GitHub Issue #77. Salem retains final review, acceptance and merge authority.
+

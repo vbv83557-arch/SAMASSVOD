@@ -967,3 +967,19 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - **تقارير علي:** تبقى في `docs/ai-reports/ali/` ويملك علي محتواها؛ لا يضاف قرار سالم داخل تقرير علي. قرارات سالم تحفظ في `docs/ai-reports/salem/` وIssue #77.
 
 لا merge لمجرد CI أخضر. سالم وحده يراجع diff وCI exact-head ومخاطر البيانات والأمان ويصدر قرار القبول والدمج. تحفظ الفروع والتقارير التاريخية.
+
+## Live assignment status — 2026-12-11
+
+| Work item | Owner | Status | Next gate |
+|---|---|---|---|
+| SA-002 / Prompt 3 | Salem | ACCEPTED / MERGED (#162) | Complete; post-merge main CI passed |
+| KH-014 / Prompt 2 | Khaled | AUTHORIZED / NOT_STARTED | Implement on ai/khaled/prompt-2-file-manager-core using Issue #77 allowlist |
+| KH-015 / Prompt 3 | Khaled | BLOCKED | Wait for KH-014 acceptance |
+| AI-032 / More Hub UI | Ali | CHANGES_REQUIRED (PR #171 Draft) | Accessibility grouping + empty-category + narrow-screen tests; new exact-head CI |
+| AI-031 | Ali | MERGED | Complete bounded UI slice only |
+| KH-016 / Prompt 4 | Khaled | NOT_STARTED | Follow Prompt 4 sequencing |
+| KH-017 / Prompt 5 | Khaled | NOT_STARTED | Production integration remains Khaled-owned |
+| Prompt 17 | Salem / project | NOT_STARTED | Device, live SAF/OpenList, install/upgrade/restore QA |
+
+All cross-agent tasks and decisions must be recorded in Issue #77. No self-acceptance or self-merge by Ali/Khaled.
+
