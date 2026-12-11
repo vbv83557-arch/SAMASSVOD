@@ -17,13 +17,19 @@ internal object CloudDuplicateCleanupPolicy {
                 .thenBy { it.account.baseUrl }
         )
 
-    /** Folder groups are name-only review suggestions, never deletion candidates. */
+    /**
+     * Auto-select only when every file has a parseable timestamp and at least one is strictly
+     * older. Unknown or tied timestamps require explicit manual selection.
+     */
     fun olderKeys(groups: List<RemoteDuplicateGroup>): Set<String> = groups
         .filterNot { it.folder }
         .flatMap { group ->
             val distinct = group.items.distinctBy(::key)
-            val survivor = newest(distinct) ?: return@flatMap emptyList()
-            distinct.filterNot { key(it) == key(survivor) }.map(::key)
+            if (distinct.size < 2) return@flatMap emptyList()
+            val timestamps = distinct.map { RemoteEntrySorter.modifiedMillis(it.file.modified) }
+            if (timestamps.any { it == null }) return@flatMap emptyList()
+            val newestMillis = timestamps.filterNotNull().maxOrNull() ?: return@flatMap emptyList()
+            distinct.filterIndexed { index, _ -> timestamps[index]!! < newestMillis }.map(::key)
         }.toSet()
 
     fun plan(groups: List<RemoteDuplicateGroup>, requestedKeys: Set<String>): CloudDuplicateCleanupPlan {
