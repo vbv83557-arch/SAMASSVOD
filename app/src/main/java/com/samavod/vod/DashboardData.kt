@@ -3,6 +3,8 @@ package com.samavod.vod
 /** Immutable, UI-neutral dashboard data assembled from already persisted/application-owned values. */
 internal data class DashboardData(
     val account: DashboardAccountState,
+    val savedAccountCount: Int,
+    val savedAccountIds: List<Long>,
     val session: DashboardSessionState,
     val index: DashboardIndexState,
     val files: DashboardFilesState,
@@ -88,6 +90,8 @@ internal object DashboardDataBuilder {
         staleAfterMillis: Long
     ): DashboardData = DashboardData(
         account = accountState(accounts),
+        savedAccountCount = accounts.size,
+        savedAccountIds = accounts.map { it.id }.toList(),
         session = session,
         index = indexState(index, nowMillis, staleAfterMillis),
         files = filesState(files),

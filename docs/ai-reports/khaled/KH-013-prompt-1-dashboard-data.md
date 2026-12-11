@@ -32,6 +32,7 @@ SUBMITTED
 `DashboardDataBuilder` ينتج نموذجاً immutable يتضمن:
 
 - `DashboardAccountState`: لا حسابات، حسابات بلا حساب نشط، أو حساب نشط بمعرفه وعنوانه واسمه.
+- `savedAccountCount` و`savedAccountIds`: عدد ومعرفات العناصر في قائمة `accounts` نفسها التي تدخل `build()`، دون إعادة استعلام أو مصدر ثانٍ. القائمة الفارغة تعطي `0` و`[]`، وتحافظ القائمة غير الفارغة على العدد والمعرفات كما وردت من المصدر.
 - `DashboardSessionState`: Connected وConnecting وOffline وSessionExpired وError.
 - `DashboardIndexState`: Empty وIndexing وUpToDate وStale وFailed وOffline.
 - `DashboardFilesState`: Empty وUnavailable وReady مع file count وfolder count وindexed bytes.
@@ -46,7 +47,7 @@ SUBMITTED
 
 | Contract input | المصدر الفعلي | ملاحظة الصدق |
 |---|---|---|
-| Accounts | `AccountRepository.all()`، مع تحديد active من بيانات الحساب و`activeUrl` | لا يُخترع حساب نشط |
+| Accounts | `AccountRepository.all()`، مع تحديد active من بيانات الحساب و`activeUrl` | `savedAccountCount` و`savedAccountIds` مشتقان مباشرة من نفس قائمة `accounts`؛ لا يُخترع حساب أو معرف أو حساب نشط |
 | Session | `ConnectionState` و`remoteError` عبر `DashboardConnectionPresentation.resolve` | يحافظ على Connected/Connecting/Offline/SessionExpired/Error |
 | Index | `ScanDatabase.lastIndexedScan(account)` و`hasSuccessfulIndexedScan(account)` و`lastSuccessfulIndexedScan(account)`، مع قراءة حالة scan الفعلية قبل تعيين `indexing` | لا تستخدم `lastScan()` لإثبات فهرسة ناجحة؛ يجب استبعاد TEMP. `hasActiveScan(account)` تشمل Running وPaused وInterrupted، ولذلك لا تساوي actively indexing |
 | Files | `db.count() + db.remoteFileCount()` و`db.remoteFolderCount()` | بيانات فهرس محلية/سحابية، وليست quota |
@@ -67,6 +68,7 @@ SUBMITTED
 أضيفت اختبارات JVM تغطي:
 
 - عدم وجود الحسابات والحسابات دون حساب نشط والحساب النشط.
+- صفر حسابات، حساب واحد، عدة حسابات، واتساق `savedAccountCount` و`savedAccountIds` مع نفس قائمة الإدخال، بما في ذلك حساب نشط موجود ضمن القائمة.
 - الفصل بين TEMP-only/غياب الفهرسة الناجحة وبين الفهرس المتاح.
 - Offline وIndexing وFailed وUpToDate وStale.
 - Empty وUnavailable وReady للملفات.

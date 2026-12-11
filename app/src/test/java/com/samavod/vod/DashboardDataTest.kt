@@ -21,6 +21,28 @@ class DashboardDataTest {
         assertEquals(DashboardAccountState.Active(7L, "https://one", "Account 7"), data.account)
     }
 
+    @Test fun exposesSavedAccountCountAndIdsFromTheSameInputList() {
+        val empty = build(accounts = emptyList())
+        assertEquals(0, empty.savedAccountCount)
+        assertEquals(emptyList<Long>(), empty.savedAccountIds)
+
+        val one = build(accounts = listOf(account(id = 7L, active = true)))
+        assertEquals(1, one.savedAccountCount)
+        assertEquals(listOf(7L), one.savedAccountIds)
+        assertEquals(DashboardAccountState.Active(7L, "https://one", "Account 7"), one.account)
+
+        val many = build(
+            accounts = listOf(
+                account(id = 7L, active = false),
+                account(id = 11L, active = true),
+                account(id = 13L, active = false)
+            )
+        )
+        assertEquals(3, many.savedAccountCount)
+        assertEquals(listOf(7L, 11L, 13L), many.savedAccountIds)
+        assertEquals(DashboardAccountState.Active(11L, "https://one", "Account 11"), many.account)
+    }
+
     @Test fun tempOnlyOrMissingSuccessfulIndexIsEmpty() {
         val data = build(index = DashboardIndexInput(hasSuccessfulIndex = false, lastIndexedAtMillis = now))
         assertEquals(DashboardIndexState.Empty, data.index)
