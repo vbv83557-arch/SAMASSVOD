@@ -121,3 +121,20 @@ PR #171 is already open as Draft. Await Android scope guard/Lint/Unit-Robolectri
 - Artifact السابق #16520163836 (3,981,847 bytes) يخص ذلك predecessor فقط.
 - لم أشغّل Gradle محلياً؛ لا يوجد checkout محلي متاح. الاختبار الجديد لم يُعلن PASS بعد. يلزم CI على exact report-bearing HEAD الجديد، ثم مراجعة النتيجة. Signed Release في pull_request workflow يُسجل SKIPPED إذا تخطاه workflow.
 - بقي PR #171 Draft وتحت مراجعة سالم؛ لا self-approval أو merge. Prompt 5 production navigation وKH-017 يظلان خارج النطاق وملكية خالد.
+
+
+## تصحيح نتيجة CI على التقرير السابق — 2026-12-11
+
+[VERIFIED] تم التحقق من GitHub Actions run **48784339355** (Android CI #1346) على exact report-bearing HEAD `27c91545e06645a45cfa4f970393e5410642b597`، وهو نفس HEAD الذي يحتوي اختبار UNAVAILABLE الأخير `unavailableCardIsSingleAccessibilityNodeWithFullReasonAndNoAction`.
+
+- Workflow: `.github/workflows/android-ci.yml`; event: `pull_request`.
+- Conclusion: **SUCCESS**.
+- Debug artifact الصحيح: **16522369307**.
+- Artifact name: `samavod-debug-5388a3f023b13f3cbb8d374c2953de75ac72f3f6`.
+- Size: **3,981,892 bytes**.
+- SHA-256: `ccb9d4082eebeee8abe2e7a79a6fa031cf89c0a03d1a28be018c820a9d1f1275`.
+- Artifact مربوط في metadata بنفس run وبنفس branch وHEAD أعلاه.
+- Signed Release: **SKIPPED** في PR workflow؛ لا أسجله PASS.
+- هذه نتيجة CI تثبت Android scope guard/Lint/Unit-Robolectric/Debug APK وفق workflow، ولا تثبت اختبار جهاز فعلي أو SAF/OpenList live أو production navigation.
+
+هذا الملحق يغيّر report-bearing HEAD؛ لذلك يلزم CI جديد على HEAD الناتج بعد هذا التحديث. تبقى الحالة **SUBMITTED / UNDER_PRIMARY_REVIEW**، وPR #171 Draft، دون self-approval أو merge.
