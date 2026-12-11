@@ -46,12 +46,14 @@ class DuplicateCleanupEngine(
             .map { group -> group.filter(existsItem).distinctBy { it.uri } }
             .filter { it.isNotEmpty() }
         val multiCopyGroups = verifiedGroups.filter { it.size > 1 }
-        val singleCopyUris = verifiedGroups.filter { it.size == 1 }.flatten().mapTo(linkedSetOf()) { it.uri }
+        val singleCopyGroups = verifiedGroups.filter { it.size == 1 }
+        val singleCopyUris = singleCopyGroups.flatten().mapTo(linkedSetOf()) { it.uri }
         val multiCopyUris = multiCopyGroups.flatten().mapTo(linkedSetOf()) { it.uri }
         val plan = DuplicateCleanupPolicy.plan(multiCopyGroups, uris)
 
-        retained += plan.retainedUris
-        retained += singleCopyUris.intersect(uris)
+        singleCopyGroups.flatten().filter { it.uri in uris }.forEach { item ->
+            if (existsItem(item)) retained += item.uri else skipped += item.uri
+        }
         skipped += uris - multiCopyUris - singleCopyUris
 
         multiCopyGroups.forEach { initialGroup ->
@@ -90,10 +92,19 @@ class DuplicateCleanupEngine(
                     continue
                 }
 
-                retained += survivor.uri
                 deleteQueue.removeAll { it.uri == survivor.uri }
                 if (deleteItem(currentCandidate)) deleted += candidate.uri else failed += candidate.uri
             }
+
+            // Report only copies that still exist after all attempts in this group. A survivor
+            // can disappear concurrently after the pre-delete check; never report a stale URI
+            // as retained, and do not continue deleting once the group has no verified copies.
+            val remainingUris = itemsProvider()
+                .filter { it.uri in initialUris && existsItem(it) }
+                .mapTo(linkedSetOf()) { it.uri }
+            retained.removeAll(initialUris)
+            retained += remainingUris
+            skipped += plan.retainedUris.intersect(initialUris) - remainingUris
         }
 
         return DuplicateCleanupResult(deleted, failed, skipped, retained)
