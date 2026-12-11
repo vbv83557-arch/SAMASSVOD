@@ -69,14 +69,16 @@ class MoreHubUiPresentationTest {
     }
 
     @Test
-    fun duplicateIdsKeepFirstHostEntryAndDoNotDuplicateCards() {
+    fun duplicateIdsAreRejectedWithoutAffectingUniqueEntries() {
         val model = MoreHubUiPresentation.present(listOf(
             feature("same", category = MoreHubCategory.FILE_TOOLS),
-            feature("same", category = MoreHubCategory.SETTINGS)
+            feature("same", category = MoreHubCategory.SETTINGS),
+            feature("unique", category = MoreHubCategory.BACKUP)
         ), MoreHubLanguage.ENGLISH)
-        assertEquals(1, model.groups.size)
-        assertEquals(MoreHubCategory.FILE_TOOLS, model.groups.single().category)
-        assertEquals(listOf("same"), model.groups.single().features.map { it.id })
+        assertEquals(listOf("unique"), model.groups.flatMap { group ->
+            group.features.map { it.id }
+        })
+        assertEquals(listOf(MoreHubCategory.BACKUP), model.groups.map { it.category })
     }
 
     @Test
