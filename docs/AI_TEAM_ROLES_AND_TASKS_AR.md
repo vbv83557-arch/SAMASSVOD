@@ -307,3 +307,17 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 
 ### بوابات الجودة والثوابت
 كل PR مستقل وله self-review واختبارات مناسبة وCI على exact HEAD وتقرير محدث. لا merge قبل مراجعة الكود والبيانات والأمان والتوافق. لا حذف لفروع/تقارير تاريخية، ولا force-push/rebase. تحافظ جميع المهام على applicationId/namespace/signing/version وDB/migrations وبيانات المستخدم وOpenList/auth/session واللغتين وRTL. Prompt 17 وحده يملك اختبارات الجهاز/SAF/OpenList الحية/playback/install-upgrade/restore الواقعية؛ تبقى NOT_RUN قبل تنفيذها فعلياً.
+
+
+## [2026-12-11] قرار المالك — التوازي الكامل واستبدال طابور سعود
+
+[VERIFIED] Issue #77 comment 7621591125 هو المرجع الحاكم: علي وخالد وسعود ينفذون بالتوازي، ولا ينتظر أي منفذ الآخر أو ACK/قبول سالم لبدء مهمة مستقلة. يمكن فتح فروع متعددة لكل مالك إذا لم تتداخل الملفات. عند dependency يتوقف الربط المعتمد عليها فقط، وتستمر الأجزاء المستقلة باستخدام fixtures/fakes اختبارية موثقة. لا تعديل متزامن على الملف نفسه.
+
+- **علي:** يكمل AI-032 / PR #171 مع تحديث التقرير وCI على exact HEAD، ثم يكمل AI-029/AI-030/AI-031 فقط إن بقيت غير مكتملة بعد فحص PRs والفروع. يسمح بإنجاز UI/presentation/tests المستقلة بfixtures دون انتظار عقود خالد؛ لا يلمس backend أو KH-014..KH-017 أو الملفات المشتركة خارج allowlist. Prompt 17 يظل محجوباً حتى اكتمال Prompts 0–16.
+- **خالد:** يكمل KH-014..KH-017 بالتوازي على فروع مستقلة متى لم تتداخل الملفات. KH-014 يلتزم بتكليف Issue #77 comment 7620214799. لا كتابة متزامنة على MainActivity/Sections/SideDrawer أو OperationQueue أو ScanEngine؛ اعزل الملفات أو سجل BLOCKED للجزء المتداخل. لا تعِد منطق الحذف الآمن المدمج في SA-002.
+- **سعود — ثلاث مهام فقط:** القائمة السابقة SD-006..SD-010 superseded. SD-006 Prompt 6 scan correctness (docs/ai-reports/saud/SD-006-prompt-6-scan-correctness.md)؛ SD-007 Prompt 6 backup execution/atomicity/scheduling (docs/ai-reports/saud/SD-007-prompt-6-backup-execution.md)؛ SD-008 Prompt 8 backup/restore integrity/privacy/compatibility (يجمع الخصوصية والذرية والتراجع والتوافق؛ docs/ai-reports/saud/SD-008-prompt-8-backup-restore-integrity.md). كلها تدقيق READ-ONLY، لكل مهمة فرع وPR مستقل، ويبدأ التالية دون انتظار مراجعة السابقة. SD-009/SD-010 لم تعودا مهام منفصلة.
+- تقارير سعود حصراً docs/ai-reports/saud/؛ فروعه ai/saud/<prompt>-<task>. تقارير علي في docs/ai-reports/ali/، خالد في docs/ai-reports/khaled/، سالم في docs/ai-reports/salem/.
+
+**دفعة الدمج:** سالم يؤجل بدء الدمج النهائي حتى يعلن علي وخالد وسعود اكتمال كل مهامهم وتسليم PRs والتقارير وCI. أثناء التنفيذ يمكنه المراقبة والمراجعة المبكرة وإرسال الملاحظات وتحديث الوثائق دون دمج. بعد اكتمال الدفعة يراجع كل diff وCI exact HEAD ومخاطر البيانات والأمان والتوافق، ثم يدمج PR واحداً في كل مرة بدمج عادي وينتظر Main CI SUCCESS على كل merge SHA قبل التالي. لا self-approval أو merge من المنفذين.
+
+تظل الثوابت: applicationId/namespace/signing/version وDB/migrations وبيانات المستخدم وOpenList/auth/session واللغتان وRTL؛ لا حذف للتاريخ أو force-push/rebase. اختبارات الجهاز وSAF/OpenList الحية وplayback/install-upgrade/restore الواقعية تبقى NOT_RUN حتى Prompt 17 والتنفيذ الفعلي.
