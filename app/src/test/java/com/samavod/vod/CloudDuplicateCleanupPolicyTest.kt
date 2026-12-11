@@ -93,6 +93,20 @@ class CloudDuplicateCleanupPolicyTest {
     }
 
     @Test
+    fun probableNameAndSizeMatchesAreNeverAutoSelectedAsOlder() {
+        val older = candidate("one", "/movie.mp4", "2026-01-01T00:00:00Z")
+        val newer = candidate("two", "/movie.mp4", "2026-02-01T00:00:00Z")
+        val possible = RemoteDuplicateGroup(
+            "movie.mp4 • 100",
+            "normalized name + size",
+            listOf(older, newer),
+            false
+        )
+
+        assertTrue(CloudDuplicateCleanupPolicy.olderKeys(listOf(possible)).isEmpty())
+    }
+
+    @Test
     fun unknownOrTiedTimestampsAreNeverAutoSelectedAsOlder() {
         val unknownA = candidate("one", "/a.mp4", "")
         val unknownB = candidate("two", "/b.mp4", "not-a-date")
