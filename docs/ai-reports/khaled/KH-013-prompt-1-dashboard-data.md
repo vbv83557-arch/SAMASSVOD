@@ -97,7 +97,9 @@ SUBMITTED
 - Debug artifact: `16500670008`, `samavod-debug-f9fe15dfc168b3e9bcccee7b5ac58408ee97f63e`, 3,916,018 bytes.
 - Final exact-head CI run `48743493747` passed on report-bearing HEAD `add02d4c24e04a4d1826b62663d8da2e08733a07`: scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
 - Debug artifact: `16498914423`, `samavod-debug-6db8c98e9981ab0604c94cd2f68b13df81a91cd3`, 3,919,178 bytes.
-- This artifact evidence is a report-only append; a final CI run is required on the new report-bearing HEAD after it is pushed.
+- Final CI run `48744099460` passed on exact report-bearing HEAD `0eff98be80e3e2d3ef7add588ef558318cdff636`: scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
+- Final debug artifact: `16501136220`, `samavod-debug-6f457e58ca03261c9a7bfc29e7b104f90d91efb8`, 3,919,086 bytes.
+- This final evidence update requires one last CI run on the new report-bearing HEAD after it is pushed.
 - Not Tested locally: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
 - Not Tested: هاتف Android فعلي، OpenList حي، SAF حي، playback واقعي؛ هذه الاختبارات مؤجلة إلى Prompt 17.
 - Deferred: production wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.
