@@ -231,9 +231,9 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 - توثيق أن `MainActivity.home()` الحالي يملك SAMAVOD hero/welcome وRecent files/videos وOperations Center وDownload Progress وalerts/partial-data، وأن `renderFooter()` يملك الأقسام الأربعة وMore. هذه مكونات host-owned لا يستبدلها Renderer المستقل ولا يكررها أو يحذفها.
 
 ### الاختبارات
-- اختبارات Presentation: 11 حالة تشمل الحالات الخمس للتحميل، الفصل بين الاتصال وحالة البيانات، runningCount دون دمج waiting/paused، unavailable مقابل zero، الحسابات والفهرس وRefresh وRTL.
+- اختبارات Presentation: 12 حالة تشمل الحالات الخمس للتحميل، الفصل بين الاتصال وحالة البيانات، runningCount دون دمج waiting/paused، unavailable مقابل zero، الحسابات والفهرس وRefresh وRTL.
 - اختبارات Renderer/Robolectric: 5 حالات تشمل عرض الحالة الصريحة لكل من Loading/Success/Empty/Error/PartialData، التفاعل والتنقل وRefresh وRTL.
-- إجمالي الاختبارات المستهدفة: 16 JVM/Robolectric test cases.
+- إجمالي الاختبارات المستهدفة: 17 JVM/Robolectric test cases.
 - Gradle محلياً: NOT_RUN في بيئة التنفيذ الحالية؛ يعتمد التحقق التنفيذي على Android CI بعد هذا التحديث.
 - هاتف فعلي وOpenList/SAF حي: NOT_RUN، مؤجل إلى Prompt 17.
 
