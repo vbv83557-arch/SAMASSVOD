@@ -45,8 +45,11 @@
 - **SD-006 / PR #180**: Open، `ai/saud/sd-006-scan-engine-implementation`، current HEAD `f9dd8764636b1555972f11ac805be96bbec9ad11`.
 - **SD-007 / PR #181**: Open، `ai/saud/sd-007-backup-execution-implementation`، current HEAD `dd035186f9709f8c21f29ed7f40a02b9304c50a5`.
 - **SD-008 / PR #179**: Open، `ai/saud/sd-008-backup-restore-implementation`، current HEAD `728f925043190aecdce6e62cf2a9746ab21c89d0`.
-- التسليمات الثلاثة ظاهرة، لكن أوصاف PR لا تسجل حتى هذا التدقيق CI ناجحاً على exact current HEAD. الحالة CI_PENDING / UNDER_PRIMARY_REVIEW؛ لا PASS ولا فشل مدعى. يجب أن يسجل سعود رابط run ونتيجة exact SHA وartifact بعد اكتمال CI.
-- لا يوجد إعلان اكتمال لطابور سعود حتى هذه اللقطة.
+- **SD-006 / #180:** run [48865060834](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48865060834) SUCCESS على exact HEAD؛ artifact #16563254582، `samavod-debug-f9dd8764636b1555972f11ac805be96bbec9ad11`، 3,626,518 bytes.
+- **SD-007 / #181:** run [48865059214](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48865059214) SUCCESS على exact HEAD؛ artifact #16563134575، `samavod-debug-dd035186f9709f8c21f29ed7f40a02b9304c50a5`، 3,625,685 bytes.
+- **SD-008 / #179:** run [48865057796](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48865057796) SUCCESS على exact HEAD؛ artifact #16563743759، `samavod-debug-728f925043190aecdce6e62cf2a9746ab21c89d0`، 3,625,356 bytes.
+- **بوابة النطاق:** توجيه المالك في Issue #77 comment 7621591125 يعرّف SD-006..SD-008 بأنها READ-ONLY audits ويمنع تعديل كود التطبيق والاختبارات. PRs #179/#180/#181 الحالية تتضمن تعديلات إنتاجية واختبارات؛ هذا SCOPE_MISMATCH يجب أن يوضحه سعود أو يصححه وفق التفويض قبل أي قرار قبول. لا يلغي ذلك نجاح CI ولا يوقف أعمال التدقيق المستقلة المصرح بها.
+- أوصاف PR الثلاثة تحتاج تحديثاً لإضافة exact-head run وartifact. لا يوجد إعلان اكتمال لطابور سعود حتى هذه اللقطة.
 
 ## 3. قرار سالم وبوابة الدمج
 
