@@ -25,7 +25,7 @@ Before implementation, current GitHub state was inspected:
 
 Controller PR: https://github.com/vbv83557-arch/SAMASSVOD_CI/pull/4  
 Branch: `ai/salem/webhook-ci-relay-2026-12-11`  
-Latest controller branch HEAD: `327cf2ebfbfbd28ca0781c81050dc6bb2d134e1e`
+Latest controller branch HEAD: `98ae9dd896a299ef36ed73438d2569a739dbb420`
 
 Files added in controller repository:
 
@@ -49,6 +49,9 @@ Files added in controller repository:
 
 4. `cloudflare-worker/test/worker.test.js`
    - Test cases for health response, invalid signature, branch allowlist, exact-SHA dispatch, duplicate delivery, repository restriction, non-push events, and deleted branches.
+
+5. `.github/workflows/cloudflare-relay-tests.yml`
+   - Runs the dependency-free Node test suite on PR changes and on this isolated implementation branch.
 
 ## Security configuration
 
@@ -74,14 +77,14 @@ The owner reported creating the Worker and adding both secret names in Cloudflar
 | Private signed-release workflow preserved | PASS | No private repo workflow change |
 | Worker source and Arabic setup guide committed | PASS | Controller PR #4 |
 | Node test definitions added | PASS (definitions only) | `cloudflare-worker/test/worker.test.js` |
-| Node test suite executed | NOT RUN | No execution result recorded |
+| Node test workflow added | PASS (definition only) | `.github/workflows/cloudflare-relay-tests.yml` |
+| Node test workflow run | IN_PROGRESS / NOT PASS YET | Run 48840671138 on exact HEAD `98ae9dd896a299ef36ed73438d2569a739dbb420`; runner allocated and checkout step in progress at last observation |
 | Cloudflare Worker deployed with this source | NOT RUN | User-created deployment currently predates this PR |
 | KV namespace created and bound | NOT RUN | Requires owner dashboard action |
 | GitHub Webhook created | NOT RUN | Deliberately deferred |
 | End-to-end push → Worker → CI dispatch | NOT RUN | Requires reviewed deployment and webhook setup |
-| CI exact HEAD for controller PR #4 | PENDING / NOT VERIFIED | No run evidence recorded |
 
-Do not treat the test definitions, prior manual workflow_dispatch successes, or Cloudflare's earlier empty invocation metrics as proof of end-to-end relay operation.
+Do not treat the test definitions, a queued/in-progress test run, prior manual workflow_dispatch successes, or Cloudflare's earlier empty invocation metrics as proof of end-to-end relay operation.
 
 ## Owner actions after review
 
