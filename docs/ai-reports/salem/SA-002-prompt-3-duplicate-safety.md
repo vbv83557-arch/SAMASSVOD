@@ -381,3 +381,12 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - **الإجمالي: 29 اختباراً مستهدفاً.**
 
 هذا التعديل يغيّر FileOps والتقرير ويستلزم exact report-bearing CI جديداً؛ لا قبول قبل نجاحه ومراجعة سالم النهائية. لا يوجد اختبار SAF provider حي أو هاتف فعلي؛ ذلك مؤجل إلى Prompt 17.
+
+## تصحيح compile failure في SAF snapshot verifier — 2026-12-11
+
+- CI run `48776263487` على predecessor report-bearing HEAD `b037fdf597449869cac1a703ce2bbfb263ecbaae` انتهى FAILURE في `compileDebugKotlin`.
+- رسالة compiler الدقيقة: `FileOps.kt:16:56 Returns are prohibited for functions with an expression body. Use block body '{...}'.`
+- السبب أن `exists()` احتوى returns مبكرة داخل try expression body. حُوّلت الدالة إلى block body مع الإبقاء على مسارات الرفض fail-closed.
+- إصلاح compile: `90b129e816880631082a7900ded618d08ba26730`.
+- لم تتغير allowlist ولا سياسة snapshot ولا الاختبارات (29 مستهدفاً).
+- هذا التحديث يغيّر التقرير أيضاً؛ exact report-bearing CI مطلوب على HEAD الجديد. لا يحتسب CI السابق PASS.
