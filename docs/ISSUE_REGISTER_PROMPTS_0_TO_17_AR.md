@@ -970,3 +970,10 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - P4: AI-031 test slice مدمج؛ KH-016 operations lifecycle/persistence/recovery مفتوح.
 - P5: AI-032 presentation PR #171 Draft/CHANGES_REQUIRED؛ KH-017 production integration مفتوح.
 - Prompt 17 NOT_STARTED؛ live/device QA NOT_RUN/DEFERRED.
+
+
+## تصحيح مرجع main — 2026-12-11 (أحدث من الملحق السابق مباشرة)
+
+[VERIFIED] فحص Git ref المباشر `refs/heads/main` يثبت أن SHA الحالي هو `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`. هذا هو merge commit الخاص بـ SA-002 / PR #162، وMain CI #48780177959 SUCCESS على exact SHA مع Scope Guard وLint وUnit/Robolectric وDebug APK وSigned Release APK PASS. أما `719722c945a7e838eb55bc7cff4f19c31be400a5` فهو baseline السابق قبل دمج SA-002، وCI #48769750152 يخص ذلك الرأس السابق فقط.
+
+[VERIFIED] تكليف KH-014 في Issue #77 comment 7620214799 يحدد base `254bf64...` وهو current main الصحيح؛ لا يلزم sync إضافي قبل بدء خالد إذا لم يتحرك main. إذا تقدم main قبل أول commit، يجب دمج أحدث main بدمج عادي وتشغيل CI على exact HEAD. هذا التصحيح يحل محل أي سطر في الملحق السابق وصف 719722c بأنه current main، مع إبقاء ذلك السجل التاريخي محفوظاً.
