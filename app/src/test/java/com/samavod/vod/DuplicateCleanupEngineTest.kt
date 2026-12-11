@@ -98,6 +98,37 @@ class DuplicateCleanupEngineTest {
     }
 
     @Test
+    fun doesNotReportAConcurrentMissingSurvivorAsRetained() {
+        val old = item("content://old", 100)
+        val newest = item("content://newest", 200)
+        val current = mutableListOf(old, newest)
+        val cleanup = DuplicateCleanupEngine(
+            groupsProvider = {
+                current.filter { it.hash.isNotBlank() }
+                    .groupBy { it.hash }
+                    .values
+                    .map { it.distinctBy { item -> item.uri } }
+                    .filter { it.size > 1 }
+            },
+            itemsProvider = { current.toList() },
+            existsItem = { candidate -> current.any { it.uri == candidate.uri } },
+            deleteItem = { candidate ->
+                // Simulate another process removing the planned survivor between verification
+                // and the candidate delete; the result must not claim that survivor remains.
+                current.removeAll { it.uri == candidate.uri || it.uri == newest.uri }
+                true
+            },
+        )
+
+        val result = cleanup.removeDuplicates(setOf(old.uri, newest.uri))
+
+        assertEquals(setOf(old.uri), result.deletedUris)
+        assertTrue(result.retainedUris.isEmpty())
+        assertEquals(setOf(newest.uri), result.skippedUris)
+        assertTrue(current.isEmpty())
+    }
+
+    @Test
     fun refreshesDuplicateMembershipBeforeEveryCandidateDelete() {
         val old = item("content://old", 100)
         val middle = item("content://middle", 200)
