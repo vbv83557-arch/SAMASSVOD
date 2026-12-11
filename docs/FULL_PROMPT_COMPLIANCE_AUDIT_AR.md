@@ -673,3 +673,17 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - AI-032 is a bounded presentation slice only; PR #171 remains CHANGES_REQUIRED for accessibility grouping, explicit empty-category test and narrow-screen/scroll test.
 - KH-015 waits for KH-014 acceptance; KH-016 and KH-017 remain pending. Prompt 17 NOT_STARTED.
 
+
+
+## تصحيح تشغيلي موحد — 2026-12-11 (بعد دمج SA-002 وتحديث main)
+
+[VERIFIED] أحدث main في هذه اللقطة `719722c945a7e838eb55bc7cff4f19c31be400a5`، وMain CI #1184 / run `48769750152` SUCCESS على هذا SHA. SA-002 / PR #162 مدمج عند `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`، وMain CI بعد الدمج #48780177959 SUCCESS على exact merge SHA، ثم دُمج AI-029 / PR #156 ضمن نطاقه المحدود.
+
+- KH-013 وAI-029 مدمجان بعقد البيانات وشريحة presentation فقط؛ ربط Dashboard بالإنتاج ما زال مفتوحاً.
+- SA-001 وAI-030 وAI-031 مدمجة ضمن نطاقات محدودة؛ لا يعني ذلك اكتمال Prompts 2 أو 4.
+- SA-002 cleanup safety مدمج؛ KH-015 duplicate discovery/orchestration/grouping ما زال مفتوحاً.
+- KH-014 مفوض لخالد عبر Issue #77 comment 7620214799، لكن يجب مزامنة أحدث main `719722c...` بدمج عادي في فرعه قبل أي commit؛ لا rebase أو force-push، وانشر exact base/allowlist/denylist وخطة الاختبار على Issue #77.
+- AI-032 / PR #171 يبقى Draft / CHANGES_REQUIRED على HEAD `713104ddf8e174ba64a694626efd6cc478f3dab2`. CI #48776743842 SUCCESS على exact HEAD؛ 18 اختباراً (8 Presentation JVM + 10 Renderer Robolectric)، Debug artifact #16519437825، Signed Release SKIPPED. القبول محجوب بإصلاح accessibility grouping، واختبار empty-category omission، واختبار 320x480dp للتمرير وعدم clipping، وتحديث تقرير علي ثم exact report-bearing CI جديد.
+- KH-016 وKH-017 مفتوحتان. Prompt 17 NOT_STARTED؛ physical device وlive SAF/OpenList وplayback وinstall/upgrade/restore تبقى NOT_RUN/DEFERRED.
+
+هذا الملحق مؤرخ وإلحاقي؛ لا يحذف أو يعيد كتابة السجل التاريخي.
