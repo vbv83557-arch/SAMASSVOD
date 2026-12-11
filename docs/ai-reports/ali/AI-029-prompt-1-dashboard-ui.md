@@ -203,3 +203,16 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 [VERIFIED] المزامنة العادية تمت مع الحفاظ على تاريخ الفرع. هذا لا يعني قبول PR أو اكتمال Prompt 1؛ المطلوب الآن تحديث هذا التقرير وPR، ثم CI جديد على exact report-bearing HEAD بعد المزامنة ومراجعة سالم المستقلة. Gradle المحلي، الهاتف الفعلي، OpenList/SAF الحي وتشغيل الوسائط: NOT_RUN.
 
 الحالة: SUBMITTED / CHANGES_REQUIRED حتى CI النهائي ومراجعة سالم وقراره.
+
+
+## تصحيح نتيجة CI بعد المزامنة العادية — 2026-12-11
+
+[VERIFIED] اكتمل CI #1146 / run [48743702556](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48743702556) بنجاح على exact report-bearing HEAD السابق `b864f125ebd6eea92545829db80a6a1b044903f6`.
+
+- Android scope guard: PASS.
+- Android Lint + Unit/Robolectric + Debug APK + artifact upload: PASS.
+- Signed Release APK: SKIPPED بصورة طبيعية لحدث pull_request.
+- هذا التشغيل يثبت الرأس السابق فقط؛ إضافة هذا الملحق تغيّر التقرير والـ HEAD، ولذلك يلزم CI جديد على exact report-bearing HEAD الناتج.
+- لا اختبار Gradle محلي أو هاتف فعلي أو OpenList/SAF حي أو تشغيل وسائط ضمن هذا التحقق.
+- تبقى Activity wiring خارج allowlist، وتبقى الحالة SUBMITTED / CHANGES_REQUIRED حتى قرار سالم بشأن قبول المكوّن المستقل أو تحديد seam/allowlist للتكامل.
+
