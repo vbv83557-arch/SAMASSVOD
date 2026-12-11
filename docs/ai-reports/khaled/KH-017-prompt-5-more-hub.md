@@ -35,3 +35,7 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 [VERIFIED] implementation HEAD `37af5ad9fb3d1ed2b6a6e04487d9c1c2c1cc9e5f` اجتاز relay CI run [48863507030](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48863507030): Lint، Unit/Robolectric، Debug APK وartifact upload PASS. Artifact الصحيح: `16565236170`، `samavod-debug-37af5ad9fb3d1ed2b6a6e04487d9c1c2c1cc9e5f`، حجم `3,628,715` بايت.
 
 إضافة هذا التصحيح تُنشئ رأس تقرير جديداً، لذلك يلزم CI جديد على الرأس النهائي قبل اعتبار التقرير متحققاً نهائياً. تبقى نقطة الربط المرئي محجوبة كما هو موضح أعلاه؛ لا أصف المهمة مكتملة وظيفياً ولا أعلن ACCEPTED.
+
+### exact-head CI بعد تصحيح التقرير
+
+[VERIFIED] report-bearing predecessor `ce5bea800fcb088f47c6f348d1efba4bed52f8bd` اجتاز CI run [48864544424](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48864544424): Lint، Unit/Robolectric، Debug APK وartifact upload PASS. Artifact: `16566504931`، الحجم المسجل في run، وSigned Release غير مطلوب في relay PR validation.
