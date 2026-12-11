@@ -211,3 +211,11 @@
 - KH-014/KH-015/KH-016 لم تبدأ؛ Prompt 17 NOT_STARTED، والاختبارات الحية NOT_RUN/DEFERRED.
 
 للحالة الحية والتكليفات الدقيقة استخدم Issue #77 وملفات STATUS_HANDOFF وPROJECT_EXECUTION_STATUS.
+
+## أحدث روابط التنفيذ — 2026-12-11 13:36 (+03:00)
+
+- [PR #155 — KH-013 DashboardData (مدمج)](https://github.com/vbv83557-arch/SAMASSVOD/pull/155)
+- [PR #156 — AI-029 Dashboard UI (CHANGES_REQUIRED)](https://github.com/vbv83557-arch/SAMASSVOD/pull/156)
+- [PR #162 — SA-002 Duplicate cleanup safety (قيد مراجعة سالم)](https://github.com/vbv83557-arch/SAMASSVOD/pull/162)
+- [PR #160 — توثيق حالة المشروع](https://github.com/vbv83557-arch/SAMASSVOD/pull/160)
+- [Issue #77 — التنسيق والتكليفات الرسمية](https://github.com/vbv83557-arch/SAMASSVOD/issues/77)
