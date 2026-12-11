@@ -143,3 +143,28 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 ### حدود التكامل
 
 [BLOCKED] لا يزال ربط Renderer بواجهة Activity الإنتاجية خارج التفويض الحالي. لم يُعدّل `MainActivity.kt` أو أي ملف من نطاق KH-013. لا يبدأ AI-030 من هذا الفرع، ولا يُعلن Prompt 1 مكتملاً، قبل قرار سالم بخصوص allowlist/نقطة الربط أو قبول هذه الشريحة كمكوّن UI مستقل محدود النطاق.
+
+
+
+## معالجة ملاحظات مراجعة سالم — 2026-12-11
+
+[VERIFIED] عالجت ملاحظة stale active account في طبقة العرض المستقلة:
+
+- `accountSummary()` لا يعرض `activeAccountName` كحساب نشط إلا إذا كان `activeAccountId` غير null وموجوداً فعلياً ضمن `accountIds`.
+- عند وجود ID قديم غير موجود مع اسم قديم غير فارغ، تعرض الواجهة `No active account` بدلاً من اسم الحساب المحذوف/غير الموجود.
+- أضيف assertion صريح للحالة `activeAccountId=99` و`accountIds=[3]` و`activeAccountName="Removed account"`.
+- أبقيت اختبار أن ID نشطاً صالحاً (7 ضمن [3,7]) لا يُستبدل بحساب آخر.
+- سلوك Refresh الحالي محفوظ: إذا لم يوجد active ID صالح، يختار أول حساب محفوظ صالح؛ وإذا لم توجد حسابات فلا يحاول الاتصال. هذا fallback متوافق مع مسار Reconnect الحالي، ولا يغيّر هوية الحساب النشط المعروضة.
+- اختصار Backup بقي على `DashboardUiDestination.SCAN`؛ سالم تحقق من `MainActivity.scanCenter()` على main وأكد أن Scan & backup يحتوي بطاقة Backup & restore وأزرار Create/Incremental/Restore، وسحب هذا البند من الملاحظات في Issue #77 comment 7613230287. لم أخترع route جديداً.
+
+### الملفات المعدلة في هذا الإصلاح
+- `app/src/main/java/com/samavod/vod/DashboardUiPresentation.kt`
+- `app/src/test/java/com/samavod/vod/DashboardUiPresentationTest.kt`
+
+### المزامنة والاختبارات
+- Base main الذي راجع عليه سالم: `202a7228c253a36e6c41871afb139be8c606cb75`.
+- عند بدء هذه الجولة كان فرع AI-029 مبنياً على merge-base `26b03c9b2180b562bacf830dcfcd2632d6c4f561` ومتأخراً 6 commits عن main. لم أتمكن من تنفيذ normal merge عبر إجراءات GitHub المتاحة في هذه الجلسة؛ أوقفت محاولة إنشاء tree لأن GitHub رفض commit SHA كـtree SHA، ولم أستخدم force-push أو rebase أو cherry-pick.
+- [BLOCKED] ما زالت مزامنة main مطلوبة قبل القبول. الكود والاختبار أعلاه أضيفا على فرع AI-029 الحالي فقط؛ لا أدعي أن branch synchronization اكتمل.
+- CI على exact report-bearing HEAD بعد هذه التعديلات: PENDING حتى اكتمال التشغيل. لا أسجل اختباراً محلياً؛ Gradle/Lint المحلي NOT_RUN.
+- لا تغيير في `MainActivity.kt` أو ملفات KH-013 أو أي ملفات أخرى خارج الملكية الخمسة.
+- الحالة: SUBMITTED / CHANGES_REQUIRED حتى normal main sync، CI على exact report-bearing HEAD، ومراجعة سالم النهائية.
