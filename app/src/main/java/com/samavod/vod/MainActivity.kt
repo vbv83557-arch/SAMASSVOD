@@ -2548,16 +2548,23 @@ class MainActivity:Activity(){
                     val result=cleanup.removeDuplicates(uris)
                     runOnUiThread{
                         dupeSelected.clear()
-                        val failed=result.failedUris.joinToString("\n"){uri->current[uri]?.let{"${it.name}\n${it.uri}"}?:uri}
-                        val skipped=result.skippedUris.joinToString("\n"){uri->current[uri]?.let{"${it.name}\n${it.uri}"}?:uri}
+                        fun describe(uris:Set<String>)=uris.sorted().joinToString("\n\n"){uri->current[uri]?.let{"${it.name}\n${it.uri}"}?:uri}
+                        val deleted=describe(result.deletedUris)
+                        val failed=describe(result.failedUris)
+                        val skipped=describe(result.skippedUris)
+                        val retained=describe(result.retainedUris)
                         val summary=if(ar)
                             "حُذف: ${result.deletedUris.size}\nفشل: ${result.failedUris.size}\nتم التجاوز/تعذر التحقق: ${result.skippedUris.size}\nنسخ محفوظة: ${result.retainedUris.size}"+
+                                (if(deleted.isNotBlank())"\n\nالعناصر المحذوفة:\n$deleted" else "")+
                                 (if(failed.isNotBlank())"\n\nالعناصر التي فشل حذفها:\n$failed" else "")+
-                                (if(skipped.isNotBlank())"\n\nالعناصر التي تم تجاوزها:\n$skipped" else "")
+                                (if(skipped.isNotBlank())"\n\nالعناصر التي تم تجاوزها:\n$skipped" else "")+
+                                (if(retained.isNotBlank())"\n\nالنسخ التي بقيت محفوظة:\n$retained" else "")
                         else
                             "Deleted: ${result.deletedUris.size}\nFailed: ${result.failedUris.size}\nSkipped/unverified: ${result.skippedUris.size}\nCopies retained: ${result.retainedUris.size}"+
+                                (if(deleted.isNotBlank())"\n\nDeleted items:\n$deleted" else "")+
                                 (if(failed.isNotBlank())"\n\nFailed items:\n$failed" else "")+
-                                (if(skipped.isNotBlank())"\n\nSkipped items:\n$skipped" else "")
+                                (if(skipped.isNotBlank())"\n\nSkipped items:\n$skipped" else "")+
+                                (if(retained.isNotBlank())"\n\nRetained copies:\n$retained" else "")
                         AlertDialog.Builder(this).setTitle(if(ar)"نتيجة تنظيف المكررات" else "Duplicate cleanup result")
                             .setMessage(summary).setPositiveButton(Tr.text(this,"done"),null).show()
                         renderSection()
