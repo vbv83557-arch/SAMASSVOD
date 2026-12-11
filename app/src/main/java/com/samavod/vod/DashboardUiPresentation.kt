@@ -12,11 +12,11 @@ internal data class DashboardUiFixture(
     val accountIds: List<Long>,
     val activeAccountId: Long?,
     val activeAccountName: String?,
+    val dataState: DashboardUiDataState,
     val index: DashboardUiIndex,
     val indexedFileCount: Int?,
     val indexedFolderCount: Int?,
     val indexedBytes: Long?,
-    val duplicateGroupCount: Int?,
     val operations: DashboardUiOperations
 )
 
@@ -26,23 +26,33 @@ internal enum class DashboardUiConnection {
     CONNECTED, CONNECTING, OFFLINE, SESSION_EXPIRED, ERROR
 }
 
+internal sealed class DashboardUiDataState {
+    object Loading : DashboardUiDataState()
+    object Success : DashboardUiDataState()
+    object Empty : DashboardUiDataState()
+    object Error : DashboardUiDataState()
+    object PartialData : DashboardUiDataState()
+}
+
 internal enum class DashboardUiIndex {
     EMPTY, INDEXING, UP_TO_DATE, STALE, FAILED, OFFLINE
 }
 
-internal sealed class DashboardUiOperations {
-    object None : DashboardUiOperations()
-    data class Active(val count: Int) : DashboardUiOperations()
-    data class Failed(val count: Int) : DashboardUiOperations()
-    data class Completed(val count: Int) : DashboardUiOperations()
-}
+/** Counts remain independent; the Active Operations card reads runningCount only. */
+internal data class DashboardUiOperations(
+    val runningCount: Int?,
+    val waitingCount: Int? = null,
+    val pausedCount: Int? = null,
+    val failedCount: Int? = null,
+    val completedCount: Int? = null
+)
 
 internal enum class DashboardUiDestination {
     SOURCES, FILE_MANAGER, ANALYTICS, DUPLICATES, OPERATIONS, SCAN, COMPARE
 }
 
 internal enum class DashboardUiMetricId {
-    SAVED_ACCOUNTS, INDEXED_FILES, INDEXED_FOLDERS, INDEXED_FILE_SIZE, DUPLICATE_GROUPS, ACTIVE_OPERATIONS
+    SAVED_ACCOUNTS, INDEXED_FILES, INDEXED_FOLDERS, INDEXED_FILE_SIZE, ACTIVE_OPERATIONS
 }
 
 internal data class DashboardUiMetric(
@@ -67,6 +77,7 @@ internal sealed class DashboardUiRefreshDecision {
 
 internal data class DashboardUiModel(
     val connectionLabel: String,
+    val dataStateLabel: String,
     val accountSummary: String,
     val indexSummary: String,
     val operationsSummary: String,
@@ -91,9 +102,10 @@ internal object DashboardUiPresentation {
 
         return DashboardUiModel(
             connectionLabel = connectionLabel(input.connection, ar),
+            dataStateLabel = dataStateLabel(input.dataState, ar),
             accountSummary = accountSummary(input, ar),
             indexSummary = indexSummary(input.index, ar),
-            operationsSummary = operationsSummary(input.operations, ar),
+            operationsSummary = operationsSummary(input.operations.runningCount, ar),
             metrics = metrics(input, ar),
             shortcuts = shortcuts(ar),
             refreshEnabled = input.connection != DashboardUiConnection.CONNECTING,
@@ -107,6 +119,14 @@ internal object DashboardUiPresentation {
         DashboardUiConnection.OFFLINE -> if (ar) "غير متصل" else "OFFLINE"
         DashboardUiConnection.SESSION_EXPIRED -> if (ar) "انتهت الجلسة" else "SESSION EXPIRED"
         DashboardUiConnection.ERROR -> if (ar) "تعذر الاتصال" else "CONNECTION ERROR"
+    }
+
+    private fun dataStateLabel(state: DashboardUiDataState, ar: Boolean): String = when (state) {
+        DashboardUiDataState.Loading -> if (ar) "جارٍ تحميل بيانات اللوحة" else "Loading dashboard data"
+        DashboardUiDataState.Success -> if (ar) "تم تحميل بيانات اللوحة" else "Dashboard data loaded"
+        DashboardUiDataState.Empty -> if (ar) "لا توجد بيانات للوحة" else "No dashboard data"
+        DashboardUiDataState.Error -> if (ar) "تعذر تحميل بيانات اللوحة" else "Dashboard data unavailable"
+        DashboardUiDataState.PartialData -> if (ar) "بعض بيانات اللوحة غير متاحة" else "Some dashboard data is unavailable"
     }
 
     private fun accountSummary(input: DashboardUiFixture, ar: Boolean): String {
@@ -133,14 +153,10 @@ internal object DashboardUiPresentation {
         DashboardUiIndex.OFFLINE -> if (ar) "الفهرس غير متاح دون اتصال" else "Index unavailable offline"
     }
 
-    private fun operationsSummary(state: DashboardUiOperations, ar: Boolean): String = when (state) {
-        DashboardUiOperations.None -> if (ar) "لا توجد عمليات حديثة" else "No recent operations"
-        is DashboardUiOperations.Active -> if (state.count < 0) unavailable(ar)
-            else if (ar) "عمليات نشطة: ${state.count}" else "Active operations: ${state.count}"
-        is DashboardUiOperations.Failed -> if (state.count < 0) unavailable(ar)
-            else if (ar) "عمليات فاشلة: ${state.count}" else "Failed operations: ${state.count}"
-        is DashboardUiOperations.Completed -> if (state.count < 0) unavailable(ar)
-            else if (ar) "عمليات مكتملة: ${state.count}" else "Completed operations: ${state.count}"
+    private fun operationsSummary(runningCount: Int?, ar: Boolean): String {
+        val running = runningCount?.takeIf { it >= 0 }
+            ?: return if (ar) "العمليات قيد التنفيذ: غير متاح" else "Running operations: Unavailable"
+        return if (ar) "العمليات قيد التنفيذ: $running" else "Running operations: $running"
     }
 
     private fun metrics(input: DashboardUiFixture, ar: Boolean): List<DashboardUiMetric> {
@@ -148,12 +164,7 @@ internal object DashboardUiPresentation {
         val fileValue = input.indexedFileCount?.takeIf { it >= 0 }?.toString()
         val folderValue = input.indexedFolderCount?.takeIf { it >= 0 }?.toString()
         val sizeValue = input.indexedBytes?.takeIf { it >= 0L }?.let(::formatIndexedBytes)
-        val duplicateValue = input.duplicateGroupCount?.takeIf { it >= 0 }?.toString()
-        val activeValue = when (val state = input.operations) {
-            DashboardUiOperations.None -> "0"
-            is DashboardUiOperations.Active -> state.count.takeIf { it >= 0 }?.toString()
-            is DashboardUiOperations.Failed, is DashboardUiOperations.Completed -> "0"
-        }
+        val runningValue = input.operations.runningCount?.takeIf { it >= 0 }?.toString()
 
         return listOf(
             DashboardUiMetric(
@@ -181,15 +192,9 @@ internal object DashboardUiPresentation {
                 DashboardUiDestination.ANALYTICS
             ),
             DashboardUiMetric(
-                DashboardUiMetricId.DUPLICATE_GROUPS,
-                if (ar) "مجموعات المكررات" else "Duplicate groups",
-                duplicateValue,
-                DashboardUiDestination.DUPLICATES
-            ),
-            DashboardUiMetric(
                 DashboardUiMetricId.ACTIVE_OPERATIONS,
                 if (ar) "العمليات النشطة" else "Active operations",
-                activeValue,
+                runningValue,
                 DashboardUiDestination.OPERATIONS
             )
         )
@@ -227,8 +232,6 @@ internal object DashboardUiPresentation {
             DashboardUiDestination.OPERATIONS
         )
     )
-
-    private fun unavailable(ar: Boolean): String = if (ar) "غير متاح" else "Unavailable"
 
     private fun formatIndexedBytes(bytes: Long): String {
         if (bytes < 1024L) return "$bytes B"
