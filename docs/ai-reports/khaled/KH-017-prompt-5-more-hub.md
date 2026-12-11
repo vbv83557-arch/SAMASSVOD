@@ -39,3 +39,7 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 ### exact-head CI بعد تصحيح التقرير
 
 [VERIFIED] report-bearing predecessor `ce5bea800fcb088f47c6f348d1efba4bed52f8bd` اجتاز CI run [48864544424](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48864544424): Lint، Unit/Robolectric، Debug APK وartifact upload PASS. Artifact: `16566504931`، الحجم المسجل في run، وSigned Release غير مطلوب في relay PR validation.
+
+### تصحيح artifact الأخير
+
+المرجع الصحيح من API للـrun `48864544424` هو artifact `16565400504`، باسم `samavod-debug-ce5bea800fcb088f47c6f348d1efba4bed52f8bd` وحجم `3,628,719` بايت. الرقم السابق `16566504931` غير صحيح ولا يُعتمد.
