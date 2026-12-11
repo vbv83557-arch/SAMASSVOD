@@ -145,3 +145,30 @@ UNDER_PRIMARY_REVIEW — الكود وCI على رأس التنفيذ متحقق
 - SAF provider حي / هاتف فعلي / OpenList حي: NOT_RUN، مؤجل إلى Prompt 17.
 
 تحديث هذا التقرير يولد report-bearing commit جديداً؛ يلزم CI جديد على exact report-bearing HEAD قبل القبول. لا merge حالياً؛ الحالة UNDER_PRIMARY_REVIEW.
+
+
+## مزامنة main وإغلاق ملاحظات CI والسلامة — 2026-12-11
+
+### مزامنة الفرع
+- تمت مزامنة main `fb6b6756399bdef864a46080d22e61e81a2d6d9f` بدمج عادي عبر PR sync #164، دون rebase أو cherry-pick أو force-push.
+- Merge commit على فرع SA-002: `1d75b5d73aa06b83fe3e0368dd6bead57deb1d6f`؛ compare بعد المزامنة 32 ahead / 0 behind، وdiff بقي تسعة ملفات allowlist فقط.
+
+### إصلاح compile failure
+- CI #1174 / run `48751795525` فشل لأن دالتي `previewDuplicates` و`removeDuplicates` كانتا public وتكشفان return types من نوع internal.
+- تم تغيير visibility إلى `internal` للدالتين؛ لا يتغير سلوك التنظيف أو API خارج module.
+- أُعيد نص Largest Files غير المرتبط إلى صيغة main الأصلية؛ لا يبقى hunk تحليلات خارج نطاق SA-002.
+- CI #1180 / run `48753430022` SUCCESS على predecessor head `d70373e915c7dd7d606316aa5db63912a972775d` بعد إصلاح compile. CI #1190 / run `48755104638` SUCCESS على exact synchronized head `1d75b5d73aa06b83fe3e0368dd6bead57deb1d6f`. كلاهما لا يغطي التعديلات اللاحقة أدناه.
+
+### مراجعة إضافية لسلامة Cloud cleanup
+- وُجد أن `olderKeys()` كان يمكنه auto-select نسخ أقدم في مجموعات `normalized name + size` ذات التواريخ المعروفة، رغم أنها احتمالية وليست تطابق Hash مؤكد.
+- قُيّد auto-selection ليعمل فقط مع مجموعات `confidence == hash match`؛ مجموعات الاسم والحجم لا تُحدد تلقائياً وتظل بحاجة لاختيار يدوي.
+- أضيف regression test صريح يثبت أن مجموعة name+size ذات timestamps صالحة لا تُضاف إلى auto-selected keys.
+- تأكيد حذف Cloud يعرض الآن confidence لكل عنصر: hash match مؤكد أو possible match (name + size only; content is not verified)، حتى لا يضيع تحذير الاحتمالية في نافذة التأكيد.
+- أصبح العدد المستهدف 21 اختباراً: 7 local policy + 6 local engine + 8 cloud policy.
+
+### حالة التحقق النهائية لهذه النسخة
+- Current branch: `ai/salem/prompt-3-duplicate-safety`.
+- هذا التحديث ينشئ exact report-bearing HEAD جديداً؛ CI على هذا الرأس مطلوب قبل أي قبول.
+- Local Gradle/Lint: NOT_RUN في بيئة هذه الجولة.
+- Physical device / live SAF provider / live OpenList: NOT_RUN، مؤجل إلى Prompt 17.
+- Status: UNDER_PRIMARY_REVIEW؛ لا قبول أو دمج قبل CI exact-head ومراجعة سالم النهائية.
