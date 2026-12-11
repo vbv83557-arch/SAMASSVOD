@@ -273,3 +273,14 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - KH-015 remains NOT_STARTED / BLOCKED until KH-014 completes and is accepted. AI-031 is merged; KH-016 remains pending. KH-017 remains Khaled-owned and pending. Prompt 17 remains NOT_STARTED.
 - Official coordination and acceptance decisions remain in GitHub Issue #77. Salem retains final review, acceptance and merge authority.
 
+
+
+## تصحيح تشغيلي — 2026-12-11 بعد دمج SA-002
+
+[VERIFIED] main المعتمد في لقطة PR #160/#171 هو `719722c945a7e838eb55bc7cff4f19c31be400a5`، وMain CI #1184 / run `48769750152` SUCCESS على هذا SHA. SA-002 / PR #162 مدمج عند `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`، وMain CI بعد الدمج #48780177959 SUCCESS على exact merge SHA. ثم دُمج AI-029 / PR #156 ضمن نطاق presentation المحدود.
+
+- KH-014 مفوض لخالد عبر Issue #77 comment 7620214799، لكن base المذكور في التكليف أقدم من main الحالي؛ يجب دمج main `719722c...` عادياً في فرعه قبل أي commit، ثم نشر SHA والملفات والاختبارات في Issue #77. لا rebase أو force-push.
+- AI-032 / PR #171 يبقى Draft / CHANGES_REQUIRED على HEAD `713104ddf8e174ba64a694626efd6cc478f3dab2`. CI #48776743842 SUCCESS على exact HEAD (18 targeted tests؛ Debug artifact #16519437825؛ Signed Release SKIPPED). لا قبول قبل accessibility grouping، empty-category omission test، narrow/short-screen scroll test 320x480dp، وتحديث تقرير علي ثم exact report-bearing CI جديد.
+- KH-015/KH-016/KH-017 ما زالت مفتوحة. Prompt 17 NOT_STARTED؛ الجهاز الفعلي وSAF/OpenList live والوسائط والتثبيت/الترقية/الاستعادة NOT_RUN/DEFERRED.
+
+يحفظ هذا التصحيح التاريخ السابق ولا يستبدله.
