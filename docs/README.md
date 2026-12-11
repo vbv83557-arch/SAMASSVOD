@@ -182,3 +182,11 @@
 - [تقرير التسليم التشغيلي 2026-12-11](STATUS_HANDOFF_2026-12-11_AR.md)
 - [تقرير سالم: مراجعة ودمج AI-030](ai-reports/salem/SA-MERGE-003-ai030-file-manager-ui.md)
 - [سجل التنفيذ](../PROJECT_EXECUTION_STATUS.md) · [توزيع المهام](AI_WORK_ASSIGNMENTS.md) · [خارطة الطريق](PROJECT_ROADMAP_AR.md) · [سجل المشكلات](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)
+
+
+## أحدث حالة موثقة — 2026-12-11
+- main: `fb6b6756399bdef864a46080d22e61e81a2d6d9f`، CI #1184 SUCCESS.
+- AI-031 / PR #161: ACCEPTED / MERGED؛ تقرير علي: [AI-031](ai-reports/ali/AI-031-prompt-4-operations-ui.md).
+- تقرير سالم لقرار الدمج: [SA-MERGE-003](ai-reports/salem/SA-MERGE-003-ai030-file-manager-ui.md).
+- آخر تسليم: [STATUS_HANDOFF_2026-12-11_AR.md](STATUS_HANDOFF_2026-12-11_AR.md).
+- السجلات الأساسية: [التنفيذ](../PROJECT_EXECUTION_STATUS.md) · [التكليفات](AI_WORK_ASSIGNMENTS.md) · [خارطة الطريق](PROJECT_ROADMAP_AR.md) · [سجل المشكلات](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md) · [تدقيق الامتثال](FULL_PROMPT_COMPLIANCE_AUDIT_AR.md).
