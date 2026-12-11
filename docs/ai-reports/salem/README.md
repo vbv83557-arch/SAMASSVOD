@@ -64,3 +64,9 @@
 - KH-014/KH-015/KH-016 لم تبدأ؛ Prompt 17 NOT_STARTED، والاختبارات الحية NOT_RUN/DEFERRED.
 
 للحالة الحية والتكليفات الدقيقة استخدم Issue #77 وملفات STATUS_HANDOFF وPROJECT_EXECUTION_STATUS.
+
+## أحدث حالة تقارير سالم — 2026-12-11 13:36 (+03:00)
+
+- SA-001 / PR #157: merged.
+- SA-002 / PR #162: UNDER_PRIMARY_REVIEW؛ current code HEAD `3ff6d9f33f92de118d2fb43785351f99ed230d1a`؛ CI `48765810159` IN_PROGRESS؛ 25 tests. لا يوجد تقرير نهائي مقبول بعد.
+- SA-MERGE-003 / AI-030: تقرير مراجعة ودمج محدود محفوظ؛ لا يثبت إغلاق Prompt 2 بالكامل.
