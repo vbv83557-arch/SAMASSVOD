@@ -104,4 +104,18 @@ class MoreHubUiPresentationTest {
             MoreHubLanguage.ENGLISH)
         assertTrue(model.groups.isEmpty())
     }
+    @Test
+    fun allEightCategoriesHaveExplicitLocalizedHeadings() {
+        val model = MoreHubUiPresentation.present(
+            MoreHubCategory.values().map { category -> feature(category.name, category) },
+            MoreHubLanguage.ENGLISH
+        )
+        assertEquals(8, model.groups.size)
+        assertEquals(
+            listOf("File tools", "Scan tools", "Organization", "Backup",
+                "Analytics", "Accounts", "Help", "Settings"),
+            model.groups.map { it.title }
+        )
+    }
+
 }
