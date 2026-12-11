@@ -1,0 +1,33 @@
+name: SAMASSVOD Source CI Signal
+
+on:
+  push:
+    branches:
+      - main
+      - "ai/**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  signal:
+    name: Publish trusted source revision metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Record source revision
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          echo "event=$EVENT_NAME"
+          echo "branch=${PR_HEAD_REF:-$REF_NAME}"
+          echo "source_sha=$COMMIT_SHA"
+          [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]
