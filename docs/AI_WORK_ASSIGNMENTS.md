@@ -983,3 +983,12 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 
 All cross-agent tasks and decisions must be recorded in Issue #77. No self-acceptance or self-merge by Ali/Khaled.
 
+
+
+## تصحيح التكليفات — 2026-12-11
+
+[VERIFIED] main `719722c945a7e838eb55bc7cff4f19c31be400a5`; Main CI #48769750152 SUCCESS. SA-002 merged at `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`; post-merge CI #48780177959 SUCCESS.
+
+- خالد مخول ببدء KH-014 حسب Issue #77 comment 7620214799؛ قبل أي commit يجب دمج main 719722c عادياً في فرعه، دون rebase/force-push، وتسجيل exact SHA والملفات والاختبارات في Issue #77.
+- علي يواصل AI-032 ضمن الملفات الخمسة فقط؛ CHANGES_REQUIRED حتى إصلاح accessibility grouping، واختبار empty categories، واختبار narrow screen 320x480dp، وتحديث التقرير وCI على exact report-bearing HEAD.
+- لا تداخل في MainActivity أو ملفات KH-017؛ ملكية KH-015/KH-016/KH-017 تبقى لخالد.
