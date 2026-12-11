@@ -84,6 +84,7 @@ SUBMITTED
 - CI run `48595293994` exposed a fixture error in `DashboardDataTest`: the test named null-vs-zero passed `0L` while expecting `Unavailable`. The fixture now passes `null`, while the separate zero-byte test expects `NoIndexedStorage`.
 - Tested in CI run `48596674989` on exact HEAD `9937689fa89903867681692e3426f5c6524f498b`: Android scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
 - Debug artifact: `16427684197`, `samavod-debug-3b2faad47b432366e86053af8fbbb6f69ad3c566`, 3,895,386 bytes.
+- Review follow-up: negative `indexedBytes` is now explicitly `Unavailable`, with a regression test for `DashboardFilesInput(1, 1, -1L)`. This change requires a new exact-head CI run.
 - Not Tested locally: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
 - Not Tested: هاتف Android فعلي، OpenList حي، SAF حي، playback واقعي؛ هذه الاختبارات مؤجلة إلى Prompt 17.
 - Deferred: production wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.

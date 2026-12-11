@@ -56,6 +56,9 @@ class DashboardDataTest {
 
         val invalid = build(files = DashboardFilesInput(-1, 2, 3L))
         assertEquals(DashboardFilesState.Unavailable, invalid.files)
+
+        val negativeStorage = build(files = DashboardFilesInput(1, 1, -1L))
+        assertEquals(DashboardStorageState.Unavailable, negativeStorage.storage)
     }
 
     @Test fun zeroMetricsAreEmptyAndPositiveMetricsAreIndexed() {

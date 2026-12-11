@@ -121,6 +121,7 @@ internal object DashboardDataBuilder {
 
     private fun storageState(input: DashboardFilesInput): DashboardStorageState {
         val bytes = input.indexedBytes ?: return DashboardStorageState.Unavailable
+        if (bytes < 0L) return DashboardStorageState.Unavailable
         return if (bytes > 0L) DashboardStorageState.IndexedStorage(bytes)
         else DashboardStorageState.NoIndexedStorage
     }
