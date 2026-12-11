@@ -43,7 +43,8 @@ internal data class MoreHubUiModel(
 
 internal object MoreHubUiPresentation {
     fun present(features: List<MoreHubFeatureInput>, language: MoreHubLanguage): MoreHubUiModel {
-        val accepted = features.distinctBy { it.id }.mapNotNull { input ->
+        val duplicateIds = features.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys
+        val accepted = features.filterNot { it.id in duplicateIds }.mapNotNull { input ->
             if (input.id.isBlank()) return@mapNotNull null
             val available = input.availability == MoreHubAvailability.AVAILABLE
             val reason = if (language == MoreHubLanguage.ARABIC) {
