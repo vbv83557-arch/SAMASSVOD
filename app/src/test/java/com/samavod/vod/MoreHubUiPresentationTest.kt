@@ -69,6 +69,16 @@ class MoreHubUiPresentationTest {
     }
 
     @Test
+    fun emptyCategoriesAreOmittedWhenOnlySomeCategoriesHaveHostFeatures() {
+        val model = MoreHubUiPresentation.present(listOf(
+            feature("backup-only", category = MoreHubCategory.BACKUP)
+        ), MoreHubLanguage.ENGLISH)
+
+        assertEquals(listOf(MoreHubCategory.BACKUP), model.groups.map { it.category })
+        assertEquals(listOf("backup-only"), model.groups.single().features.map { it.id })
+    }
+
+    @Test
     fun duplicateIdsAreRejectedWithoutAffectingUniqueEntries() {
         val model = MoreHubUiPresentation.present(listOf(
             feature("same", category = MoreHubCategory.FILE_TOOLS),
