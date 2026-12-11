@@ -85,3 +85,7 @@ SUBMITTED
 [BLOCKED] تشغيل Android CI الرسمي المتزامن على PR #172 (run [48854286783](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48854286783)) بقي فاشلاً من قيد GitHub billing/spending limit قبل توفر سجل خطوات قابل للمراجعة؛ لا أنسب هذا الفشل إلى اختبار وظيفي في KH-014. لذلك تبقى نتيجة relay البديل دليلاً مستقلاً ناجحاً، مع بقاء العائق الرسمي موثقاً.
 
 سيُعاد تشغيل relay بعد هذا الملحق لأن هذا التغيير أنشأ exact HEAD جديداً؛ لا تعتبر المهمة CI-final حتى ينجح التشغيل على الرأس النهائي للتقرير.
+
+## ملحق 2026-12-11 — نتيجة CI للرأس الموثق
+
+[VERIFIED] تشغيل relay [48855360155](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48855360155) نجح على exact source `de7b87b62d14af66363f41d2867ea83ae6104c86`. نجحت عملية checkout والتحقق من SHA، وAndroid Lint، وunit/Robolectric tests، وDebug APK build، ورفع الـartifact. لا يثبت ذلك اختبار هاتف فعلياً أو OpenList/SAF حيّاً؛ تبقى هذه البنود مؤجلة إلى Prompt 17.
