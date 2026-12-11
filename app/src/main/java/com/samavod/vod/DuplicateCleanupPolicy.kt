@@ -6,8 +6,24 @@ internal data class LocalDuplicateCleanupPlan(
     val staleUris: Set<String>
 )
 
+internal data class LocalDocumentSnapshot(
+    val name: String,
+    val mime: String,
+    val size: Long,
+    val modified: Long,
+    val contentHash: String
+)
+
 /** Prevents a bulk duplicate-cleanup selection from removing every indexed copy in a group. */
 internal object DuplicateCleanupPolicy {
+    /** A SAF document is eligible only while its indexed metadata and content hash still match. */
+    fun matchesSnapshot(item: MediaItem, current: LocalDocumentSnapshot): Boolean =
+        current.name == item.name &&
+            current.mime == item.mime &&
+            current.size == item.size &&
+            current.modified == item.modified &&
+            item.hash.isNotBlank() && current.contentHash == item.hash
+
     private fun newest(group: List<MediaItem>): MediaItem? =
         group.maxWithOrNull(compareBy<MediaItem> { it.modified }.thenBy { it.uri })
 
