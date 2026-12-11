@@ -40,6 +40,46 @@ class DuplicateCleanupPolicyTest {
     }
 
     @Test
+    fun localSnapshotRequiresMatchingMetadataAndContentHash() {
+        val indexed = item("movie.mp4", "content://movie", 200)
+        val matching = LocalDocumentSnapshot("movie.mp4", "video/mp4", 100, 200, "hash")
+        assertEquals(true, DuplicateCleanupPolicy.matchesSnapshot(indexed, matching))
+    }
+
+    @Test
+    fun localSnapshotRejectsChangedMetadataOrContentHash() {
+        val indexed = item("movie.mp4", "content://movie", 200)
+        assertEquals(
+            false,
+            DuplicateCleanupPolicy.matchesSnapshot(
+                indexed,
+                LocalDocumentSnapshot("renamed.mp4", "video/mp4", 100, 200, "hash")
+            )
+        )
+        assertEquals(
+            false,
+            DuplicateCleanupPolicy.matchesSnapshot(
+                indexed,
+                LocalDocumentSnapshot("movie.mp4", "video/mp4", 101, 200, "hash")
+            )
+        )
+        assertEquals(
+            false,
+            DuplicateCleanupPolicy.matchesSnapshot(
+                indexed,
+                LocalDocumentSnapshot("movie.mp4", "video/mp4", 100, 200, "changed-hash")
+            )
+        )
+        assertEquals(
+            false,
+            DuplicateCleanupPolicy.matchesSnapshot(
+                indexed,
+                LocalDocumentSnapshot("movie.mp4", "video/mp4", 100, 201, "hash")
+            )
+        )
+    }
+
+    @Test
     fun duplicateOnlyPlanNeverDeletesStaleSelectionOutsideCurrentGroups() {
         val current = listOf(
             listOf(item("a.mp4", "content://a1", 1), item("a-copy.mp4", "content://a2", 2))
