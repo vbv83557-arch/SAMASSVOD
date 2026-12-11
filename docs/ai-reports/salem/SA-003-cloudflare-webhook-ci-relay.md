@@ -137,3 +137,42 @@ This is unit-test evidence only. It does not verify a deployed Cloudflare Worker
 - End-to-end push → Worker → controller workflow dispatch on the exact pushed SHA.
 
 The existing Cloudflare Worker deployment is not assumed to have updated merely because the repository PR merged. The owner must deploy the reviewed source and complete the documented dashboard configuration before webhook activation. Keep scheduled polling enabled as fallback until end-to-end reliability is demonstrated.
+
+
+---
+
+## تصحيح التشغيل الحي بعد النشر — 2026-12-11
+
+هذا الملحق يعلو على أسطر NOT RUN السابقة التي كانت صحيحة وقت إعدادها، ويحدثها بناءً على أدلة لاحقة.
+
+### إعداد Cloudflare وGitHub Webhook
+
+- تم نشر Worker باسم `samassvod-ci-relay` على:
+  `https://samassvod-ci-relay.soud1fisal.workers.dev/`
+- أعاد health endpoint:
+  `status: ready` وحقول التهيئة الثلاثة `webhookSecret` و`dispatchToken` و`deliveryStore` بقيمة true. لا يتضمن الرد قيم الأسرار.
+- أكد المالك تدوير قيمة webhook secret التي ظهرت سابقاً في المحادثة؛ لا تُسجل القيمة الجديدة أو تُطلب في GitHub.
+- GitHub Webhook على المستودع الخاص أصبح active، والحدث المحدد هو `push`، مع POST/JSON إلى Worker URL. Ping event عند إنشاء webhook أعاد `unsupported_event`، وهذا متوقع لأن Worker يقبل push فقط ولا يُعد اختبار push ناجحاً.
+
+### Push end-to-end مثبت
+
+- فرع smoke test: `ai/salem/webhook-smoke-test-2026-12-11`.
+- Exact source SHA: `99145e2848003b0ae2a8a0f6375e23a623fb4a2b`.
+- Controller run: [48860172347](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48860172347) — SUCCESS.
+- عنوان التشغيل سجل الفرع وexact SHA بعد دمج Controller PR #5.
+- نجح discovery وAndroid job، بما في ذلك exact-source checkout/SHA verification وLint وUnit/Robolectric وDebug APK ورفع artifact.
+- Debug artifact #16561639290: `samavod-debug-99145e2848003b0ae2a8a0f6375e23a623fb4a2b`, 3,625,263 bytes.
+- هذا يثبت push → Cloudflare Worker → workflow_dispatch → exact-SHA Android CI لهذا الاختبار المحدد. لا يعمم PASS على أي branch/SHA آخر.
+
+### حالة Controller بعد آخر التحديثات
+
+- Controller PR #4 مدمج عند `3f58f46fb4f209643dcb61bf53ab8808aa0138dd`.
+- Controller PR #5 مدمج عند `bcec37de018d8e8a35813431180cab046f8ff740`؛ أضاف اسم فرع المصدر إلى run title.
+- Polling في Controller main ما زال كل 10 دقائق. Controller PR #3 الذي يقترح 5 دقائق ما زال OPEN وغير مدمج. لم يظهر scheduled run في سجل التشغيلات عند آخر فحص؛ لذلك لا ندعي تحقق دورة polling مجدولة.
+- Signed Release ما زال في CI الخاص بالمصدر؛ لا تغيير على مفاتيح التوقيع أو workflow الخاص.
+
+### قيود ما زالت قائمة
+
+- KV delivery deduplication best-effort وليس قفلاً transactionally exactly-once. يجب مراقبة التكرارات وعدم افتراض منع جميع concurrent duplicate deliveries.
+- نجاح smoke test واحد لا يثبت توافر الخدمة أو عدم الفشل تحت كل ظروف الشبكة والتزامن.
+- PR المصدر #175 ما زال مفتوحاً كتقرير؛ لا يُعلن merged. يحتاج هذا التقرير نفسه إلى CI على exact report-bearing HEAD بعد هذا الملحق.
