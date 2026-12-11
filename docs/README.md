@@ -303,3 +303,9 @@
 - PR #171 يبقى Draft / CHANGES_REQUIRED؛ لا merge ولا self-approval. KH-017 يبقى ملك خالد.
 
 هذا التصحيح يحل محل ملحق AI-032 السابق الذي ذكر ثلاث نقاط مفتوحة، ولا يحذف سجل المراجعات أو CI السابق.
+
+## تقارير المساعدين — سعود
+
+- فهرس تقارير سعود وتكليفاته الجديدة SD-006..SD-010: [ai-reports/saud/README.md](ai-reports/saud/README.md).
+- قرار إعادة التفعيل وتوزيع المهام: [SA-REACTIVATE-001](ai-reports/salem/SA-REACTIVATE-001-saud-sd006-sd010.md).
+- قناة التنسيق والقرارات: [GitHub Issue #77](https://github.com/vbv83557-arch/SAMASSVOD/issues/77).
