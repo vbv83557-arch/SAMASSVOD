@@ -112,3 +112,28 @@ Removed the unnecessary Web Crypto import/global assignment; Node 22 already pro
 - Coverage: health flags without secret exposure, invalid signature rejection, branch allowlist, exact-SHA dispatch and delivery deduplication, repository restriction, non-push event rejection, and deleted-branch handling.
 
 This is unit-test evidence only. It does not verify a deployed Cloudflare Worker, live KV binding, actual GitHub webhook signature delivery, token authorization in Cloudflare, or end-to-end CI dispatch.
+
+
+## Final controller review and merge — 2026-12-11
+
+**Decision:** `ACCEPTED` for controller PR #4 only, under the owner's explicit limited exception to unblock the team's CI path.
+
+- PR: https://github.com/vbv83557-arch/SAMASSVOD_CI/pull/4
+- Reviewed branch HEAD: `1ec81b389404b07ea87380a18fcabf92f73254e5`
+- Full diff reviewed: 5 files, 472 additions, 0 deletions.
+- Exact-head Worker test run `48840805078`: SUCCESS; all workflow steps passed. The Node suite contains 7 passing tests.
+- The controller workflow on main was checked to confirm `workflow_dispatch` accepts `source_ref` and checks out the exact requested private source revision.
+- GitHub disallows approving one's own PR. Salem therefore recorded the administrative ACCEPTED decision in the PR conversation rather than claiming a GitHub APPROVE review.
+- PR #4 was marked ready and merged using a normal merge commit. Merge commit: `3f58f46fb4f209643dcb61bf53ab8808aa0138dd`.
+- Controller main now contains the relay source. This merge did not modify the private Android application, any Ali/Khaled/Saud branch, PR #3, the scheduled polling configuration, or the private signed-release workflow.
+
+**Known limitation accepted temporarily:** KV delivery deduplication is best-effort and not an atomic lock against concurrent duplicate deliveries. It is documented in the README and must be monitored during initial operation.
+
+**Still NOT RUN / NOT VERIFIED:**
+- Deploying the reviewed Worker source to Cloudflare.
+- Binding the existing KV namespace as `DELIVERIES`.
+- Verifying the live Worker health endpoint reports all three configuration flags true.
+- Creating the GitHub push webhook.
+- End-to-end push → Worker → controller workflow dispatch on the exact pushed SHA.
+
+The existing Cloudflare Worker deployment is not assumed to have updated merely because the repository PR merged. The owner must deploy the reviewed source and complete the documented dashboard configuration before webhook activation. Keep scheduled polling enabled as fallback until end-to-end reliability is demonstrated.
