@@ -91,4 +91,17 @@ class CloudDuplicateCleanupPolicyTest {
         assertFalse(CloudDuplicateCleanupPolicy.matchesSnapshot(original, original.file.copy(modified = "2026-01-02T00:00:00Z")))
         assertFalse(CloudDuplicateCleanupPolicy.matchesSnapshot(original, original.file.copy(hash = "different")))
     }
+
+    @Test
+    fun unknownOrTiedTimestampsAreNeverAutoSelectedAsOlder() {
+        val unknownA = candidate("one", "/a.mp4", "")
+        val unknownB = candidate("two", "/b.mp4", "not-a-date")
+        val unknown = RemoteDuplicateGroup("weak match", "normalized name + size", listOf(unknownA, unknownB), false)
+        val tiedA = candidate("three", "/c.mp4", "2026-02-01T00:00:00Z")
+        val tiedB = candidate("four", "/d.mp4", "2026-02-01T00:00:00Z")
+        val tied = RemoteDuplicateGroup("same time", "hash match", listOf(tiedA, tiedB), false)
+
+        assertEquals(emptySet<String>(), CloudDuplicateCleanupPolicy.olderKeys(listOf(unknown, tied)))
+    }
+
 }
