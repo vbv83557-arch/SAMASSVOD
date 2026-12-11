@@ -120,6 +120,17 @@ class CloudDuplicateCleanupPolicyTest {
 
 
     @Test
+    fun cancelledCloudSnapshotVerificationPropagatesCancellation() {
+        var cancelled = false
+        try {
+            CloudDuplicateCleanupPolicy.throwIfCancelled(ApiResult.Cancelled)
+        } catch (_: InterruptedException) {
+            cancelled = true
+        }
+        assertTrue(cancelled)
+    }
+
+    @Test
     fun continuesAfterIndividualCloudCandidateFailure() {
         val attempted = mutableListOf<String>()
         val failures = mutableListOf<String>()
