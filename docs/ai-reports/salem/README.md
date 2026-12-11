@@ -28,7 +28,7 @@
 ## آخر تحديث للأرشيف التشغيلي — 2026-12-11
 
 الأرشيف أدناه تاريخي ولا يُستخدم كقائمة PRs حية. أضيفت تقارير سالم الحالية التالية:
-- [SA-002 — Prompt 3 duplicate cleanup safety](SA-002-prompt-3-duplicate-safety.md): UNDER_PRIMARY_REVIEW؛ exact report-bearing CI pending.
+- SA-002 / PR #162 — Prompt 3 duplicate cleanup safety: [تقرير سالم قيد المراجعة](https://github.com/vbv83557-arch/SAMASSVOD/pull/162). لا يوجد تقرير مقبول/مدمج في main بعد.
 - [SA-MERGE-003 — AI-030 review and merge](SA-MERGE-003-ai030-file-manager-ui.md): سجل مراجعة ودمج AI-030، مع تحديث لاحق لحالة AI-031 وP1.
 
 ## Latest operational status — 2026-12-11 (supersedes earlier dated snapshots)
