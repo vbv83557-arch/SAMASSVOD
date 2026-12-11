@@ -32,7 +32,8 @@ class DuplicateCleanupEngine(
         DuplicateCleanupPolicy.plan(groupsProvider(), uris)
 
     /**
-     * Rebuilds duplicate groups and verifies SAF availability before every deletion.
+     * Verifies SAF availability once for the initial groups, then refreshes the candidate's
+     * current duplicate group and verifies both candidate and survivor before every deletion.
      * A stale selection is skipped; one failed item does not stop other safe deletions.
      */
     fun removeDuplicates(uris: Set<String>): DuplicateCleanupResult {
@@ -41,9 +42,9 @@ class DuplicateCleanupEngine(
         val skipped = linkedSetOf<String>()
         val retained = linkedSetOf<String>()
 
-        // Verify current indexed groups once up front; do not issue a SAF query for every
-        // duplicate in every group after each individual deletion.
-        val verifiedGroups = groups().map { group -> group.filter { ops.exists(it) } }
+        val verifiedGroups = groupsProvider()
+            .map { group -> group.filter(existsItem).distinctBy { it.uri } }
+            .filter { it.isNotEmpty() }
         val multiCopyGroups = verifiedGroups.filter { it.size > 1 }
         val singleCopyUris = verifiedGroups.filter { it.size == 1 }.flatten().mapTo(linkedSetOf()) { it.uri }
         val multiCopyUris = multiCopyGroups.flatten().mapTo(linkedSetOf()) { it.uri }
@@ -53,41 +54,45 @@ class DuplicateCleanupEngine(
         retained += singleCopyUris.intersect(uris)
         skipped += uris - multiCopyUris - singleCopyUris
 
-        multiCopyGroups.forEach { group ->
-            val groupUris = group.mapTo(linkedSetOf()) { it.uri }
-            val selected = group.filter { it.uri in uris }
+        multiCopyGroups.forEach { initialGroup ->
+            val initialUris = initialGroup.mapTo(linkedSetOf()) { it.uri }
+            val selected = initialGroup.filter { it.uri in uris }
             if (selected.isEmpty()) return@forEach
 
-            var survivor = plan.retainedUris.firstOrNull { it in groupUris }
-                ?.let { uri -> group.firstOrNull { it.uri == uri } }
-                ?: return@forEach
             val deleteQueue = selected.filter { it.uri in plan.deletableUris }.toMutableList()
-
             while (deleteQueue.isNotEmpty()) {
                 val candidate = deleteQueue.removeAt(0)
-                if (!ops.exists(candidate)) {
+                val currentCandidate = itemsProvider().firstOrNull { it.uri == candidate.uri }
+                if (currentCandidate == null || !existsItem(currentCandidate)) {
                     skipped += candidate.uri
                     continue
                 }
 
-                // Recheck the survivor immediately before each delete. If it disappeared,
-                // promote another still-existing copy and remove it from the delete queue.
-                if (survivor.uri == candidate.uri || !ops.exists(survivor)) {
-                    retained.remove(survivor.uri)
-                    val alternative = group
-                        .filterNot { it.uri == candidate.uri || it.uri in deleted }
-                        .sortedWith(compareByDescending<MediaItem> { it.modified }.thenByDescending { it.uri })
-                        .firstOrNull { ops.exists(it) }
-                    if (alternative == null) {
-                        skipped += candidate.uri
-                        continue
-                    }
-                    survivor = alternative
-                    retained += survivor.uri
-                    deleteQueue.removeAll { it.uri == survivor.uri }
+                // Refresh the database duplicate group so a stale hash/group membership cannot
+                // authorize deletion. SAF queries are limited to the candidate and one survivor.
+                val currentGroup = groupsProvider().firstOrNull { group ->
+                    group.any { it.uri == candidate.uri } &&
+                        group.any { it.uri in initialUris && it.uri != candidate.uri }
+                }
+                if (currentGroup == null) {
+                    skipped += candidate.uri
+                    continue
                 }
 
-                if (ops.delete(candidate)) deleted += candidate.uri else failed += candidate.uri
+                val preferredSurvivor = currentGroup.firstOrNull {
+                    it.uri in plan.retainedUris && it.uri != candidate.uri && existsItem(it)
+                }
+                val survivor = preferredSurvivor ?: currentGroup.firstOrNull {
+                    it.uri != candidate.uri && existsItem(it)
+                }
+                if (survivor == null) {
+                    skipped += candidate.uri
+                    continue
+                }
+
+                retained += survivor.uri
+                deleteQueue.removeAll { it.uri == survivor.uri }
+                if (deleteItem(currentCandidate)) deleted += candidate.uri else failed += candidate.uri
             }
         }
 
