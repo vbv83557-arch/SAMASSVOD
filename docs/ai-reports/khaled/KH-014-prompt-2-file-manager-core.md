@@ -77,3 +77,11 @@ SUBMITTED
 تم اعتماد ودمج Cloudflare CI relay في `SAMASSVOD_CI/main` عند `3f58f46fb4f209643dcb61bf53ab8808aa0138dd`. أثبت smoke test الموثق في Issue #77 أن push حقيقياً أدى إلى `workflow_dispatch` مع تسجيل `MANUAL_SOURCE_REF` ونجاح exact-source checkout. التشغيلان الناتجان عن smoke test كانا ما يزالان قيد التنفيذ عند كتابة هذا الملحق، ولا يخصان فرع KH-014.
 
 هذا الملحق هو تغيير توثيقي فقط، وسيُستخدم push الناتج لاختبار التقاط فرع KH-014 نفسه. لا أعتبر relay أو الاختبارات ناجحة للمهمة حتى يظهر تشغيل يطابق exact HEAD الجديد، ثم تُراجع نتيجة Lint وUnit/Robolectric وDebug APK والـartifact.
+
+## ملحق 2026-12-11 — exact-head relay CI
+
+[VERIFIED] push التقرير إلى exact HEAD `07c2720664b9dd57e9c553d453fcc1135e4c7f48` التُقط عبر Cloudflare relay وشغّل `SAMASSVOD_CI` run [48854278951](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48854278951). سجل التشغيل يثبت `MANUAL_SOURCE_REF` والـcheckout على نفس SHA، ثم نجحت الخطوات التالية: Android Lint، unit/Robolectric tests، `assembleDebug`، ورفع Debug APK. Artifact: `samavod-debug-07c2720664b9dd57e9c553d453fcc1135e4c7f48`، ID `16560182312`، الحجم `3,626,369` بايت.
+
+[BLOCKED] تشغيل Android CI الرسمي المتزامن على PR #172 (run [48854286783](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48854286783)) بقي فاشلاً من قيد GitHub billing/spending limit قبل توفر سجل خطوات قابل للمراجعة؛ لا أنسب هذا الفشل إلى اختبار وظيفي في KH-014. لذلك تبقى نتيجة relay البديل دليلاً مستقلاً ناجحاً، مع بقاء العائق الرسمي موثقاً.
+
+سيُعاد تشغيل relay بعد هذا الملحق لأن هذا التغيير أنشأ exact HEAD جديداً؛ لا تعتبر المهمة CI-final حتى ينجح التشغيل على الرأس النهائي للتقرير.
