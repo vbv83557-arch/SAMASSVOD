@@ -2587,7 +2587,7 @@ class MainActivity:Activity(){
             "${candidate.account.name} • $kind\n${candidate.file.path}\n${insights.readable(indexedSize(candidate.account,candidate.file))} • ${candidate.file.modified}"
         }
         AlertDialog.Builder(this).setTitle(if(ar)"مراجعة آمنة للمجموعة" else "Safe group review")
-            .setMessage("${group.signature}\n${if(ar)"عدد النسخ" else "Copies"}: ${group.items.size}\n\n$rows\n\n${if(ar)"الفحص لا يحذف أو يعدل أي ملف. حدد النسخ يدوياً ثم نفذ الحذف من شريط التحديد بعد مراجعة التحذيرات." else "Scanning never deletes or changes files. Select copies manually, then use the selection toolbar after reviewing warnings."}")
+            .setMessage("${group.signature}\\n${if(ar)"عدد النسخ" else "Copies"}: ${group.items.size}\\n\\n$rows\\n\\n${if(group.folder)if(ar)"هذا اقتراح مبني على تطابق الاسم فقط؛ لم تتم مقارنة محتويات المجلدات، لذلك لا يمكن حذفها من اقتراحات المكررات. افتح كل مجلد وقارن محتوياته يدوياً." else "This is a name-only suggestion; folder contents were not compared, so deletion from duplicate suggestions is disabled. Open and compare each folder manually." else if(ar)"الفحص لا يحذف أو يعدل أي ملف. راجع المسارات واختر الملفات يدوياً ثم أكد الحذف." else "Scanning never deletes or changes files. Review full paths, select files manually, then confirm deletion."}")
             .setPositiveButton(Tr.text(this,"done"),null).show()
     }
 
