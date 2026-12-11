@@ -570,3 +570,18 @@ Activated parallel independent execution for Ali, Khaled and Saud per GitHub Iss
 ## سجل سالم — 2026-12-11: لوحة التقدم وتسوية الحالة
 
 [VERIFIED] تمت مراجعة main والـPRs والفروع وIssue #77 وCI. main `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23` وMain CI #48780177959 SUCCESS. أُنشئت لوحة التقدم `docs/ai-reports/salem/SA-PROGRESS-DASHBOARD-2026-12-11.md` على فرع Salem `ai/salem/status-reconcile-2026-12-11`. لا دمج ولا تعديل لفروع علي/خالد/سعود. أبرز الملاحظات: ثماني PRs تشغيلية مسلّمة تنتظر المراجعة؛ KH-017 يحتاج نقطة host/navigation؛ SD-006..008 تحتاج تسوية scope READ-ONLY مقابل diffs التنفيذية؛ بعض تقارير المالكين تحتاج تحديث exact-head CI.
+
+
+## أحدث متابعة إدارية — 2026-12-11 / 20:32 UTC
+
+المرجع التفصيلي: [تقرير المتابعة الإدارية](docs/ai-reports/salem/SA-ADMIN-FOLLOWUP-2026-12-11.md)، والتسليم الحالي `docs/STATUS_HANDOFF_2026-12-11_AR.md`.
+
+[VERIFIED] main `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23` وMain CI #48780177959 SUCCESS. CI توثيق سالم PR #160 (#48868990829) وSA-003 PR #175 (#48869119319) SUCCESS على source HEADs المسجلة.
+
+دفعة التنفيذ: 14 مهمة (6 مدمجة، 8 PRs مفتوحة: #171/#172/#176/#177/#178/#179/#180/#181). كل الثمانية لها relay CI SUCCESS على exact PR HEAD الحالي؛ لا يعني ذلك القبول.
+- علي: AI-032/#171 body صحيح؛ تقريره يحتاج مزامنة exact HEAD/run/artifact.
+- خالد: #172/#176/#177 body/report قديم؛ #178 body صحيح وتقريره قديم. KH-017 host wiring يحتاج `MainActivity.kt` المملوك حالياً ضمن KH-014/#172، وليس AI-032؛ لا تداخل مباشر مع ملفات علي.
+- سعود: التكليف الحاكم SD-006..SD-008 READ-ONLY، بينما #179/#180/#181 تعدّل التطبيق والاختبارات؛ BLOCKED — scope mismatch.
+- لا يوجد إعلان اكتمال شامل لطوابير الفريق؛ المراجعة النهائية والدمج لم يبدآ. Prompt 17 NOT_STARTED والاختبارات الواقعية NOT_RUN.
+
+لا يغيّر هذا التحديث ملكية الفروع. كل مالك يحدث تقريره ووصف PR ويعيد CI على report-bearing HEAD الجديد.
