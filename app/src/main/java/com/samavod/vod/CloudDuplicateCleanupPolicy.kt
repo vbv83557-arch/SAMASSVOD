@@ -91,4 +91,15 @@ internal object CloudDuplicateCleanupExecutor {
             onProgress(index + 1)
         }
     }
+
+    /** Re-check cancellation after the final snapshot verification and immediately before delete. */
+    fun <T> executeAfterVerification(
+        verify: () -> Unit,
+        checkpoint: () -> Unit,
+        delete: () -> T
+    ): T {
+        verify()
+        checkpoint()
+        return delete()
+    }
 }
