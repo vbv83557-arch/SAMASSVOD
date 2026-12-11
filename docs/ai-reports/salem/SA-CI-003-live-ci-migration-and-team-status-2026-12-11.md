@@ -66,3 +66,25 @@
 
 ### مرجع لوحة تقدم الفريق
 راجع أيضاً [SA-PROGRESS-DASHBOARD-2026-12-11](SA-PROGRESS-DASHBOARD-2026-12-11.md) للملخص الإداري المجمع. تم التحقق من CI exact-head لتسليمات سعود الثلاثة: #48865060834 و#48865059214 و#48865057796؛ تبقى مشكلة النطاق READ-ONLY مستقلة عن نجاح CI.
+
+
+## تحديث متابعة إداري نهائي — 2026-12-11 / 20:32 UTC
+
+### exact-head CI لتوثيق سالم وSA-003
+- PR #160 / status-reconcile branch: source HEAD `cf9885a4d5405801c47d14f02992a523bd8d1303` اجتاز run [48868990829](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48868990829) SUCCESS. الخطوات تضمنت checkout exact source revision، التحقق من SHA، Android Lint + unit/Robolectric + Debug APK، ورفع artifact #16566132832 (3,625,271 bytes). PR #160 ما زال مفتوحاً؛ تحديث التوثيق اللاحق ينشئ HEAD جديداً ويحتاج CI جديداً.
+- SA-003 / PR #175: source HEAD `512f4e2916cb1ded9071f5753706d69e2d56db0c` اجتاز run [48869119319](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48869119319) SUCCESS؛ artifact #16565833221 (3,625,268 bytes). PR #175 ما زال مفتوحاً.
+- Webhook E2E smoke run [48860172347](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48860172347) SUCCESS على smoke source SHA `99145e2848003b0ae2a8a0f6375e23a623fb4a2b`، artifact #16561639290. لا يُعمم هذا الإثبات على SHA آخر.
+
+### تصحيح ملكية KH-017
+التقرير/التوصيف السابق الذي ربط blocker بـAI-032 غير دقيق. PR #171/AI-032 يضيف فقط `MoreHubUiPresentation.kt` و`MoreHubUiRenderer.kt` واختباراتهما وتقرير علي. PR #178/KH-017 يضيف `MoreHubProductionRoutes.kt` واختباراته وتقرير خالد؛ لا يوجد تداخل مباشر بين قوائم الملفات. نقطة host wiring تحتاج `MainActivity.kt`، وهو ضمن PR #172/KH-014 وملكية خالد الحالية. يمنع التعديل المتزامن على MainActivity حتى انتهاء نطاق KH-014؛ لا حاجة لإيقاف AI-032.
+
+### حالة مزامنة تقارير الفريق
+- AI-032: PR body الحالي يطابق exact HEAD/run/artifact، لكن تقرير الفرع ما زال على predecessor SHA؛ طلب تحديث مباشر في PR #171.
+- KH-014/#172 وKH-015/#176 وKH-016/#177: أوصاف PR والتقارير تعرض بيانات أقدم من exact current HEAD؛ طُلب من خالد تحديث الوصف والتقرير، ثم تشغيل relay على report-bearing HEAD.
+- KH-017/#178: PR body يعرض exact HEAD/run/artifact الحالي؛ التقرير ما زال على predecessor؛ طُلب تحديثه وتصحيح blocker ownership.
+- SD-006/#180 وSD-007/#181 وSD-008/#179: التقارير والأوصاف ما زالت تحمل CI BLOCKED/403 أو SHAs قديمة، رغم نجاح exact-head relay CI على الرؤوس الحالية. طُلب من سعود تحديث الدليل مع إبراز تعارض READ-ONLY.
+
+### بوابة النطاق وسلامة القرار
+Issue #77 comment 7621591125 يحدد مهام سعود الثلاث READ-ONLY audits، بينما PR #179/#180/#181 تغير كود التطبيق والاختبارات. لا قبول أو دمج لهذه التغييرات على التفويض الحالي. لا يوجد رد أحدث من سعود/المالك في Issue #77 حتى آخر فحص. لا يُعد CI الناجح تفويضاً.
+
+لا يوجد إعلان اكتمال شامل لطوابير علي وخالد وسعود. لذلك لا تبدأ المراجعة النهائية/الدمج بعد؛ تستمر فقط الأعمال المستقلة المصرح بها. بعد اكتمال الدفعة، تتم مراجعة diff كامل وCI exact final HEAD وفحوص البيانات والأمان والتوافق، ثم دمج PR واحد في كل مرة وانتظار Main CI بعد كل دمج.
