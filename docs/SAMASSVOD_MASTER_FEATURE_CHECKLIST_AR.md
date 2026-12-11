@@ -662,3 +662,15 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - [ ] AI-032 More Hub UI slice — changes required; does not replace KH-017 integration.
 - [ ] KH-016 / KH-017 and Prompt 17 device/live-service QA remain pending.
 
+
+
+## تصحيح حالة Prompts 1–5 — 2026-12-11
+
+[VERIFIED] main `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`، CI #48780177959 SUCCESS.
+
+- Prompt 1: KH-013 DashboardData contract وAI-029 presentation merged؛ الإنتاج wiring ما زال OPEN.
+- Prompt 2: SA-001 contract وAI-030 UI slice merged؛ KH-014 File Manager core ACTIVE/authorized، وليس مكتملًا.
+- Prompt 3: SA-002 duplicate cleanup safety merged؛ KH-015 discovery/orchestration OPEN.
+- Prompt 4: AI-031 test slice merged؛ KH-016 lifecycle OPEN.
+- Prompt 5: AI-032 presentation PR #171 Draft/CHANGES_REQUIRED؛ KH-017 production integration OPEN.
+- Prompt 17 QA-only NOT_STARTED؛ physical/live checks NOT_RUN.
