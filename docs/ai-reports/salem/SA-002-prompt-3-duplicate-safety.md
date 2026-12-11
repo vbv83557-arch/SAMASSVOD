@@ -1,11 +1,11 @@
 # SA-002 — Prompt 3: Duplicate cleanup safety
 
 ## الحالة
-IN_PROGRESS — مراجعة مستقلة وتنفيذ gap-closure على فرع سالم. لا دمج ولا ادعاء اختبار حي.
+UNDER_PRIMARY_REVIEW — الكود وCI على رأس التنفيذ متحققان؛ لا دمج قبل CI على report-bearing HEAD والمراجعة النهائية.
 
 ## الأساس والملكية
 - Owner: Salem
-- Base main SHA: `517b0ed728014fe754e48c53efd85c2adda0bb53`
+- Base main SHA: `fb6b6756399bdef864a46080d22e61e81a2d6d9f`
 - Branch: `ai/salem/prompt-3-duplicate-safety`
 - Allowlist:
   - `DuplicateCleanupPolicy.kt`
@@ -123,3 +123,25 @@ IN_PROGRESS — مراجعة مستقلة وتنفيذ gap-closure على فرع
 - إذا اختفت النسخة المفضلة، يمكن ترقية نسخة أخرى من المجموعة الأصلية ما زالت موجودة وإزالتها من قائمة الحذف؛ وإلا يتم تجاوز المرشح.
 - أضيف اختبار سادس لمحرك التنظيف يغطي تغير عضوية المجموعة بين حذف عنصرين.
 - CI على الرأس الوسيط السابق أُلغي بسبب تحديث الفرع أثناء التنفيذ؛ لا تُحتسب نتيجته. يلزم CI جديد على آخر report-bearing HEAD.
+
+
+## مزامنة main وتصحيح المراجعة وCI — 2026-12-11
+
+[VERIFIED] تمت مزامنة فرع SA-002 مع main الحالي بدمج عادي، دون rebase أو cherry-pick أو force-push:
+- Current main: `fb6b6756399bdef864a46080d22e61e81a2d6d9f` (بعد دمج AI-031 / PR #161).
+- Sync commit: `1d75b5d73aa06b83fe3e0368dd6bead57deb1d6f`.
+- Compare against current main: 32 commits ahead / 0 behind؛ main الحالي هو merge-base، وملفات SA-002 التسعة المصرح بها فقط تظهر في diff.
+
+[VERIFIED] أثناء مراجعة سالم اكتُشف تعديل جانبي غير مقصود في بطاقة Largest Files في `MainActivity.kt` حوّل newline إلى محارف `\\n` حرفية. أُعيد السطر إلى newline حقيقي في commit `4188d981ae6934609263fd4e93464ec17a30c5d7`، ثم دخل التصحيح في فرع المزامنة أعلاه. لا يوجد تغيير مقصود في عرض Largest Files.
+
+### CI على رأس التنفيذ بعد المزامنة
+- Exact code/sync HEAD: `1d75b5d73aa06b83fe3e0368dd6bead57deb1d6f`.
+- GitHub Actions run `48755104638`: SUCCESS.
+- Standalone scope guard: PASS.
+- Android Lint + Unit/Robolectric + Debug APK: PASS.
+- Artifact `16508105220`, `samavod-debug-95ba4ef1f3e379b6f1e367e92a288cadd40a6f05`, 3,928,835 bytes.
+- Signed Release APK: SKIPPED في حدث pull_request، وليس PASS.
+- Gradle/Lint محلياً: NOT_RUN.
+- SAF provider حي / هاتف فعلي / OpenList حي: NOT_RUN، مؤجل إلى Prompt 17.
+
+تحديث هذا التقرير يولد report-bearing commit جديداً؛ يلزم CI جديد على exact report-bearing HEAD قبل القبول. لا merge حالياً؛ الحالة UNDER_PRIMARY_REVIEW.
