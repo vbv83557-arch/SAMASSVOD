@@ -22,7 +22,7 @@ internal object CloudDuplicateCleanupPolicy {
      * older. Unknown or tied timestamps require explicit manual selection.
      */
     fun olderKeys(groups: List<RemoteDuplicateGroup>): Set<String> = groups
-        .filterNot { it.folder }
+        .filter { !it.folder && it.confidence == "hash match" }
         .flatMap { group ->
             val distinct = group.items.distinctBy(::key)
             if (distinct.size < 2) return@flatMap emptyList()
