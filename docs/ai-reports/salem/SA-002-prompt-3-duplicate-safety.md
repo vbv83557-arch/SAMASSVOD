@@ -436,3 +436,8 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - Signed Release artifact: `16521920589` (2,722,131 bytes).
 - الاختبارات المستهدفة: 30 (9 local policy + 9 local engine + 12 cloud policy/executor).
 - لا ادعاء باختبار SAF/OpenList حي أو جهاز فعلي؛ تبقى هذه NOT_RUN حتى Prompt 17.
+
+
+## تصحيح الدمج والتحقق على main — 2026-12-11
+
+[VERIFIED] PR #162 قُبل ودمج بدمج عادي عند `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`. Main CI #48780177959 SUCCESS على exact merge SHA؛ Scope Guard وAndroid Lint وUnit/Robolectric وDebug APK وSigned Release APK PASS. Artifacts: Debug #16521501294 (3,965,855 bytes)، Release #16521920589 (2,722,131 bytes). لا يعني ذلك تنفيذ live SAF/OpenList أو اختبار جهاز؛ تلك تبقى NOT_RUN حتى Prompt 17. KH-015 discovery/orchestration remains separate and open.
