@@ -216,3 +216,29 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 - لا اختبار Gradle محلي أو هاتف فعلي أو OpenList/SAF حي أو تشغيل وسائط ضمن هذا التحقق.
 - تبقى Activity wiring خارج allowlist، وتبقى الحالة SUBMITTED / CHANGES_REQUIRED حتى قرار سالم بشأن قبول المكوّن المستقل أو تحديد seam/allowlist للتكامل.
 
+
+
+## متابعة تنفيذ ملاحظات سالم — 2026-12-11
+
+[VERIFIED] تمت مراجعة توجيه سالم في Issue #77 comment 7615760962، وحُصرت التغييرات في ملفات AI-029 الخمسة المصرح بها أعلاه. لا تعديل على `MainActivity.kt` أو ملفات KH-013 أو أي ملف مملوك لخالد.
+
+### التغييرات
+- حذف `DashboardUiMetricId.DUPLICATE_GROUPS` وحقل `duplicateGroupCount` من `DashboardUiFixture` وجميع حسابات/اختبارات metric التكرارات. اختصار Duplicates يبقى shortcut فقط، ولا يعرض عدداً غير موثق.
+- استبدال نموذج عمليات الحالة المختزلة بنموذج عدادات مستقلة: `runningCount`, `waitingCount`, `pausedCount`, `failedCount`, `completedCount`. يعرض Active Operations قيمة `runningCount` وحدها؛ لا يضم Waiting أو Paused إلى Running. القيمة المجهولة تبقى Unavailable ولا تتحول إلى صفر.
+- إضافة `DashboardUiDataState` الصريح: Loading وSuccess وEmpty وError وPartialData، وإظهار الحالة في Renderer واختبارها بالإنجليزية والعربية.
+- إبقاء Offline وSession Expired ضمن `DashboardUiConnection` منفصلتين عن حالة تحميل بيانات اللوحة.
+- الإبقاء على `savedAccountCount` و`accountIds` كمدخلين UI مؤقتين فقط؛ لا adapter إنتاجياً ولا استخدام fixtures كمصدر بيانات حي.
+- توثيق أن `MainActivity.home()` الحالي يملك SAMAVOD hero/welcome وRecent files/videos وOperations Center وDownload Progress وalerts/partial-data، وأن `renderFooter()` يملك الأقسام الأربعة وMore. هذه مكونات host-owned لا يستبدلها Renderer المستقل ولا يكررها أو يحذفها.
+
+### الاختبارات
+- اختبارات Presentation: 11 حالة تشمل الحالات الخمس للتحميل، الفصل بين الاتصال وحالة البيانات، runningCount دون دمج waiting/paused، unavailable مقابل zero، الحسابات والفهرس وRefresh وRTL.
+- اختبارات Renderer/Robolectric: 5 حالات تشمل عرض الحالة الصريحة لكل من Loading/Success/Empty/Error/PartialData، التفاعل والتنقل وRefresh وRTL.
+- إجمالي الاختبارات المستهدفة: 16 JVM/Robolectric test cases.
+- Gradle محلياً: NOT_RUN في بيئة التنفيذ الحالية؛ يعتمد التحقق التنفيذي على Android CI بعد هذا التحديث.
+- هاتف فعلي وOpenList/SAF حي: NOT_RUN، مؤجل إلى Prompt 17.
+
+### حالة التسليم
+- Branch: `ai/ali/prompt-1-dashboard-ui`.
+- PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/156 (Draft/Open).
+- التقرير وPR سيُحدّثان على exact report-bearing HEAD بعد هذه التغييرات، ثم CI جديد على ذلك الرأس.
+- لا merge أو self-approval. تبقى AI-029 / Prompt 1 في SUBMITTED / CHANGES_REQUIRED حتى CI exact-head ومراجعة سالم.
