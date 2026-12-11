@@ -87,7 +87,9 @@ class ScheduledBackupService : JobService() {
         val interval = getSharedPreferences("samavod_settings", 0).getLong(BackupScheduler.PREF_INTERVAL, 0L)
         if (interval <= 0L) return false
         // A second onStartJob must not queue a duplicate backup behind the first.
-        if (!running.compareAndSet(false, true)) return true
+        // Returning false completes this job immediately (no jobFinished owed);
+        // the first run keeps ownership of its own params.
+        if (!running.compareAndSet(false, true)) return false
         current = executor.submit {
             val database = ScanDatabase(this)
             try {
