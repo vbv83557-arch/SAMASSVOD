@@ -75,3 +75,13 @@
 - Main `6595b5e314e8abb80e4876390168b1b0b54f28ad` passed CI #48548706061: scope guard, Lint, Unit/Robolectric, Debug APK and Signed Release APK.
 - Debug artifact #16407102470 (3,875,845 bytes); Release artifact #16406142302 (2,673,193 bytes).
 - Physical-device and live SAF/OpenList QA remain deferred to Prompt 17.
+
+
+## [Unreleased] — 2026-12-11
+
+### Added
+- دمج مكوّن File Manager UI presentation/renderer مستقل عبر PR #159؛ يشمل حالات العرض والبحث والفرز والتحديد وواجهات callbacks. المكوّن غير مربوط بعد بواجهة الإنتاج، والتكامل ينتظر KH-014 وseam معتمدة.
+
+### Verification
+- PR #159 merged at `517b0ed728014fe754e48c53efd85c2adda0bb53` بعد CI #1134 / run `48737199045` SUCCESS على exact pre-merge HEAD `0f3d7f003843ffbae82eac81a5d5dc98762937a3`.
+- Main post-merge CI run `48742113144` كان IN_PROGRESS عند آخر تحديث؛ لا يسجل PASS حتى اكتماله.
