@@ -133,6 +133,25 @@ class MoreHubUiRendererTest {
     }
 
     @Test
+    fun actionableCardIsTheOnlyAccessibilityNodeForItsFeatureContent() {
+        val root = render(listOf(feature("grouped")))
+        val card = findByTag(root, "more-hub-feature-grouped")!!
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, card.importantForAccessibility)
+        assertTrue(card.isFocusable)
+        listOf("title", "description", "status").forEach { part ->
+            val child = findByTag(root, "more-hub-feature-" + part + "-grouped")!!
+            assertEquals(
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                child.importantForAccessibility
+            )
+            assertNull(child.contentDescription)
+        }
+        assertTrue(card.contentDescription.contains("Title grouped"))
+        assertTrue(card.contentDescription.contains("Description grouped"))
+        assertTrue(card.contentDescription.contains("Available"))
+    }
+
+    @Test
     fun supportedCardIsFocusableAndHasUsefulAccessibilityLabel() {
         val card = findByTag(render(listOf(feature("details"))),
             "more-hub-feature-details")!!
@@ -156,6 +175,39 @@ class MoreHubUiRendererTest {
         assertEquals(View.LAYOUT_DIRECTION_LTR, root.getChildAt(0).layoutDirection)
         assertEquals(View.LAYOUT_DIRECTION_LTR,
             findByTag(root, "more-hub-feature-files")!!.layoutDirection)
+    }
+
+    @Test
+    fun narrowShortScreenKeepsAllCategoriesReachableByScrolling() {
+        val features = MoreHubCategory.values().map { category ->
+            feature("small-" + category.name, category).copy(
+                titleEnglish = ("Long title " + category.name + " ").repeat(4),
+                descriptionEnglish = ("Detailed description for narrow screens " + category.name + " ").repeat(5)
+            )
+        }
+        val root = render(features)
+        val density = RuntimeEnvironment.getApplication().resources.displayMetrics.density
+        val width = (320 * density).toInt()
+        val height = (480 * density).toInt()
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+
+        val content = root.getChildAt(0) as ViewGroup
+        assertTrue(content.measuredHeight > root.measuredHeight)
+        assertTrue(root.canScrollVertically(1))
+        features.forEach { feature ->
+            val card = findByTag(root, "more-hub-feature-" + feature.id)!!
+            assertTrue("Card must fit within the content width", card.width <= content.width)
+            assertTrue("Card must not extend past content bounds", card.left >= 0 && card.right <= content.width)
+        }
+
+        val lastCard = findByTag(root, "more-hub-feature-small-SETTINGS")!!
+        root.scrollTo(0, content.measuredHeight)
+        assertTrue(root.scrollY > 0)
+        assertTrue(lastCard.bottom <= root.scrollY + root.height)
     }
 
     @Test
