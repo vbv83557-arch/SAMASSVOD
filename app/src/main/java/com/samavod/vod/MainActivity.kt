@@ -2654,20 +2654,27 @@ class MainActivity:Activity(){
                                 val survivor = group.items.firstOrNull {
                                     CloudDuplicateCleanupPolicy.key(it) in plan.retainedKeys
                                 } ?: throw IllegalStateException("No retained copy is recorded for duplicate group: ${candidate.file.path}")
-                                verifyCandidate(survivor)
-                                verifyCandidate(candidate)
                                 val repo = repositoryFor(candidate)
                                 val parent = candidate.file.path.substringBeforeLast('/').ifBlank { "/" }
-                                when (val result = repo.deleteIfPresent(parent, candidate.file.name)) {
-                                    is ApiResult.Success -> {
-                                        db.removeRemoteInventory(candidate.account.baseUrl, candidate.file.path)
-                                        deletedCount++
-                                        null
+                                CloudDuplicateCleanupExecutor.executeAfterVerification(
+                                    verify = {
+                                        verifyCandidate(survivor)
+                                        verifyCandidate(candidate)
+                                    },
+                                    checkpoint = { ctx.checkpoint() },
+                                    delete = {
+                                        when (val result = repo.deleteIfPresent(parent, candidate.file.name)) {
+                                            is ApiResult.Success -> {
+                                                db.removeRemoteInventory(candidate.account.baseUrl, candidate.file.path)
+                                                deletedCount++
+                                                null
+                                            }
+                                            is ApiResult.Failure -> result.message
+                                            ApiResult.Cancelled -> throw InterruptedException("Cancelled by user")
+                                            ApiResult.Loading -> "Delete did not finish"
+                                        }
                                     }
-                                    is ApiResult.Failure -> result.message
-                                    ApiResult.Cancelled -> throw InterruptedException("Cancelled by user")
-                                    ApiResult.Loading -> "Delete did not finish"
-                                }
+                                )
                             },
                             onFailure = { candidate, failure ->
                                 failures += "${candidate.account.name} • ${candidate.file.path}: $failure"
