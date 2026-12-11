@@ -64,7 +64,7 @@
 6. لا تنسخ وصفاً تاريخياً دون تاريخ؛ علّم الملاحظات القديمة بوضوح.
 7. لا تحذف تاريخاً سابقاً؛ أضف تحديثاً مؤرخاً عند تغير الحالة.
 
-**مؤجل بناءً على قرار مالك المشروع:** وثيقة توزيع المهام بين أنظمة الذكاء الاصطناعي ستُنشأ في مرحلة لاحقة، وليست ضمن هذا التحديث.
+**سياسة توزيع العمل الحالية:** [AI_WORK_ASSIGNMENTS.md](AI_WORK_ASSIGNMENTS.md) و[أدوار الفريق](AI_TEAM_ROLES_AND_TASKS_AR.md).
 
 ## متطلبات الميزات التطويرية المستقبلية
 
@@ -175,3 +175,10 @@
 ## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
 
 [VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.
+
+
+## أحدث تسليم تشغيلي — 2026-12-11
+
+- [تقرير التسليم التشغيلي 2026-12-11](STATUS_HANDOFF_2026-12-11_AR.md)
+- [تقرير سالم: مراجعة ودمج AI-030](ai-reports/salem/SA-MERGE-003-ai030-file-manager-ui.md)
+- [سجل التنفيذ](../PROJECT_EXECUTION_STATUS.md) · [توزيع المهام](AI_WORK_ASSIGNMENTS.md) · [خارطة الطريق](PROJECT_ROADMAP_AR.md) · [سجل المشكلات](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md)
