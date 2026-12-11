@@ -361,3 +361,8 @@
 - [تقرير التسليم التشغيلي 2026-12-11](STATUS_HANDOFF_2026-12-11_AR.md)
 - CI اليومي: `SAMASSVOD_CI` لـLint وUnit/Robolectric وDebug APK. Signed Release يبقى في CI الخاص.
 - لا دمج قبل اكتمال طوابير علي وخالد وسعود وتسليم جميع PRs والتقارير ونتائج CI؛ سالم وحده يراجع ويعتمد ويدمج.
+
+
+## أحدث لوحة الحالة
+- [لوحة تقدم الفريق Prompts 0–16 — 2026-12-11](../docs/ai-reports/salem/SA-PROGRESS-DASHBOARD-2026-12-11.md)
+- [تسليم الحالة التشغيلي — 2026-12-11](STATUS_HANDOFF_2026-12-11_AR.md)
