@@ -29,3 +29,25 @@
 
 ## قيود QA
 Prompt 17 NOT STARTED. الهاتف الفعلي، SAF الحي، OpenList الحي، التنزيل/التشغيل، install/upgrade/restore NOT_RUN/DEFERRED. Signed Release في PR workflows كان SKIPPED وليس PASS. لا يوجد ادعاء باختبار جهاز أو خادم حي.
+
+
+## تحديث التسليم — 2026-12-11 بعد دمج AI-031
+
+### نقطة الحقيقة
+- main SHA: `fb6b6756399bdef864a46080d22e61e81a2d6d9f`.
+- Main CI #1184 / `48753877228`: SUCCESS، بما في ذلك Signed Release.
+- AI-031 / PR #161: ACCEPTED / MERGED كاختبارات UI مستقلة فقط؛ merge SHA هو main الحالي.
+
+### العمل المفتوح
+- KH-013 / PR #155: main sync commit `6a5e2a3ef1d7be8622b0c4ffab67e1613fca2d1f`; CI #1189 cancelled أثناء المزامنة؛ يلزم exact-head CI جديد بعد تحديث التقرير.
+- AI-029 / PR #156: main sync commit `66e4038c0d3e2b3adb1e9c5eb820ce736d1922cf`; CI #1186 كان IN_PROGRESS. سالم طلب إزالة Dashboard header/status/account وOperations Center المكررة من Renderer، والإبقاء على metrics/shortcuts فقط.
+- SA-002 / PR #162: main sync commit `1d75b5d73aa06b83fe3e0368dd6bead57deb1d6f`; CI #1190 كان IN_PROGRESS على exact synchronized HEAD. CI #1180 السابق نجح على الرأس السابق فقط.
+- PR #160 يحدّث السجلات التشغيلية والتقارير بعد هذا الدمج؛ CI exact report-bearing HEAD مطلوب قبل دمجه.
+
+### الخطوات التالية
+1. انتظار CI exact-head بعد تحديث التقارير في #155 و#162، ثم مراجعة الكود والاختبارات.
+2. علي يعالج CHANGES_REQUIRED في #156 دون تعديل MainActivity أو ملفات خالد.
+3. سالم يراجع كل diff وCI النهائي ثم يقرر القبول أو إعادة التصحيح.
+4. إبقاء Prompt 17 مؤجلاً حتى اكتمال Prompts 0–16.
+
+Prompt 17 NOT STARTED؛ الهاتف الفعلي وSAF/OpenList الحي وplayback/install/upgrade/restore NOT_RUN. لا ادعاء باختبار جهاز أو خادم حي.
