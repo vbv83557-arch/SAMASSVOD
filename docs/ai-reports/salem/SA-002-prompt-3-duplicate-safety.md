@@ -227,3 +227,28 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - Code/report-bearing HEAD الحالي قبل هذا الملحق: `f486d503c2549195ed1e70633e790b95a64d314e`.
 - CI #1227 / run `48758383163` كان IN_PROGRESS على هذا الرأس؛ لا يغطي الملحق الحالي.
 - هذا الملحق ينشئ report-bearing HEAD جديداً؛ يلزم CI جديد على exact الرأس الناتج قبل أي قرار قبول.
+
+## مراجعة الإلغاء السحابي ونتيجة CI على كود الحماية — 2026-12-11
+
+[VERIFIED] أثناء المراجعة النهائية، لاحظت أن `OpenListRepository.details()` يحوّل `InterruptedException` إلى `ApiResult.Cancelled`. كان مسار `verifyCandidate` في SA-002 يعامل النتيجة غير الناجحة كفشل عنصر عادي، بدلاً من تمرير الإلغاء إلى محرك الدفعة. تم التصحيح كالتالي:
+- إضافة `CloudDuplicateCleanupPolicy.throwIfCancelled()` لتمرير `ApiResult.Cancelled` على شكل `InterruptedException`.
+- استدعاء helper قبل معالجة نتيجة snapshot verification في `MainActivity`، مع branch صريح لـ`ApiResult.Cancelled` و`ApiResult.Loading`.
+- إضافة اختبار `cancelledCloudSnapshotVerificationPropagatesCancellation`؛ يثبت أن إلغاء فحص النسخة يوقف الدفعة بدلاً من اعتباره فشل عنصر يمكن تجاوزه.
+
+### الجرد النهائي للاختبارات على كود هذا الرأس
+- `DuplicateCleanupPolicyTest.kt`: 7.
+- `DuplicateCleanupEngineTest.kt`: 7.
+- `CloudDuplicateCleanupPolicyTest.kt`: 11.
+- **الإجمالي: 25 اختباراً مخصصاً.**
+
+### CI على exact code HEAD
+- Code HEAD: `3ff6d9f33f92de118d2fb43785351f99ed230d1a`.
+- GitHub Actions run `48765810159`: **SUCCESS** على هذا الرأس بالضبط.
+- Standalone scope guard: PASS.
+- Android Lint + Unit/Robolectric + Debug APK: PASS.
+- Debug artifact `16513313712`, `samavod-debug-b15f62d1c61a7bf2ccb5c8cecba17c33c81243e4`, الحجم 3,943,791 bytes.
+- Signed Release APK: SKIPPED في pull_request workflow؛ لا يُحتسب PASS.
+- Local Gradle/Lint: NOT_RUN.
+- Physical device / live SAF / live OpenList: NOT_RUN، مؤجل إلى Prompt 17.
+
+هذا التحديث يغير report-bearing HEAD؛ يلزم CI جديد على exact الرأس الناتج قبل قرار القبول. لا دمج حتى نجاحه ومراجعة سالم النهائية.
