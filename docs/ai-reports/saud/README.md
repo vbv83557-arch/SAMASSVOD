@@ -24,3 +24,8 @@
 - لا تعِد SD-001..SD-005؛ ملكيتها انتقلت إلى خالد تحت KH-008..KH-012.
 - لا تلمس أعمال خالد أو علي أو سالم أو فروعهم وتقاريرهم.
 - لا تقبل أو تدمج PR بنفسك. سلّم SHA وCI/artifacts والقيود، والحالة SUBMITTED فقط.
+
+
+## تصحيح قائمة المهام — 2026-12-11
+
+التكليف السابق SD-006..SD-010 superseded. المهام الحالية ثلاث: SD-006 Prompt 6 scan correctness، SD-007 Prompt 6 backup execution/atomicity/scheduling، SD-008 Prompt 8 backup/restore integrity/privacy/compatibility. كلها READ-ONLY audit، لكل منها branch/PR مستقل، ويبدأ سعود التالية دون انتظار مراجعة السابقة. المرجع: Issue #77 comment 7621591125.
