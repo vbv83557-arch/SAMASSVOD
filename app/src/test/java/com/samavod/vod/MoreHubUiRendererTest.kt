@@ -150,6 +150,15 @@ class MoreHubUiRendererTest {
         assertNotNull(findByTag(root, "more-hub-empty"))
     }
     @Test
+    fun ltrDirectionIsAppliedToScrollSurfaceAndFeatureCard() {
+        val root = render(listOf(feature("files")), rtl = false)
+        assertEquals(View.LAYOUT_DIRECTION_LTR, root.layoutDirection)
+        assertEquals(View.LAYOUT_DIRECTION_LTR, root.getChildAt(0).layoutDirection)
+        assertEquals(View.LAYOUT_DIRECTION_LTR,
+            findByTag(root, "more-hub-feature-files")!!.layoutDirection)
+    }
+
+    @Test
     fun allEightCategoryHeadingsAreRenderedWhenHostSuppliesThem() {
         val root = render(MoreHubCategory.values().map { category ->
             feature(category.name, category)
