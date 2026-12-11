@@ -15,20 +15,22 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, packageName = "com.samavod.vod")
 class DashboardUiRendererTest {
-    private fun fixture(connection: DashboardUiConnection = DashboardUiConnection.CONNECTED) =
-        DashboardUiFixture(
-            connection = connection,
-            savedAccountCount = 1,
-            accountIds = listOf(11L),
-            activeAccountId = 11L,
-            activeAccountName = "Primary",
-            index = DashboardUiIndex.UP_TO_DATE,
-            indexedFileCount = 8,
-            indexedFolderCount = 2,
-            indexedBytes = 2048L,
-            duplicateGroupCount = 1,
-            operations = DashboardUiOperations.Active(1)
-        )
+    private fun fixture(
+        connection: DashboardUiConnection = DashboardUiConnection.CONNECTED,
+        dataState: DashboardUiDataState = DashboardUiDataState.Success
+    ) = DashboardUiFixture(
+        connection = connection,
+        savedAccountCount = 1,
+        accountIds = listOf(11L),
+        activeAccountId = 11L,
+        activeAccountName = "Primary",
+        dataState = dataState,
+        index = DashboardUiIndex.UP_TO_DATE,
+        indexedFileCount = 8,
+        indexedFolderCount = 2,
+        indexedBytes = 2048L,
+        operations = DashboardUiOperations(runningCount = 1, waitingCount = 2, pausedCount = 3)
+    )
 
     private fun findByTag(root: View, tag: Any): View? {
         if (root.tag == tag) return root
@@ -49,22 +51,32 @@ class DashboardUiRendererTest {
         return result
     }
 
+    private fun render(
+        connection: DashboardUiConnection = DashboardUiConnection.CONNECTED,
+        dataState: DashboardUiDataState = DashboardUiDataState.Success,
+        rtl: Boolean = false,
+        onNavigate: (DashboardUiDestination) -> Unit = {},
+        onRefresh: (DashboardUiRefreshDecision) -> Unit = {}
+    ): android.widget.LinearLayout {
+        val model = DashboardUiPresentation.present(fixture(connection, dataState), if (rtl) {
+            DashboardUiLanguage.ARABIC
+        } else DashboardUiLanguage.ENGLISH)
+        return DashboardUiRenderer.render(
+            RuntimeEnvironment.getApplication(), model, rtl, onNavigate, onRefresh
+        )
+    }
+
     @Test
     fun rendererShowsDashboardContentAndRoutesStatusAndMetricCards() {
-        val context = RuntimeEnvironment.getApplication()
-        val model = DashboardUiPresentation.present(fixture(), DashboardUiLanguage.ENGLISH)
         val destinations = mutableListOf<DashboardUiDestination>()
-        val root = DashboardUiRenderer.render(
-            context, model, rtl = false,
-            onNavigate = { destinations += it },
-            onRefresh = {}
-        )
+        val root = render(onNavigate = { destinations += it })
 
         val labels = allText(root)
         assertTrue(labels.contains("Dashboard"))
         assertTrue(labels.contains("CONNECTED"))
+        assertTrue(labels.contains("Dashboard data loaded"))
         assertTrue(labels.contains("Indexed files"))
-        assertTrue(labels.contains("Active operations: 1"))
+        assertTrue(labels.contains("Running operations: 1"))
         assertNotNull(findByTag(root, DashboardUiRenderer.REFRESH_TAG))
 
         assertTrue(findByTag(root, DashboardUiRenderer.ACCOUNT_SUMMARY_TAG)!!.performClick())
@@ -77,14 +89,8 @@ class DashboardUiRendererTest {
 
     @Test
     fun rendererDispatchesShortcutAndOperationsNavigation() {
-        val context = RuntimeEnvironment.getApplication()
-        val model = DashboardUiPresentation.present(fixture(), DashboardUiLanguage.ENGLISH)
         val destinations = mutableListOf<DashboardUiDestination>()
-        val root = DashboardUiRenderer.render(
-            context, model, rtl = false,
-            onNavigate = { destinations += it },
-            onRefresh = {}
-        )
+        val root = render(onNavigate = { destinations += it })
 
         assertTrue(findByTag(root, DashboardUiDestination.COMPARE)!!.performClick())
         assertTrue(findByTag(root, DashboardUiRenderer.OPERATIONS_SUMMARY_TAG)!!.performClick())
@@ -96,37 +102,38 @@ class DashboardUiRendererTest {
 
     @Test
     fun refreshButtonIsDisabledWhileConnectingAndDispatchesDecisionOtherwise() {
-        val context = RuntimeEnvironment.getApplication()
-        val connectingModel = DashboardUiPresentation.present(
-            fixture(DashboardUiConnection.CONNECTING), DashboardUiLanguage.ENGLISH
-        )
-        val connectingRoot = DashboardUiRenderer.render(
-            context, connectingModel, rtl = false, onNavigate = {}, onRefresh = {}
-        )
+        val connectingRoot = render(connection = DashboardUiConnection.CONNECTING)
         assertFalse(findByTag(connectingRoot, DashboardUiRenderer.REFRESH_TAG)!!.isEnabled)
 
         var refreshDecision: DashboardUiRefreshDecision? = null
-        val readyModel = DashboardUiPresentation.present(fixture(), DashboardUiLanguage.ENGLISH)
-        val readyRoot = DashboardUiRenderer.render(
-            context, readyModel, rtl = false, onNavigate = {},
-            onRefresh = { refreshDecision = it }
-        )
+        val readyRoot = render(onRefresh = { refreshDecision = it })
         assertTrue(findByTag(readyRoot, DashboardUiRenderer.REFRESH_TAG)!!.performClick())
         assertEquals(DashboardUiRefreshDecision.ConnectAccount(11L), refreshDecision)
     }
 
     @Test
     fun rendererAppliesRtlDirectionAndLocalizedLabels() {
-        val context = RuntimeEnvironment.getApplication()
-        val model = DashboardUiPresentation.present(fixture(), DashboardUiLanguage.ARABIC)
-        val root = DashboardUiRenderer.render(
-            context, model, rtl = true, onNavigate = {}, onRefresh = {}
-        )
+        val root = render(rtl = true)
 
         assertEquals(View.LAYOUT_DIRECTION_RTL, root.layoutDirection)
         val labels = allText(root)
         assertTrue(labels.contains("لوحة التحكم"))
         assertTrue(labels.contains("متصل"))
+        assertTrue(labels.contains("تم تحميل بيانات اللوحة"))
         assertTrue(labels.contains("الملفات المفهرسة"))
+    }
+
+    @Test
+    fun rendererDisplaysEachExplicitDataState() {
+        val expected = mapOf(
+            DashboardUiDataState.Loading to "Loading dashboard data",
+            DashboardUiDataState.Success to "Dashboard data loaded",
+            DashboardUiDataState.Empty to "No dashboard data",
+            DashboardUiDataState.Error to "Dashboard data unavailable",
+            DashboardUiDataState.PartialData to "Some dashboard data is unavailable"
+        )
+        expected.forEach { (state, label) ->
+            assertTrue(label, allText(render(dataState = state)).contains(label))
+        }
     }
 }
