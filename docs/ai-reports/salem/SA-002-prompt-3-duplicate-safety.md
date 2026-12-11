@@ -14,6 +14,7 @@ IN_PROGRESS — مراجعة مستقلة وتنفيذ gap-closure على فرع
   - `FileOps.kt` (تحقق وجود عنصر SAF قبل الحذف)
   - `MainActivity.kt` (عرض المسارات، التأكيد، revalidation، تقرير النتيجة)
   - `DuplicateCleanupPolicyTest.kt`
+  - `DuplicateCleanupEngineTest.kt`
   - `CloudDuplicateCleanupPolicyTest.kt`
   - هذا التقرير.
 - KH-015 لا يحرر هذه الملفات؛ ملكيته discovery/orchestration/grouping/cancellation تبقى منفصلة.
@@ -71,7 +72,7 @@ IN_PROGRESS — مراجعة مستقلة وتنفيذ gap-closure على فرع
 ### اختبارات regression المضافة/المحدثة
 - Local policy: stale selection خارج المجموعات، نسخة واحدة متبقية، تحديد كامل، تحديد جزئي، مجموعات متعددة.
 - Cloud policy: منع حذف folder name-only، عدم auto-select للمجلدات، الاحتفاظ بنسخة لكل مجموعة، timestamp parsing، ورفض snapshot متغير (path/type/size/modified/hash).
-- العدد الحالي: 7 اختبارات local policy و6 اختبارات cloud policy.
+- العدد السابق: 7 اختبارات local policy و6 اختبارات cloud policy. أضيف الآن 5 اختبارات لمحرك التنظيف المحلي واختبار cloud timestamps إضافي.
 - Local Gradle/Lint: NOT_RUN لعدم توفر checkout محلي وGradle wrapper في بيئة التنفيذ.
 - CI exact-head: PENDING؛ لم يُنشأ PR بعد في لحظة هذا التحديث.
 - SAF provider حي / هاتف فعلي / OpenList live: NOT_RUN، مؤجل إلى Prompt 17.
@@ -81,3 +82,28 @@ IN_PROGRESS — مراجعة مستقلة وتنفيذ gap-closure على فرع
 - الحذف العام من Library بقي على المسار القديم؛ التغيير الأكثر صرامة محصور في زر Duplicate cleanup المحلي.
 - يجب مراجعة MainActivity diff بعناية بسبب حجم الملف، والتحقق من أن عدم القدرة على query لمستند SAF يؤدي إلى skip لا حذف.
 - لا أعتبر المهمة ACCEPTED قبل CI exact final HEAD ومراجعة diff كاملة واختبارات CI.
+
+## مراجعة سالم التكميلية — 2026-12-11
+
+[VERIFIED] أُغلقت فجوات إضافية أثناء المراجعة المستقلة:
+
+### Local safety
+- خطة التنظيف تعرض كل النسخ غير المحددة التي ستبقى، وليس نسخة واحدة فقط.
+- أصبح DuplicateCleanupEngine قابلاً للاختبار بحقن مصادر المجموعات والعناصر ودوال التحقق والحذف، مع بقاء constructor الإنتاجي موصولاً بـ ScanDatabase وFileOps.
+- إعادة التحقق من مجموعة Hash ووجود SAF تتم قبل كل حذف. أي URI لا يعود ضمن مجموعة مكررات قابلة للتحقق يُسجل skipped.
+- زر التحديد التلقائي لا يختار ملفات بوصفها أقدم إذا كانت أوقات التعديل مجهولة أو متساوية؛ يتطلب تواريخ موجبة قابلة للمقارنة ووجود عنصر أقدم فعلياً.
+- أضيف DuplicateCleanupEngineTest.kt بخمسة اختبارات تغطي stale selection، حماية نسخة، تعذر التحقق من SAF، استمرار المعالجة بعد فشل عنصر، ورفض auto-select عند غياب دليل زمني.
+
+### Cloud safety
+- زر تحديد النسخ الأقدم لا يختار تلقائياً أي عنصر إذا كان تاريخ عنصر واحد على الأقل غير قابل للتحليل أو كانت كل التواريخ متساوية.
+- فشل حذف عنصر سحابي لا يوقف محاولة بقية العناصر الآمنة؛ تجمع أسماء الحسابات والمسارات وأسباب الفشل في رسالة الخطأ النهائية، مع تحديث progress لكل عنصر.
+- أضيف اختبار يثبت عدم auto-select للتواريخ المجهولة أو المتساوية.
+
+### قائمة التحقق المحدثة
+- Local policy: 7 اختبارات.
+- Local engine: 5 اختبارات.
+- Cloud policy: 7 اختبارات.
+- إجمالي الاختبارات المخصصة لهذه الشريحة: 19 اختباراً.
+- لم يُشغّل Gradle محلياً؛ التحقق التنفيذي المطلوب هو CI على exact final report-bearing HEAD.
+- لا يوجد اختبار SAF provider حي أو هاتف فعلي أو OpenList حي؛ هذه غير منفذة ومؤجلة إلى Prompt 17.
+- الحالة لا تزال IN_PROGRESS / UNDER_PRIMARY_REVIEW؛ لا قبول ولا دمج قبل CI ومراجعة diff النهائية.
