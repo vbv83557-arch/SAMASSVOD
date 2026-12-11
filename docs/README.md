@@ -227,3 +227,4 @@
 - [PR #162 — SA-002 Duplicate cleanup safety (report CI pending)](https://github.com/vbv83557-arch/SAMASSVOD/pull/162)
 - [PR #160 — توثيق الحالة وخارطة الطريق](https://github.com/vbv83557-arch/SAMASSVOD/pull/160)
 - [Issue #77 — التكليفات والتسليمات الرسمية](https://github.com/vbv83557-arch/SAMASSVOD/issues/77)
+- [تقرير سالم: مراجعة واعتماد AI-029 Dashboard UI](ai-reports/salem/SA-REVIEW-004-ai029-dashboard-ui.md)
