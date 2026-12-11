@@ -2536,10 +2536,11 @@ class MainActivity:Activity(){
         }
         val paths=deleting.joinToString("\n"){ "${it.name}\n${it.uri}" }
         val kept=retained.joinToString("\n"){ "${it.name}\n${it.uri}" }
+        val stale=plan.staleUris.joinToString("\n")
         val message=if(ar)
-            "سيتم حذف ${deleting.size} عنصر بعد إعادة التحقق من وجوده ومن بقاء نسخة أخرى.\n\nالعناصر المحددة:\n$paths\n\nالنسخ التي ستبقى:\n$kept\n\nالعناصر القديمة/غير الموجودة في مجموعات المكررات الحالية: ${plan.staleUris.size}"
+            "سيتم حذف ${deleting.size} عنصر بعد إعادة التحقق من وجوده ومن بقاء نسخة أخرى.\n\nالعناصر المحددة:\n$paths\n\nالنسخ التي ستبقى:\n$kept\n\nالعناصر القديمة/غير الموجودة في مجموعات المكررات الحالية:\n$stale"
         else
-            "${deleting.size} item(s) will be deleted only after rechecking each document and retaining a verified copy.\n\nSelected items:\n$paths\n\nCopies to retain:\n$kept\n\nStale/non-duplicate selections skipped: ${plan.staleUris.size}"
+            "${deleting.size} item(s) will be deleted only after rechecking each document and retaining a verified copy.\n\nSelected items:\n$paths\n\nCopies to retain:\n$kept\n\nStale/non-duplicate selections skipped:\n$stale"
         AlertDialog.Builder(this).setTitle(if(ar)"تأكيد تنظيف المكررات" else "Confirm duplicate cleanup")
             .setMessage(message).setNegativeButton(Tr.text(this,"cancel"),null)
             .setPositiveButton(Tr.text(this,"delete")){_,_->
@@ -2547,8 +2548,8 @@ class MainActivity:Activity(){
                     val result=cleanup.removeDuplicates(uris)
                     runOnUiThread{
                         dupeSelected.clear()
-                        val failed=result.failedUris.mapNotNull{current[it]}.joinToString("\n"){ "${it.name}\n${it.uri}" }
-                        val skipped=result.skippedUris.mapNotNull{current[it]}.joinToString("\n"){ "${it.name}\n${it.uri}" }
+                        val failed=result.failedUris.joinToString("\n"){uri->current[uri]?.let{"${it.name}\n${it.uri}"}?:uri}
+                        val skipped=result.skippedUris.joinToString("\n"){uri->current[uri]?.let{"${it.name}\n${it.uri}"}?:uri}
                         val summary=if(ar)
                             "حُذف: ${result.deletedUris.size}\nفشل: ${result.failedUris.size}\nتم التجاوز/تعذر التحقق: ${result.skippedUris.size}\nنسخ محفوظة: ${result.retainedUris.size}"+
                                 (if(failed.isNotBlank())"\n\nالعناصر التي فشل حذفها:\n$failed" else "")+
