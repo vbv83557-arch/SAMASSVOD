@@ -127,3 +127,10 @@
 - AI-032 remains Ali-owned and CHANGES_REQUIRED; do not place Ali reports in this directory.
 
 ملاحظة: قرار Salem الأخير في هذا الملف هو المرجع الحالي، وأي لقطات حالة أقدم محفوظة للتاريخ فقط.
+
+
+## تحديث الأرشيف — 2026-12-11
+
+- SA-002 / Prompt 3: [SA-002-prompt-3-duplicate-safety.md](SA-002-prompt-3-duplicate-safety.md) — ACCEPTED/MERGED عند `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`; Main CI #48780177959 SUCCESS على exact SHA.
+- SA-MERGE-003 (AI-030) وSA-REVIEW-004 (AI-029) تقريران منفصلان تاريخيان؛ لا تخلطهما مع تقارير علي أو خالد.
+- تقارير سالم تبقى حصراً في `docs/ai-reports/salem/`.
