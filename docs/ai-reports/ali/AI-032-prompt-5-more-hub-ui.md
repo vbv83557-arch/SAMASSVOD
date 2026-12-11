@@ -20,7 +20,7 @@
 ## 3. Scope and implementation
 - Base: `719722c945a7e838eb55bc7cff4f19c31be400a5`.
 - Branch: `ai/ali/prompt-5-more-hub-ui`.
-- Source/test implementation commit: `c80028e0dde7a3c2f512045261ac7415b1337fc6` (latest source/test commit before this report).
+- Source/test implementation commit: `a6006ffdd08b02bd5b871f5f9bc3dc9aed662f4a` (latest source/test commit before this report).
 - More Hub is a host-consumable presentation/renderer component. It does not own navigation, network, repository, database, or feature execution.
 - Categories are ordered: File tools, Scan tools, Organization, Backup, Analytics, Accounts, Help, Settings.
 - Availability is host-driven. AVAILABLE entries require a host callback. UNAVAILABLE entries are included only when the host explicitly supplies a localized reason; they render disabled and their callback is discarded. Absent features are not synthesized.
@@ -39,9 +39,9 @@
 No changes to `MainActivity.kt`, `Sections.kt`, `SideDrawer.kt`, `SideDrawerNavigation.kt`, KH-017 files, repositories/APIs/database/operations, Gradle, Manifest, application ID, namespace, version or signing.
 
 ## 5. Tests and validation
-- Presentation JVM tests: 7 targeted cases (category order/stability, required callback, unavailable filtering/reason, empty state, duplicate IDs, Arabic localization, invalid inputs).
-- Renderer Robolectric tests: 8 targeted cases (host callback dispatch, unavailable no-action, category headings/order, empty state/no placeholders, RTL, long localized text/accessibility, focus/accessibility, invalid unavailable entry).
-- Total targeted test cases: 15.
+- Presentation JVM tests: 8 targeted cases (category order/stability, required callback, unavailable filtering/reason, empty state, duplicate IDs, Arabic localization, invalid inputs).
+- Renderer Robolectric tests: 9 targeted cases (host callback dispatch, unavailable no-action, category headings/order, empty state/no placeholders, RTL, long localized text/accessibility, focus/accessibility, invalid unavailable entry).
+- Total targeted test cases: 17.
 - Local Gradle/Lint: NOT_RUN in this environment; no local repository checkout/Gradle wrapper is available here.
 - Exact report-bearing CI: PENDING; do not treat targeted test count as test success.
 - Physical Android device, live SAF/OpenList, and production navigation integration: NOT_RUN / OUT OF SCOPE (Prompt 17 or separately authorized host integration).
@@ -49,7 +49,7 @@ No changes to `MainActivity.kt`, `Sections.kt`, `SideDrawer.kt`, `SideDrawerNavi
 ## 6. Branch / PR / commit
 - Branch: `ai/ali/prompt-5-more-hub-ui`.
 - PR: to be opened as Draft after report and final five-file diff verification.
-- Source/test commit: `c80028e0dde7a3c2f512045261ac7415b1337fc6`.
+- Source/test commit: `a6006ffdd08b02bd5b871f5f9bc3dc9aed662f4a`.
 - Report-bearing HEAD and PR URL: to be recorded after the report commit and PR creation.
 
 ## 7. CI
