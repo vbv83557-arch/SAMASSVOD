@@ -107,3 +107,17 @@ PR #171 is already open as Draft. Await Android scope guard/Lint/Unit-Robolectri
 - جرد PR #171 ما زال بالضبط خمسة ملفات مضافة، دون تعديل/حذف ملفات أخرى.
 - لا rebase أو cherry-pick أو force-push؛ لم يتم تعديل ملفات سالم/KH-017 عند المزامنة.
 - يجب تشغيل Android CI على exact report-bearing HEAD النهائي بعد تحديث هذا التقرير ووصف PR. لا تعتبر CI السابق بديلاً.
+
+## استكمال ملاحظة الوصول لبطاقات UNAVAILABLE — 2026-12-11
+
+[VERIFIED] أضيف اختبار Robolectric مستقل لمعالجة آخر بند CHANGES_REQUIRED الذي سجله سالم في Issue #77 comment [7620565400](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7620565400).
+
+- Test commit: `247f185f6b77db9d0f58eb3fe9c74c501c39331a`.
+- الاختبار الجديد: `unavailableCardIsSingleAccessibilityNodeWithFullReasonAndNoAction`.
+- يتحقق الاختبار من أن بطاقة UNAVAILABLE نفسها تحمل `IMPORTANT_FOR_ACCESSIBILITY_YES` ووصفاً مجمعاً يتضمن العنوان والوصف وحالة عدم التوفر والسبب.
+- يتحقق كذلك من أن descendants الخاصة بالعنوان والوصف والحالة تستخدم `IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS` ولا تحمل contentDescription منفصلاً، وأن البطاقة تظل disabled وغير clickable وغير focusable ولا تستدعي callback.
+- Renderer Robolectric أصبح **13** حالة مستهدفة؛ Presentation JVM **9** حالات؛ الإجمالي **22** حالة مستهدفة.
+- CI السابق #1330 / run `48782354560` SUCCESS على predecessor `cbf12be481a159b1a737864f901b63399239ac7f`، لكنه سبق إضافة الاختبار الجديد ولا يثبت نجاحه.
+- Artifact السابق #16520163836 (3,981,847 bytes) يخص ذلك predecessor فقط.
+- لم أشغّل Gradle محلياً؛ لا يوجد checkout محلي متاح. الاختبار الجديد لم يُعلن PASS بعد. يلزم CI على exact report-bearing HEAD الجديد، ثم مراجعة النتيجة. Signed Release في pull_request workflow يُسجل SKIPPED إذا تخطاه workflow.
+- بقي PR #171 Draft وتحت مراجعة سالم؛ لا self-approval أو merge. Prompt 5 production navigation وKH-017 يظلان خارج النطاق وملكية خالد.
