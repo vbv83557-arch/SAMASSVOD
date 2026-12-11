@@ -164,11 +164,7 @@ class OperationsCenterUiTest {
         val safeFailed = center()
         assertNotNull(labelView(safeFailed, "Retry"))
 
-        context.deleteDatabase("samavod.db")
-        database.close()
-        database = ScanDatabase(context)
-        queue.close()
-        queue = OperationQueue(database)
+        resetStore()
 
         task(status = "Failed", error = "interrupted", safeRetry = false)
         queue.setRecoveryResolver { OperationWork { } }
