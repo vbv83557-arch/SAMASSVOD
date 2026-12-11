@@ -324,3 +324,11 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - الاختبارات المستهدفة: 26 (7 local policy + 7 local engine + 12 cloud policy/executor).
 
 إضافة هذا السجل تغيّر report-bearing HEAD مرة أخرى؛ يلزم CI نهائي جديد على exact HEAD الناتج قبل قرار ACCEPTED/merge. لا يُدعى نجاح Signed Release أو Local Gradle أو اختبار جهاز/SAF/OpenList حي؛ هذه NOT_RUN/DEFERRED إلى Prompt 17.
+
+## تنقية diff النهائية قبل الاعتماد — 2026-12-11
+
+[VERIFIED] أثناء مراجعة diff النهائي، ظهر تعديل تنسيقي جانبي غير متعلق بـSA-002 في سطر بطاقة Largest Files داخل `MainActivity.kt` (تغيير تمثيل newline). أعدت السطر حرفياً إلى نسخة main الأساسية `719722c945a7e838eb55bc7cff4f19c31be400a5`، وأكدت أن patch الحالي لـMainActivity يحتوي فقط على إضافة/تعديل تدفق duplicate cleanup ضمن النطاق. لا تتغير وظيفة التنظيف أو الاختبارات بسبب هذا التراجع.
+
+- CI `48774644084` كان SUCCESS على predecessor `999b9d9efeb33d99f3197ac404d59988e03551be` قبل إعادة السطر الجانبي إلى base.
+- هذا التنظيف ينشئ code/report-bearing HEAD جديداً؛ يلزم exact-head CI جديد على الرأس النهائي قبل القبول.
+- ما زالت الملفات التسعة فقط ضمن allowlist؛ لا DB/schema أو OpenList routes/auth أو app identity/signing/version changes.
