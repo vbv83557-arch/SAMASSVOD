@@ -43,18 +43,18 @@ No changes to `MainActivity.kt`, `Sections.kt`, `SideDrawer.kt`, `SideDrawerNavi
 - Renderer Robolectric tests: 9 targeted cases (host callback dispatch, unavailable no-action, category headings/order, empty state/no placeholders, RTL, long localized text/accessibility, focus/accessibility, invalid unavailable entry).
 - Total targeted test cases: 17.
 - Local Gradle/Lint: NOT_RUN in this environment; no local repository checkout/Gradle wrapper is available here.
-- Exact report-bearing CI: a new run is required after this report/PR metadata update; do not treat targeted test count as test success.
+- CI #48776527154 was queued on the preceding report-bearing HEAD `c576ec8950819375f163d298082c56bdbe552869`; it does not validate this subsequent report correction. Exact-head CI on the new final HEAD is required.
 - Physical Android device, live SAF/OpenList, and production navigation integration: NOT_RUN / OUT OF SCOPE (Prompt 17 or separately authorized host integration).
 
 ## 6. Branch / PR / commit
 - Branch: `ai/ali/prompt-5-more-hub-ui`.
 - PR: [#171 — More Hub UI presentation](https://github.com/vbv83557-arch/SAMASSVOD/pull/171) (Draft/Open).
 - Source/test commit: `a6006ffdd08b02bd5b871f5f9bc3dc9aed662f4a`.
-- Source/test commit SHA: `a6006ffdd08b02bd5b871f5f9bc3dc9aed662f4a`. PR #171 metadata tracks the exact report-bearing HEAD; no self-approval or merge.
+- Source/test commit SHA: `a6006ffdd08b02bd5b871f5f9bc3dc9aed662f4a`. Report correction commit before this final metadata refresh: `c576ec8950819375f163d298082c56bdbe552869`; PR #171 metadata tracks the new exact report-bearing HEAD.
 
 ## 7. CI
 - Main baseline CI #1184: SUCCESS on `719722c945a7e838eb55bc7cff4f19c31be400a5`.
-- AI-032 exact report-bearing CI: PENDING.
+- AI-032 exact report-bearing CI on the final HEAD after this report correction: PENDING.
 - PR Signed Release job, if skipped under the normal pull_request workflow, will be reported as SKIPPED rather than PASS.
 
 ## 8. Risks and remaining work
@@ -65,4 +65,4 @@ No changes to `MainActivity.kt`, `Sections.kt`, `SideDrawer.kt`, `SideDrawerNavi
 - Live device and live-service behavior remain unverified and are not claimed.
 
 ## 9. Next step
-Open the Draft PR, run Android scope guard/Lint/Unit-Robolectric/Debug APK CI on the exact report-bearing HEAD, fix only findings within the five-file allowlist, then request Salem's independent review. No self-approval or merge.
+PR #171 is already open as Draft. Await Android scope guard/Lint/Unit-Robolectric/Debug APK CI on the exact final report-bearing HEAD, fix only findings within the five-file allowlist, then request Salem's independent review. No self-approval or merge.
