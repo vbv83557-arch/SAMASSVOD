@@ -1,7 +1,7 @@
 # SA-002 — Prompt 3: Duplicate cleanup safety
 
 ## الحالة
-UNDER_PRIMARY_REVIEW — الكود وCI على رأس التنفيذ متحققان؛ لا دمج قبل CI على report-bearing HEAD والمراجعة النهائية.
+ACCEPTED / MERGED — PR #162 merged at 254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23; exact report-bearing CI and post-merge main CI passed.
 
 ## الأساس والملكية
 - Owner: Salem

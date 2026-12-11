@@ -260,9 +260,9 @@
 - MainActivity, Sections, SideDrawer, SideDrawerNavigation and production navigation/API/DB/operations are denied. KH-017 remains Khaled's integration/feature ownership; AI-032 does not complete Prompt 5.
 - Status: ASSIGNED; implementation not yet verified. Official scope: Issue #77 comment 7619058062.
 
-## الحالة الحاكمة بعد دمج AI-029 — 2026-12-11 (تحديث 14:39 +03)
+## لقطة تاريخية قبل دمج SA-002 — 2026-12-11 (تحديث 14:39 +03)
 
-هذه اللقطة هي الأحدث في هذا الملف وتعلو على الحالات الأقدم. المرجع الحي هو GitHub وIssue #77.
+هذه لقطة تاريخية تم تجاوزها باللقطة الحية النهائية في نهاية هذا الملف. المرجع الحي هو GitHub وIssue #77.
 
 - **main:** `719722c945a7e838eb55bc7cff4f19c31be400a5`; CI بعد الدمج `48769750152` SUCCESS على SHA نفسه، مع Debug وSigned Release artifacts.
 - **KH-013 / PR #155:** MERGED؛ القبول يخص DashboardData contract فقط، ولا يثبت production adapter.
