@@ -278,3 +278,27 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - Physical device / live SAF / live OpenList: NOT_RUN؛ مؤجل إلى Prompt 17.
 
 هذا الملحق يغير report-bearing HEAD؛ يجب تشغيل CI جديد على exact report-bearing HEAD الناتج قبل القبول أو الدمج.
+
+## مزامنة main ونتيجة CI على الرأس المتزامن — 2026-12-11
+
+[VERIFIED] تمت مزامنة فرع SA-002 مع main بعد دمج AI-029 عبر PR #169 بدمج عادي ثنائي الوالدين، دون rebase أو cherry-pick أو force-push:
+- Main قبل المزامنة: `719722c945a7e838eb55bc7cff4f19c31be400a5`.
+- Sync merge commit / synchronized code HEAD: `1c3707ce4771bc16b6c84f2ec3321413c84acea8`.
+- Compare بعد المزامنة: 56 ahead / 0 behind.
+- التغيير ما زال محصوراً في الملفات التسعة المصرح بها، ولا توجد ملفات إضافية في diff.
+
+### exact synchronized-head CI
+- GitHub Actions run `48770915717`: **SUCCESS** على `1c3707ce4771bc16b6c84f2ec3321413c84acea8`.
+- Standalone scope guard: PASS.
+- Android Lint + Unit/Robolectric + Debug APK + artifact upload: PASS.
+- Debug artifact `16516761962`, `samavod-debug-b451159610932e08cc647e70a61d6ffd3c351254`, الحجم 3,964,931 bytes.
+- Signed Release APK: SKIPPED في pull_request workflow؛ لا يُحسب PASS.
+- هذا CI يغطي code HEAD بعد المزامنة، لكنه لا يغطي هذا الملحق الذي يغيّر التقرير.
+
+### المراجعة النهائية بعد المزامنة
+- راجعت patch الحالي للملفات التسعة، مع تركيز مستقل على MainActivity destructive flow، local duplicate engine، cloud snapshot/cancellation، والاختبارات.
+- لا تغيير في database/schema أو OpenList routes/auth أو duplicate discovery/grouping أو applicationId/namespace/signing/version.
+- الحذف العام في Library ما زال منفصلاً عن duplicate-only cleanup.
+- حد تقني باقٍ: لا توفر SAF/OpenList conditional-delete transaction ذرية تربط التحقق بالحذف؛ التنفيذ يعيد التحقق مباشرة قبل الحذف ويحتفظ بالنسخة التي تحقق منها، لكن لا ندعي ضماناً ضد تغيير خارجي متزامن في النافذة الدقيقة بين التحقق والحذف. يلزم اختبار live SAF/OpenList ضمن Prompt 17.
+
+هذا الملحق ينشئ report-bearing HEAD جديداً؛ يجب تشغيل CI على exact report-bearing HEAD قبل أي قبول أو دمج. Signed Release والهاتف الفعلي وSAF/OpenList live ما زالت NOT_RUN/DEFERRED حسب الخطة.
