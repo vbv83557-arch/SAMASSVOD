@@ -33,7 +33,7 @@ internal object CloudDuplicateCleanupPolicy {
         groups.forEach { group ->
             val distinct = group.items.distinctBy(::key)
             if (group.folder) {
-                reviewOnly += distinct.map(::key)
+                reviewOnly += distinct.map(::key).filter { it in requestedKeys }
                 return@forEach
             }
             val selected = distinct.filter { key(it) in requestedKeys }
