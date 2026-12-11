@@ -61,3 +61,13 @@ SUBMITTED
 ## ملحق تصحيحي — 2026-12-11
 
 أُضيف هذا الملحق بعد تصحيح توثيقي لأن commit `6a62ffd837e2ef18e43b0193683ec58fd26307fe` استبدل التقرير خطأً بدلاً من إلحاقه. الكود لم يتغير في ذلك commit؛ تمت استعادة التقرير كاملاً وإضافة هذا الملحق فقط. كما أن تعليق Issue السابق احتوى shell escaping غير صحيحاً لبعض backticks، وتم نشر تعليق تصحيحي منفصل.
+
+
+## ملحق 2026-12-11 — alternative CI exact-source verification
+
+- Alternative CI run: [48817899874](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48817899874).
+- Checkout verification: نجح checkout للرأس exact `b3ff3b6e9893081e5c9acea2bd8abc4b80ef7925`، وسجل workflow ذلك صراحةً.
+- Build/test result: `FAILURE` داخل `:app:testDebugUnitTest`؛ لم يتم رفع Debug APK لأن خطوة الاختبارات فشلت.
+- Failure evidence: عدد كبير من اختبارات المشروع، بما فيها `OpenListRepositoryTest`، انتهى عند `java.lang.AssertionError at MavenArtifactFetcher.java:129` مع `Caused by: java.io.IOException at HttpURLConnection.java:2034`. السجل لا يثبت فشل assertion وظيفي خاصاً بتغييرات KH-014؛ يشير إلى فشل جلب Maven/Robolectric المشترك في بيئة CI.
+- Lint/Debug APK: لم تُسجل كـPASS على هذا التشغيل؛ خطوة Upload Debug APK كانت skipped.
+- لا تزال الحالة `SUBMITTED / BLOCKED_BY_CI_ENVIRONMENT`، ولا أعتبر هذا التشغيل دليلاً على نجاح المهمة أو فشل كود KH-014 تحديداً. يلزم إعادة التشغيل بعد معالجة فشل جلب dependencies/بيئة CI، مع الحفاظ على exact final HEAD.
