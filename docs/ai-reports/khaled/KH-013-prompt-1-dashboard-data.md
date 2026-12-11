@@ -89,6 +89,8 @@ SUBMITTED
 - Debug artifact: `16495708479`, `samavod-debug-a902be401a171f133c602eb2b0fc2011664daaa5`, 3,896,141 bytes.
 - Tested in CI run `48735547801` on exact report-bearing HEAD `178ef345e4e7e4a8709442941dd038c5ccdb9695`: Android scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
 - Debug artifact: `16497160518`, `samavod-debug-f95cee23488d545c9729802e9e6f6077f9fea38c`, 3,894,368 bytes.
+- Final verification: CI run `48736380500` passed on exact report-bearing HEAD `bb0ba7269892ee652396c6498afdcbcde6d84e88`; scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
+- Debug artifact: `16497071779`, `samavod-debug-2af638708d8682a2cc68e5a3183e4cecd08dfb0d`, 3,895,225 bytes.
 - Not Tested locally: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
 - Not Tested: هاتف Android فعلي، OpenList حي، SAF حي، playback واقعي؛ هذه الاختبارات مؤجلة إلى Prompt 17.
 - Deferred: production wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.
