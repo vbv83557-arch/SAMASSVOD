@@ -390,3 +390,8 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 - كل تقرير تسليم يسجل الفرع وPR وexact source SHA ورابط CI ونتيجته وDebug artifact والاختبارات غير المنفذة. CI على SHA أقدم لا يثبت HEAD الحالي.
 - لا دمج قبل إعلان علي وخالد وسعود اكتمال طوابيرهم وتسليم كل PR والتقرير ونتيجة CI. بعد اكتمال الدفعة يراجع سالم كل PR مستقلاً، ثم يدمج واحداً في كل مرة وينتظر Main CI بعد كل دمج.
 - اللقطة التفصيلية المؤرخة 2026-12-11: [SA-CI-003](docs/ai-reports/salem/SA-CI-003-live-ci-migration-and-team-status-2026-12-11.md).
+
+
+## Live progress reference — 2026-12-11
+
+Use the current operational dashboard at `docs/ai-reports/salem/SA-PROGRESS-DASHBOARD-2026-12-11.md` and handoff `docs/STATUS_HANDOFF_2026-12-11_AR.md` for the latest task/PR/CI state. The verified production baseline is main `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`, Main CI run `48780177959` SUCCESS. Do not use stale Project Sources as current status. Open PRs remain unaccepted until Salem's full review and the team batch gate.
