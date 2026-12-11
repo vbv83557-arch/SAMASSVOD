@@ -290,3 +290,41 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 - Gradle محلياً: NOT_RUN؛ لا يوجد checkout/Gradle wrapper في بيئة هذه الجلسة.
 - CI على exact report-bearing HEAD الجديد: مطلوب بعد رفع التصحيح. الهاتف الفعلي وOpenList/SAF live: NOT_RUN ومؤجل إلى Prompt 17.
 - الحالة: SUBMITTED / CHANGES_REQUIRED؛ لا self-approval ولا merge. سالم يحتفظ بقرار القبول والدمج وتحديد seam الإنتاج.
+
+
+## تصحيح compile blocker ومزامنة التقرير — 2026-12-11
+
+[VERIFIED] راجعت ملاحظة سالم الأخيرة على Issue #77 comment 7617993096 ونتيجة CI #1247 / run `48766172367` على HEAD السابق `015958276ba41aeb15db561358afccd28eac0e8d`. انتهى التشغيل FAILURE بسبب مرجع enum غير معرّف:
+`DashboardUiPresentation.kt:210:37 Unresolved reference: DUPLICATE_GROUPS`.
+
+### التصحيح المنفذ
+
+- أضفت `DUPLICATE_GROUPS` إلى `DashboardUiMetricId` بما يتوافق مع metric builder الموجود بالفعل.
+- أبقيت `duplicateGroupCount: Int?` مدخلاً host-owned لطبقة UI فقط؛ لم أضفه إلى KH-013 / `DashboardData` ولم أضف query أو adapter.
+- تحققت من وجود اختبار `duplicateGroupsMetricPreservesKnownZeroAndUnavailable` الذي يغطي القيمة المعروفة، والصفر المعروف، وUnavailable.
+- أعدت تسمية اختبار Active Operations إلى `activeOperationsAggregatesRunningWaitingAndPaused` حتى يطابق السلوك الذي يختبره فعلياً (2 + 5 + 3 = 10).
+- بقي Active Operations مشتقاً من Running + Waiting + Paused فقط عندما تكون القيم الثلاث معروفة وغير سالبة؛ وتظل العدادات منفصلة.
+- Renderer يظل مقتصراً على metrics وshortcuts، مع اختبارات صريحة لغياب header/status/account/Operations cards المملوكة للـhost.
+
+### الاختبارات والنطاق
+
+- Presentation JVM tests: 13.
+- Renderer Robolectric tests: 4.
+- الإجمالي: 17 اختباراً مستهدفاً؛ لم أضف حالات جديدة في هذا التصحيح، بل أصلحت enum ووضحت اسم assertion.
+- الملفات المعدلة في هذه الجولة:
+  - `app/src/main/java/com/samavod/vod/DashboardUiPresentation.kt`
+  - `app/src/test/java/com/samavod/vod/DashboardUiPresentationTest.kt`
+  - هذا التقرير.
+- الملفات الخمسة الإجمالية المصرح بها في PR تبقى كما هي؛ لم يتغير Renderer أو Renderer tests.
+- لا تعديل على `MainActivity.kt` أو adapter أو KH-013 أو ملفات خالد/سالم.
+
+### التحقق
+
+- CI السابق #1247 / `48766172367`: FAILURE على predecessor `015958276ba41aeb15db561358afccd28eac0e8d` بسبب enum المفقود؛ لا يُحسب نجاحاً.
+- لم أشغل Gradle محلياً لعدم توفر checkout محلي/Gradle wrapper في بيئة الجلسة.
+- يلزم CI جديد على exact final report-bearing HEAD بعد هذه التغييرات.
+- هاتف Android فعلي وOpenList/SAF live وتشغيل وسائط: NOT_RUN، مؤجلة إلى Prompt 17.
+
+### الحالة
+
+SUBMITTED / CHANGES_REQUIRED بانتظار exact-head CI ومراجعة سالم المستقلة. لا self-approval ولا merge. قبول هذه الشريحة لا يغلق Prompt 1 الإنتاجي؛ Activity wiring ما زال خارج التفويض الحالي ويحتاج allowlist مستقلة من سالم.
