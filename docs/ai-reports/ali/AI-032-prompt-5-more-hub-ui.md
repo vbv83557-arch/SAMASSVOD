@@ -98,3 +98,12 @@ PR #171 is already open as Draft. Await Android scope guard/Lint/Unit-Robolectri
 - بعد دمج SA-002، أصبح main عند `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`؛ يجب دمج هذا main في فرع AI-032 بدمج عادي ثنائي الوالدين، لا rebase/cherry-pick/force-push، ثم تدقيق أن diff ما زال خمسة ملفات.
 - لا تزال المهمة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW حتى نجاح Android CI على exact report-bearing HEAD المتزامن ومراجعة سالم النهائية.
 - Prompt 5 production navigation وKH-017 لا يزالان خارج هذا النطاق وملكية خالد؛ لا self-approval ولا merge.
+## مزامنة فرع AI-032 مع main الحالي — 2026-12-11
+
+[VERIFIED] تمت مزامنة فرع AI-032 مع main الحالي بعد دمج SA-002 عند `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23` بدمج عادي ثنائي الوالدين:
+- Sync merge commit: `d9f3781b9266ce5a889faf3ba7ec2f056fb25688`.
+- Parent الأول: فرع AI-032 السابق `2478759c52da1e8600a24fdc31cb0df7550f7c8c`؛ parent الثاني: main `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`.
+- Compare بعد المزامنة: 20 ahead / 0 behind.
+- جرد PR #171 ما زال بالضبط خمسة ملفات مضافة، دون تعديل/حذف ملفات أخرى.
+- لا rebase أو cherry-pick أو force-push؛ لم يتم تعديل ملفات سالم/KH-017 عند المزامنة.
+- يجب تشغيل Android CI على exact report-bearing HEAD النهائي بعد تحديث هذا التقرير ووصف PR. لا تعتبر CI السابق بديلاً.
