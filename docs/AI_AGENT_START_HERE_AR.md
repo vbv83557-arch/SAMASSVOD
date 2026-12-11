@@ -569,3 +569,26 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 
 ### بوابات الجودة والثوابت
 كل PR مستقل وله self-review واختبارات مناسبة وCI على exact HEAD وتقرير محدث. لا merge قبل مراجعة الكود والبيانات والأمان والتوافق. لا حذف لفروع/تقارير تاريخية، ولا force-push/rebase. تحافظ جميع المهام على applicationId/namespace/signing/version وDB/migrations وبيانات المستخدم وOpenList/auth/session واللغتين وRTL. Prompt 17 وحده يملك اختبارات الجهاز/SAF/OpenList الحية/playback/install-upgrade/restore الواقعية؛ تبقى NOT_RUN قبل تنفيذها فعلياً.
+
+
+---
+
+## ملحق تشغيل حاكم — 2026-12-11
+
+عند قول المالك «كمل»، افحص أحدث GitHub `main` والوثائق والفروع والـPRs وCI قبل أي قرار. لا تستخدم ملفات Project Sources القديمة كمصدر حقيقة.
+
+### الفريق والاستقلالية
+- سالم مدير المشروع والمراجع وصاحب قرار ACCEPTED / CHANGES_REQUIRED / REJECTED والدمج.
+- علي وخالد وسعود ينفذون طوابيرهم بالتوازي وباستقلالية. لا تعدّل فروعهم أو ملفاتهم، ولا توقف مهمة مستقلة بسبب اعتماد جزئي.
+- امنع الكتابة المتزامنة على الملف نفسه بتثبيت allowlist/denylist وملكية واضحة. أرسل ملاحظات الإصلاح إلى صاحب المهمة.
+- تقارير سالم حصراً في `docs/ai-reports/salem/`.
+
+### CI المعتمد
+- استخدم `vbv83557-arch/SAMASSVOD_CI` لفحوص المهام: exact-source checkout/SHA verification وLint وUnit/Robolectric وDebug APK/artifact.
+- لا تصف هذا المسار بأنه Signed Release؛ التوقيع ما زال مسؤولية CI الخاص في مستودع المصدر. لا توقفه قبل بديل آمن ومختبر.
+- webhook relay يستقبل push ويطلق exact-SHA dispatch؛ polling الحالي كل 10 دقائق. PR #3 لتغيير polling إلى 5 دقائق ما زال مفتوحاً وغير مدمج.
+- لا تعتبر نجاح run على SHA أقدم نجاحاً لـPR HEAD، ولا تكرر manual dispatch إذا وصل push run.
+- راجع [تقرير سالم SA-CI-003](ai-reports/salem/SA-CI-003-live-ci-migration-and-team-status-2026-12-11.md) و[تقرير التسليم 2026-12-11](STATUS_HANDOFF_2026-12-11_AR.md).
+
+### بوابة الدمج
+لا دمج حتى يعلن علي وخالد وسعود اكتمال طوابيرهم وتسليم جميع PRs والتقارير ونتائج CI. بعد ذلك راجع كل diff كاملاً وCI exact-head وسلامة البيانات والأمان والتوافق؛ ادمج PR واحداً في كل مرة وانتظر نجاح Main CI بعد كل دمج.

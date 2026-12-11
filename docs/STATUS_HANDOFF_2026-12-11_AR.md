@@ -297,3 +297,23 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 **دفعة الدمج:** سالم يؤجل بدء الدمج النهائي حتى يعلن علي وخالد وسعود اكتمال جميع مهامهم وتسليم PRs والتقارير وCI. أثناء التنفيذ يمكنه المراقبة والمراجعة المبكرة وإرسال ملاحظات وتحديث الوثائق دون دمج. بعد اكتمال الدفعة يراجع كل diff وCI exact HEAD ومخاطر البيانات والأمان والتوافق، ثم يدمج PR واحداً في كل مرة بدمج عادي وينتظر Main CI SUCCESS على كل merge SHA قبل التالي. لا self-approval أو merge من المنفذين.
 
 تظل ثوابت التطبيق والبيانات وOpenList/auth/session واللغتين وRTL محفوظة؛ لا حذف للتاريخ أو force-push/rebase. اختبارات الجهاز وSAF/OpenList الحية وplayback/install-upgrade/restore الواقعية تبقى NOT_RUN حتى Prompt 17 والتنفيذ الفعلي.
+
+
+---
+
+# تحديث التسليم الحي — 2026-12-11 (بعد تسليمات الفريق)
+
+## مرجع المصدر
+- Source main: `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`.
+- Controller main: `bcec37de018d8e8a35813431180cab046f8ff740`.
+- التفاصيل الكاملة لتشغيل CI وتسليمات الفريق: [SA-CI-003](ai-reports/salem/SA-CI-003-live-ci-migration-and-team-status-2026-12-11.md).
+
+## الحالة الحالية المختصرة
+- علي: PR #171 / AI-032 مفتوح؛ exact-head CI SUCCESS.
+- خالد: PR #172 و#176 و#177 و#178 مفتوحة؛ exact-head CI SUCCESS للأربعة؛ KH-017 host/UI wiring BLOCKED.
+- سعود: PR #179 و#180 و#181 مفتوحة؛ CI exact-head لم يسجل بعد.
+- لا يوجد إعلان اكتمال لطوابير الثلاثة جميعاً؛ لا دمج.
+- CI العام يغطي Lint + Unit/Robolectric + Debug APK فقط. Signed Release يبقى في CI الخاص.
+- Polling الحالي 10 دقائق، وPR #3 المقترح لخمسة دقائق غير مدمج. Webhook smoke test #48860172347 SUCCESS على exact smoke SHA.
+- مخاطر معلومة: حفظ poller cache قبل نجاح Android matrix؛ وKV dedup best-effort لا يضمن exactly-once.
+- Prompt 17 / الهاتف الحقيقي / SAF/OpenList الحي / playback / install-upgrade-restore: NOT_RUN/DEFERRED.

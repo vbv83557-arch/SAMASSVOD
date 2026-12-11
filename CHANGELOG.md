@@ -184,3 +184,12 @@
 ## 2026-12-11 — Parallel execution directive
 
 Activated parallel independent execution for Ali, Khaled and Saud per GitHub Issue #77 comment 7621591125. Saud's previous five-item audit queue is superseded by three READ-ONLY tasks: SD-006 Prompt 6 scan correctness; SD-007 Prompt 6 backup execution/atomicity/scheduling; SD-008 Prompt 8 backup/restore integrity/privacy/compatibility. Ali continues AI-032 and remaining AI-029/030/031 work if still open; Khaled continues KH-014..KH-017 on isolated branches. Each owner may advance independent work without waiting for another owner or Salem's ACK. Salem defers the final merge wave until all owners declare their assigned queues complete and deliver PRs/reports/exact-head CI; early review/feedback and documentation work may continue. No shared-file concurrent edits, no self-merge, and all quality/data/security/compatibility gates remain mandatory.
+
+
+## 2026-12-11 — CI operations (not an app release)
+
+- Adopted `SAMASSVOD_CI` as the daily Android task CI for exact-source checkout, Lint, Unit/Robolectric, Debug APK and artifact upload.
+- Merged the Cloudflare push webhook relay (Controller PR #4) and source-branch run-title support (Controller PR #5). A push smoke test completed successfully on source SHA `99145e2848003b0ae2a8a0f6375e23a623fb4a2b` (run 48860172347; artifact #16561639290).
+- The controller's scheduled polling remains every 10 minutes; the proposed 5-minute interval PR #3 is still open and is not active on main.
+- Signed Release remains the responsibility of the private source-repository CI. This operational migration does not disable signing or change the app version.
+- This entry records CI/coordination infrastructure only; it does not mark any open Android PR as merged or accepted.

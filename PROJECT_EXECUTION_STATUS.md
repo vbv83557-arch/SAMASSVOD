@@ -994,3 +994,37 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 **دفعة الدمج:** سالم يؤجل بدء الدمج النهائي حتى يعلن علي وخالد وسعود اكتمال كل مهامهم وتسليم PRs والتقارير وCI. أثناء التنفيذ يمكنه المراقبة والمراجعة المبكرة وإرسال الملاحظات وتحديث الوثائق دون دمج. بعد اكتمال الدفعة يراجع كل diff وCI exact HEAD ومخاطر البيانات والأمان والتوافق، ثم يدمج PR واحداً في كل مرة بدمج عادي وينتظر Main CI SUCCESS على كل merge SHA قبل التالي. لا self-approval أو merge من المنفذين.
 
 تظل الثوابت: applicationId/namespace/signing/version وDB/migrations وبيانات المستخدم وOpenList/auth/session واللغتان وRTL؛ لا حذف للتاريخ أو force-push/rebase. اختبارات الجهاز وSAF/OpenList الحية وplayback/install-upgrade/restore الواقعية تبقى NOT_RUN حتى Prompt 17 والتنفيذ الفعلي.
+
+
+---
+
+# تصحيح الحالة التنفيذية — 2026-12-11 (بعد تسليمات KH-014..KH-017 وSD-006..SD-008 وAI-032)
+
+**مرجع main:** `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`. هذا الملحق هو أحدث لقطة مرصودة، ويعلو على لقطات 2026-12-09/10 الأقدم دون حذفها.
+
+## CI
+- `SAMASSVOD_CI/main` عند `bcec37de018d8e8a35813431180cab046f8ff740`.
+- Controller PR #4 (Cloudflare push relay) وPR #5 (source branch run title) مدمجان.
+- webhook E2E smoke run [48860172347](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48860172347) SUCCESS على source SHA `99145e2848003b0ae2a8a0f6375e23a623fb4a2b`; Debug artifact #16561639290.
+- Polling في main كل 10 دقائق. PR #3 لجدولة 5 دقائق ما زال مفتوحاً؛ لا يُسجل 5 دقائق كمفعّل.
+- CI العام ينفذ Lint + Unit/Robolectric + Debug APK فقط. Signed Release يبقى في CI الخاص ولا يُوقف.
+- فجوة poller: cache last-seen heads يُحفظ قبل اكتمال Android matrix؛ قد لا يعاد SHA الفاشل تلقائياً. Worker KV dedup best-effort وليس exactly-once. التفاصيل في تقرير SA-CI-003.
+
+## علي
+- AI-032 / Prompt 5 / PR #171: HEAD `4c7568a89902a7b3d53b28df609b053f50a932a3`; run 48862562968 SUCCESS؛ artifact #16565030214. 22 targeted tests. لا production navigation wiring؛ SUBMITTED / UNDER_PRIMARY_REVIEW.
+
+## خالد
+- KH-014 / Prompt 2 / PR #172: HEAD `53d1d2d6fbd913c322d192d42a726978dc2fd5f3`; run 48856373930 SUCCESS؛ artifact #16560846598.
+- KH-015 / Prompt 3 / PR #176: HEAD `091dc5dc4e1b38730f16993cabb5df4830259034`; run 48861917758 SUCCESS؛ artifact #16563083567.
+- KH-016 / Prompt 4 / PR #177: HEAD `27e934e9e274d7e8b4c8a12ffa879c39fc1e7eb7`; run 48863833599 SUCCESS؛ artifact #16562863702.
+- KH-017 / Prompt 5 / PR #178: HEAD `8365c7808626c953af28d481f5702cff809a9d2c`; run 48865258039 SUCCESS؛ artifact #16564958314. route catalog delivered; host/UI wiring BLOCKED بسبب تداخل ملفات التنقل وملكية AI-032.
+- جميع PRs Draft/Open؛ لا قرار ACCEPTED أو دمج. PR #172 و#177 يحتاجان تحديث وصف PR ليطابق HEAD الحالي.
+
+## سعود
+- SD-006 / PR #180: HEAD `f9dd8764636b1555972f11ac805be96bbec9ad11`.
+- SD-007 / PR #181: HEAD `dd035186f9709f8c21f29ed7f40a02b9304c50a5`.
+- SD-008 / PR #179: HEAD `728f925043190aecdce6e62cf2a9746ab21c89d0`.
+- هذه PRs مفتوحة؛ أوصافها لا تحتوي حتى اللقطة رابط CI ناجحاً على exact current HEAD. الحالة CI_PENDING؛ لا PASS ولا فشل مدعى. سعود مطالب بإرفاق run وartifact بعد التحقق.
+
+## بوابة الدفعة
+لم يظهر إعلان اكتمال طوابير علي وخالد وسعود جميعاً. لذلك لا دمج الآن. تستمر المهام المستقلة بالتوازي. Prompt 17 والهاتف الحقيقي وSAF/OpenList الحي والتشغيل والترقية/الاستعادة الواقعية تظل NOT_RUN/DEFERRED.
