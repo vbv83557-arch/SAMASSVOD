@@ -66,3 +66,35 @@ No changes to `MainActivity.kt`, `Sections.kt`, `SideDrawer.kt`, `SideDrawerNavi
 
 ## 9. Next step
 PR #171 is already open as Draft. Await Android scope guard/Lint/Unit-Robolectric/Debug APK CI on the exact final report-bearing HEAD; review the result before handoff. No self-approval or merge.
+
+## مراجعة سالم المستقلة — معالجة CHANGES_REQUIRED — 2026-12-11
+
+[VERIFIED] بعد نجاح CI السابق على الرأس `713104ddf8e174ba64a694626efd6cc478f3dab2`، أصدر سالم ملاحظات مراجعة محددة في Issue #77 comment [7619755322](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7619755322). لم يكن CI السابق كافياً لقبول المهمة، وتم تنفيذ التصحيحات التالية داخل allowlist ذات الملفات الخمسة فقط:
+
+1. **Accessibility grouping:** البطاقة الآن عقدة الوصول الوحيدة لمحتوى الميزة؛ عناصر title/description/status تستخدم `IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS`، وتُزال أوصاف الوصول المنفصلة عنها. يبقى `contentDescription` المجمع على البطاقة ويشمل العنوان والوصف والحالة وسبب عدم التوفر. أضيف اختبار Robolectric يؤكد إعدادات العقدة والاحتفاظ بالوصف الكامل.
+2. **Empty categories:** أضيف اختبار Presentation مستقل يمرر ميزة واحدة في Backup ويثبت أن الفئات التي لا تحتوي ميزات host لا تظهر في groups.
+3. **Small screen:** أضيف اختبار Robolectric يقيس/يرسم جميع الفئات على مساحة 320×480dp مع نصوص طويلة، ويتحقق من بقاء البطاقات ضمن عرض المحتوى وإمكانية التمرير والوصول إلى بطاقة Settings الأخيرة.
+
+### جرد الاختبارات المستهدفة بعد المراجعة
+- Presentation JVM: **9** حالات.
+- Renderer Robolectric: **12** حالة.
+- الإجمالي: **21** حالة مستهدفة.
+- لم أشغّل Gradle محلياً؛ لا يوجد checkout محلي/Gradle wrapper في بيئة التنفيذ هذه. يلزم CI على exact report-bearing HEAD بعد المزامنة.
+
+### نتيجة CI السابقة — لا تغطي التصحيحات الجديدة
+- CI run `48776743842` / Android CI #1317: **SUCCESS** على predecessor `713104ddf8e174ba64a694626efd6cc478f3dab2` قبل ملاحظات سالم والتصحيحات أعلاه.
+- Scope guard، Android Lint، Unit/Robolectric، Debug APK ورفع artifact: PASS على ذلك الرأس فقط.
+- Debug artifact `16519437825`, `samavod-debug-ffefd17bfe542e42619bfc6f6f682c22dd49d096`, الحجم 3,955,234 bytes.
+- Signed Release APK: SKIPPED في pull_request workflow، وليس PASS.
+- هذا الدليل تاريخي للرأس السابق ولا يثبت نجاح التصحيحات الحالية.
+
+### تغييرات الكود/الاختبارات في مراجعة سالم
+- Renderer accessibility grouping commit: `997ac1d8e5ce81d531d4da1a5da5209c965970f0`.
+- Presentation empty-category regression commit: `2dbccaa6a14b43c48b96baa514b8537ffbb592e2`.
+- Renderer accessibility + 320×480dp regression tests commit: `00ce9de05ebaf1e7daafe883433bba65e2349dae`.
+- لم تتغير ملفات الإنتاج/الاختبارات خارج allowlist؛ لم تُلمس MainActivity أو Sections أو SideDrawer أو SideDrawerNavigation أو أي ملف KH-017.
+
+### المزامنة والبوابة التالية
+- بعد دمج SA-002، أصبح main عند `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`؛ يجب دمج هذا main في فرع AI-032 بدمج عادي ثنائي الوالدين، لا rebase/cherry-pick/force-push، ثم تدقيق أن diff ما زال خمسة ملفات.
+- لا تزال المهمة CHANGES_REQUIRED / UNDER_PRIMARY_REVIEW حتى نجاح Android CI على exact report-bearing HEAD المتزامن ومراجعة سالم النهائية.
+- Prompt 5 production navigation وKH-017 لا يزالان خارج هذا النطاق وملكية خالد؛ لا self-approval ولا merge.
