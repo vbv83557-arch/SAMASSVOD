@@ -224,3 +224,14 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 [VERIFIED] فحص Git ref المباشر `refs/heads/main` يثبت أن SHA الحالي هو `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`. هذا هو merge commit الخاص بـ SA-002 / PR #162، وMain CI #48780177959 SUCCESS على exact SHA مع Scope Guard وLint وUnit/Robolectric وDebug APK وSigned Release APK PASS. أما `719722c945a7e838eb55bc7cff4f19c31be400a5` فهو baseline السابق قبل دمج SA-002، وCI #48769750152 يخص ذلك الرأس السابق فقط.
 
 [VERIFIED] تكليف KH-014 في Issue #77 comment 7620214799 يحدد base `254bf64...` وهو current main الصحيح؛ لا يلزم sync إضافي قبل بدء خالد إذا لم يتحرك main. إذا تقدم main قبل أول commit، يجب دمج أحدث main بدمج عادي وتشغيل CI على exact HEAD. هذا التصحيح يحل محل أي سطر في الملحق السابق وصف 719722c بأنه current main، مع إبقاء ذلك السجل التاريخي محفوظاً.
+
+## أحدث تصحيح لحالة AI-032 — 2026-12-11 (بعد مزامنة Ali مع main)
+
+[VERIFIED] PR #171 / AI-032 على HEAD `cbf12be481a159b1a737864f901b63399239ac7f` بعد دمج main `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23` بدمج عادي `d9f3781b9266ce5a889faf3ba7ec2f056fb25688`. Compare: 21 ahead / 0 behind؛ diff خمسة ملفات فقط.
+
+- تم إصلاح accessibility grouping، وإضافة empty-category Presentation test واختبار 320×480dp scroll/no-clipping.
+- بقي اختبار Robolectric مستقل لبطاقة UNAVAILABLE يثبت أنها عقدة وصول واحدة قابلة للاكتشاف مع الوصف الكامل، وأن descendants مخفية، وأن البطاقة disabled/non-clickable ولا تنفذ callback.
+- CI #1323 / run `48782354560` IN_PROGRESS على exact HEAD؛ لا PASS حتى يكتمل. تقرير علي ما زال قديماً ويحتاج تحديث HEAD/test inventory/CI ثم تشغيل exact report-bearing CI جديد.
+- PR #171 يبقى Draft / CHANGES_REQUIRED؛ لا self-approval أو merge. KH-017 ملك خالد.
+
+هذا التصحيح يحل محل ملحق AI-032 السابق الذي ذكر ثلاث نقاط مفتوحة، مع حفظ التاريخ.
