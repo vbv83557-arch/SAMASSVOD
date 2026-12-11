@@ -138,3 +138,15 @@ SUBMITTED
 - Draft PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/155
 - Decision owner: Salem
 - Delivery state: SUBMITTED، وليست ACCEPTED أو MERGED.
+
+
+## مزامنة main بعد دمج AI-031 — 2026-12-11
+
+[VERIFIED] تمت مزامنة الفرع مع main الحالي `fb6b6756399bdef864a46080d22e61e81a2d6d9f` بدمج عادي عبر PR sync #163، دون rebase أو cherry-pick أو force-push.
+- Merge commit على فرع KH-013: `6a5e2a3ef1d7be8622b0c4ffab67e1613fca2d1f`.
+- Compare بعد المزامنة: 29 commits ahead / 0 behind؛ diff ما زال ثلاثة ملفات فقط: `DashboardData.kt` و`DashboardDataTest.kt` وهذا التقرير.
+- CI #1189 / run `48754951093` أُلغي أثناء مزامنة الفرع؛ لا يُحتسب PASS.
+- CI #1187 / run `48754611903` نجح على predecessor report HEAD `e95a3480a68aef417c7204552759a62e481cd2b5`، لكنه لا يغطي merge commit أو هذا التحديث.
+- يلزم CI جديد على exact report-bearing HEAD الناتج عن هذا الملحق قبل قبول KH-013.
+
+[UNDER_PRIMARY_REVIEW] هذا التسليم يثبت عقد DashboardData فقط. لا production adapter أو MainActivity wiring في هذا PR؛ يظل ذلك في مهمة AI-029 بعد اعتماد العقد وتحديد seam تكامل مستقلة. لا هاتف فعلي أو OpenList/SAF حي تم اختباره.
