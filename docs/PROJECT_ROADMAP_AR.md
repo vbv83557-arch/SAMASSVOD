@@ -794,3 +794,15 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - Prompt 5: AI-032 is a bounded presentation/renderer slice only and remains CHANGES_REQUIRED; KH-017 production integration remains pending.
 - Prompt 17: not started; physical device, live SAF/OpenList, playback and install/upgrade/restore validation remain outstanding.
 
+
+
+## تحديث خارطة الطريق — 2026-12-11
+
+[VERIFIED] main `719722c945a7e838eb55bc7cff4f19c31be400a5` وCI #48769750152 SUCCESS؛ SA-002 merged at `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23` وpost-merge CI #48780177959 SUCCESS.
+
+- P1: KH-013 وAI-029 مدمجان ضمن contract/presentation فقط؛ ربط Dashboard بالإنتاج مفتوح.
+- P2: SA-001 وAI-030 مدمجان ضمن نطاق محدود؛ KH-014 مفوض لخالد بعد normal sync إلى 719722c.
+- P3: SA-002 safety مدمج؛ KH-015 discovery/orchestration مفتوح.
+- P4: AI-031 test-only مدمج؛ KH-016 lifecycle مفتوح.
+- P5: AI-032 UI presentation Draft/CHANGES_REQUIRED؛ KH-017 integration مفتوح.
+- Prompt 17 QA-only وما زال NOT_STARTED؛ لا تُسجل اختبارات الجهاز والخدمات الحية قبل تنفيذها فعلياً.
