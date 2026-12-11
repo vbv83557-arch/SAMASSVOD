@@ -332,3 +332,11 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - CI `48774644084` كان SUCCESS على predecessor `999b9d9efeb33d99f3197ac404d59988e03551be` قبل إعادة السطر الجانبي إلى base.
 - هذا التنظيف ينشئ code/report-bearing HEAD جديداً؛ يلزم exact-head CI جديد على الرأس النهائي قبل القبول.
 - ما زالت الملفات التسعة فقط ضمن allowlist؛ لا DB/schema أو OpenList routes/auth أو app identity/signing/version changes.
+
+## Final result visibility correction — 2026-12-11
+
+[VERIFIED] أثناء المراجعة النهائية لاحظت أن المحرك يعيد مجموعات URI منفصلة للأربع حالات، لكن نافذة النتيجة المحلية كانت تعرض URI للعناصر الفاشلة والمتجاوزة فقط، وتكتفي بعدّاد للعناصر المحذوفة والنسخ المحفوظة. تم تصحيح ذلك قبل القبول:
+- تعرض نافذة النتيجة الآن الاسم وURI الكامل لكل عنصر محذوف، وفاشل، ومتجاوز/غير قابل للتحقق، ولكل نسخة بقيت محفوظة.
+- أضيف اختبار محرك يثبت الفصل الصحيح بين `deletedUris`, `failedUris`, `skippedUris`, و`retainedUris` في سيناريو واحد مختلط.
+- جرد الاختبارات الآن: 7 Local policy + 8 Local engine + 12 Cloud policy/executor = **27 اختباراً**.
+- هذا التصحيح يغير MainActivity واختبار المحرك والتقرير؛ يتطلب CI جديداً على exact report-bearing HEAD. لا قبول أو دمج قبل نجاحه.
