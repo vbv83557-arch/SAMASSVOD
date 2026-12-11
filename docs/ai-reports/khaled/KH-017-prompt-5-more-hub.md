@@ -29,3 +29,9 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - Draft PR: سيُضاف بعد commit/push
 - Decision owner: Salem
 - Required next action: تحديد مالك/ملف نقطة الربط مع AI-032 ثم تحديث catalog/host adapter واختبار كل وجهة.
+
+## تصحيح أدلة CI — 2026-12-11
+
+[VERIFIED] implementation HEAD `37af5ad9fb3d1ed2b6a6e04487d9c1c2c1cc9e5f` اجتاز relay CI run [48863507030](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48863507030): Lint، Unit/Robolectric، Debug APK وartifact upload PASS. Artifact الصحيح: `16565236170`، `samavod-debug-37af5ad9fb3d1ed2b6a6e04487d9c1c2c1cc9e5f`، حجم `3,628,715` بايت.
+
+إضافة هذا التصحيح تُنشئ رأس تقرير جديداً، لذلك يلزم CI جديد على الرأس النهائي قبل اعتبار التقرير متحققاً نهائياً. تبقى نقطة الربط المرئي محجوبة كما هو موضح أعلاه؛ لا أصف المهمة مكتملة وظيفياً ولا أعلن ACCEPTED.
