@@ -149,4 +149,14 @@ class MoreHubUiRendererTest {
         assertNull(findByTag(root, "more-hub-feature-invalid"))
         assertNotNull(findByTag(root, "more-hub-empty"))
     }
+    @Test
+    fun allEightCategoryHeadingsAreRenderedWhenHostSuppliesThem() {
+        val root = render(MoreHubCategory.values().map { category ->
+            feature(category.name, category)
+        })
+        assertEquals(8, MoreHubCategory.values().count { category ->
+            findByTag(root, "more-hub-category-" + category.name) != null
+        })
+    }
+
 }
