@@ -340,3 +340,26 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - أضيف اختبار محرك يثبت الفصل الصحيح بين `deletedUris`, `failedUris`, `skippedUris`, و`retainedUris` في سيناريو واحد مختلط.
 - جرد الاختبارات الآن: 7 Local policy + 8 Local engine + 12 Cloud policy/executor = **27 اختباراً**.
 - هذا التصحيح يغير MainActivity واختبار المحرك والتقرير؛ يتطلب CI جديداً على exact report-bearing HEAD. لا قبول أو دمج قبل نجاحه.
+
+## مراجعة سلامة SAF النهائية — إعادة التحقق من metadata وSHA-256 قبل الحذف — 2026-12-11
+
+[VERIFIED] وجدت مراجعة سالم المستقلة أن فحص `ContentResolver.query(...).moveToFirst()` وحده يثبت وجود URI فقط، ولا يثبت أن الملف ما زال هو النسخة التي فُهرست ضمن مجموعة hash. إذا تغير محتوى الملف بعد الفحص، فقد تبقى قيمة hash القديمة في قاعدة البيانات وتظل المجموعة تبدو مكررة رغم تغير الملف فعلياً.
+
+### التصحيح
+- أصبح `FileOps.exists(item)` في مسار duplicate-only SAF يتحقق من وجود المستند ثم يقرأ metadata الحالية: display name، MIME، size، last-modified.
+- يعيد قراءة محتوى الملف وحساب SHA-256 قبل اعتباره نسخة صالحة؛ أي فشل في query أو فتح stream أو القراءة أو اختلاف metadata/hash يعيد false، وبالتالي يعامل المحرك الملف كغير قابل للتحقق ويمنع حذفه/اعتماده كنسخة محفوظة.
+- أضيف `LocalDocumentSnapshot` و`DuplicateCleanupPolicy.matchesSnapshot()` كسياسة نقية قابلة للاختبار.
+- الاختبارات الجديدة: `localSnapshotRequiresMatchingMetadataAndContentHash` و`localSnapshotRejectsChangedMetadataOrContentHash`، وتغطي تطابق snapshot ورفض تغير الاسم والحجم والتاريخ والبصمة.
+- هذا يعالج stale indexed hash على مستوى المحتوى المقروء، مع بقاء قيد عدم ذرية conditional-delete بين آخر تحقق وطلب الحذف؛ لا ندعي منع تغيير خارجي متزامن في تلك النافذة. يجب اختبار SAF provider حي في Prompt 17.
+
+### جرد الاختبارات بعد التصحيح
+- Local policy: 9.
+- Local engine: 7.
+- Cloud policy/executor: 12.
+- **الإجمالي: 28 اختباراً مخصصاً.**
+
+### CI
+- Code HEAD بعد هذا التصحيح: `e69a76ce31596b82e3b84fbdb59f3bafa7183daf`.
+- CI `48775821248`: IN_PROGRESS عند إنشاء هذا الملحق؛ لا يحتسب PASS.
+- بعد هذا الملحق يتغير report-bearing HEAD؛ يلزم CI ناجح على exact report-bearing HEAD قبل القبول والدمج.
+- Signed Release في PR workflow يبقى SKIPPED؛ Local Gradle/Lint NOT_RUN؛ physical device/live SAF/OpenList NOT_RUN إلى Prompt 17.
