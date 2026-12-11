@@ -1,0 +1,69 @@
+# AI-031 — Prompt 4: Operations UI (independent test slice)
+
+**الحالة:** SUBMITTED — شريحة اختبارات UI مستقلة؛ ليست إغلاقاً كاملاً لـPrompt 4.  
+**التاريخ:** 2026-12-11  
+**الفرع:** `ai/ali/prompt-4-operations-ui`  
+**Base SHA:** `517b0ed728014fe754e48c53efd85c2adda0bb53`  
+**التقرير:** `docs/ai-reports/ali/AI-031-prompt-4-operations-ui.md`
+
+## 1. التكليف والحدود
+
+التكليف AI-031 / Prompt 4 موثق باسم علي في `docs/AI_WORK_ASSIGNMENTS.md`: Operations UI/details/progress والأفعال المدعومة retry/cancel/error، مع اعتماد تكامل lifecycle على KH-016.
+
+طبقاً لقرار التنفيذ المتوازي في Issue #77، يمكن تنفيذ اختبارات UI مستقلة أثناء انتظار عقد KH-016. هذه الشريحة test-only، وتتحقق من العرض الحالي دون إنشاء backend أو افتراض عقد إنتاجي جديد.
+
+## 2. ما فُحص قبل التنفيذ
+
+- أحدث `main`: `517b0ed728014fe754e48c53efd85c2adda0bb53`.
+- `AGENTS.md` و`AI_WORK_ASSIGNMENTS.md` و`AI_AGENT_START_HERE_AR.md` ومواصفات Prompts الأصلية.
+- Issue #77، تكليف AI-031، وقاعدة العمل المتوازي/ملكية الملفات.
+- `OperationsCenter.kt`: filters، details، progress، speed/ETA، error، وأزرار الحالة.
+- `OperationQueue.kt`: واجهات pause/resume/cancel/retry وشرط retry safety/recovery resolver كما هي على main.
+- `ScanDatabase.kt` و`OperationQueueTest.kt` لفهم fixtures وعمليات الاختبار الحالية.
+- لا يوجد فرع أو PR KH-016 قابل للتحقق في فحص GitHub الحالي.
+- فرع سالم `ai/salem/prompt-3-4-duplicate-operations` متباعد عن main (18 ahead / 445 behind) ويغيّر `OperationQueue.kt` و`OperationsCenter.kt` و`ScanDatabase.kt` و`OperationQueueTest.kt`. لذلك استُبعدت جميع هذه الملفات من التغيير.
+
+## 3. ما أُنجز
+
+أضيف ملف اختبار Robolectric مستقل `OperationsCenterUiTest.kt` بست حالات:
+
+1. عرض تقدم Running بنسبة 50%، المصدر/الوجهة، الخطأ، وتفاصيل العملية.
+2. التعامل مع total=0 دون قسمة على صفر أو اختراع تقدم.
+3. فلتر Failed يخفي العناصر Running ويعرض empty state عند عدم وجود نتائج.
+4. إظهار أزرار Paused وWaiting المسموح بها فقط.
+5. إظهار Retry فقط عندما تكون retry safety محفوظة ويوجد recovery resolver.
+6. التحقق من تسميات الحالة والأفعال العربية.
+
+الاختبارات تفحص ظهور الأزرار/شروط الإتاحة فقط؛ لا تنفذ عمليات retry/cancel حية ولا تثبت سلوك lifecycle النهائي لـKH-016.
+
+## 4. الملفات المتغيرة
+
+- `app/src/test/java/com/samavod/vod/OperationsCenterUiTest.kt` — ملف جديد.
+- `docs/ai-reports/ali/AI-031-prompt-4-operations-ui.md` — هذا التقرير.
+
+لم تتغير ملفات الإنتاج أو قاعدة البيانات أو MainActivity أو أي ملف مملوك لسالم/خالد.
+
+## 5. الاختبارات والنتائج
+
+- أضيفت 6 اختبارات Robolectric إلى مجموعة Unit Tests.
+- **التشغيل المحلي:** NOT_RUN؛ بيئة التنفيذ الحالية لا تحتوي checkout محلياً أو Gradle wrapper قابل للتشغيل.
+- **CI:** سيُسجل بعد اكتماله على exact report-bearing HEAD؛ لا توجد نتيجة CI نهائية عند إنشاء هذا التقرير.
+- **هاتف فعلي / OpenList حي:** NOT_RUN، ومؤجل إلى Prompt 17 حسب السياسة.
+
+## 6. الفرع وPR وCommit
+
+- الفرع: `ai/ali/prompt-4-operations-ui`
+- PR: سيُضاف بعد إنشاء PR.
+- Commit الحالي قبل إضافة التقرير: `6ed171ad126b56abd3458059a7e59724ecde2c2e`
+- Exact report-bearing HEAD ونتيجة CI: سيُحدّثان بعد رفع التقرير وتشغيل CI.
+
+## 7. المخاطر والمتبقي
+
+- **[BLOCKED — KH-016 contract]** لا يمكن ربط UI بعقد retry/cancel/recovery النهائي قبل تسليم KH-016 ومراجعته.
+- **[BLOCKED — ownership]** لا يجوز تعديل `OperationsCenter.kt` أو `OperationQueue.kt` أو `ScanDatabase.kt` بالتوازي مع نطاق سالم المتداخل؛ أي تغيير إنتاجي يتطلب allowlist جديدة صريحة.
+- هذه الشريحة تغطي اختبارات العرض المتاح على main، ولا تدعي اكتمال UI integration أو Prompt 4 على مستوى المشروع.
+- لا يوجد إثبات لاختبار retry/cancel فعلي في هذه الشريحة.
+
+## 8. الخطوة التالية
+
+تسليم PR الاختبارات لسالم للمراجعة المستقلة. بعد استقرار KH-016 وتحديد ملكية الملفات المشتركة، يُستكمل فقط adapter/action wiring الذي يدعمه العقد المعتمد، مع اختبارات lifecycle وCI على exact final HEAD.
