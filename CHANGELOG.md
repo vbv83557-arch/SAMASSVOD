@@ -111,3 +111,18 @@
 - AI-029 remains CHANGES_REQUIRED despite successful CI because UI ownership and metric semantics are not yet correct.
 - SA-002 received an additional cloud cancellation-propagation fix and regression test; exact-head CI pending.
 - Main SHA: `6e070508a82e29e970ce4ff3181ba72a1c2f9656` (CI `48760239304` SUCCESS).
+
+## Operational handoff update — 2026-12-11
+
+- KH-013 merged as contract only; AI-029 and SA-002 remain under review with exact-head CI states recorded below.
+- KH-014 audit accepted; implementation waits for SA-002 merge to avoid MainActivity overlap.
+- SA-002 cloud deletion now checkpoints after snapshot verification and immediately before delete; 26 targeted tests.
+
+## Latest verified operational handoff — 2026-12-11
+
+- Main `6e070508a82e29e970ce4ff3181ba72a1c2f9656`; Main CI `48760239304` SUCCESS.
+- KH-013 / PR #155 MERGED (DashboardData contract only).
+- AI-029 / PR #156 HEAD `ab7c7121a4f341ed7653c16300dbd28fdddf4f61`; exact-head CI `48768724423` IN_PROGRESS after enum and assertNull import corrections. Earlier failures #1247/#1259 belong to predecessors.
+- SA-002 / PR #162 code HEAD `b0752e5b2ff14ee3f798ed3a189562d1472faa49`; CI `48768247193` SUCCESS, artifact #16515670278 (3,944,123 bytes). 26 tests. Report-bearing HEAD `5a4fa53ea848c7f5f89ea8c42f6b2972d3e5e2d3`; exact-head CI `48769091001` IN_PROGRESS.
+- KH-014 audit accepted; implementation waits for SA-002 merge due MainActivity ownership. Findings: refresh stale-cache fallback, pagination no-progress, missing host navigation integration tests.
+- KH-015/KH-016/KH-017 and Prompt 17 NOT_STARTED. Live SAF/OpenList/device/playback/install/restore NOT_RUN/DEFERRED.
