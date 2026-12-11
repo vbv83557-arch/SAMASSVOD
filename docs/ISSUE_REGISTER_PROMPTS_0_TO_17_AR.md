@@ -958,3 +958,15 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - AI-032 PR #171 passed CI on its submitted HEAD but remains CHANGES_REQUIRED for accessibility grouping, empty-category omission test and narrow-screen scrolling test.
 - KH-015 waits for KH-014 acceptance. KH-016 and KH-017 remain pending. Prompt 17 remains NOT_STARTED.
 
+
+
+## تحديث سجل الفجوات — 2026-12-11
+
+[VERIFIED] SA-002 / PR #162 مدمج عند `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`؛ Main CI #48780177959 SUCCESS. main الحالي `719722c945a7e838eb55bc7cff4f19c31be400a5`؛ CI #48769750152 SUCCESS.
+
+- P1: KH-013 contract وAI-029 presentation مدمجان؛ production Dashboard adapter/Activity integration مفتوح.
+- P2: SA-001 وAI-030 مدمجان بنطاق محدود؛ KH-014 مفوض لخالد ويتطلب normal sync إلى 719722c قبل التنفيذ، واختبارات stale-cache refresh وpagination no-progress وhost integration/account isolation.
+- P3: SA-002 cleanup safety مدمج؛ KH-015 duplicate discovery/orchestration/grouping مفتوح.
+- P4: AI-031 test slice مدمج؛ KH-016 operations lifecycle/persistence/recovery مفتوح.
+- P5: AI-032 presentation PR #171 Draft/CHANGES_REQUIRED؛ KH-017 production integration مفتوح.
+- Prompt 17 NOT_STARTED؛ live/device QA NOT_RUN/DEFERRED.
