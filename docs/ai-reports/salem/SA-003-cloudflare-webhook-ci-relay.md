@@ -1,0 +1,96 @@
+# SA-003 — Cloudflare push webhook relay for public Android CI
+
+**Owner:** Salem  
+**Date:** 2026-12-11  
+**Status:** IMPLEMENTATION_SUBMITTED / REVIEW_PENDING  
+**Source repository baseline:** `vbv83557-arch/SAMASSVOD` main `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`  
+**Controller repository baseline:** `vbv83557-arch/SAMASSVOD_CI` main `f704956d93467c836c9d299bafe89dbe4f27cfb9`
+
+## Objective
+
+Provide event-driven exact-SHA Android CI dispatch from private repository push events without starting a GitHub Actions job in the private source repository. The existing public controller workflow already accepts a required `source_ref` input and checks out that source revision.
+
+## Repository and team-state review
+
+Before implementation, current GitHub state was inspected:
+
+- Source main at the baseline above; latest dated handoff file available in docs is `STATUS_HANDOFF_2026-12-10_AR.md`. No 2026-12-11 handoff file exists in docs at this inspection.
+- Open source PRs observed: #160 (Salem documentation reconciliation), #171 (Ali AI-032), #172 (Khaled KH-014), and #174 (Salem CI polling documentation). These remain untouched.
+- Open controller PR #3 proposes five-minute polling and remains untouched/unmerged.
+- Controller main contains the scheduled ten-minute branch poller and the exact `workflow_dispatch.inputs.source_ref` path. Workflow path: `.github/workflows/private-source-android-ci.yml`.
+- Controller recent workflow runs include successful manual exact-source dispatch runs, but these do not prove that the new Worker is deployed or that webhook delivery works.
+- The existing private signed-release workflow was not modified.
+
+## Implementation
+
+Controller PR: https://github.com/vbv83557-arch/SAMASSVOD_CI/pull/4  
+Branch: `ai/salem/webhook-ci-relay-2026-12-11`  
+Latest controller branch HEAD: `327cf2ebfbfbd28ca0781c81050dc6bb2d134e1e`
+
+Files added in controller repository:
+
+1. `cloudflare-worker/src/index.js`
+   - HMAC-SHA256 validation against the raw request body.
+   - Constant-time string comparison for the supplied signature.
+   - Exact source repository check.
+   - Push-event-only handling.
+   - Allowlist: `main`, `ai/ali/**`, `ai/khaled/**`, `ai/saud/**`, `ai/salem/**`.
+   - Deleted branch, malformed ref, and invalid 40-hex SHA rejection.
+   - Dispatches `private-source-android-ci.yml` on controller `main` with the exact pushed SHA as `inputs.source_ref`.
+   - Does not log raw payloads or secrets.
+   - Uses a Cloudflare KV binding named `DELIVERIES` to retain delivery IDs for 24 hours and suppress ordinary retries. This is best-effort deduplication, not a transactional lock against simultaneous deliveries.
+   - GET health response reports only whether configuration items are present.
+
+2. `cloudflare-worker/README_AR.md`
+   - Arabic deployment, Worker Secrets, KV binding, webhook, and operational instructions.
+
+3. `cloudflare-worker/package.json`
+   - Dependency-free Node test command.
+
+4. `cloudflare-worker/test/worker.test.js`
+   - Test cases for health response, invalid signature, branch allowlist, exact-SHA dispatch, duplicate delivery, repository restriction, non-push events, and deleted branches.
+
+## Security configuration
+
+Required Cloudflare Worker Secrets:
+
+- `WEBHOOK_SECRET`
+- `CI_DISPATCH_TOKEN`
+
+Required KV binding:
+
+- Binding name: `DELIVERIES`
+
+The owner reported creating the Worker and adding both secret names in Cloudflare. This report does not verify their stored values or the live Worker configuration.
+
+**Important rotation requirement:** the five candidate webhook-secret strings previously displayed in the conversation are exposed and have very low selection entropy. Do not use any of them in production. Replace the current `WEBHOOK_SECRET` with a fresh, high-entropy random value generated privately on the owner's device/password manager, then use that same private value when configuring the GitHub webhook. Never share it in chat, issues, PRs, logs, or screenshots.
+
+## Verification status
+
+| Check | Result | Evidence |
+|---|---|---|
+| Controller workflow supports exact `source_ref` | PASS | Current main workflow reviewed |
+| Existing scheduled poller preserved | PASS | No workflow change in PR #4 |
+| Private signed-release workflow preserved | PASS | No private repo workflow change |
+| Worker source and Arabic setup guide committed | PASS | Controller PR #4 |
+| Node test definitions added | PASS (definitions only) | `cloudflare-worker/test/worker.test.js` |
+| Node test suite executed | NOT RUN | No execution result recorded |
+| Cloudflare Worker deployed with this source | NOT RUN | User-created deployment currently predates this PR |
+| KV namespace created and bound | NOT RUN | Requires owner dashboard action |
+| GitHub Webhook created | NOT RUN | Deliberately deferred |
+| End-to-end push → Worker → CI dispatch | NOT RUN | Requires reviewed deployment and webhook setup |
+| CI exact HEAD for controller PR #4 | PENDING / NOT VERIFIED | No run evidence recorded |
+
+Do not treat the test definitions, prior manual workflow_dispatch successes, or Cloudflare's earlier empty invocation metrics as proof of end-to-end relay operation.
+
+## Owner actions after review
+
+1. Replace the exposed candidate webhook secret with a fresh private random secret in Cloudflare Worker Secrets.
+2. Create a Cloudflare KV namespace and bind it to this Worker as `DELIVERIES`.
+3. After PR review and deployment of the reviewed Worker source, verify the root health response reports all three configuration flags as true.
+4. Only then create the GitHub webhook in the private source repository using the Worker URL, JSON content type, the same private webhook secret, and **Just the push event**.
+5. Send a controlled push to an allowlisted test branch and verify the Worker delivery and controller workflow run against the exact pushed SHA.
+
+## Scope and decision
+
+This is an implementation proposal only. No source application files, team-owned branches, controller main, scheduled poller, signed-release workflow, or GitHub webhook settings were changed. PR #3 remains open and unmerged. No production relay activation is claimed. Salem retains review, acceptance, and merge authority.
