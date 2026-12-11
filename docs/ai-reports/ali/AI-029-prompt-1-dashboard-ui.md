@@ -242,3 +242,27 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 - PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/156 (Draft/Open).
 - التقرير وPR سيُحدّثان على exact report-bearing HEAD بعد هذه التغييرات، ثم CI جديد على ذلك الرأس.
 - لا merge أو self-approval. تبقى AI-029 / Prompt 1 في SUBMITTED / CHANGES_REQUIRED حتى CI exact-head ومراجعة سالم.
+
+
+## مزامنة main ونتيجة CI للتصحيحات — 2026-12-11
+
+[VERIFIED] اكتمل CI #1179 / run [48753115626](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48753115626) بنجاح على exact pre-sync HEAD `7677d726694d86b2dbba1b382e66298b7c68c330`:
+- Scope Guard وAndroid Lint وUnit/Robolectric وDebug APK ورفع artifact: PASS.
+- Debug artifact #16504153095، الحجم 3,921,929 bytes، SHA-256 `56060ab6427de9d2d2d79744b652c0eb2040dc3d12e761ec5e15ec29c800fd55`.
+- Signed Release APK: SKIPPED لحدث pull_request.
+- CI لا يغطي commit المزامنة أو تحديث التقرير التالي.
+
+[VERIFIED] main تقدم إلى `fb6b6756399bdef864a46080d22e61e81a2d6d9f` بعد دمج AI-031 / PR #161. تمت مزامنته بدمج عادي ثنائي الوالدين، لا rebase ولا cherry-pick ولا force-push:
+- Merge commit: `66e4038c0d3e2b3adb1e9c5eb820ce736d1922cf`.
+- Parent 1: AI-029 HEAD السابق `7677d726694d86b2dbba1b382e66298b7c68c330`.
+- Parent 2: main `fb6b6756399bdef864a46080d22e61e81a2d6d9f`.
+- Tree مبني على main الحالي مع إضافة ملفات AI-029 الخمسة المصرح بها فقط. مقارنة الفرع السابق مع main أكدت أن التغيير المعزول يخص هذه الملفات الخمسة؛ لم تُمس ملفات خالد أو MainActivity.
+- بعد المزامنة، أُعيد فحص قائمة الملفات: ما زالت الملفات الخمسة فقط.
+
+### الحالة الحالية
+- فرع AI-029: `ai/ali/prompt-1-dashboard-ui`.
+- PR #156: Draft/Open، بانتظار مراجعة سالم.
+- Exact merge-synchronized HEAD قبل هذا الملحق: `66e4038c0d3e2b3adb1e9c5eb820ce736d1922cf`.
+- هذا الملحق ينشئ commit تقرير جديداً؛ يلزم CI على exact report-bearing HEAD الجديد.
+- لا production adapter أو Activity wiring؛ KH-013 / PR #155 ما زال بانتظار exact-head CI ومراجعة سالم. لا يُعلن Prompt 1 مكتملًا على مستوى المشروع قبل اعتماد عقد KH-013 وتحديد/اعتماد seam التكامل.
+- لا هاتف فعلي أو OpenList/SAF حي تم اختباره؛ تبقى اختبارات Prompt 17 مؤجلة.
