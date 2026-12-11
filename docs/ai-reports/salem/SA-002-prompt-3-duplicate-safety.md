@@ -390,3 +390,13 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - إصلاح compile: `90b129e816880631082a7900ded618d08ba26730`.
 - لم تتغير allowlist ولا سياسة snapshot ولا الاختبارات (29 مستهدفاً).
 - هذا التحديث يغيّر التقرير أيضاً؛ exact report-bearing CI مطلوب على HEAD الجديد. لا يحتسب CI السابق PASS.
+
+## تصحيح فصل نتيجة الحذف الفاشل عن النسخ المحفوظة — 2026-12-11
+
+[VERIFIED] أظهر اختبار `resultSeparatesDeletedFailedSkippedAndRetainedUris` أن URI الذي فشل حذفه يجب أن يبقى في `failedUris` وحدها، لا أن يظهر مرة ثانية ضمن `retainedUris`. عدّلت المحرك ليبني `retainedUris` من النسخ المخطط الاحتفاظ بها والتي ما زالت موجودة فقط، مع استبعاد المرشحين الذين سجلوا فشل حذف. هذا يجعل نتائج العنصر الأربع mutually exclusive ويمنع عرض العنصر الفاشل على أنه نسخة محفوظة بنجاح.
+
+- لا يتغير ضمان الحماية: العناصر الفاشلة لا يعاد حذفها تلقائياً؛ تبقى ظاهرة باسمها وURI الكامل في قسم Failed.
+- اختبار الفصل الموجود يثبت عدم تداخل deleted/failed/skipped/retained.
+- الجرد المستهدف لا يزال 29 اختباراً: 9 Local policy + 8 Local engine + 12 Cloud policy/executor.
+- commit المحرك: `c1cfada9e23a5cbdc119a2d85222fe917199fe2a`.
+- هذا التغيير ينشئ report-bearing HEAD جديداً؛ يلزم exact-head CI جديد. لا يُحتسب تشغيل أقدم نجاحاً للرأس الجديد.
