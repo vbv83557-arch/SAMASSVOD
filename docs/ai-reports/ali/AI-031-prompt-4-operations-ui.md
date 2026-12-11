@@ -53,9 +53,9 @@
 ## 6. الفرع وPR وCommit
 
 - الفرع: `ai/ali/prompt-4-operations-ui`
-- PR: سيُضاف بعد إنشاء PR.
-- Commit الحالي قبل إضافة التقرير: `6ed171ad126b56abd3458059a7e59724ecde2c2e`
-- Exact report-bearing HEAD ونتيجة CI: سيُحدّثان بعد رفع التقرير وتشغيل CI.
+- PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/161 (Draft/Open).
+- أحدث commit للتنفيذ/الاختبارات قبل هذا التحديث: `cd2a41073a22e2f39b2c9214b1212085b76e073b`.
+- تحديث هذا التقرير ينشئ commit جديداً؛ exact report-bearing HEAD ونتيجة CI النهائية سيُثبتان في PR #161 وIssue #77 بعد اكتمال CI على ذلك الرأس.
 
 ## 7. المخاطر والمتبقي
 
