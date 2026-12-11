@@ -104,3 +104,10 @@
 ### Verification
 - Main `fb6b6756399bdef864a46080d22e61e81a2d6d9f` post-merge CI run `48753877228`: SUCCESS.
 - KH-013 وAI-029 وSA-002 ما زالت بواباتها الفردية مفتوحة كما هو مفصل في handoff؛ لا قبول أو دمج لمجرد نجاح CI على رأس سابق.
+
+## Project execution status — 2026-12-11
+
+- KH-013 Dashboard data contract merged into main (PR #155); production integration remains pending.
+- AI-029 remains CHANGES_REQUIRED despite successful CI because UI ownership and metric semantics are not yet correct.
+- SA-002 received an additional cloud cancellation-propagation fix and regression test; exact-head CI pending.
+- Main SHA: `6e070508a82e29e970ce4ff3181ba72a1c2f9656` (CI `48760239304` SUCCESS).
