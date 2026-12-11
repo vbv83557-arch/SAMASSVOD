@@ -164,7 +164,7 @@ UNDER_PRIMARY_REVIEW — الكود وCI على رأس التنفيذ متحقق
 - قُيّد auto-selection ليعمل فقط مع مجموعات `confidence == hash match`؛ مجموعات الاسم والحجم لا تُحدد تلقائياً وتظل بحاجة لاختيار يدوي.
 - أضيف regression test صريح يثبت أن مجموعة name+size ذات timestamps صالحة لا تُضاف إلى auto-selected keys.
 - تأكيد حذف Cloud يعرض الآن confidence لكل عنصر: hash match مؤكد أو possible match (name + size only; content is not verified)، حتى لا يضيع تحذير الاحتمالية في نافذة التأكيد.
-- أصبح العدد المستهدف 21 اختباراً: 7 local policy + 6 local engine + 8 cloud policy.
+- أصبح العدد المستهدف 21 اختباراً في تلك النسخة: 7 local policy + 6 local engine + 8 cloud policy. (استُكملت لاحقاً باختبارين إضافيين كما هو موثق أدناه.)
 
 ### حالة التحقق النهائية لهذه النسخة
 - Current branch: `ai/salem/prompt-3-duplicate-safety`.
@@ -172,3 +172,23 @@ UNDER_PRIMARY_REVIEW — الكود وCI على رأس التنفيذ متحقق
 - Local Gradle/Lint: NOT_RUN في بيئة هذه الجولة.
 - Physical device / live SAF provider / live OpenList: NOT_RUN، مؤجل إلى Prompt 17.
 - Status: UNDER_PRIMARY_REVIEW؛ لا قبول أو دمج قبل CI exact-head ومراجعة سالم النهائية.
+
+
+## إصلاح استمرار Cloud batch وإضافة regression tests — 2026-12-11
+
+[VERIFIED] أثناء المراجعة المستقلة وجدت أن preflight loop الذي يتحقق من `retained + items` دفعة واحدة كان يمكن أن يرمي استثناءً قبل بدء حلقة الحذف؛ وبذلك قد يمنع معالجة كل العناصر الآمنة إذا فشل التحقق من عنصر واحد. أزيل هذا preflight المجمّع، واستُبدل بمساعد `CloudDuplicateCleanupExecutor` مستخدم فعلياً من `MainActivity`:
+- يعالج كل مرشح على حدة.
+- أخطاء إعادة التحقق أو الحذف تسجل كفشل لذلك المرشح وتستمر بقية العناصر.
+- `InterruptedException` يظل إشارة إلغاء؛ يعاد رميه ويوقف الدفعة فوراً.
+- يستمر التحقق من المرشح والنسخة المحتفظ بها مباشرة قبل كل حذف؛ لا حذف إذا فشل أي منهما.
+
+### اختبارات التراجع
+- `continuesAfterIndividualCloudCandidateFailure`: يثبت أن فشل revalidation وفشل الحذف لا يمنعان معالجة المرشح التالي، مع progress لكل عنصر.
+- `cloudCleanupCancellationStopsFurtherCandidates`: يثبت أن الإلغاء يوقف بقية المرشحين ولا يسجل كفشل حذف عادي.
+- إجمالي الاختبارات المخصصة الآن: **23** = 7 local policy + 6 local engine + 10 cloud policy.
+- هذه التغييرات على فرع SA-002 فقط؛ لا تعديل على discovery/grouping أو KH-015 أو أي قاعدة بيانات.
+
+- Code HEAD قبل تحديث التقرير: `0bafcbf9173035020729048e4b24b08ecfedb00a`.
+- CI على هذا الرأس بعد إصلاح batch continuation: PENDING؛ يجب تسجيله على exact report-bearing HEAD النهائي.
+- Local Gradle/Lint: NOT_RUN. Live SAF/OpenList/physical device: NOT_RUN، مؤجل إلى Prompt 17.
+- الحالة: UNDER_PRIMARY_REVIEW؛ لا merge حتى CI exact-head ومراجعة diff النهائية.
