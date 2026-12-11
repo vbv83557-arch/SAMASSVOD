@@ -535,3 +535,8 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - Authorized KH-014 to Khaled after MainActivity ownership became free; detailed allowlist/denylist and acceptance contract recorded in Issue #77.
 - Kept AI-032 in CHANGES_REQUIRED despite its earlier CI pass; required accessibility, empty-category and narrow-screen regression coverage.
 
+
+
+## سجل عمل سالم — 2026-12-11 (SA-002 merge وما بعده)
+
+[VERIFIED] راجعت Git ref المباشر لـ main وثبت أنه `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`. دمجت SA-002 / PR #162 بعد مراجعة الكود والاختبارات ونجاح CI exact report-bearing HEAD؛ Main CI #48780177959 نجح على exact merge SHA بما في ذلك Signed Release. أرسلت تكليف KH-014 لخالد عبر Issue #77 comment 7620214799. راجعت PR #171 / AI-032 وأبقيته CHANGES_REQUIRED رغم نجاح CI بسبب نواقص accessibility/empty category/narrow screen وتقرير غير محدث. حدّثت التوثيق append-only على فرع PR #160؛ exact-head CI ينتظر اكتماله.
