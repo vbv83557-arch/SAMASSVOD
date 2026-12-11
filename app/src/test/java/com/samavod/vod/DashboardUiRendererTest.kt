@@ -42,6 +42,17 @@ class DashboardUiRendererTest {
         return null
     }
 
+    private fun findAllByTag(root: View, tag: Any): List<View> {
+        val result = mutableListOf<View>()
+        if (root.tag == tag) result += root
+        if (root is android.view.ViewGroup) {
+            for (index in 0 until root.childCount) {
+                result += findAllByTag(root.getChildAt(index), tag)
+            }
+        }
+        return result
+    }
+
     private fun allText(root: View): List<String> {
         val result = mutableListOf<String>()
         if (root is TextView) result += root.text.toString()
@@ -83,12 +94,11 @@ class DashboardUiRendererTest {
         assertNull(findByTag(root, "dashboard-account-summary"))
         assertNull(findByTag(root, "dashboard-operations-summary"))
 
-        assertTrue(findByTag(root, DashboardUiMetricId.INDEXED_FILES)!!.performClick())
-        assertTrue(findByTag(root, DashboardUiMetricId.DUPLICATE_GROUPS)!!.performClick())
-        assertEquals(
-            listOf(DashboardUiDestination.FILE_MANAGER, DashboardUiDestination.DUPLICATES),
-            destinations
-        )
+        val model = DashboardUiPresentation.present(fixture(), DashboardUiLanguage.ENGLISH)
+        model.metrics.forEach { metric ->
+            assertTrue(metric.id.name, findByTag(root, metric.id)!!.performClick())
+        }
+        assertEquals(model.metrics.map { it.destination }, destinations)
     }
 
     @Test
@@ -96,12 +106,14 @@ class DashboardUiRendererTest {
         val destinations = mutableListOf<DashboardUiDestination>()
         val root = render(onNavigate = { destinations += it })
 
-        assertTrue(findByTag(root, DashboardUiDestination.COMPARE)!!.performClick())
-        assertTrue(findByTag(root, DashboardUiDestination.OPERATIONS)!!.performClick())
-        assertEquals(
-            listOf(DashboardUiDestination.COMPARE, DashboardUiDestination.OPERATIONS),
-            destinations
-        )
+        val model = DashboardUiPresentation.present(fixture(), DashboardUiLanguage.ENGLISH)
+        val clicked = mutableSetOf<View>()
+        model.shortcuts.forEach { shortcut ->
+            val button = findAllByTag(root, shortcut.destination).first { it !in clicked }
+            clicked += button
+            assertTrue(shortcut.label, button.performClick())
+        }
+        assertEquals(model.shortcuts.map { it.destination }, destinations)
     }
 
     @Test
