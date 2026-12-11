@@ -149,3 +149,10 @@ PR #171 is already open as Draft. Await Android scope guard/Lint/Unit-Robolectri
 - لا أصف ذلك بأنه فشل اختبار برمجي؛ لا يوجد Runner ولم تبدأ خطوات Lint/Unit/Debug.
 
 تم توثيق المشكلة في PR body. البديل المشترك `SAMASSVOD_CI` ما زال يحتاج تفعيل مدخل source_ref/commit SHA عبر PR #1 ومراجعة/دمج سالم له؛ لا أغيّر مستودع CI أو أدمج PR يملكه سالم. بعد توفر Runner أو مسار CI بديل يقبل exact SHA، يجب تشغيله على أحدث report-bearing HEAD وتسجيل النتيجة والـartifact. الحالة تبقى **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED ON EXACT-HEAD CI INFRASTRUCTURE**، دون self-approval أو merge.
+
+
+## نتيجة إعادة التحقق على HEAD 84d1 — 2026-12-11
+
+[VERIFIED] Android CI run `48813763203` مرتبط مباشرةً بالـHEAD `84d1ae5419c0608e43b82da409fb1ff69153c676` (نفس HEAD هذا التقرير قبل هذا الملحق)، وانتهى `failure`. فحص Jobs API أكد أن Unit tests and debug APK لم يحصل على Runner: `runner_id=0`, `runner_name=""`, `steps=[]`; Signed release كان `skipped`. لم يبدأ Lint أو Unit/Robolectric أو Debug build ولم ينتج Artifact. لذلك هذا **عائق بنية CI** وليس فشل اختبار أو build. لا يوجد exact-head PASS على HEAD `84d1...`.
+
+هذا التحديث ينشئ report-bearing HEAD جديداً، لكن إعادة تشغيل workflow الخاص قد تصطدم بنفس عدم تخصيص Runner. لا يُعتبر التسليم مكتملاً حتى يوجد تشغيل ناجح على exact final HEAD، إما بعد عودة GitHub Runner أو عبر البديل المعتمد بعد تمكينه من checkout exact source SHA. تبقى الحالة **SUBMITTED / UNDER_PRIMARY_REVIEW — [BLOCKED]**.
