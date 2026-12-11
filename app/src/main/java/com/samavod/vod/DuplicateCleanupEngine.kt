@@ -96,11 +96,11 @@ class DuplicateCleanupEngine(
                 if (deleteItem(currentCandidate)) deleted += candidate.uri else failed += candidate.uri
             }
 
-            // Report only copies that still exist after all attempts in this group. A survivor
-            // can disappear concurrently after the pre-delete check; never report a stale URI
-            // as retained, and do not continue deleting once the group has no verified copies.
+            // Report only policy-retained copies that still exist after all attempts.
+            // A candidate whose deletion failed is reported in failedUris, not also retainedUris.
+            // A planned survivor that disappears concurrently must never be reported as retained.
             val remainingUris = itemsProvider()
-                .filter { it.uri in initialUris && existsItem(it) }
+                .filter { it.uri in initialUris && it.uri !in failed && existsItem(it) }
                 .mapTo(linkedSetOf()) { it.uri }
             retained.removeAll(initialUris)
             retained += remainingUris
