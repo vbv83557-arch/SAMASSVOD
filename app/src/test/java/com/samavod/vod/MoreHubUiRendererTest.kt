@@ -152,6 +152,43 @@ class MoreHubUiRendererTest {
     }
 
     @Test
+    fun unavailableCardIsSingleAccessibilityNodeWithFullReasonAndNoAction() {
+        var invoked = 0
+        val root = render(listOf(feature(
+            "unavailable-grouped",
+            availability = MoreHubAvailability.UNAVAILABLE,
+            action = { invoked++ },
+            reason = "Requires setup"
+        )))
+        val card = findByTag(root, "more-hub-feature-unavailable-grouped")!!
+
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, card.importantForAccessibility)
+        assertFalse(card.isEnabled)
+        assertFalse(card.isClickable)
+        assertFalse(card.isFocusable)
+        assertFalse(card.performClick())
+        assertEquals(0, invoked)
+
+        listOf("title", "description", "status").forEach { part ->
+            val child = findByTag(
+                root,
+                "more-hub-feature-" + part + "-unavailable-grouped"
+            )!!
+            assertEquals(
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                child.importantForAccessibility
+            )
+            assertNull(child.contentDescription)
+        }
+
+        assertTrue(card.contentDescription.contains("Title unavailable-grouped"))
+        assertTrue(card.contentDescription.contains("Description unavailable-grouped"))
+        assertTrue(card.contentDescription.contains("Unavailable"))
+        assertTrue(card.contentDescription.contains("Requires setup"))
+        assertTrue(allText(root).contains("Unavailable — Requires setup"))
+    }
+
+    @Test
     fun supportedCardIsFocusableAndHasUsefulAccessibilityLabel() {
         val card = findByTag(render(listOf(feature("details"))),
             "more-hub-feature-details")!!
