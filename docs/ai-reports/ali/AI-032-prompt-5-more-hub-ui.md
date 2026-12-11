@@ -156,3 +156,22 @@ PR #171 is already open as Draft. Await Android scope guard/Lint/Unit-Robolectri
 [VERIFIED] Android CI run `48813763203` مرتبط مباشرةً بالـHEAD `84d1ae5419c0608e43b82da409fb1ff69153c676` (نفس HEAD هذا التقرير قبل هذا الملحق)، وانتهى `failure`. فحص Jobs API أكد أن Unit tests and debug APK لم يحصل على Runner: `runner_id=0`, `runner_name=""`, `steps=[]`; Signed release كان `skipped`. لم يبدأ Lint أو Unit/Robolectric أو Debug build ولم ينتج Artifact. لذلك هذا **عائق بنية CI** وليس فشل اختبار أو build. لا يوجد exact-head PASS على HEAD `84d1...`.
 
 هذا التحديث ينشئ report-bearing HEAD جديداً، لكن إعادة تشغيل workflow الخاص قد تصطدم بنفس عدم تخصيص Runner. لا يُعتبر التسليم مكتملاً حتى يوجد تشغيل ناجح على exact final HEAD، إما بعد عودة GitHub Runner أو عبر البديل المعتمد بعد تمكينه من checkout exact source SHA. تبقى الحالة **SUBMITTED / UNDER_PRIMARY_REVIEW — [BLOCKED]**.
+
+
+## تصحيح نتيجة اختبار UNAVAILABLE ومرجع CI — 2026-12-11
+
+[VERIFIED] اكتمل اختبار بطاقة UNAVAILABLE الأخير `unavailableCardIsSingleAccessibilityNodeWithFullReasonAndNoAction` ضمن مجموعة Renderer Robolectric. يثبت الاختبار أن البطاقة عقدة وصول واحدة ذات وصف كامل يتضمن السبب، وأن descendants مخفية عن شجرة الوصول، والبطاقة disabled وغير clickable وغير focusable ولا تستدعي callback. جرد الاختبارات المستهدف عند هذا التغيير: 9 Presentation JVM + 13 Renderer Robolectric = 22.
+
+[VERIFIED] Android CI run **48784339355** (Android CI #1346) اكتمل **SUCCESS** على source/test HEAD الدقيق `27c91545e06645a45cfa4f970393e5410642b597`، وهو commit الذي أضاف اختبار UNAVAILABLE. الـrun نفسه يثبت نجاح workflow scope guard وAndroid Lint وUnit/Robolectric وDebug APK ورفع artifact على ذلك الرأس. بيانات Artifact API تؤكد:
+- Artifact ID: **16522369307**.
+- الاسم: `samavod-debug-5388a3f023b13f3cbb8d374c2953de75ac72f3f6`.
+- الحجم: **3,981,892 bytes**.
+- SHA-256: `ccb9d4082eebeee8abe2e7a79a6fa031cf89c0a03d1a28be018c820a9d1f1275`.
+- الـartifact مرتبط بنفس run والفرع `ai/ali/prompt-5-more-hub-ui` وHEAD `27c91545e06645a45cfa4f970393e5410642b597`.
+- Signed Release كان **SKIPPED** في pull_request workflow، وليس PASS.
+
+**حدود الدليل:** run 48784339355 يثبت كود/اختبارات UNAVAILABLE على HEAD `27c91545...`، لكنه لا يطابق report-bearing HEAD الأحدث `f22215bc422443321c65c3c5d32b54677c968788`؛ هذا الأخير أضاف سجلات CI runner failures فقط. لذلك لا أستخدم run 48784339355 كدليل exact-head على التقرير النهائي. بعد هذا التحديث، يجب أن يطلق push relay المعتمد في SAMASSVOD_CI فحصاً جديداً على commit التقرير الناتج، ويجب مطابقة source SHA حرفياً قبل تسجيل CI النهائي في وصف PR. لا تُجرى تعديلات تقرير أخرى بعد ذلك الفحص.
+
+[VERIFIED] انتقل مسار CI اليومي بقرار سالم في Issue #77 comment 7632417658 إلى `vbv83557-arch/SAMASSVOD_CI` عبر push relay، مع checkout للـexact source SHA. هذا المسار يثبت Android Lint + Unit/Robolectric + Debug APK فقط؛ لا يثبت Signed Release. لا تزال اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore = **NOT_RUN**.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ لا self-approval ولا merge. قرار القبول والدمج لسالم.
