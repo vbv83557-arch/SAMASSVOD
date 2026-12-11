@@ -4,7 +4,9 @@
 - **Base SHA:** `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`
 - **Branch:** `ai/saud/sd-006-scan-engine-implementation`
 - **Delivery status:** SUBMITTED / UNDER_PRIMARY_REVIEW
-- **PR number:** pending at report creation; recorded in final update.
+- **PR:** #180 — https://github.com/vbv83557-arch/SAMASSVOD/pull/180
+- **Implementation HEAD SHA:** `a7a622d71f2b23e42f3ed57e3c6b8acbae0ba2b3`
+- **Exact final HEAD:** the report-update commit containing this file (report-only change; code HEAD above). The exact SHA is recorded in PR #180.
 
 ## Verified gaps addressed
 
@@ -22,7 +24,10 @@
 ## Tests
 
 - 3 tests in `RemoteScanPathPruneTest`: stale-only-under-root filtering, trailing-slash root, and end-to-end DB publish keeping rows outside the root.
-- CI result on the exact final HEAD is recorded in the PR (see below).
+
+## CI status
+
+- [BLOCKED] CI result could not be read: the GitHub integration returns `403 Resource not accessible by integration` for both check-runs and combined-status endpoints on this HEAD. PR `mergeable_state` was `unstable` at last read (checks not completed/accessible). Salem: please read CI at the exact PR head before deciding.
 
 ## NOT_RUN
 
