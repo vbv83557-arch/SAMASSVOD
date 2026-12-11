@@ -86,9 +86,18 @@ class DashboardUiPresentationTest {
             fixture(activeAccountId = null, activeAccountName = null),
             DashboardUiLanguage.ENGLISH
         )
+        val staleActiveIdWithOldName = DashboardUiPresentation.present(
+            fixture(
+                accountIds = listOf(3L),
+                activeAccountId = 99L,
+                activeAccountName = "Removed account"
+            ),
+            DashboardUiLanguage.ENGLISH
+        )
 
         assertEquals("Active account: Primary", active.accountSummary)
         assertEquals("No active account", noActive.accountSummary)
+        assertEquals("No active account", staleActiveIdWithOldName.accountSummary)
     }
 
     @Test
