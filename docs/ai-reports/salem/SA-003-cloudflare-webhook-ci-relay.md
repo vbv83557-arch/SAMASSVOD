@@ -97,3 +97,18 @@ Do not treat the test definitions, a queued/in-progress test run, prior manual w
 ## Scope and decision
 
 This is an implementation proposal only. No source application files, team-owned branches, controller main, scheduled poller, signed-release workflow, or GitHub webhook settings were changed. PR #3 remains open and unmerged. No production relay activation is claimed. Salem retains review, acceptance, and merge authority.
+
+
+## Exact-head test correction and result — 2026-12-11
+
+The first test run, 48840671138, failed in the test harness before any test case ran because the test attempted to assign to Node 22's read-only global `crypto` property. This was a harness setup defect, not evidence of a Worker behavior failure.
+
+Removed the unnecessary Web Crypto import/global assignment; Node 22 already provides the required Web Crypto API. The corrected exact-head run:
+
+- Run: [48840796889](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48840796889)
+- Exact controller HEAD: `1ec81b389404b07ea87380a18fcabf92f73254e5`
+- Result: SUCCESS
+- Node tests: 7 passed, 0 failed, 0 skipped.
+- Coverage: health flags without secret exposure, invalid signature rejection, branch allowlist, exact-SHA dispatch and delivery deduplication, repository restriction, non-push event rejection, and deleted-branch handling.
+
+This is unit-test evidence only. It does not verify a deployed Cloudflare Worker, live KV binding, actual GitHub webhook signature delivery, token authorization in Cloudflare, or end-to-end CI dispatch.
