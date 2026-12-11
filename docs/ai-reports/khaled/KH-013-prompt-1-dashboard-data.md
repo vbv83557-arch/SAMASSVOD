@@ -7,7 +7,8 @@ SUBMITTED
 ## Reviewed revision
 
 - Original base SHA: `3be0aebb24138d923d5f5df991b2d7d2de3e9b99`
-- Synchronized main SHA merged normally: `26b03c9b2180b562bacf830dcfcd2632d6c4f561`
+- Synchronized main SHA merged normally: `517b0ed` (`Merge AI-030 isolated File Manager UI presentation`)
+- Normal merge commit: `6eb11e1` (`Merge current main into KH-013`)
 - Branch: `ai/khaled/prompt-1-dashboard-data`
 - Scope: عقد وتجميع بيانات Dashboard واختبارات JVM فقط
 - Owner: Khaled
@@ -91,6 +92,8 @@ SUBMITTED
 - Debug artifact: `16497160518`, `samavod-debug-f95cee23488d545c9729802e9e6f6077f9fea38c`, 3,894,368 bytes.
 - Final verification: CI run `48736380500` passed on exact report-bearing HEAD `bb0ba7269892ee652396c6498afdcbcde6d84e88`; scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
 - Debug artifact: `16497071779`, `samavod-debug-2af638708d8682a2cc68e5a3183e4cecd08dfb0d`, 3,895,225 bytes.
+- Main synchronization: merged `origin/main` at `517b0ed` with a normal merge and no rebase or force-push. The post-merge diff remains limited to the three authorized files listed above.
+- Post-synchronization exact-head CI is required after this report update; prior CI runs do not cover the final synchronized report-bearing HEAD.
 - Not Tested locally: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
 - Not Tested: هاتف Android فعلي، OpenList حي، SAF حي، playback واقعي؛ هذه الاختبارات مؤجلة إلى Prompt 17.
 - Deferred: production wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.
