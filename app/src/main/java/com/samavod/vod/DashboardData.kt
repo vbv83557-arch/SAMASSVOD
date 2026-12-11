@@ -39,12 +39,14 @@ internal sealed class DashboardFilesState {
     data class Ready(val fileCount: Int, val folderCount: Int, val indexedBytes: Long) : DashboardFilesState()
 }
 
-internal sealed class DashboardOperationsState {
-    data object None : DashboardOperationsState()
-    data class Active(val count: Int) : DashboardOperationsState()
-    data class Failed(val count: Int) : DashboardOperationsState()
-    data class Completed(val count: Int) : DashboardOperationsState()
-}
+/** Counts mirror the OperationsCenter summary and preserve mixed operation statuses. */
+internal data class DashboardOperationsState(
+    val runningCount: Int,
+    val waitingCount: Int,
+    val pausedCount: Int,
+    val failedCount: Int,
+    val completedCount: Int
+)
 
 internal sealed class DashboardStorageState {
     data object Unavailable : DashboardStorageState()
@@ -127,14 +129,12 @@ internal object DashboardDataBuilder {
     }
 
     private fun operationsState(operations: List<DashboardOperationInput>): DashboardOperationsState {
-        val active = operations.count { it.status in ACTIVE_STATUSES }
-        if (active > 0) return DashboardOperationsState.Active(active)
-        val failed = operations.count { it.status == "Failed" }
-        if (failed > 0) return DashboardOperationsState.Failed(failed)
-        val completed = operations.count { it.status == "Completed" }
-        return if (completed > 0) DashboardOperationsState.Completed(completed)
-        else DashboardOperationsState.None
+        return DashboardOperationsState(
+            runningCount = operations.count { it.status == "Running" },
+            waitingCount = operations.count { it.status == "Waiting" },
+            pausedCount = operations.count { it.status == "Paused" },
+            failedCount = operations.count { it.status == "Failed" },
+            completedCount = operations.count { it.status == "Completed" || it.status == "Retried" }
+        )
     }
-
-    private val ACTIVE_STATUSES = setOf("Running", "Waiting", "Paused")
 }

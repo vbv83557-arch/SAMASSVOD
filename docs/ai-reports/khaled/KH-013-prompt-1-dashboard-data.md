@@ -35,10 +35,10 @@ SUBMITTED
 - `DashboardSessionState`: Connected وConnecting وOffline وSessionExpired وError.
 - `DashboardIndexState`: Empty وIndexing وUpToDate وStale وFailed وOffline.
 - `DashboardFilesState`: Empty وUnavailable وReady مع file count وfolder count وindexed bytes.
-- `DashboardOperationsState`: None وActive وFailed وCompleted.
+- `DashboardOperationsState`: ملخص عددي مستقل يحفظ `runningCount` و`waitingCount` و`pausedCount` و`failedCount` و`completedCount`. Running فقط هو active، Waiting وPaused لا يندمجان معه، وCompleted يضم Completed وRetried. Cancelled لا يدخل أي عداد.
 - `DashboardStorageState`: Unavailable عند غياب `indexedBytes`، أو NoIndexedStorage عند صفر بايت، أو IndexedStorage عند قيمة موجبة. لا توجد quota أو capacity غير مسندة إلى مصدر.
 
-ترتيب أولوية حالات الفهرس هو Offline ثم Indexing ثم Failed ثم Empty عند غياب فهرسة ناجحة، وبعدها freshness بحسب `staleAfterMillis`. حالات العمليات النشطة تسبق الفشل والإكمال حتى لا تظهر العملية الجارية كعملية مكتملة.
+ترتيب أولوية حالات الفهرس هو Offline ثم Indexing ثم Failed ثم Empty عند غياب فهرسة ناجحة، وبعدها freshness بحسب `staleAfterMillis`. ملخص العمليات لا يستخدم أولوية تسقط الحالات؛ يحفظ كل عداد مستقلاً لدعم المجموعات المختلطة.
 
 ## Source mapping and integration boundary
 
@@ -51,7 +51,7 @@ SUBMITTED
 | Index | `ScanDatabase.lastIndexedScan(account)` و`hasSuccessfulIndexedScan(account)` و`lastSuccessfulIndexedScan(account)`، مع قراءة حالة scan الفعلية قبل تعيين `indexing` | لا تستخدم `lastScan()` لإثبات فهرسة ناجحة؛ يجب استبعاد TEMP. `hasActiveScan(account)` تشمل Running وPaused وInterrupted، ولذلك لا تساوي actively indexing |
 | Files | `db.count() + db.remoteFileCount()` و`db.remoteFolderCount()` | بيانات فهرس محلية/سحابية، وليست quota |
 | Indexed storage | `db.totalRemoteSizeAll() + db.items().sumOf { it.size }` | indexed metadata فقط، وليست server capacity |
-| Operations | `db.tasks()` | Running/Waiting/Paused نشطة، مع إبقاء Failed/Completed قابلة للعرض |
+| Operations | `db.tasks()` | يطابق ملخص `OperationsCenter`: Running في active، Waiting في waiting، Paused مستقل، Failed في failed، وCompleted/Retried في completed؛ Cancelled غير مصنف |
 | Downloads | `DashboardDownloadPresentation.active(db.tasks())` | الواجهة الحالية تعرض indeterminate progress لـRunning |
 | Recent files/videos | `db.recentFiles()` و`db.recentRemoteVideos(activeUrl)` و`db.recentVideos(12)` | مرتبطة بالحساب والمسار الفعليين |
 | Partial data/alerts | حالة الاتصال مع وجود الفهرس/الملفات المحلية | تُحافظ على alerts الحالية |
@@ -71,7 +71,8 @@ SUBMITTED
 - Offline وIndexing وFailed وUpToDate وStale.
 - Empty وUnavailable وReady للملفات.
 - الفرق بين storage `Unavailable` عند `indexedBytes == null` و`NoIndexedStorage` عند صفر بايت، مع عدم اختلاق quota أو أرقام سالبة.
-- أولوية Running/Waiting/Paused على Failed وCompleted.
+- تصنيف كل حالة عملية منفردة: Running وWaiting وPaused وRetried وCancelled وFailed وCompleted.
+- حفظ العدادات المستقلة في مجموعة مختلطة، مع جمع Retried ضمن completed وعدم دمج Waiting أو Paused مع Running.
 - قابلية بناء النموذج في حالة Offline دون UI أو شبكة.
 
 ## Verification

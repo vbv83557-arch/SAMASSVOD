@@ -71,21 +71,50 @@ class DashboardDataTest {
         assertEquals(DashboardStorageState.IndexedStorage(4096L), ready.storage)
     }
 
-    @Test fun activeOperationsTakePrecedenceOverFailedAndCompleted() {
+    @Test fun operationSummaryMapsEachOperationsCenterStatus() {
+        assertEquals(
+            DashboardOperationsState(1, 0, 0, 0, 0),
+            build(operations = listOf(DashboardOperationInput("Running"))).operations
+        )
+        assertEquals(
+            DashboardOperationsState(0, 1, 0, 0, 0),
+            build(operations = listOf(DashboardOperationInput("Waiting"))).operations
+        )
+        assertEquals(
+            DashboardOperationsState(0, 0, 1, 0, 0),
+            build(operations = listOf(DashboardOperationInput("Paused"))).operations
+        )
+        assertEquals(
+            DashboardOperationsState(0, 0, 0, 0, 1),
+            build(operations = listOf(DashboardOperationInput("Retried"))).operations
+        )
+        assertEquals(
+            DashboardOperationsState(0, 0, 0, 1, 0),
+            build(operations = listOf(DashboardOperationInput("Failed"))).operations
+        )
+        assertEquals(
+            DashboardOperationsState(0, 0, 0, 0, 1),
+            build(operations = listOf(DashboardOperationInput("Completed"))).operations
+        )
+        assertEquals(
+            DashboardOperationsState(0, 0, 0, 0, 0),
+            build(operations = listOf(DashboardOperationInput("Cancelled"))).operations
+        )
+    }
+
+    @Test fun operationSummaryPreservesMixedCountsWithoutCollapsingStatuses() {
         val data = build(
             operations = listOf(
-                DashboardOperationInput("Completed"),
+                DashboardOperationInput("Running"),
+                DashboardOperationInput("Waiting"),
+                DashboardOperationInput("Paused"),
+                DashboardOperationInput("Retried"),
+                DashboardOperationInput("Cancelled"),
                 DashboardOperationInput("Failed"),
-                DashboardOperationInput("Paused")
+                DashboardOperationInput("Completed")
             )
         )
-        assertEquals(DashboardOperationsState.Active(1), data.operations)
-
-        val failed = build(operations = listOf(DashboardOperationInput("Failed")))
-        assertEquals(DashboardOperationsState.Failed(1), failed.operations)
-
-        val completed = build(operations = listOf(DashboardOperationInput("Completed")))
-        assertEquals(DashboardOperationsState.Completed(1), completed.operations)
+        assertEquals(DashboardOperationsState(1, 1, 1, 1, 2), data.operations)
     }
 
     @Test fun allDashboardStatesRemainConstructibleWithoutUiOrNetwork() {
