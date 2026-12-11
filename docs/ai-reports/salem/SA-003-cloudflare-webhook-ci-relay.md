@@ -25,7 +25,7 @@ Before implementation, current GitHub state was inspected:
 
 Controller PR: https://github.com/vbv83557-arch/SAMASSVOD_CI/pull/4  
 Branch: `ai/salem/webhook-ci-relay-2026-12-11`  
-Latest controller branch HEAD: `98ae9dd896a299ef36ed73438d2569a739dbb420`
+Latest controller branch HEAD: `1ec81b389404b07ea87380a18fcabf92f73254e5`
 
 Files added in controller repository:
 
@@ -78,7 +78,7 @@ The owner reported creating the Worker and adding both secret names in Cloudflar
 | Worker source and Arabic setup guide committed | PASS | Controller PR #4 |
 | Node test definitions added | PASS (definitions only) | `cloudflare-worker/test/worker.test.js` |
 | Node test workflow added | PASS (definition only) | `.github/workflows/cloudflare-relay-tests.yml` |
-| Node test workflow run | IN_PROGRESS / NOT PASS YET | Run 48840671138 on exact HEAD `98ae9dd896a299ef36ed73438d2569a739dbb420`; runner allocated and checkout step in progress at last observation |
+| Node test workflow run | PASS | Run 48840796889 on exact HEAD `1ec81b389404b07ea87380a18fcabf92f73254e5`; 7 passed, 0 failed, 0 skipped |
 | Cloudflare Worker deployed with this source | NOT RUN | User-created deployment currently predates this PR |
 | KV namespace created and bound | NOT RUN | Requires owner dashboard action |
 | GitHub Webhook created | NOT RUN | Deliberately deferred |
