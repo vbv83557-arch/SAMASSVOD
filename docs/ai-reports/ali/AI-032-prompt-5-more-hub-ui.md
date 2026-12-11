@@ -43,7 +43,7 @@ No changes to `MainActivity.kt`, `Sections.kt`, `SideDrawer.kt`, `SideDrawerNavi
 - Renderer Robolectric tests: 10 targeted cases (host callback dispatch, unavailable no-action, category headings/order, empty state/no placeholders, RTL and LTR, long localized text/accessibility, focus/accessibility, invalid unavailable entry).
 - Total targeted test cases: 18.
 - Local Gradle/Lint: NOT_RUN in this environment; no local repository checkout/Gradle wrapper is available here.
-- CI #48776527154 was queued on the preceding report-bearing HEAD `c576ec8950819375f163d298082c56bdbe552869`; it does not validate this subsequent report correction. Exact-head CI on the new final report-bearing HEAD is required.
+- CI #48776527154 on preceding HEAD `c576ec8950819375f163d298082c56bdbe552869` was CANCELLED before test steps; it does not validate this revision. CI #48776691401 on report HEAD `e538e24e2a8b8c39135d7102b1ddb8d3d3ff7056` was also CANCELLED before test steps. Neither run is a test pass. A fresh exact-head CI run is required after this report correction.
 - Physical Android device, live SAF/OpenList, and production navigation integration: NOT_RUN / OUT OF SCOPE (Prompt 17 or separately authorized host integration).
 
 ## 6. Branch / PR / commit
@@ -65,4 +65,4 @@ No changes to `MainActivity.kt`, `Sections.kt`, `SideDrawer.kt`, `SideDrawerNavi
 - Live device and live-service behavior remain unverified and are not claimed.
 
 ## 9. Next step
-PR #171 is already open as Draft. Await Android scope guard/Lint/Unit-Robolectric/Debug APK CI on the exact final report-bearing HEAD; review the result before handoff. No self-approval or merge. No self-approval or merge.
+PR #171 is already open as Draft. Await Android scope guard/Lint/Unit-Robolectric/Debug APK CI on the exact final report-bearing HEAD; review the result before handoff. No self-approval or merge.
