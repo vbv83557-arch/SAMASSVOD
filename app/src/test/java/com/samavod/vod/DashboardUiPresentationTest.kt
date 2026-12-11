@@ -18,6 +18,7 @@ class DashboardUiPresentationTest {
         indexedFileCount: Int? = 12,
         indexedFolderCount: Int? = 3,
         indexedBytes: Long? = 1536L,
+        duplicateGroupCount: Int? = 4,
         operations: DashboardUiOperations = DashboardUiOperations(runningCount = 1)
     ) = DashboardUiFixture(
         connection = connection,
@@ -30,6 +31,7 @@ class DashboardUiPresentationTest {
         indexedFileCount = indexedFileCount,
         indexedFolderCount = indexedFolderCount,
         indexedBytes = indexedBytes,
+        duplicateGroupCount = duplicateGroupCount,
         operations = operations
     )
 
@@ -164,16 +166,17 @@ class DashboardUiPresentationTest {
     }
 
     @Test
-    fun metricCardsExposeFiveStableDestinationsAndSixShortcuts() {
+    fun metricCardsExposeSixStableDestinationsAndSixShortcuts() {
         val model = DashboardUiPresentation.present(fixture(), DashboardUiLanguage.ENGLISH)
         val destinations = model.metrics.associate { it.id to it.destination }
 
-        assertEquals(5, model.metrics.size)
+        assertEquals(6, model.metrics.size)
         assertEquals(DashboardUiDestination.SOURCES, destinations[DashboardUiMetricId.SAVED_ACCOUNTS])
         assertEquals(DashboardUiDestination.FILE_MANAGER, destinations[DashboardUiMetricId.INDEXED_FILES])
         assertEquals(DashboardUiDestination.FILE_MANAGER, destinations[DashboardUiMetricId.INDEXED_FOLDERS])
         assertEquals(DashboardUiDestination.ANALYTICS, destinations[DashboardUiMetricId.INDEXED_FILE_SIZE])
         assertEquals(DashboardUiDestination.OPERATIONS, destinations[DashboardUiMetricId.ACTIVE_OPERATIONS])
+        assertEquals(DashboardUiDestination.DUPLICATES, destinations[DashboardUiMetricId.DUPLICATE_GROUPS])
         assertEquals(6, model.shortcuts.size)
         assertEquals(
             listOf(
@@ -186,7 +189,7 @@ class DashboardUiPresentationTest {
             ),
             model.shortcuts.map { it.destination }
         )
-        assertFalse(model.metrics.any { it.label.contains("Duplicate", ignoreCase = true) })
+        assertTrue(model.metrics.any { it.id == DashboardUiMetricId.DUPLICATE_GROUPS })
     }
 
     @Test
@@ -225,8 +228,8 @@ class DashboardUiPresentationTest {
             DashboardUiLanguage.ENGLISH
         )
 
-        assertEquals("Running operations: 2", model.operationsSummary)
-        assertEquals("2", model.metrics.first { it.id == DashboardUiMetricId.ACTIVE_OPERATIONS }.value)
+        assertEquals("Active operations: 10", model.operationsSummary)
+        assertEquals("10", model.metrics.first { it.id == DashboardUiMetricId.ACTIVE_OPERATIONS }.value)
         assertEquals(5, fixture(operations = DashboardUiOperations(
             runningCount = 2, waitingCount = 5, pausedCount = 3
         )).operations.waitingCount)
@@ -236,13 +239,38 @@ class DashboardUiPresentationTest {
     }
 
     @Test
-    fun unavailableRunningCountIsNotPresentedAsZero() {
-        val model = DashboardUiPresentation.present(
-            fixture(operations = DashboardUiOperations(runningCount = null, waitingCount = 2, pausedCount = 1)),
-            DashboardUiLanguage.ENGLISH
+    fun activeOperationsIsUnavailableWhenAnyCountIsUnknownOrNegative() {
+        val models = listOf(
+            DashboardUiPresentation.present(
+                fixture(operations = DashboardUiOperations(runningCount = null, waitingCount = 2, pausedCount = 1)),
+                DashboardUiLanguage.ENGLISH
+            ),
+            DashboardUiPresentation.present(
+                fixture(operations = DashboardUiOperations(runningCount = 2, waitingCount = null, pausedCount = 1)),
+                DashboardUiLanguage.ENGLISH
+            ),
+            DashboardUiPresentation.present(
+                fixture(operations = DashboardUiOperations(runningCount = 2, waitingCount = 1, pausedCount = -1)),
+                DashboardUiLanguage.ENGLISH
+            )
         )
-        assertEquals("Running operations: Unavailable", model.operationsSummary)
-        assertNull(model.metrics.first { it.id == DashboardUiMetricId.ACTIVE_OPERATIONS }.value)
+        models.forEach { model ->
+            assertEquals("Active operations: Unavailable", model.operationsSummary)
+            assertNull(model.metrics.first { it.id == DashboardUiMetricId.ACTIVE_OPERATIONS }.value)
+        }
+    }
+
+    @Test
+    fun duplicateGroupsMetricPreservesKnownZeroAndUnavailable() {
+        val known = DashboardUiPresentation.present(fixture(duplicateGroupCount = 6), DashboardUiLanguage.ENGLISH)
+        val zero = DashboardUiPresentation.present(fixture(duplicateGroupCount = 0), DashboardUiLanguage.ENGLISH)
+        val unavailable = DashboardUiPresentation.present(fixture(duplicateGroupCount = null), DashboardUiLanguage.ENGLISH)
+
+        assertEquals("6", known.metrics.first { it.id == DashboardUiMetricId.DUPLICATE_GROUPS }.value)
+        assertEquals("0", zero.metrics.first { it.id == DashboardUiMetricId.DUPLICATE_GROUPS }.value)
+        assertNull(unavailable.metrics.first { it.id == DashboardUiMetricId.DUPLICATE_GROUPS }.value)
+        assertEquals(DashboardUiDestination.DUPLICATES,
+            known.metrics.first { it.id == DashboardUiMetricId.DUPLICATE_GROUPS }.destination)
     }
 
     @Test

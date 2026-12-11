@@ -1,7 +1,6 @@
 package com.samavod.vod
 
 import android.content.Context
-import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 
@@ -11,8 +10,7 @@ internal object DashboardUiRenderer {
         context: Context,
         model: DashboardUiModel,
         rtl: Boolean,
-        onNavigate: (DashboardUiDestination) -> Unit,
-        onRefresh: (DashboardUiRefreshDecision) -> Unit
+        onNavigate: (DashboardUiDestination) -> Unit
     ): LinearLayout {
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -24,37 +22,6 @@ internal object DashboardUiRenderer {
             )
             layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
-
-        val header = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutDirection = root.layoutDirection
-        }
-        val title = UiKit.text(context, if (rtl) "لوحة التحكم" else "Dashboard", 22f, Ds.ink(), true)
-        header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        val refresh = UiKit.button(context, if (rtl) "تحديث ↻" else "Refresh ↻") {
-            onRefresh(model.refreshDecision)
-        }.apply {
-            tag = REFRESH_TAG
-            isEnabled = model.refreshEnabled
-            alpha = if (isEnabled) 1f else 0.55f
-        }
-        header.addView(refresh)
-        root.addView(header)
-
-        val status = UiKit.card(context).apply {
-            tag = ACCOUNT_SUMMARY_TAG
-            addView(UiKit.text(context, model.connectionLabel, 13f, Ds.teal(), true))
-            addView(UiKit.text(context, model.dataStateLabel, 12f, Ds.muted(), true))
-            addView(UiKit.text(context, model.accountSummary, 13f, Ds.ink(), true))
-            addView(UiKit.text(context, model.indexSummary, 12f, Ds.muted()))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { onNavigate(DashboardUiDestination.SOURCES) }
-        }
-        root.addView(status, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = UiKit.dp(context, 12)
-        })
 
         val metricsTitle = UiKit.text(context, if (rtl) "نظرة عامة" else "OVERVIEW", 12f, Ds.muted(), true)
         root.addView(metricsTitle, LinearLayout.LayoutParams(-1, -2).apply {
@@ -112,21 +79,7 @@ internal object DashboardUiRenderer {
             })
         }
 
-        val operations = UiKit.card(context).apply {
-            tag = OPERATIONS_SUMMARY_TAG
-            addView(UiKit.text(context, if (rtl) "مركز العمليات" else "OPERATIONS CENTER", 12f, Ds.muted(), true))
-            addView(UiKit.text(context, model.operationsSummary, 14f, Ds.ink(), true))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { onNavigate(DashboardUiDestination.OPERATIONS) }
-        }
-        root.addView(operations, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = UiKit.dp(context, 12)
-        })
         return root
     }
 
-    const val REFRESH_TAG = "dashboard-refresh"
-    const val ACCOUNT_SUMMARY_TAG = "dashboard-account-summary"
-    const val OPERATIONS_SUMMARY_TAG = "dashboard-operations-summary"
 }

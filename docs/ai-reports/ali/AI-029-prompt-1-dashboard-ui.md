@@ -266,3 +266,27 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 - هذا الملحق ينشئ commit تقرير جديداً؛ يلزم CI على exact report-bearing HEAD الجديد.
 - لا production adapter أو Activity wiring؛ KH-013 / PR #155 ما زال بانتظار exact-head CI ومراجعة سالم. لا يُعلن Prompt 1 مكتملًا على مستوى المشروع قبل اعتماد عقد KH-013 وتحديد/اعتماد seam التكامل.
 - لا هاتف فعلي أو OpenList/SAF حي تم اختباره؛ تبقى اختبارات Prompt 17 مؤجلة.
+
+
+## تصحيح مراجعة سالم — عقد المقاييس وRenderer (2026-12-11)
+
+[VERIFIED] عالجت توضيح سالم الأخير في PR #156 / Issue #77 ضمن ملفات AI-029 الخمسة فقط، دون تعديل MainActivity أو عقد KH-013 أو ملفات خالد.
+
+- Active operations يحافظ على معنى Home الحالي: مجموع Running + Waiting + Paused فقط إذا كانت القيم الثلاث كلها معروفة وغير سالبة؛ تبقى الحقول مستقلة، وتكون القيمة Unavailable إذا نقص أي count أو كان سالباً.
+- أُعيد Duplicate groups إلى قائمة metrics كمدخل UI مستقل `duplicateGroupCount: Int?` مصدره host-owned. لا يُضاف إلى `DashboardData` ولا ينفذ هذا المكوّن استعلاماً أو adapter.
+- Renderer أصبح يرسم metrics وshortcuts فقط. أزيل Dashboard header/refresh وstatus/account card وOperations Center card لأنها عناصر host-owned موجودة في Home.
+- بقيت حالات البيانات والاتصال وRefresh decision في presentation model لاستهلاك host المستقبلي؛ لا يدعي Renderer أنه يملكها أو يعيد رسمها.
+- أضيفت اختبارات Active sum وnull/negative وDuplicate known/zero/unavailable، واختبارات Robolectric لعدم رسم بطاقات host-owned وللتنقل من metric/shortcut مع RTL/LTR.
+
+### بوابة KH-013
+
+[VERIFIED] قُبل KH-013 / PR #155 ودمج في main؛ current main عند بدء هذا التصحيح هو `6e070508a82e29e970ce4ff3181ba72a1c2f9656`. القبول محدود بعقد DashboardData فقط، ولا يمنح هذا الفرع صلاحية adapter أو MainActivity wiring. تبقى نقطة تكامل الإنتاج منفصلة وتحتاج تكليف/allowlist من سالم.
+
+### التحقق والتسليم
+
+- الملفات الخمسة فقط: Presentation، Renderer، اختبارات Presentation، اختبارات Renderer، وهذا التقرير.
+- فرع: `ai/ali/prompt-1-dashboard-ui`; PR #156 Draft/Open.
+- CI #1186 / run `48754577116` SUCCESS على الرأس السابق `05b544a50afe939b2fc1e5894f9c3eba5656f59c` فقط؛ لا يغطي هذا التصحيح.
+- Gradle محلياً: NOT_RUN؛ لا يوجد checkout/Gradle wrapper في بيئة هذه الجلسة.
+- CI على exact report-bearing HEAD الجديد: مطلوب بعد رفع التصحيح. الهاتف الفعلي وOpenList/SAF live: NOT_RUN ومؤجل إلى Prompt 17.
+- الحالة: SUBMITTED / CHANGES_REQUIRED؛ لا self-approval ولا merge. سالم يحتفظ بقرار القبول والدمج وتحديد seam الإنتاج.

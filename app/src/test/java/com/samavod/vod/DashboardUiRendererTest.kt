@@ -4,7 +4,6 @@ import android.view.View
 import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +28,7 @@ class DashboardUiRendererTest {
         indexedFileCount = 8,
         indexedFolderCount = 2,
         indexedBytes = 2048L,
+        duplicateGroupCount = 3,
         operations = DashboardUiOperations(runningCount = 1, waitingCount = 2, pausedCount = 3)
     )
 
@@ -55,34 +55,38 @@ class DashboardUiRendererTest {
         connection: DashboardUiConnection = DashboardUiConnection.CONNECTED,
         dataState: DashboardUiDataState = DashboardUiDataState.Success,
         rtl: Boolean = false,
-        onNavigate: (DashboardUiDestination) -> Unit = {},
-        onRefresh: (DashboardUiRefreshDecision) -> Unit = {}
+        onNavigate: (DashboardUiDestination) -> Unit = {}
     ): android.widget.LinearLayout {
         val model = DashboardUiPresentation.present(fixture(connection, dataState), if (rtl) {
             DashboardUiLanguage.ARABIC
         } else DashboardUiLanguage.ENGLISH)
         return DashboardUiRenderer.render(
-            RuntimeEnvironment.getApplication(), model, rtl, onNavigate, onRefresh
+            RuntimeEnvironment.getApplication(), model, rtl, onNavigate
         )
     }
 
     @Test
-    fun rendererShowsDashboardContentAndRoutesStatusAndMetricCards() {
+    fun rendererShowsOnlyMetricsAndShortcutsAndRoutesMetricClicks() {
         val destinations = mutableListOf<DashboardUiDestination>()
         val root = render(onNavigate = { destinations += it })
-
         val labels = allText(root)
-        assertTrue(labels.contains("Dashboard"))
-        assertTrue(labels.contains("CONNECTED"))
-        assertTrue(labels.contains("Dashboard data loaded"))
-        assertTrue(labels.contains("Indexed files"))
-        assertTrue(labels.contains("Running operations: 1"))
-        assertNotNull(findByTag(root, DashboardUiRenderer.REFRESH_TAG))
 
-        assertTrue(findByTag(root, DashboardUiRenderer.ACCOUNT_SUMMARY_TAG)!!.performClick())
+        assertTrue(labels.contains("OVERVIEW"))
+        assertTrue(labels.contains("Indexed files"))
+        assertTrue(labels.contains("Duplicate groups"))
+        assertTrue(labels.contains("QUICK ACTIONS"))
+        assertFalse(labels.contains("Dashboard"))
+        assertFalse(labels.contains("CONNECTED"))
+        assertFalse(labels.contains("Dashboard data loaded"))
+        assertFalse(labels.contains("OPERATIONS CENTER"))
+        assertNull(findByTag(root, "dashboard-refresh"))
+        assertNull(findByTag(root, "dashboard-account-summary"))
+        assertNull(findByTag(root, "dashboard-operations-summary"))
+
         assertTrue(findByTag(root, DashboardUiMetricId.INDEXED_FILES)!!.performClick())
+        assertTrue(findByTag(root, DashboardUiMetricId.DUPLICATE_GROUPS)!!.performClick())
         assertEquals(
-            listOf(DashboardUiDestination.SOURCES, DashboardUiDestination.FILE_MANAGER),
+            listOf(DashboardUiDestination.FILE_MANAGER, DashboardUiDestination.DUPLICATES),
             destinations
         )
     }
@@ -101,14 +105,17 @@ class DashboardUiRendererTest {
     }
 
     @Test
-    fun refreshButtonIsDisabledWhileConnectingAndDispatchesDecisionOtherwise() {
-        val connectingRoot = render(connection = DashboardUiConnection.CONNECTING)
-        assertFalse(findByTag(connectingRoot, DashboardUiRenderer.REFRESH_TAG)!!.isEnabled)
-
-        var refreshDecision: DashboardUiRefreshDecision? = null
-        val readyRoot = render(onRefresh = { refreshDecision = it })
-        assertTrue(findByTag(readyRoot, DashboardUiRenderer.REFRESH_TAG)!!.performClick())
-        assertEquals(DashboardUiRefreshDecision.ConnectAccount(11L), refreshDecision)
+    fun rendererDoesNotDuplicateHostOwnedHeaderStatusOrOperationsCards() {
+        val root = render()
+        val labels = allText(root)
+        assertFalse(labels.contains("Dashboard"))
+        assertFalse(labels.contains("CONNECTED"))
+        assertFalse(labels.contains("Primary"))
+        assertFalse(labels.contains("OPERATIONS CENTER"))
+        assertFalse(labels.contains("Running operations:"))
+        assertNull(findByTag(root, "dashboard-refresh"))
+        assertNull(findByTag(root, "dashboard-account-summary"))
+        assertNull(findByTag(root, "dashboard-operations-summary"))
     }
 
     @Test
@@ -117,23 +124,12 @@ class DashboardUiRendererTest {
 
         assertEquals(View.LAYOUT_DIRECTION_RTL, root.layoutDirection)
         val labels = allText(root)
-        assertTrue(labels.contains("لوحة التحكم"))
-        assertTrue(labels.contains("متصل"))
-        assertTrue(labels.contains("تم تحميل بيانات اللوحة"))
+        assertFalse(labels.contains("لوحة التحكم"))
+        assertFalse(labels.contains("متصل"))
+        assertFalse(labels.contains("تم تحميل بيانات اللوحة"))
         assertTrue(labels.contains("الملفات المفهرسة"))
+        assertTrue(labels.contains("مجموعات التكرار"))
     }
 
-    @Test
-    fun rendererDisplaysEachExplicitDataState() {
-        val expected = mapOf(
-            DashboardUiDataState.Loading to "Loading dashboard data",
-            DashboardUiDataState.Success to "Dashboard data loaded",
-            DashboardUiDataState.Empty to "No dashboard data",
-            DashboardUiDataState.Error to "Dashboard data unavailable",
-            DashboardUiDataState.PartialData to "Some dashboard data is unavailable"
-        )
-        expected.forEach { (state, label) ->
-            assertTrue(label, allText(render(dataState = state)).contains(label))
-        }
-    }
+
 }

@@ -17,6 +17,8 @@ internal data class DashboardUiFixture(
     val indexedFileCount: Int?,
     val indexedFolderCount: Int?,
     val indexedBytes: Long?,
+    /** Host-owned UI metric input; not part of the KH-013 DashboardData contract. */
+    val duplicateGroupCount: Int?,
     val operations: DashboardUiOperations
 )
 
@@ -38,7 +40,7 @@ internal enum class DashboardUiIndex {
     EMPTY, INDEXING, UP_TO_DATE, STALE, FAILED, OFFLINE
 }
 
-/** Counts remain independent; the Active Operations card reads runningCount only. */
+/** Counts remain independent; Active Operations is derived only when all three inputs are valid. */
 internal data class DashboardUiOperations(
     val runningCount: Int?,
     val waitingCount: Int? = null,
@@ -105,7 +107,7 @@ internal object DashboardUiPresentation {
             dataStateLabel = dataStateLabel(input.dataState, ar),
             accountSummary = accountSummary(input, ar),
             indexSummary = indexSummary(input.index, ar),
-            operationsSummary = operationsSummary(input.operations.runningCount, ar),
+            operationsSummary = operationsSummary(activeOperationsCount(input.operations), ar),
             metrics = metrics(input, ar),
             shortcuts = shortcuts(ar),
             refreshEnabled = input.connection != DashboardUiConnection.CONNECTING,
@@ -153,10 +155,16 @@ internal object DashboardUiPresentation {
         DashboardUiIndex.OFFLINE -> if (ar) "الفهرس غير متاح دون اتصال" else "Index unavailable offline"
     }
 
-    private fun operationsSummary(runningCount: Int?, ar: Boolean): String {
-        val running = runningCount?.takeIf { it >= 0 }
-            ?: return if (ar) "العمليات قيد التنفيذ: غير متاح" else "Running operations: Unavailable"
-        return if (ar) "العمليات قيد التنفيذ: $running" else "Running operations: $running"
+    private fun activeOperationsCount(operations: DashboardUiOperations): Long? {
+        val counts = listOf(operations.runningCount, operations.waitingCount, operations.pausedCount)
+        if (counts.any { it == null || it < 0 }) return null
+        return counts.sumOf { it!!.toLong() }
+    }
+
+    private fun operationsSummary(activeCount: Long?, ar: Boolean): String {
+        val count = activeCount
+            ?: return if (ar) "العمليات النشطة: غير متاح" else "Active operations: Unavailable"
+        return if (ar) "العمليات النشطة: $count" else "Active operations: $count"
     }
 
     private fun metrics(input: DashboardUiFixture, ar: Boolean): List<DashboardUiMetric> {
@@ -164,7 +172,8 @@ internal object DashboardUiPresentation {
         val fileValue = input.indexedFileCount?.takeIf { it >= 0 }?.toString()
         val folderValue = input.indexedFolderCount?.takeIf { it >= 0 }?.toString()
         val sizeValue = input.indexedBytes?.takeIf { it >= 0L }?.let(::formatIndexedBytes)
-        val runningValue = input.operations.runningCount?.takeIf { it >= 0 }?.toString()
+        val activeValue = activeOperationsCount(input.operations)?.toString()
+        val duplicateValue = input.duplicateGroupCount?.takeIf { it >= 0 }?.toString()
 
         return listOf(
             DashboardUiMetric(
@@ -194,8 +203,14 @@ internal object DashboardUiPresentation {
             DashboardUiMetric(
                 DashboardUiMetricId.ACTIVE_OPERATIONS,
                 if (ar) "العمليات النشطة" else "Active operations",
-                runningValue,
+                activeValue,
                 DashboardUiDestination.OPERATIONS
+            ),
+            DashboardUiMetric(
+                DashboardUiMetricId.DUPLICATE_GROUPS,
+                if (ar) "مجموعات التكرار" else "Duplicate groups",
+                duplicateValue,
+                DashboardUiDestination.DUPLICATES
             )
         )
     }
