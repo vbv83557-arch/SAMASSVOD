@@ -8,6 +8,11 @@ internal data class CloudDuplicateCleanupPlan(
 
 /** Keeps at least one verified cloud copy in every duplicate group touched by a delete request. */
 internal object CloudDuplicateCleanupPolicy {
+    /** Cancellation from a repository verification must stop the whole destructive batch. */
+    fun throwIfCancelled(result: ApiResult<*>) {
+        if (result == ApiResult.Cancelled) throw InterruptedException("Cloud duplicate verification cancelled")
+    }
+
     fun key(item: CloudDuplicateItem): String = item.account.baseUrl + "::" + item.file.path
 
     private fun newest(items: List<CloudDuplicateItem>): CloudDuplicateItem? =
