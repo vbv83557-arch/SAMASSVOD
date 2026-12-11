@@ -95,3 +95,10 @@
 - PRs الوثائق القديمة #158/#153/#140/#135/#134 محفوظة تاريخياً وليست مهاماً نشطة.
 
 لا دمج لمجرد CI أخضر. سالم وحده يراجع diff كاملاً، exact-head CI، سلامة البيانات والأمان والتوافق، ويقرر القبول والدمج. لا تحذف فروعاً أو تقارير تاريخية.
+
+## AI-032 / Prompt 5 More Hub UI — تكليف جديد — 2026-12-11
+
+- Ali assigned an isolated host-consumable presentation/renderer slice on `ai/ali/prompt-5-more-hub-ui` (base main `719722c945a7e838eb55bc7cff4f19c31be400a5`).
+- Five-file allowlist only: MoreHubUiPresentation.kt, MoreHubUiRenderer.kt, two focused tests, and `docs/ai-reports/ali/AI-032-prompt-5-more-hub-ui.md`.
+- MainActivity, Sections, SideDrawer, SideDrawerNavigation and production navigation/API/DB/operations are denied. KH-017 remains Khaled's integration/feature ownership; AI-032 does not complete Prompt 5.
+- Status: ASSIGNED; implementation not yet verified. Official scope: Issue #77 comment 7619058062.
