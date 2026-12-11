@@ -2179,7 +2179,7 @@ class MainActivity:Activity(){
         if(summary.largestFiles.isEmpty())largestCard.addView(UiKit.text(this,if(ar)"لا توجد ملفات مفهرسة لعرضها." else "No indexed files to rank.",13f,Ds.muted()))
         else summary.largestFiles.forEachIndexed{index,item->
             largestCard.addView(UiKit.text(this,"${index+1}. ${item.name}",13f,Ds.ink(),true))
-            largestCard.addView(UiKit.text(this,"${item.account} • ${insights.readable(item.size)}\n${item.path}",11f,Ds.muted()).apply{maxLines=2;setEllipsize(android.text.TextUtils.TruncateAt.END)})
+            largestCard.addView(UiKit.text(this,"${item.account} • ${insights.readable(item.size)}\\n${item.path}",11f,Ds.muted()).apply{maxLines=2;setEllipsize(android.text.TextUtils.TruncateAt.END)})
         }
         addCard(p,largestCard)
 
