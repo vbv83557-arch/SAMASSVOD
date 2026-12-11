@@ -214,7 +214,7 @@ class DashboardUiPresentationTest {
     }
 
     @Test
-    fun activeOperationsUsesRunningCountWithoutAggregatingWaitingOrPaused() {
+    fun activeOperationsAggregatesRunningWaitingAndPaused() {
         val model = DashboardUiPresentation.present(
             fixture(
                 operations = DashboardUiOperations(
