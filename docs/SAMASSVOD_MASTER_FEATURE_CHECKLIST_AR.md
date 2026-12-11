@@ -558,3 +558,30 @@ CI run `48754577116` SUCCESS على HEAD السابق `05b544a50afe939b2fc1e5894
 - KH-014/KH-015/KH-016 لم تبدأ؛ Prompt 17 NOT_STARTED، والاختبارات الحية NOT_RUN/DEFERRED.
 
 للحالة الحية والتكليفات الدقيقة استخدم Issue #77 وملفات STATUS_HANDOFF وPROJECT_EXECUTION_STATUS.
+
+## تحديث قائمة الميزات الرئيسية — 2026-12-11 13:36 (+03:00)
+
+- [x] KH-013 DashboardData contract — PR #155 merged.
+- [ ] AI-029 Dashboard UI presentation — changes required; CI green لا يساوي قبولاً.
+- [ ] Dashboard production integration — غير مكتمل.
+- [x] SA-001 OpenList API/auth/session contract — merged سابقاً.
+- [ ] KH-014 File Manager core — لم يبدأ.
+- [ ] AI-030 File Manager interactions — لا يعتبر مكتملاً على مستوى Prompt 2 حتى التكامل/المراجعة المحددة.
+- [ ] SA-002 duplicate cleanup safety — قيد المراجعة؛ 25 targeted tests، exact-head CI قيد التنفيذ.
+- [ ] KH-015 duplicate discovery — لم يبدأ.
+- [ ] KH-016 Operations lifecycle — لم يبدأ.
+- [ ] Prompt 17 final QA — لم يبدأ.
+
+## [VERIFIED] أحدث حالة تشغيلية — 2026-12-11 13:36 (+03:00)
+
+- Current `main`: `6e070508a82e29e970ce4ff3181ba72a1c2f9656`.
+- Main CI `48760239304`: SUCCESS على SHA نفسه.
+- KH-013 / PR #155: MERGED؛ القبول يخص DashboardData contract فقط، ولا يعني اكتمال ربط Dashboard بالإنتاج.
+- AI-029 / PR #156: HEAD `d1a37de5c2d701d83f7d203c8d00924182873c23`؛ CI `48760490890` SUCCESS، لكن CHANGES_REQUIRED. ما زال Renderer يرسم header/status/account/Operations cards، Active Operations يستخدم runningCount وحده، وDuplicate groups metric مفقود. راجع أحدث تعليق سالم في PR.
+- SA-002 / PR #162: branch `ai/salem/prompt-3-duplicate-safety`، متزامن 50 ahead / 0 behind، diff تسعة ملفات مسموحة. أضيف تصحيح إلغاء Cloud verification واختبار regression؛ 25 اختباراً مخصصاً (7 local policy + 7 local engine + 11 cloud policy). Code HEAD `3ff6d9f33f92de118d2fb43785351f99ed230d1a`؛ CI `48765810159` IN_PROGRESS. التقرير يحتاج ملحقاً بنتيجة هذا التشغيل ثم exact-head CI جديد.
+- Docs / PR #160: HEAD الحالي قبل هذا التحديث `c5eee04a11c0dc108290d7f1fd42df68f22dbfed`؛ CI `48760573295` SUCCESS، compare 73 ahead / 0 behind. هذا الملحق ينشئ HEAD جديداً ويستلزم CI جديداً.
+- KH-014 / Prompt 2: لم يبدأ. لا تنشئ فرعاً أو تعدل MainActivity قبل إغلاق SA-002 لأنه يملك MainActivity حالياً. بعد دمج SA-002، يبدأ خالد KH-014 وفق allowlist مستقلة. AI-030 ينتظر KH-014.
+- KH-015 وKH-016 وKH-017 لم تبدأ؛ Prompt 17 NOT_STARTED.
+- Physical device, live SAF/OpenList, playback, install/upgrade/restore: NOT_RUN / DEFERRED إلى Prompt 17.
+
+لا تُحسب نتيجة CI القديمة على SHA سابق نجاحاً للرأس الحالي. لا merge قبل diff كامل وCI exact-head ومراجعة سالم. Issue #77 هو سجل التنسيق الرسمي.
