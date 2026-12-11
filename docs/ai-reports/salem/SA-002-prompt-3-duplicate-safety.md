@@ -38,3 +38,46 @@ IN_PROGRESS — مراجعة مستقلة وتنفيذ gap-closure على فرع
 - لا تعديل لقاعدة البيانات أو schema أو OpenList routes/auth.
 - لا SAF provider حي أو هاتف حقيقي في هذه المهمة؛ هذه الاختبارات مؤجلة إلى Prompt 17.
 - CI exact-head مطلوب بعد اكتمال التعديلات.
+
+
+## التنفيذ الحالي — 2026-12-11
+
+[VERIFIED] تم تنفيذ التغييرات التالية على الفرع المخصص:
+
+### Local duplicate cleanup
+- أضيفت `LocalDuplicateCleanupPlan` لتقسيم المحدد إلى deletable / retained / stale؛ أي URI لم يعد ضمن مجموعة Hash مكررة حالية لا يدخل خطة الحذف.
+- أضيف `DuplicateCleanupEngine.removeDuplicates` منفصل عن الحذف العام في Library.
+- قبل كل حذف، يعاد بناء مجموعات المكررات ويُتحقق من وجود مستند SAF عبر `FileOps.exists`. عند تعذر التحقق أو تغير المجموعة يتم التجاوز؛ لا يستمر الحذف اعتماداً على selection قديمة.
+- النتيجة مفصلة إلى deleted / failed / skipped / retained، وتظهر المسارات/URIs الكاملة في شاشة النتائج.
+- بطاقات المكررات المحلية تعرض URI الكامل، وحوار التأكيد يسرد العناصر المحددة والنسخ المحتفظ بها والعناصر stale.
+
+### Cloud duplicate cleanup
+- مجموعات المجلدات المبنية على تطابق الاسم فقط أصبحت review-only: لا تدخل في `olderKeys` أو deletable plan، ومربعات تحديدها معطلة.
+- أضيف `matchesSnapshot` للتحقق من path/type/size/modified/hash قبل الحذف.
+- حوار التأكيد يعرض المسارات الكاملة للحذف والاحتفاظ.
+- أثناء تنفيذ العملية يعاد التحقق من النسخة المحتفظ بها والعنصر المراد حذفه مباشرة قبل كل حذف.
+- يستخدم التنفيذ `deleteIfPresent`، وتُرفق المسارات برسائل الفشل؛ تقدم العملية يبقى محفوظاً في Operations Queue عند فشل عنصر لاحق.
+
+### الملفات المتغيرة
+- `DuplicateCleanupPolicy.kt`
+- `DuplicateCleanupEngine.kt`
+- `CloudDuplicateCleanupPolicy.kt`
+- `FileOps.kt`
+- `MainActivity.kt`
+- `DuplicateCleanupPolicyTest.kt`
+- `CloudDuplicateCleanupPolicyTest.kt`
+- هذا التقرير.
+
+### اختبارات regression المضافة/المحدثة
+- Local policy: stale selection خارج المجموعات، نسخة واحدة متبقية، تحديد كامل، تحديد جزئي، مجموعات متعددة.
+- Cloud policy: منع حذف folder name-only، عدم auto-select للمجلدات، الاحتفاظ بنسخة لكل مجموعة، timestamp parsing، ورفض snapshot متغير (path/type/size/modified/hash).
+- العدد الحالي: 7 اختبارات local policy و6 اختبارات cloud policy.
+- Local Gradle/Lint: NOT_RUN لعدم توفر checkout محلي وGradle wrapper في بيئة التنفيذ.
+- CI exact-head: PENDING؛ لم يُنشأ PR بعد في لحظة هذا التحديث.
+- SAF provider حي / هاتف فعلي / OpenList live: NOT_RUN، مؤجل إلى Prompt 17.
+
+### مراجعة ذاتية أولية وملاحظات
+- لم تتغير قاعدة البيانات أو schema أو OpenList routes/auth أو اكتشاف المكررات.
+- الحذف العام من Library بقي على المسار القديم؛ التغيير الأكثر صرامة محصور في زر Duplicate cleanup المحلي.
+- يجب مراجعة MainActivity diff بعناية بسبب حجم الملف، والتحقق من أن عدم القدرة على query لمستند SAF يؤدي إلى skip لا حذف.
+- لا أعتبر المهمة ACCEPTED قبل CI exact final HEAD ومراجعة diff كاملة واختبارات CI.
