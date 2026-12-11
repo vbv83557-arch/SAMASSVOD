@@ -95,7 +95,9 @@ SUBMITTED
 - Main synchronization: merged `origin/main` at `517b0ed728014fe754e48c53efd85c2adda0bb53` with a normal merge and no rebase or force-push. The post-merge diff remains limited to the three authorized files listed above.
 - Tested in CI run `48742655369` on exact synchronized code HEAD `209905479c284eadef2874b2e5f4722089a1ea4e`: scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
 - Debug artifact: `16500670008`, `samavod-debug-f9fe15dfc168b3e9bcccee7b5ac58408ee97f63e`, 3,916,018 bytes.
-- A final exact-head CI run is required after this report-only evidence append; prior runs do not cover the new report-bearing HEAD.
+- Final exact-head CI run `48743493747` passed on report-bearing HEAD `add02d4c24e04a4d1826b62663d8da2e08733a07`: scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
+- Debug artifact: `16498914423`, `samavod-debug-6db8c98e9981ab0604c94cd2f68b13df81a91cd3`, 3,919,178 bytes.
+- This artifact evidence is a report-only append; a final CI run is required on the new report-bearing HEAD after it is pushed.
 - Not Tested locally: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
 - Not Tested: هاتف Android فعلي، OpenList حي، SAF حي، playback واقعي؛ هذه الاختبارات مؤجلة إلى Prompt 17.
 - Deferred: production wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.
