@@ -29,9 +29,15 @@ internal object DuplicateCleanupPolicy {
             if (selected.isEmpty()) return@forEach
 
             val unselected = group.filterNot { it.uri in requestedUris }
-            val survivor = newest(unselected.ifEmpty { group }) ?: return@forEach
-            retained += survivor.uri
-            selected.filterNot { it.uri == survivor.uri }.forEach { deletable += it.uri }
+            if (unselected.isNotEmpty()) {
+                // Every unselected copy remains untouched; list all of them in the confirmation.
+                retained += unselected.map { it.uri }
+                deletable += selected.map { it.uri }
+            } else {
+                val survivor = newest(group) ?: return@forEach
+                retained += survivor.uri
+                selected.filterNot { it.uri == survivor.uri }.forEach { deletable += it.uri }
+            }
         }
 
         return LocalDuplicateCleanupPlan(deletable, retained, stale)
