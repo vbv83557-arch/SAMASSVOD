@@ -1,12 +1,14 @@
 package com.samavod.vod
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CloudDuplicateCleanupPolicyTest {
-    private fun candidate(account: String, path: String, modified: String, directory: Boolean = false): CloudDuplicateItem {
+    private fun candidate(account: String, path: String, modified: String, directory: Boolean = false, hash: String? = null): CloudDuplicateItem {
         val profile = AccountProfile(1, account, "https://$account.example", "token", "FULL", false, true)
-        val file = FileItem(path.substringAfterLast('/'), path, directory, 100, modified)
+        val file = FileItem(path.substringAfterLast('/'), path, directory, 100, modified, hash = hash)
         return CloudDuplicateItem(profile, file)
     }
 
@@ -21,6 +23,7 @@ class CloudDuplicateCleanupPolicyTest {
 
         assertEquals(setOf(CloudDuplicateCleanupPolicy.key(old)), plan.deletableKeys)
         assertEquals(setOf(CloudDuplicateCleanupPolicy.key(newest)), plan.retainedKeys)
+        assertTrue(plan.reviewOnlyKeys.isEmpty())
     }
 
     @Test
@@ -36,23 +39,38 @@ class CloudDuplicateCleanupPolicyTest {
     }
 
     @Test
-    fun protectsOneSurvivorPerGroupIncludingFolders() {
-        val first = candidate("one", "/a", "2026-01-01T00:00:00Z", true)
-        val second = candidate("two", "/b", "2026-02-01T00:00:00Z", true)
+    fun folderNameMatchesAreReviewOnlyAndNeverAutoSelectedForDeletion() {
+        val first = candidate("one", "/a", "2026-01-01T00:00:00Z", directory = true)
+        val second = candidate("two", "/b", "2026-02-01T00:00:00Z", directory = true)
+        val group = RemoteDuplicateGroup("folders", "folder name match", listOf(first, second), true)
+        val keys = setOf(CloudDuplicateCleanupPolicy.key(first), CloudDuplicateCleanupPolicy.key(second))
+
+        val plan = CloudDuplicateCleanupPolicy.plan(listOf(group), keys)
+
+        assertTrue(plan.deletableKeys.isEmpty())
+        assertTrue(plan.retainedKeys.isEmpty())
+        assertEquals(keys, plan.reviewOnlyKeys)
+        assertTrue(CloudDuplicateCleanupPolicy.olderKeys(listOf(group)).isEmpty())
+    }
+
+    @Test
+    fun protectsOneSurvivorPerGroupAcrossFilesAndFolders() {
+        val first = candidate("one", "/a", "2026-01-01T00:00:00Z", directory = true)
+        val second = candidate("two", "/b", "2026-02-01T00:00:00Z", directory = true)
         val third = candidate("three", "/c", "2026-03-01T00:00:00Z")
         val fourth = candidate("four", "/d", "2026-04-01T00:00:00Z")
         val groups = listOf(
             RemoteDuplicateGroup("folders", "folder name match", listOf(first, second), true),
-            RemoteDuplicateGroup("files", "hash match", listOf(third, fourth), false),
+            RemoteDuplicateGroup("files", "hash match", listOf(third, fourth), false)
         )
         val requested = groups.flatMap { it.items }.mapTo(linkedSetOf(), CloudDuplicateCleanupPolicy::key)
 
         val plan = CloudDuplicateCleanupPolicy.plan(groups, requested)
 
-        assertEquals(setOf(CloudDuplicateCleanupPolicy.key(second), CloudDuplicateCleanupPolicy.key(fourth)), plan.retainedKeys)
-        assertEquals(setOf(CloudDuplicateCleanupPolicy.key(first), CloudDuplicateCleanupPolicy.key(third)), plan.deletableKeys)
+        assertEquals(setOf(CloudDuplicateCleanupPolicy.key(fourth)), plan.retainedKeys)
+        assertEquals(setOf(CloudDuplicateCleanupPolicy.key(third)), plan.deletableKeys)
+        assertEquals(setOf(CloudDuplicateCleanupPolicy.key(first), CloudDuplicateCleanupPolicy.key(second)), plan.reviewOnlyKeys)
     }
-
 
     @Test
     fun selectsOlderCopiesUsingParsedTimestampsRatherThanLexicographicOrder() {
@@ -61,5 +79,16 @@ class CloudDuplicateCleanupPolicyTest {
         val group = RemoteDuplicateGroup("same hash", "hash match", listOf(older, newer), false)
 
         assertEquals(setOf(CloudDuplicateCleanupPolicy.key(older)), CloudDuplicateCleanupPolicy.olderKeys(listOf(group)))
+    }
+
+    @Test
+    fun snapshotValidationRejectsChangedPathTypeSizeModifiedOrHash() {
+        val original = candidate("one", "/movie.mp4", "2026-01-01T00:00:00Z", hash = "abc")
+        assertTrue(CloudDuplicateCleanupPolicy.matchesSnapshot(original, original.file))
+        assertFalse(CloudDuplicateCleanupPolicy.matchesSnapshot(original, original.file.copy(path = "/renamed.mp4")))
+        assertFalse(CloudDuplicateCleanupPolicy.matchesSnapshot(original, original.file.copy(isDirectory = true)))
+        assertFalse(CloudDuplicateCleanupPolicy.matchesSnapshot(original, original.file.copy(size = 101)))
+        assertFalse(CloudDuplicateCleanupPolicy.matchesSnapshot(original, original.file.copy(modified = "2026-01-02T00:00:00Z")))
+        assertFalse(CloudDuplicateCleanupPolicy.matchesSnapshot(original, original.file.copy(hash = "different")))
     }
 }
