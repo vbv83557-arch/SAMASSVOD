@@ -44,3 +44,16 @@
 ## حماية السجل
 
 هذا التقرير يثبت الدمج المحدود أعلاه فقط. لا يحل محل تقارير علي أو خالد ولا يغيّرها. تقارير علي الجديدة تبقى في `docs/ai-reports/ali/` وتقارير خالد في `docs/ai-reports/khaled/` وتقارير سالم في `docs/ai-reports/salem/`.
+
+
+## مراجعة سالم ودمج AI-031 — 2026-12-11
+
+[VERIFIED] راجع سالم diff الكامل وملف `OperationsCenterUiTest.kt` والتقرير، وقبل AI-031 ضمن نطاق test-only. شملت المراجعة ثمانية اختبارات Robolectric للعرض، الحالات، العربية، والتفاعلات الفعلية cancel/retry مع OperationQueue. لم تتغير ملفات الإنتاج أو DB أو OpenList أو MainActivity.
+
+- PR: #161 — ACCEPTED / MERGED.
+- Exact report-bearing HEAD: `9dbddc2d9c882549fffcd4dff77e946ad6432e10`.
+- CI #1158 / run `48750083081`: SUCCESS على exact HEAD.
+- Merge SHA: `fb6b6756399bdef864a46080d22e61e81a2d6d9f`.
+- Main CI #1184 / run `48753877228`: SUCCESS على merge SHA، وشمل Signed Release.
+
+تعذر تسجيل GitHub APPROVE لأن PRs تظهر تحت حساب المالك نفسه؛ لم يُستخدم self-approval. قرار سالم المستقل سُجل في تعليق PR #161 وIssue #77. هذا القبول لا يغلق Prompt 4؛ ربط lifecycle/recovery النهائي يعتمد على KH-016، والاختبارات الحية/الهاتف تبقى Prompt 17.
