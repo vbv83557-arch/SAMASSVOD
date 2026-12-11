@@ -186,3 +186,20 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 - Main post-merge CI #1139 / run `48742113144` على merge SHA الخاص بـAI-030 كان ما زال قيد التنفيذ عند الفحص؛ Android Lint/unit/debug job IN_PROGRESS، وSigned Release job SUCCESS.
 - لا يبدأ AI-031: بوابة Prompt 1 لم تُغلق بعد، كما أن Prompt 2 على مستوى المشروع لا يزال ينتظر KH-014 وتفويض seam للإنتاج.
 - الحالة: SUBMITTED / CHANGES_REQUIRED حتى normal main sync، exact-head CI بعد المزامنة، ومراجعة/قرار سالم.
+
+
+## مزامنة main بدمج عادي — 2026-12-11
+
+[VERIFIED] بعد اكتمال CI #1143 / run `48742822596` بنجاح على exact pre-merge HEAD `1fd1489dd352d3fd7211f535e10217f5bede3a11`، نفذت توجيه سالم في Issue #77 comment 7614323287 عبر Git Data API:
+
+- main قبل الدمج: `517b0ed728014fe754e48c53efd85c2adda0bb53`، tree `07d742fbe69a454f4f00b3d619514304f66a2d98`.
+- AI-029 قبل الدمج: `1fd1489dd352d3fd7211f535e10217f5bede3a11`، tree `e885d84643bb893119bc8846ff2a183437991f4c`.
+- compare قبل الدمج: 19 ahead / 33 behind، والملفات الخمسة كلها ADDED ولا يوجد ملف متداخل معدّل.
+- أنشأت tree مبنياً على main مع إبقاء blobs الملفات الخمسة كما هي من AI-029: `8bcb071f6feff301043c16520042ceccb60d4223`.
+- أنشأت normal two-parent merge commit `7a7fc578bce763905d28b1375bd80fe727a7bc62`، parent الأول branch HEAD السابق، والثاني main SHA أعلاه.
+- حدّثت branch ref باستخدام `force=false` و`expected_sha=1fd1489dd352d3fd7211f535e10217f5bede3a11`؛ استجاب GitHub بالنجاح. لم يحدث rebase أو cherry-pick أو force-push.
+- CI #1143 على pre-merge HEAD: scope guard/Lint/Unit-Robolectric/Debug APK/artifact upload SUCCESS؛ Signed Release SKIPPED لطبيعة pull_request.
+
+[VERIFIED] المزامنة العادية تمت مع الحفاظ على تاريخ الفرع. هذا لا يعني قبول PR أو اكتمال Prompt 1؛ المطلوب الآن تحديث هذا التقرير وPR، ثم CI جديد على exact report-bearing HEAD بعد المزامنة ومراجعة سالم المستقلة. Gradle المحلي، الهاتف الفعلي، OpenList/SAF الحي وتشغيل الوسائط: NOT_RUN.
+
+الحالة: SUBMITTED / CHANGES_REQUIRED حتى CI النهائي ومراجعة سالم وقراره.
