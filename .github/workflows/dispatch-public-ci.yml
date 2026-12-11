@@ -72,13 +72,13 @@ jobs:
         if: steps.source.outputs.source_sha != ''
         shell: bash
         env:
-          DISPATCH_TOKEN: ${{ secrets.SAMASSVOD_CI_DISPATCH_TOKEN }}
+          DISPATCH_TOKEN: ${{ secrets.CI_DISPATCH_TOKEN }}
           SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
           SOURCE_BRANCH: ${{ steps.source.outputs.source_branch }}
         run: |
           set -euo pipefail
           if [[ -z "$DISPATCH_TOKEN" ]]; then
-            echo "::warning::SAMASSVOD_CI_DISPATCH_TOKEN is not configured; no public CI run was dispatched."
+            echo "::warning::CI_DISPATCH_TOKEN is not configured; no public CI run was dispatched."
             exit 0
           fi
 
