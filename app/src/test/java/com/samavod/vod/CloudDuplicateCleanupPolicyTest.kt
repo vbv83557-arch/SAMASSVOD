@@ -120,6 +120,25 @@ class CloudDuplicateCleanupPolicyTest {
 
 
     @Test
+    fun cancellationAfterCloudSnapshotVerificationPreventsDelete() {
+        var verified = false
+        var deleteAttempted = false
+        var cancelled = false
+        try {
+            CloudDuplicateCleanupExecutor.executeAfterVerification(
+                verify = { verified = true },
+                checkpoint = { throw InterruptedException("cancelled after verification") },
+                delete = { deleteAttempted = true }
+            )
+        } catch (_: InterruptedException) {
+            cancelled = true
+        }
+        assertTrue(verified)
+        assertTrue(cancelled)
+        assertFalse(deleteAttempted)
+    }
+
+    @Test
     fun cancelledCloudSnapshotVerificationPropagatesCancellation() {
         var cancelled = false
         try {
