@@ -164,3 +164,12 @@ SUBMITTED
 - Debug artifact #16508047684: `samavod-debug-eedf4d026ffa8b5481027a523cc86105fd3880f8`, 3,921,222 bytes, SHA-256 `7c9084fea0a8c24f88ef63e710af721a3815536e63c8406252737f7f5c5f42c8`.
 
 هذا الملحق يغيّر report-bearing HEAD؛ يلزم CI جديد على الرأس الناتج لتأكيد التقرير النهائي. لا يتغير نطاق الملفات الثلاثة أو حالة المراجعة.
+
+
+## إعادة تشغيل CI على exact report-bearing HEAD — 2026-12-11
+
+[VERIFIED] إعادة تشغيل Android job على exact HEAD `5656728dbb6153105c473f46922e0e40a2e723d7` اكتملت بنجاح:
+- CI #1217 / run `48757452262`: SUCCESS؛ Unit/Robolectric وAndroid Lint وDebug APK وartifact upload PASS، Signed Release SKIPPED بصورة متوقعة لحدث pull_request.
+- Debug artifact #16508004735، 3,922,419 bytes، SHA-256 `e3583815b39173d97baaff98c41fe2ef8ff037c1601def082120b6bf0bf6a965`.
+
+هذا الملحق يغيّر report-bearing HEAD؛ يلزم CI جديد على exact الرأس الناتج لتثبيت التقرير النهائي. لا يتغير نطاق الملفات الثلاثة أو قرار المراجعة.
