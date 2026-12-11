@@ -212,3 +212,18 @@ UNDER_PRIMARY_REVIEW — الكود وCI على رأس التنفيذ متحقق
 أصبح إجمالي الاختبارات المستهدفة 22: 7 local policy + 7 local engine + 8 cloud policy.
 
 CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0fb29d53bf9c10152337c596c906ed62` قبل هذه التغييرات؛ لا يغطيها. هذا التحديث ينشئ report-bearing HEAD جديداً، ويلزم CI كامل جديد عليه.
+
+
+## جرد نهائي موحد للاختبارات — 2026-12-11
+
+[VERIFIED] أُعيد عدّ `@Test` من الملفات الثلاثة الحالية مباشرة على الفرع، وتُعتمد الأعداد التالية بدلاً من الأعداد المرحلية السابقة (21/22/23):
+- `DuplicateCleanupPolicyTest.kt`: 7.
+- `DuplicateCleanupEngineTest.kt`: 7.
+- `CloudDuplicateCleanupPolicyTest.kt`: 10.
+- **الإجمالي الحالي: 24 اختباراً مخصصاً.**
+
+تتضمن النسخة الحالية أيضاً `CloudDuplicateCleanupExecutor` الذي يعالج فشل كل عنصر على حدة، ويستمر بالعناصر الآمنة، ويعيد رمي `InterruptedException` لإيقاف الدفعة عند الإلغاء. ويشمل اختبارا الاستمرار والإلغاء. كما تتضمن قيد auto-select إلى hash-confirmed فقط، وتحذير confidence في نافذة التأكيد، وإعادة حساب retained URIs من الملفات التي ما زالت موجودة بعد محاولات الحذف.
+
+- Code/report-bearing HEAD الحالي قبل هذا الملحق: `f486d503c2549195ed1e70633e790b95a64d314e`.
+- CI #1227 / run `48758383163` كان IN_PROGRESS على هذا الرأس؛ لا يغطي الملحق الحالي.
+- هذا الملحق ينشئ report-bearing HEAD جديداً؛ يلزم CI جديد على exact الرأس الناتج قبل أي قرار قبول.
