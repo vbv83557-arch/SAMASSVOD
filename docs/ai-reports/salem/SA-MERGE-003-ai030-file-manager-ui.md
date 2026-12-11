@@ -124,3 +124,21 @@ CI run `48754577116` SUCCESS على HEAD السابق `05b544a50afe939b2fc1e5894
 - KH-014/KH-015/KH-016 لم تبدأ؛ Prompt 17 NOT_STARTED، والاختبارات الحية NOT_RUN/DEFERRED.
 
 للحالة الحية والتكليفات الدقيقة استخدم Issue #77 وملفات STATUS_HANDOFF وPROJECT_EXECUTION_STATUS.
+
+## أحدث مراجعة تشغيلية بعد KH-013 وKH-014 — 2026-12-11
+
+## Latest verified operational handoff — 2026-12-11
+
+- Main `6e070508a82e29e970ce4ff3181ba72a1c2f9656`; Main CI `48760239304` SUCCESS.
+- KH-013 / PR #155 MERGED (DashboardData contract only).
+- AI-029 / PR #156 HEAD `ab7c7121a4f341ed7653c16300dbd28fdddf4f61`; exact-head CI `48768724423` IN_PROGRESS after enum and assertNull import corrections. Earlier failures #1247/#1259 belong to predecessors.
+- SA-002 / PR #162 code HEAD `b0752e5b2ff14ee3f798ed3a189562d1472faa49`; CI `48768247193` SUCCESS, artifact #16515670278 (3,944,123 bytes). 26 tests. Report-bearing HEAD `5a4fa53ea848c7f5f89ea8c42f6b2972d3e5e2d3`; exact-head CI `48769091001` IN_PROGRESS.
+- KH-014 audit accepted; implementation waits for SA-002 merge due MainActivity ownership. Findings: refresh stale-cache fallback, pagination no-progress, missing host navigation integration tests.
+- KH-015/KH-016/KH-017 and Prompt 17 NOT_STARTED. Live SAF/OpenList/device/playback/install/restore NOT_RUN/DEFERRED.
+
+
+### KH-014 audit — [VERIFIED]
+- خالد قدم تدقيقاً read-only؛ سالم راجع الأدلة وقبل التدقيق فقط.
+- الفجوات المؤكدة: refresh failure bypasses stale cache after clearing current list; repeated/empty page can leave Load more without progress; no MainActivity host integration tests for breadcrumb/open/parent/refresh/search/load-more/account-switch.
+- KH-014 implementation NOT_STARTED until SA-002 merge; MainActivity remains owned by Salem meanwhile.
+- AI-030 UI renderer/fixtures remain separate owner scope; Khaled must not edit FileManagerUiPresentation/Renderer or OpenList API routes/auth.
