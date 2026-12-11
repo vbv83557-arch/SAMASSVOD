@@ -80,3 +80,62 @@ SUBMITTED — مكوّن UI مستقل قابل للمراجعة؛ لا يدّع
 - PR حالته Draft/Open؛ GitHub أظهر mergeable=true بعد تحديث metadata.
 - CI على report-bearing HEAD الناتج من هذا التحديث مطلوب؛ لم تُحتسب أي نتيجة سابقة نجاحاً لهذا الرأس.
 - لم يحدث merge أو self-approval. تبقى الحالة SUBMITTED للمراجعة المستقلة.
+
+
+## ملحق تصحيح ومزامنة التسليم — 2026-12-11
+
+[VERIFIED] أُغلقت فجوة عدم تطابق التقرير/PR مع HEAD، وتمت مزامنة الفرع مع آخر main بدمج عادي دون rebase أو force-push.
+
+### المهمة والتكليف
+- Task: AI-030 — Prompt 2، File Manager search/sort/selection/actions/UI states.
+- Owner: Ali؛ التقرير SUBMITTED للمراجعة المستقلة فقط.
+- Branch: `ai/ali/prompt-2-file-manager-interactions`.
+- PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/159.
+- Base main قبل المزامنة: `26b03c9b2180b562bacf830dcfcd2632d6c4f561`.
+- Latest main المزامَن: `202a7228c253a36e6c41871afb139be8c606cb75` (دمج SA-001).
+- Normal merge commit على فرع AI-030: `4ae7d59f8209d2c60020886cafb33524659e8359`، والوالدان بالترتيب: code head السابق `a9190d71d06d677fee58bc6e1c13da2dcbf35729` ثم main `202a7228c253a36e6c41871afb139be8c606cb75`.
+- لم تُعدّل ملفات العقد أو تقرير سالم؛ أُدرجت كما هي من main لإكمال المزامنة. المقارنة بعد المزامنة يجب أن تبقى بلا commits خلف main.
+
+### ما فُحص قبل هذه المزامنة
+- آخر `docs/ALI_AUTONOMOUS_TASK_QUEUE_AR.md` و`docs/AI_WORK_ASSIGNMENTS.md` و`AGENTS.md` و`docs/AI_AGENT_START_HERE_AR.md` وسجل المشاكل وملف Prompt، إضافة إلى handoff المتاح على main.
+- تأكدت من أن commits الستة التي تقدّم بها main منذ قاعدة AI-030 تعدّل فقط `docs/OPENLIST_API_CONTRACT_AR.md` وتضيف `docs/ai-reports/salem/SA-001-prompt-2-openlist-integration.md`؛ لا يوجد تداخل مع ملفات كود/اختبار AI-030 أو تقريره.
+- فُحصت تعليقات Issue #77 وPR #159 ومراجعاته؛ طلب سالم صراحةً تحديث التقرير وPR body إلى CI #1116 وartifact وعدد الاختبارات 9+9 ثم تشغيل CI جديد على report-bearing HEAD.
+- SA-001 قُبل ودُمج بواسطة سالم في main عند `202a7228c253a36e6c41871afb139be8c606cb75`. هذا يثبت توفر عقد موثق من فحص source/tests، ولا يثبت OpenList live. ولا يمنح AI-030 صلاحية تعديل Activity أو ربط backend.
+
+### نتائج الاختبارات والـ CI
+- اختبارات presentation: **9 JVM tests**.
+- اختبارات renderer: **9 Robolectric tests**.
+- CI #1116 / run [48595228254](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48595228254): **SUCCESS** على code/test HEAD الدقيق `a9190d71d06d677fee58bc6e1c13da2dcbf35729`.
+- Android scope guard: PASS.
+- Android Lint: PASS.
+- Unit/Robolectric: PASS.
+- Debug APK build وartifact upload: PASS.
+- Debug artifact #16427693029، الاسم `samavod-debug-7475eb13b3fc9ff0e54e1b3d349a1036ad7df272`، الحجم 3,905,717 bytes، SHA-256 `588f6abde20aba849b0868b8ffec9eb44a8a7d64499c8ae54be0bec0d9a3ea6d`.
+- Signed Release APK: SKIPPED بصورة متوقعة في حدث pull_request؛ لا أسجلها PASS.
+- هذا التشغيل #1116 يثبت code/test HEAD فقط، وليس report-bearing HEAD الناتج عن هذا الملحق. يجب انتظار CI جديد على الرأس التقريرّي النهائي.
+- Local Gradle/Lint: NOT_RUN محلياً؛ CI هو دليل التنفيذ الفعلي أعلاه.
+- جهاز Android فعلي، SAF provider حي، OpenList live، تنزيل فعلي وتشغيل وسائط: NOT_RUN/DEFERRED إلى Prompt 17.
+
+### الملفات التي تخص AI-030
+1. `app/src/main/java/com/samavod/vod/FileManagerUiPresentation.kt`
+2. `app/src/main/java/com/samavod/vod/FileManagerUiRenderer.kt`
+3. `app/src/test/java/com/samavod/vod/FileManagerUiPresentationTest.kt`
+4. `app/src/test/java/com/samavod/vod/FileManagerUiRendererTest.kt`
+5. `docs/ai-reports/ali/AI-030-prompt-2-file-manager-interactions.md`
+
+تبقى تغييرات AI-030 محصورة في هذه الملفات الخمسة عند المقارنة مع main؛ لم يتغير MainActivity أو API أو Repository أو DB أو Gradle/Manifest أو ملفات سالم/خالد.
+
+### المراجعة الذاتية والحدود
+- التغطية الإضافية المثبتة: long-press selection دون navigation، زر Load more واحد منفصل عن selection toolbar، وتأكيد LTR بجانب تغطية RTL.
+- إصلاحا الاختبار السابقان بقيا test-only: summary label يتبع presentation output، وcheckbox assertion يتحقق من callback/state بدلاً من قيمة return غير موثوقة في Robolectric.
+- renderer لا ينفذ network/DB/mutation/navigation؛ جميع الأفعال delegated إلى callbacks وقدرات host الصريحة.
+- رغم دمج SA-001، لا يوجد تكامل إنتاجي أو wiring مصرح به. يظل ربط المكوّن بالـ Activity والعمليات الحقيقية متوقفاً على KH-014 ومراجعة seam/allowlist مستقلة من سالم. لا تُستخدم مسارات API بالتخمين.
+- لا self-approval ولا merge؛ Salem يحتفظ بقرار القبول والدمج.
+
+### التسليم الحالي
+- Normal merge commit: `4ae7d59f8209d2c60020886cafb33524659e8359`.
+- Code/test CI evidence: run #1116 أعلاه على `a9190d71d06d677fee58bc6e1c13da2dcbf35729`.
+- Report-bearing commit الناتج عن هذا الملحق: يُسجل في PR body وتعليق Issue #77 بعد إنشاء commit.
+- CI على report-bearing HEAD: PENDING حتى اكتمال التشغيل الجديد.
+- المخاطر/المتبقي: production adapter/wiring غير منفذ وغير مصرح؛ live QA مؤجل؛ Signed Release غير مشمول في PR workflow.
+- الخطوة التالية: انتظار CI على exact report-bearing HEAD، ثم تسليم سالم لمراجعة نهائية؛ لا يبدأ AI-031 قبل بوابة Prompt 2 على مستوى المشروع وقرار سالم.
