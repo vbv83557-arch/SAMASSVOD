@@ -242,3 +242,16 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - 21 tests: 9 Presentation JVM + 12 Renderer Robolectric. Debug artifact `16520163836`; Signed Release SKIPPED.
 - Empty-category omission and 320×480dp scrolling tests are present; actionable-card accessibility grouping is verified.
 - One remaining review item: a separate unavailable-card single-node TalkBack test proving full contentDescription/reason, hidden descendants, disabled/non-clickable state and no callback. PR #171 remains Draft / CHANGES_REQUIRED.
+
+
+## تصحيح حوكمة الفريق — إعادة تفعيل سعود، 2026-12-11
+
+[VERIFIED] أعيد تفعيل سعود بتكليف سالم المسجل في GitHub Issue #77 comment 7621400268. نطاقه الجديد SD-006..SD-010 تدقيق READ-ONLY لPrompts 6 و8 فقط، بفروع مستقلة ai/saud/<prompt>-<task> وتقارير docs/ai-reports/saud/. لا يبدأ تعديل التطبيق أو الاختبارات قبل مراجعة سالم للتقارير وإصدار تكليف تنفيذ محدد.
+
+- SD-006: Prompt 6 scan engine correctness/failure semantics.
+- SD-007: Prompt 6 backup execution/atomicity/scheduling.
+- SD-008: Prompt 8 backup contents/credentials/privacy.
+- SD-009: Prompt 8 restore atomicity/rollback/data preservation.
+- SD-010: Prompt 8 format/encryption/compatibility.
+
+SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إلى خالد تحت KH-008..KH-012. لا يعيد سعود تنفيذ Prompt 10/11/14/15/16 ولا يلمس نطاقات خالد KH-014 وما بعدها أو AI-032 أو PR #160. لكل مهمة تقرير وPR منفصل، والحالة SUBMITTED/UNDER_PRIMARY_REVIEW فقط؛ القبول والدمج لسالم حصراً. التنسيق الرسمي في Issue #77.
