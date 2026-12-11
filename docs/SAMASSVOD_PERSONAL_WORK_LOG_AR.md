@@ -433,3 +433,16 @@ CI run `48754577116` SUCCESS على HEAD السابق `05b544a50afe939b2fc1e5894
 - SA-002 / PR #162: report-bearing HEAD `140e562d0fb29d53bf9c10152337c596c906ed62`; CI `48757628609` IN_PROGRESS. 23 اختباراً مخصصاً (7 local policy + 6 local engine + 10 cloud policy). تم إزالة preflight الذي كان قد يوقف Cloud batch عند أول فشل، وأضيف executor واختبارا استمرار/إلغاء.
 - Documentation PR #160: exact report-bearing HEAD `d05c049add3deece3f9226c8e440fc54986861fa`; CI `48756872388` SUCCESS، Debug artifact `16507317705` (3,910,457 bytes)، Signed Release SKIPPED في pull_request. PR diff 12 ملفاً وثائقياً، 0 behind current main.
 - لا يغير هذا التحديث قرار القبول أو الملكية؛ لا self-approval ولا دمج لأي PR تطبيقي قبل مراجعة سالم النهائية.
+
+
+## أحدث تسوية تشغيلية — 2026-12-11
+
+- main `fb6b6756399bdef864a46080d22e61e81a2d6d9f`؛ Main CI #1184 / `48753877228` SUCCESS بما فيه Signed Release.
+- AI-031 / PR #161 ACCEPTED / MERGED كاختبارات UI فقط؛ لا يغلق KH-016 أو Prompt 4.
+- KH-013 / PR #155: report HEAD `2f54ee0bca25b93597c98c7bd979c02a832f0ced`; CI #1230 / `48758822111` IN_PROGRESS؛ مراجعة العقد والاختبارات الثلاثة الملفات مكتملة، لا قبول قبل exact-head CI.
+- AI-029 / PR #156: HEAD `05b544a50afe939b2fc1e5894f9c3eba5656f59c`; CI #1186 SUCCESS على نسخة سابقة، لكن CHANGES_REQUIRED وفق Issue #77. لا wiring أو تعديل MainActivity.
+- SA-002 / PR #162: report HEAD `db68423ac2ec7c8895850f53b2008f59bb3ba70d`; CI #1231 / `48758925554` IN_PROGRESS؛ 24 اختباراً مخصصاً، لا قبول قبل exact-head CI والمراجعة النهائية.
+- Docs PR #160: HEAD سابق `76531bfe302e2b732b4eb8fe6cfbf6015f73d501` اجتاز CI #1229 / `48758457895`; تحديث السجلات الحالي ينشئ HEAD جديداً وCI جديداً مطلوباً.
+- KH-014/KH-015/KH-016 لم تبدأ؛ Prompt 17 NOT_STARTED، والاختبارات الحية NOT_RUN/DEFERRED.
+
+للحالة الحية والتكليفات الدقيقة استخدم Issue #77 وملفات STATUS_HANDOFF وPROJECT_EXECUTION_STATUS.
