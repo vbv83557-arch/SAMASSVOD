@@ -4,7 +4,9 @@
 - **Base SHA:** `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`
 - **Branch:** `ai/saud/sd-007-backup-execution-implementation`
 - **Delivery status:** SUBMITTED / UNDER_PRIMARY_REVIEW
-- **PR number:** pending at report creation; recorded in final update.
+- **PR:** #181 — https://github.com/vbv83557-arch/SAMASSVOD/pull/181
+- **Implementation HEAD SHA:** `2e59b69894a7c55d7a59de774a3b98b4d5b18691`
+- **Exact final HEAD:** the report-update commit containing this file (report-only change; code HEAD above). The exact SHA is recorded in PR #181.
 
 ## Verified gaps addressed
 
@@ -28,7 +30,10 @@
 
 - `silentShortWriteIsRejectedBeforePromotion`: short silent write rejected, previous backup intact, no `.tmp` left.
 - `truncatedDestinationIsNotRecordedAsScheduledHistory`: a writer returning a short file → no history entry.
-- CI result on the exact final HEAD is recorded in the PR (see below).
+
+## CI status
+
+- [BLOCKED] CI result could not be read: the GitHub integration returns `403 Resource not accessible by integration` for both check-runs and combined-status endpoints on this HEAD. PR `mergeable_state` was `unstable` at last read (checks not completed/accessible). Salem: please read CI at the exact PR head before deciding.
 
 ## NOT_RUN
 
