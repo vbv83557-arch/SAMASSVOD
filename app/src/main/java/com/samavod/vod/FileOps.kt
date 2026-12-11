@@ -10,7 +10,8 @@ class FileOps(private val context:Context,private val db:ScanDatabase) {
      * Confirms the SAF document still matches the indexed duplicate snapshot. A URI existing
      * is insufficient: metadata and the small-file SHA-256 must still match before deletion.
      */
-    fun exists(item:MediaItem):Boolean=try{
+    fun exists(item:MediaItem):Boolean {
+        return try{
         // ScanEngine only indexes SHA-256 for local files up to 8 MiB. Be conservative for
         // restored/legacy rows too: never stream an arbitrarily large file during cleanup.
         if(item.hash.isBlank()||item.size>8L*1024*1024)return false
@@ -42,7 +43,8 @@ class FileOps(private val context:Context,private val db:ScanDatabase) {
             LocalDocumentSnapshot(name,mime,size,modified,hash)
         }?:return false
         DuplicateCleanupPolicy.matchesSnapshot(item,snapshot)
-    }catch(e:Exception){AppLog.error("verify duplicate snapshot ${item.name}",e);false}
+        }catch(e:Exception){AppLog.error("verify duplicate snapshot ${item.name}",e);false}
+    }
     fun delete(item:MediaItem):Boolean=try{val ok=DocumentsContract.deleteDocument(context.contentResolver,Uri.parse(item.uri));if(ok){db.remove(item.uri);AppLog.info("delete",item.name)};ok}catch(e:Exception){AppLog.error("delete ${item.name}",e);false}
     fun rename(item:MediaItem,newName:String):Boolean=try{val u=DocumentsContract.renameDocument(context.contentResolver,Uri.parse(item.uri),newName)?:return false;db.remove(item.uri);db.put(newName,u.toString(),item.size,item.mime,item.modified,item.hash);AppLog.info("rename","${item.name} → $newName");true}catch(e:Exception){AppLog.error("rename ${item.name}",e);false}
     fun copy(item:MediaItem,targetTree:Uri,move:Boolean=false):Boolean=try{val root=DocumentsContract.getTreeDocumentId(targetTree);val parent=DocumentsContract.buildDocumentUriUsingTree(targetTree,root);val out=DocumentsContract.createDocument(context.contentResolver,parent,item.mime,item.name)?:return false;context.contentResolver.openInputStream(Uri.parse(item.uri))!!.use{input->context.contentResolver.openOutputStream(out)!!.use{output->input.copyTo(output)}};if(move)delete(item);AppLog.info(if(move)"move" else "copy",item.name);true}catch(e:Exception){AppLog.error("copy ${item.name}",e);false}
