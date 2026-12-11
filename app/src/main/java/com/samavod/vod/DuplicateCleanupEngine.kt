@@ -100,7 +100,7 @@ class DuplicateCleanupEngine(
             // A candidate whose deletion failed is reported in failedUris, not also retainedUris.
             // A planned survivor that disappears concurrently must never be reported as retained.
             val remainingUris = itemsProvider()
-                .filter { it.uri in initialUris && it.uri !in failed && existsItem(it) }
+                .filter { it.uri in initialUris && it.uri !in failed && it.uri !in skipped && it.uri !in deleted && existsItem(it) }
                 .mapTo(linkedSetOf()) { it.uri }
             retained.removeAll(initialUris)
             retained += remainingUris

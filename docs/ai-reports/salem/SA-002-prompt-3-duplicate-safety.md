@@ -400,3 +400,13 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - الجرد المستهدف لا يزال 29 اختباراً: 9 Local policy + 8 Local engine + 12 Cloud policy/executor.
 - commit المحرك: `c1cfada9e23a5cbdc119a2d85222fe917199fe2a`.
 - هذا التغيير ينشئ report-bearing HEAD جديداً؛ يلزم exact-head CI جديد. لا يُحتسب تشغيل أقدم نجاحاً للرأس الجديد.
+
+
+## تصحيح نهائي لتداخل skipped/retained — 2026-12-11
+
+[VERIFIED] المراجعة المستقلة بعد تصحيح failed/retained كشفت مساراً آخر: قد يُتجاوز مرشح لأن عضويته لم تعد ضمن مجموعة المكررات، مع بقائه موجوداً في قاعدة البيانات؛ وكان حساب النسخ الباقية قد يعيده إلى `retainedUris` أيضاً.
+
+- أصبح بناء `retainedUris` يستبعد أي URI سبق تصنيفه `failed` أو `skipped` أو `deleted`.
+- أضيف اختبار `skippedCandidateThatStillExistsIsNotAlsoReportedAsRetained` لمحاكاة اختفاء عضوية المجموعة مع بقاء المرشح، ويثبت أن المرشح يظهر في skipped فقط وأن النسخة المحمية وحدها تظهر في retained.
+- جرد الاختبارات: 9 Local policy + 9 Local engine + 12 Cloud policy/executor = **30 اختباراً مستهدفاً**.
+- هذا التصحيح يغير محرك التنظيف واختباره والتقرير؛ exact report-bearing CI مطلوب على الرأس الناتج. لا قبول أو دمج قبل نجاحه.

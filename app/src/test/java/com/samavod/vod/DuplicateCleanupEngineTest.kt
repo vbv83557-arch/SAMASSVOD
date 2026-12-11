@@ -172,5 +172,33 @@ class DuplicateCleanupEngineTest {
         assertEquals(setOf("content://stale"), result.skippedUris)
         assertEquals(setOf(newest.uri), result.retainedUris)
     }
+    @Test
+    fun skippedCandidateThatStillExistsIsNotAlsoReportedAsRetained() {
+        val old = item("content://old", 100)
+        val newest = item("content://newest", 200)
+        val current = mutableListOf(old, newest)
+        var groupReads = 0
+        val cleanup = DuplicateCleanupEngine(
+            groupsProvider = {
+                groupReads++
+                if (groupReads == 1) listOf(listOf(old, newest)) else emptyList()
+            },
+            itemsProvider = { current.toList() },
+            existsItem = { candidate -> current.any { it.uri == candidate.uri } },
+            deleteItem = { candidate ->
+                current.removeAll { it.uri == candidate.uri }
+                true
+            },
+        )
+
+        val result = cleanup.removeDuplicates(setOf(old.uri, newest.uri))
+
+        assertTrue(result.deletedUris.isEmpty())
+        assertTrue(result.failedUris.isEmpty())
+        assertEquals(setOf(old.uri), result.skippedUris)
+        assertEquals(setOf(newest.uri), result.retainedUris)
+        assertTrue(result.skippedUris.intersect(result.retainedUris).isEmpty())
+    }
+
 
 }
