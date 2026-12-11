@@ -95,3 +95,12 @@
 ### Verification
 - PR #161 exact-head CI #1158 / run `48750083081` SUCCESS على `9dbddc2d9c882549fffcd4dff77e946ad6432e10`.
 - Main merge SHA `fb6b6756399bdef864a46080d22e61e81a2d6d9f` اجتاز CI #1184 / run `48753877228` بما في ذلك Signed Release.
+
+## [Unreleased] — تحديث 2026-12-11 بعد دمج AI-031
+
+### Added
+- دمج AI-031 / PR #161 كاختبارات Robolectric مستقلة لمركز العمليات؛ لا تغيير إنتاجي ولا إغلاق Prompt 4.
+
+### Verification
+- Main `fb6b6756399bdef864a46080d22e61e81a2d6d9f` post-merge CI run `48753877228`: SUCCESS.
+- KH-013 وAI-029 وSA-002 ما زالت بواباتها الفردية مفتوحة كما هو مفصل في handoff؛ لا قبول أو دمج لمجرد نجاح CI على رأس سابق.
