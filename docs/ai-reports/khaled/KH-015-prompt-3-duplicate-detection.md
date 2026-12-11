@@ -39,3 +39,9 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - Draft PR: سيُضاف بعد أول commit
 - Decision owner: Salem
 - الحالة: SUBMITTED فقط؛ لا قبول أو دمج ذاتي.
+
+## CI evidence — 2026-12-11
+
+[VERIFIED] relay run [48860962760](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48860962760) checked out exact source `16e9d06101cbea466ed7ab32113ae5d6fffbe97f` and succeeded. Android Lint، unit/Robolectric tests، Debug APK build، and artifact upload all passed. Artifact: [samavod-debug-16e9d06101cbea466ed7ab32113ae5d6fffbe97f](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48860962760/artifacts/16563666715)، ID `16563666715`، الحجم `3,632,421` bytes.
+
+هذا الملحق يغيّر رأس التقرير؛ لذلك يلزم تشغيل relay جديد على exact report-bearing HEAD قبل إعلان التسليم النهائي. لا تزال الحالة `SUBMITTED` وليست `ACCEPTED`.
