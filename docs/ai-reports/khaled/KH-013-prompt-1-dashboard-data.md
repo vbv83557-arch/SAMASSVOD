@@ -115,7 +115,9 @@ SUBMITTED
 - Debug artifact: `16503810642`, `samavod-debug-8724220a90064a414831eb5616a7503726d9a322`, 3,916,700 bytes.
 - Final operations verification CI `48751291339` passed on exact report-bearing HEAD `91ad247287fce7c17c5a99c3ae0836c201a1a21a`: scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
 - Final debug artifact: `16503299836`, `samavod-debug-a4a086a7a3931413ff870ea2751249ebd29ca107`, 3,917,965 bytes.
-- This final operations evidence is recorded on the exact report-bearing HEAD; no further code or report changes are pending in KH-013.
+- Contract follow-up added `savedAccountCount` and `savedAccountIds` to `DashboardData`, derived directly from the builder's `accounts` input; JVM coverage now includes zero, one, and multiple accounts with a consistent active account.
+- Current report-bearing commit after this contract follow-up: `6ca602068cb5bb0449666aa4eeadb57f2423c59b`.
+- Final exact-head CI for `6ca602068cb5bb0449666aa4eeadb57f2423c59b` is required and pending; the prior CI evidence above does not cover this new commit.
 - Not Tested locally: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
 - Not Tested: هاتف Android فعلي، OpenList حي، SAF حي، playback واقعي؛ هذه الاختبارات مؤجلة إلى Prompt 17.
 - Deferred: production wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.
