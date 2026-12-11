@@ -505,3 +505,7 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - PRs الوثائق القديمة #158/#153/#140/#135/#134 محفوظة تاريخياً، ليست مهاماً نشطة ولا تُدمج دون reconciliation مستقل.
 
 لا دمج لمجرد CI أخضر. سالم وحده يراجع diff كاملاً، exact-head CI، سلامة البيانات والأمان والتوافق، ويقرر القبول والدمج. لا تحذف فروعاً أو تقارير تاريخية.
+
+## AI-032 / Prompt 5 — تكليف واجهة More المستقلة — 2026-12-11
+
+[SALEM → ALI] Assigned: `ai/ali/prompt-5-more-hub-ui`, base main `719722c945a7e838eb55bc7cff4f19c31be400a5`. Allowlist: MoreHubUiPresentation/Renderer + JVM/Robolectric tests + `docs/ai-reports/ali/AI-032-prompt-5-more-hub-ui.md` فقط. Denylist: MainActivity/Sections/SideDrawer/SideDrawerNavigation وأي production navigation/API/DB/operations logic. الشريحة مستقلة host-consumable ولا تغلق KH-017؛ KH-017 يبقى لمالك التكامل خالد. الحالة ASSIGNED، التنفيذ لم يُتحقق منه بعد. شروط القبول والاختبارات والتنسيق في Issue #77 comment 7619058062.
