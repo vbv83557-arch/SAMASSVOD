@@ -168,3 +168,21 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 - CI على exact report-bearing HEAD بعد هذه التعديلات: PENDING حتى اكتمال التشغيل. لا أسجل اختباراً محلياً؛ Gradle/Lint المحلي NOT_RUN.
 - لا تغيير في `MainActivity.kt` أو ملفات KH-013 أو أي ملفات أخرى خارج الملكية الخمسة.
 - الحالة: SUBMITTED / CHANGES_REQUIRED حتى normal main sync، CI على exact report-bearing HEAD، ومراجعة سالم النهائية.
+
+
+
+## متابعة بعد دمج AI-030 في main — 2026-12-11
+
+[VERIFIED] أُعيد فحص current main وطابور العمل وPR #156 وIssue #77 بعد دمج AI-030.
+
+- Current main الفعلي بحسب GitHub compare: `517b0ed728014fe754e48c53efd85c2adda0bb53` (merge AI-030).
+- فرع AI-029 الحالي قبل هذا الملحق: `7e026d97e3fc03ebd66144b37e2551fb8d9ff421`.
+- Compare إلى current main: 18 commits ahead / 33 commits behind؛ merge-base ما زال `26b03c9b2180b562bacf830dcfcd2632d6c4f561`.
+- PR #156 لا يزال Draft/Open؛ لم يحدث merge أو self-approval.
+- [BLOCKED] يلزم normal merge من current main إلى فرع AI-029. أدوات GitHub المتاحة في جلسة التنفيذ لا تعرض عملية merge-branch، ولا توفر Git tree SHA أو local git checkout لإنشاء merge commit صحيح. أوقفت أي محاولة قد تعيد كتابة تاريخ الفرع أو تستبدل شجرته؛ لم أستخدم rebase أو cherry-pick أو force-push.
+- CI #1138 / run `48737503625` نجح على exact pre-sync HEAD `7e026d97e3fc03ebd66144b37e2551fb8d9ff421`، مع scope guard/Lint/Unit-Robolectric/Debug APK/artifact upload PASS وSigned Release SKIPPED. هذا CI لا يغطي أي merge لاحق، ولا يزيل شرط المزامنة.
+- لا تغييرات على MainActivity أو ملفات KH-013 أو أي ملفات خارج ملكية AI-029 الخمسة.
+- KH-013 / PR #155: compare الحالي مع main هو 15 ahead / 0 behind على فرعه `ai/khaled/prompt-1-dashboard-data`، لكنه ما زال Draft/Open بانتظار مراجعة سالم ونتيجة CI exact report-bearing HEAD. لا أعدل ملفات خالد.
+- Main post-merge CI #1139 / run `48742113144` على merge SHA الخاص بـAI-030 كان ما زال قيد التنفيذ عند الفحص؛ Android Lint/unit/debug job IN_PROGRESS، وSigned Release job SUCCESS.
+- لا يبدأ AI-031: بوابة Prompt 1 لم تُغلق بعد، كما أن Prompt 2 على مستوى المشروع لا يزال ينتظر KH-014 وتفويض seam للإنتاج.
+- الحالة: SUBMITTED / CHANGES_REQUIRED حتى normal main sync، exact-head CI بعد المزامنة، ومراجعة/قرار سالم.
