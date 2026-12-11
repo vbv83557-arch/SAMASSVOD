@@ -252,3 +252,29 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - Physical device / live SAF / live OpenList: NOT_RUN، مؤجل إلى Prompt 17.
 
 هذا التحديث يغير report-bearing HEAD؛ يلزم CI جديد على exact الرأس الناتج قبل قرار القبول. لا دمج حتى نجاحه ومراجعة سالم النهائية.
+
+## حماية نقطة الإلغاء قبل الحذف ونتيجة CI — 2026-12-11
+
+[VERIFIED] أضافت المراجعة نقطة سباق أخرى محتملة: قد يطلب المستخدم إلغاء العملية أثناء طلب snapshot verification للمرشح الأخير؛ لذلك لا يكفي checkpoint الذي يسبق طلب التفاصيل. أصبح التنفيذ الآن:
+- إعادة التحقق من snapshot للنسخة المحتفظ بها والمرشح المراد حذفه.
+- استدعاء `CloudDuplicateCleanupExecutor.executeAfterVerification()` الذي ينفذ checkpoint جديداً بعد اكتمال التحقق مباشرة وقبل استدعاء الحذف.
+- إذا وصل الإلغاء خلال التحقق، يرمي checkpoint `InterruptedException` قبل دخول delete lambda، فلا يبدأ حذف المرشح.
+- اختبار `cancellationAfterCloudSnapshotVerificationPreventsDelete` يثبت أن التحقق اكتمل، وأن الإلغاء تم تمريره، وأن delete lambda لم تُستدعَ.
+
+### جرد الاختبارات بعد هذا التصحيح
+- Local policy: 7.
+- Local engine: 7.
+- Cloud policy/executor: 12.
+- **الإجمالي: 26 اختباراً مستهدفاً.**
+
+### CI على exact code HEAD
+- Code HEAD: `b0752e5b2ff14ee3f798ed3a189562d1472faa49`.
+- GitHub Actions run `48768247193`: **SUCCESS** على exact code HEAD.
+- Standalone scope guard: PASS.
+- Android Lint + Unit/Robolectric + Debug APK + artifact upload: PASS.
+- Debug artifact `16515670278`, `samavod-debug-6d1f296dc0e721be2d0d47f24b3c46e9a50c9f59`, الحجم 3,944,123 bytes.
+- Signed Release APK: SKIPPED في pull_request workflow؛ لا يُحسب PASS.
+- Local Gradle/Lint: NOT_RUN.
+- Physical device / live SAF / live OpenList: NOT_RUN؛ مؤجل إلى Prompt 17.
+
+هذا الملحق يغير report-bearing HEAD؛ يجب تشغيل CI جديد على exact report-bearing HEAD الناتج قبل القبول أو الدمج.
