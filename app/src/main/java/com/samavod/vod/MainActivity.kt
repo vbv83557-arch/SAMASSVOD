@@ -2179,7 +2179,7 @@ class MainActivity:Activity(){
         if(summary.largestFiles.isEmpty())largestCard.addView(UiKit.text(this,if(ar)"لا توجد ملفات مفهرسة لعرضها." else "No indexed files to rank.",13f,Ds.muted()))
         else summary.largestFiles.forEachIndexed{index,item->
             largestCard.addView(UiKit.text(this,"${index+1}. ${item.name}",13f,Ds.ink(),true))
-            largestCard.addView(UiKit.text(this,"${item.account} • ${insights.readable(item.size)}\\n${item.path}",11f,Ds.muted()).apply{maxLines=2;setEllipsize(android.text.TextUtils.TruncateAt.END)})
+            largestCard.addView(UiKit.text(this,"${item.account} • ${insights.readable(item.size)}\n${item.path}",11f,Ds.muted()).apply{maxLines=2;setEllipsize(android.text.TextUtils.TruncateAt.END)})
         }
         addCard(p,largestCard)
 
@@ -2638,10 +2638,10 @@ class MainActivity:Activity(){
                                 val candidateKey = CloudDuplicateCleanupPolicy.key(candidate)
                                 val group = groups.firstOrNull {
                                     !it.folder && it.items.any { CloudDuplicateCleanupPolicy.key(it) == candidateKey }
-                                } ?: throw IllegalStateException("Duplicate group is no longer available: \${candidate.file.path}")
+                                } ?: throw IllegalStateException("Duplicate group is no longer available: ${candidate.file.path}")
                                 val survivor = group.items.firstOrNull {
                                     CloudDuplicateCleanupPolicy.key(it) in plan.retainedKeys
-                                } ?: throw IllegalStateException("No retained copy is recorded for duplicate group: \${candidate.file.path}")
+                                } ?: throw IllegalStateException("No retained copy is recorded for duplicate group: ${candidate.file.path}")
                                 verifyCandidate(survivor)
                                 verifyCandidate(candidate)
                                 val repo = repositoryFor(candidate)
@@ -2662,13 +2662,13 @@ class MainActivity:Activity(){
                                 error.message ?: "Delete failed"
                             }
                             if (failure != null) {
-                                failures += "\${candidate.account.name} • \${candidate.file.path}: $failure"
+                                failures += "${candidate.account.name} • ${candidate.file.path}: $failure"
                             }
                             ctx.progress(index + 1)
                         }
                         if (failures.isNotEmpty()) {
                             throw IllegalStateException(
-                                "Deleted $deletedCount of \${items.size}; failed \${failures.size}:\\n\${failures.joinToString("\\n")}"
+                                "Deleted $deletedCount of ${items.size}; failed ${failures.size}:\n${failures.joinToString("\n")}"
                             )
                         }
                     }
