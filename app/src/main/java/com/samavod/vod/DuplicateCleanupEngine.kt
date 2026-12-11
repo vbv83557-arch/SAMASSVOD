@@ -7,24 +7,33 @@ internal data class DuplicateCleanupResult(
     val retainedUris: Set<String>
 )
 
-class DuplicateCleanupEngine(private val db: ScanDatabase, private val ops: FileOps) {
-    fun groups() = db.dupes()
+class DuplicateCleanupEngine(
+    private val groupsProvider: () -> List<List<MediaItem>>,
+    private val itemsProvider: () -> List<MediaItem>,
+    private val existsItem: (MediaItem) -> Boolean,
+    private val deleteItem: (MediaItem) -> Boolean,
+) {
+    constructor(db: ScanDatabase, ops: FileOps) :
+        this(db::dupes, db::items, ops::exists, ops::delete)
+
+    fun groups() = groupsProvider()
 
     fun reclaimable(group: List<MediaItem>): Long {
-        val survivor = group.maxWithOrNull(compareBy<MediaItem> { it.modified }.thenBy { it.uri })?.uri
-        return group.filterNot { it.uri == survivor }.sumOf { it.size }
+        val distinct = group.distinctBy { it.uri }
+        val survivor = distinct.maxWithOrNull(compareBy<MediaItem> { it.modified }.thenBy { it.uri })?.uri
+        return distinct.filterNot { it.uri == survivor }.sumOf { it.size }
     }
 
     fun keepNewest(group: List<MediaItem>) =
-        group.maxWithOrNull(compareBy<MediaItem> { it.modified }.thenBy { it.uri })?.uri
+        group.distinctBy { it.uri }
+            .maxWithOrNull(compareBy<MediaItem> { it.modified }.thenBy { it.uri })?.uri
 
     fun previewDuplicates(uris: Set<String>): LocalDuplicateCleanupPlan =
-        DuplicateCleanupPolicy.plan(groups(), uris)
+        DuplicateCleanupPolicy.plan(groupsProvider(), uris)
 
     /**
-     * Duplicate-only deletion is deliberately stricter than the general Library delete action.
-     * Rebuilds the verified groups before every delete, so a stale selection or an unavailable
-     * SAF document cannot cause the last remaining copy to be deleted.
+     * Rebuilds duplicate groups and verifies SAF availability before every deletion.
+     * A stale selection is skipped; one failed item does not stop other safe deletions.
      */
     fun removeDuplicates(uris: Set<String>): DuplicateCleanupResult {
         val pending = uris.toMutableSet()
@@ -34,8 +43,8 @@ class DuplicateCleanupEngine(private val db: ScanDatabase, private val ops: File
         val retained = linkedSetOf<String>()
 
         while (pending.isNotEmpty()) {
-            val verifiedGroups = groups()
-                .map { group -> group.filter { ops.exists(it) } }
+            val verifiedGroups = groupsProvider()
+                .map { group -> group.filter(existsItem).distinctBy { it.uri } }
                 .filter { it.size > 1 }
             val plan = DuplicateCleanupPolicy.plan(verifiedGroups, pending)
 
@@ -51,28 +60,33 @@ class DuplicateCleanupEngine(private val db: ScanDatabase, private val ops: File
                 break
             }
 
-            val item = db.items().firstOrNull { it.uri == nextUri }
-            if (item == null || !ops.exists(item)) {
+            val item = itemsProvider().firstOrNull { it.uri == nextUri }
+            if (item == null || !existsItem(item)) {
                 skipped += nextUri
                 pending.remove(nextUri)
                 continue
             }
 
-            if (ops.delete(item)) deleted += nextUri else failed += nextUri
+            if (deleteItem(item)) deleted += nextUri else failed += nextUri
             pending.remove(nextUri)
         }
 
         return DuplicateCleanupResult(deleted, failed, skipped, retained)
     }
 
-    /** Existing general Library deletion semantics; not used by duplicate-only cleanup UI. */
+    /** Existing general Library deletion semantics; duplicate-only cleanup uses removeDuplicates(). */
     fun remove(uris: Set<String>): Int {
-        val safe = DuplicateCleanupPolicy.safeSelection(groups(), uris)
+        val safe = DuplicateCleanupPolicy.safeSelection(groupsProvider(), uris)
         var count = 0
-        db.items().filter { it.uri in safe }.forEach { if (ops.delete(it)) count++ }
+        itemsProvider().filter { it.uri in safe }.forEach { if (deleteItem(it)) count++ }
         return count
     }
 
-    fun autoSelect(group: List<MediaItem>) =
-        group.filter { it.uri != keepNewest(group) }.map { it.uri }.toSet()
+    /** Unknown or tied modification times are not enough evidence to auto-select an "older" copy. */
+    fun autoSelect(group: List<MediaItem>): Set<String> {
+        val distinct = group.distinctBy { it.uri }
+        if (distinct.size < 2 || distinct.any { it.modified <= 0L }) return emptySet()
+        val newestModified = distinct.maxOf { it.modified }
+        return distinct.filter { it.modified < newestModified }.mapTo(linkedSetOf()) { it.uri }
+    }
 }
