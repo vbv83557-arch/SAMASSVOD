@@ -67,8 +67,8 @@
 - Controller PR #4 في SAMASSVOD_CI قُبل ودمج عند `3f58f46fb4f209643dcb61bf53ab8808aa0138dd` بعد مراجعة diff كامل و7 اختبارات Worker ناجحة.
 - اختبار push الحقيقي أثبت وصول الحدث إلى Cloudflare relay وإطلاق workflow على exact SHA؛ run #48853652502 اجتاز Android Lint وUnit/Robolectric وDebug APK ورفع artifact على source SHA `744f40c1ca881ac820bedebb2657f71f8e40c80e`.
 - ظهرت عمليتا dispatch لنفس push بفارق ثانيتين؛ لم يثبت بعد هل السبب تكرار delivery أم race في KV deduplication. تبقى هذه مخاطرة موثقة.
-- Controller PR #5 (أسماء تشغيل CI بحسب الفرع) ما زال مفتوحاً وغير مدمج؛ run #48855856397 نجح على exact controller HEAD.
-- SA-003 / source PR #175 لا يُعلن منجزاً؛ تشغيل المصدر exact-head لم يُثبت نجاحه حتى اللقطة الحالية. نشر Worker وKV وhealth/webhook production configuration لا يُدّعى اكتماله.
+- Controller PR #5 (أسماء تشغيل CI بحسب الفرع) مدمج عند `bcec37de018d8e8a35813431180cab046f8ff740`؛ run #48855856397 نجح على exact controller PR HEAD قبل الدمج.
+- SA-003 / source PR #175 ما زال مفتوحاً كتقرير توثيقي؛ لا نعلن دمجه أو اكتمال PR exact-head CI. وبشكل مستقل، Worker health endpoint أكد configured secrets/KV، وGitHub push webhook كان active، واختبار push E2E #48860172347 نجح على exact smoke SHA مع artifact #16561639290. لذلك relay/deployment smoke test مثبت، مع بقاء PR #175 غير مدمج.
 
 ## 4. تعارضات الملكية والتكامل
 

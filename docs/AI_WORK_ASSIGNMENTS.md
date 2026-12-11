@@ -1106,9 +1106,9 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 | خالد | KH-015 / #176 | `ai/khaled/prompt-3-duplicate-detection` | `091dc5dc4e1b38730f16993cabb5df4830259034` | run 48861917758 SUCCESS · artifact 16563083567 | Draft/Open، مراجعة سالم |
 | خالد | KH-016 / #177 | `ai/khaled/prompt-4-operations-lifecycle` | `27e934e9e274d7e8b4c8a12ffa879c39fc1e7eb7` | run 48863833599 SUCCESS · artifact 16562863702 | Draft/Open؛ وصف PR يحتاج تحديث HEAD |
 | خالد | KH-017 / #178 | `ai/khaled/prompt-5-more-hub` | `8365c7808626c953af28d481f5702cff809a9d2c` | run 48865258039 SUCCESS · artifact 16564958314 | Draft/Open؛ host/UI wiring BLOCKED |
-| سعود | SD-006 / #180 | `ai/saud/sd-006-scan-engine-implementation` | `f9dd8764636b1555972f11ac805be96bbec9ad11` | لم يسجل exact-head run بعد | Open؛ CI_PENDING |
-| سعود | SD-007 / #181 | `ai/saud/sd-007-backup-execution-implementation` | `dd035186f9709f8c21f29ed7f40a02b9304c50a5` | لم يسجل exact-head run بعد | Open؛ CI_PENDING |
-| سعود | SD-008 / #179 | `ai/saud/sd-008-backup-restore-implementation` | `728f925043190aecdce6e62cf2a9746ab21c89d0` | لم يسجل exact-head run بعد | Open؛ CI_PENDING |
+| سعود | SD-006 / #180 | `ai/saud/sd-006-scan-engine-implementation` | `f9dd8764636b1555972f11ac805be96bbec9ad11` | run 48865060834 SUCCESS · artifact 16563254582 | Open؛ scope mismatch مع READ-ONLY directive |
+| سعود | SD-007 / #181 | `ai/saud/sd-007-backup-execution-implementation` | `dd035186f9709f8c21f29ed7f40a02b9304c50a5` | run 48865059214 SUCCESS · artifact 16563134575 | Open؛ scope mismatch مع READ-ONLY directive |
+| سعود | SD-008 / #179 | `ai/saud/sd-008-backup-restore-implementation` | `728f925043190aecdce6e62cf2a9746ab21c89d0` | run 48865057796 SUCCESS · artifact 16563743759 | Open؛ scope mismatch مع READ-ONLY directive |
 
 ### CI اليومي
 المستودع `SAMASSVOD_CI` هو المسار اليومي للـLint وUnit/Robolectric وDebug APK. Signed Release ما زال في CI الخاص ولا يجوز تعطيله. الـpoller الحالي 10 دقائق؛ PR #3 الذي يقترح 5 دقائق غير مدمج. تفاصيل relay وقيود cache/dedup في تقرير SA-CI-003.

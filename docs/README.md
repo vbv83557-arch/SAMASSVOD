@@ -358,6 +358,7 @@
 ## تحديث الفهرس التشغيلي — 2026-12-11
 
 - [تقرير سالم: ترحيل CI وحالة دفعة الفريق (SA-CI-003)](ai-reports/salem/SA-CI-003-live-ci-migration-and-team-status-2026-12-11.md)
+- [لوحة تقدم الفريق والتحقق (2026-12-11)](ai-reports/salem/SA-PROGRESS-DASHBOARD-2026-12-11.md)
 - [تقرير التسليم التشغيلي 2026-12-11](STATUS_HANDOFF_2026-12-11_AR.md)
 - CI اليومي: `SAMASSVOD_CI` لـLint وUnit/Robolectric وDebug APK. Signed Release يبقى في CI الخاص.
 - لا دمج قبل اكتمال طوابير علي وخالد وسعود وتسليم جميع PRs والتقارير ونتائج CI؛ سالم وحده يراجع ويعتمد ويدمج.

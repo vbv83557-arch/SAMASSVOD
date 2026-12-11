@@ -890,7 +890,7 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 - يستمر الفريق في العمل المتوازي ضمن الملكيات الموثقة، دون اعتبار PR المفتوح أو CI الأخضر إغلاقاً نهائياً للـ Prompt.
 - علي: AI-032 / Prompt 5 / PR #171، واجهة More Hub، مراجعة سالم معلقة.
 - خالد: KH-014 / Prompt 2 / #172؛ KH-015 / Prompt 3 / #176؛ KH-016 / Prompt 4 / #177؛ KH-017 / Prompt 5 / #178. الأخير route catalog فقط وhost/UI wiring محجوب حتى حل ملكية ملفات التنقل.
-- سعود: SD-006 / Prompt 6 / #180؛ SD-007 / Prompt 6 / #181؛ SD-008 / Prompt 8 / #179. CI exact-head مطلوب تسجيله قبل المراجعة النهائية.
+- سعود: SD-006 / Prompt 6 / #180؛ SD-007 / Prompt 6 / #181؛ SD-008 / Prompt 8 / #179. exact-head CI SUCCESS للثلاثة؛ يلزم توضيح تعارض تغييرات الكود مع توجيه READ-ONLY audits قبل القبول.
 - المرجع التفصيلي لكل HEAD وCI/artifact: [SA-CI-003](ai-reports/salem/SA-CI-003-live-ci-migration-and-team-status-2026-12-11.md).
 
 ### بوابة الجودة والدمج

@@ -311,7 +311,7 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 ## الحالة الحالية المختصرة
 - علي: PR #171 / AI-032 مفتوح؛ exact-head CI SUCCESS.
 - خالد: PR #172 و#176 و#177 و#178 مفتوحة؛ exact-head CI SUCCESS للأربعة؛ KH-017 host/UI wiring BLOCKED.
-- سعود: PR #179 و#180 و#181 مفتوحة؛ CI exact-head لم يسجل بعد.
+- سعود: PR #179 و#180 و#181 مفتوحة؛ exact-head CI SUCCESS للثلاثة (runs #48865057796/#48865060834/#48865059214). لكن التغييرات البرمجية تتعارض مع توجيه READ-ONLY audits في Issue #77 comment 7621591125؛ يلزم توضيح النطاق قبل القبول.
 - لا يوجد إعلان اكتمال لطوابير الثلاثة جميعاً؛ لا دمج.
 - CI العام يغطي Lint + Unit/Robolectric + Debug APK فقط. Signed Release يبقى في CI الخاص.
 - Polling الحالي 10 دقائق، وPR #3 المقترح لخمسة دقائق غير مدمج. Webhook smoke test #48860172347 SUCCESS على exact smoke SHA.

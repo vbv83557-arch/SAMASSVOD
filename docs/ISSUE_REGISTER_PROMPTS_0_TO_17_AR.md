@@ -1066,9 +1066,9 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 | 4 — Operations Center | KH-016 / #177 | مفتوح؛ CI exact HEAD SUCCESS على `27e934e9e274d7e8b4c8a12ffa879c39fc1e7eb7`، run 48863833599؛ وصف PR يحتاج تحديث HEAD |
 | 5 — More | AI-032 / #171 | مفتوح؛ CI exact HEAD SUCCESS على `4c7568a89902a7b3d53b28df609b053f50a932a3`، run 48862562968؛ 22 targeted tests |
 | 5 — More | KH-017 / #178 | مفتوح؛ route catalog وtests نجحت على HEAD `8365c7808626c953af28d481f5702cff809a9d2c`، run 48865258039؛ host/UI wiring BLOCKED |
-| 6 — Scan & Backup | SD-006 / #180 | مفتوح؛ current HEAD `f9dd8764636b1555972f11ac805be96bbec9ad11`؛ exact-head CI لم يُسجل بعد |
-| 6 — Scan & Backup | SD-007 / #181 | مفتوح؛ current HEAD `dd035186f9709f8c21f29ed7f40a02b9304c50a5`؛ exact-head CI لم يُسجل بعد |
-| 8 — Backup & Restore | SD-008 / #179 | مفتوح؛ current HEAD `728f925043190aecdce6e62cf2a9746ab21c89d0`؛ exact-head CI لم يُسجل بعد |
+| 6 — Scan & Backup | SD-006 / #180 | مفتوح؛ exact CI run 48865060834 SUCCESS على `f9dd8764636b1555972f11ac805be96bbec9ad11`؛ artifact #16563254582؛ scope mismatch مع READ-ONLY directive |
+| 6 — Scan & Backup | SD-007 / #181 | مفتوح؛ exact CI run 48865059214 SUCCESS على `dd035186f9709f8c21f29ed7f40a02b9304c50a5`؛ artifact #16563134575؛ scope mismatch مع READ-ONLY directive |
+| 8 — Backup & Restore | SD-008 / #179 | مفتوح؛ exact CI run 48865057796 SUCCESS على `728f925043190aecdce6e62cf2a9746ab21c89d0`؛ artifact #16563743759؛ scope mismatch مع READ-ONLY directive |
 
 ### CI والاختبارات المؤجلة
 CI العام ينفذ Lint وUnit/Robolectric وDebug APK ولا يثبت Signed Release أو QA حياً. تبقى اختبارات الهاتف وSAF/OpenList live وplayback وinstall/upgrade/restore NOT_RUN حتى Prompt 17. Signed Release ما زال في CI الخاص.
