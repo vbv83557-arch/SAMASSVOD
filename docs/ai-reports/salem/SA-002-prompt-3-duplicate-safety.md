@@ -410,3 +410,17 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - أضيف اختبار `skippedCandidateThatStillExistsIsNotAlsoReportedAsRetained` لمحاكاة اختفاء عضوية المجموعة مع بقاء المرشح، ويثبت أن المرشح يظهر في skipped فقط وأن النسخة المحمية وحدها تظهر في retained.
 - جرد الاختبارات: 9 Local policy + 9 Local engine + 12 Cloud policy/executor = **30 اختباراً مستهدفاً**.
 - هذا التصحيح يغير محرك التنظيف واختباره والتقرير؛ exact report-bearing CI مطلوب على الرأس الناتج. لا قبول أو دمج قبل نجاحه.
+
+## Exact code-head CI result after exclusive outcome-category fixes — 2026-12-11
+
+[VERIFIED] CI run `48777845037` completed **SUCCESS** on exact code HEAD `f726a3b4f508d84f497e471076e106a1e5676409`.
+
+- Standalone SAMASSVOD scope guard: PASS.
+- Android Lint: PASS.
+- Unit/Robolectric test suite: PASS.
+- Debug APK build: PASS.
+- Debug artifact upload: PASS — artifact `16518104659`, `samavod-debug-ad40e7a674fbbe83989ad15eeb6c9fb49d3e2e36`, 3,965,198 bytes.
+- Signed Release APK: SKIPPED by the pull_request workflow; not claimed as PASS.
+- Targeted duplicate-cleanup tests in this PR: 30 (9 local policy + 9 local engine + 12 cloud policy/executor).
+- This run validates code HEAD `f726a3b...`; adding this report evidence creates a new report-bearing HEAD, which must receive its own exact-head CI before acceptance/merge.
+- Local Gradle/Lint, live SAF/OpenList, physical Android device, playback and install/upgrade/restore remain NOT_RUN / DEFERRED to Prompt 17.
