@@ -51,3 +51,16 @@
 - Prompt 17 remains NOT_STARTED.
 - Physical device, live SAF/OpenList, playback, install/upgrade/restore remain NOT_RUN/DEFERRED.
 - Signed Release is PASS only on the main push CI noted above; pull_request runs skip it.
+
+
+## أحدث تسوية تشغيلية — 2026-12-11
+
+- main `fb6b6756399bdef864a46080d22e61e81a2d6d9f`؛ Main CI #1184 / `48753877228` SUCCESS بما فيه Signed Release.
+- AI-031 / PR #161 ACCEPTED / MERGED كاختبارات UI فقط؛ لا يغلق KH-016 أو Prompt 4.
+- KH-013 / PR #155: report HEAD `2f54ee0bca25b93597c98c7bd979c02a832f0ced`; CI #1230 / `48758822111` IN_PROGRESS؛ مراجعة العقد والاختبارات الثلاثة الملفات مكتملة، لا قبول قبل exact-head CI.
+- AI-029 / PR #156: HEAD `05b544a50afe939b2fc1e5894f9c3eba5656f59c`; CI #1186 SUCCESS على نسخة سابقة، لكن CHANGES_REQUIRED وفق Issue #77. لا wiring أو تعديل MainActivity.
+- SA-002 / PR #162: report HEAD `db68423ac2ec7c8895850f53b2008f59bb3ba70d`; CI #1231 / `48758925554` IN_PROGRESS؛ 24 اختباراً مخصصاً، لا قبول قبل exact-head CI والمراجعة النهائية.
+- Docs PR #160: HEAD سابق `76531bfe302e2b732b4eb8fe6cfbf6015f73d501` اجتاز CI #1229 / `48758457895`; تحديث السجلات الحالي ينشئ HEAD جديداً وCI جديداً مطلوباً.
+- KH-014/KH-015/KH-016 لم تبدأ؛ Prompt 17 NOT_STARTED، والاختبارات الحية NOT_RUN/DEFERRED.
+
+للحالة الحية والتكليفات الدقيقة استخدم Issue #77 وملفات STATUS_HANDOFF وPROJECT_EXECUTION_STATUS.
