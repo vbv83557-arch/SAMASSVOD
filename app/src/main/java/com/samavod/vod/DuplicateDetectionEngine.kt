@@ -1,0 +1,103 @@
+package com.samavod.vod
+
+/** Evidence strength for a duplicate candidate. A candidate is never proof of equality by name alone. */
+enum class DuplicateMatchLevel {
+    HASH,
+    NAME_AND_SIZE,
+    SIZE_ONLY,
+}
+
+data class DuplicateDetectionGroup(
+    val items: List<FileItem>,
+    val level: DuplicateMatchLevel,
+    val confidenceLabel: String,
+)
+
+enum class DuplicateScanStatus { COMPLETED, CANCELLED, FAILED }
+
+data class DuplicateScanResult(
+    val scannedFiles: Int,
+    val groups: List<DuplicateDetectionGroup>,
+    val status: DuplicateScanStatus,
+    val errorMessage: String? = null,
+)
+
+/**
+ * Pure duplicate-candidate discovery. It groups evidence from strongest to weakest and never
+ * treats a name-only match as a duplicate. Deletion and user confirmation are deliberately out
+ * of this class and remain owned by the cleanup safety layer.
+ */
+class DuplicateDetectionEngine {
+    fun scan(items: Iterable<FileItem>, isCancelled: () -> Boolean = { false }): DuplicateScanResult {
+        val files = mutableListOf<FileItem>()
+        var scanned = 0
+        val iterator = try {
+            items.iterator()
+        } catch (error: Exception) {
+            return DuplicateScanResult(0, emptyList(), DuplicateScanStatus.FAILED, error.message ?: "Could not read files")
+        }
+
+        try {
+            while (iterator.hasNext()) {
+                if (isCancelled()) return DuplicateScanResult(scanned, emptyList(), DuplicateScanStatus.CANCELLED)
+                val item = iterator.next()
+                scanned++
+                if (!item.isDirectory) files += item
+            }
+        } catch (error: DuplicateScanCancelled) {
+            return DuplicateScanResult(scanned, emptyList(), DuplicateScanStatus.CANCELLED)
+        } catch (error: Exception) {
+            return DuplicateScanResult(scanned, emptyList(), DuplicateScanStatus.FAILED, error.message ?: "Could not read files")
+        }
+
+        val groups = mutableListOf<DuplicateDetectionGroup>()
+        val used = mutableSetOf<String>()
+        appendGroups(files, used, groups, ::canonicalHash, DuplicateMatchLevel.HASH) { hash -> "hash:$hash" }
+        appendGroups(files, used, groups, ::nameAndSizeKey, DuplicateMatchLevel.NAME_AND_SIZE) { "name + size: $it" }
+        appendGroups(files, used, groups, ::sizeKey, DuplicateMatchLevel.SIZE_ONLY) { "size: $it bytes" }
+        return DuplicateScanResult(scanned, groups, DuplicateScanStatus.COMPLETED)
+    }
+
+    /** Allows a provider to stop a scan without making cancellation an exception. */
+    class DuplicateScanCancelled : RuntimeException(null, null, false, false)
+
+    private fun appendGroups(
+        files: List<FileItem>,
+        used: MutableSet<String>,
+        output: MutableList<DuplicateDetectionGroup>,
+        keyOf: (FileItem) -> String?,
+        level: DuplicateMatchLevel,
+        label: (String) -> String,
+    ) {
+        files.asSequence()
+            .filter { it.path !in used }
+            .mapNotNull { item -> keyOf(item)?.let { it to item } }
+            .groupBy({ it.first }, { it.second })
+            .filterValues { it.size > 1 }
+            .forEach { (key, grouped) ->
+                val distinct = grouped.distinctBy { it.path }
+                if (distinct.size > 1) {
+                    output += DuplicateDetectionGroup(distinct, level, label(key))
+                    used += distinct.map { it.path }
+                }
+            }
+    }
+
+    private fun canonicalHash(raw: FileItem): String? {
+        val text = raw.hash?.trim().orEmpty()
+        if (text.isBlank() || text == "null" || text == "{}") return null
+        val structured = Regex("\\\"(sha256|sha1|md5|hash)\\\"\\s*:\\s*\\\"([a-fA-F0-9]{32,128})\\\"", RegexOption.IGNORE_CASE)
+            .find(text)
+        return structured?.let { "${it.groupValues[1].lowercase()}:${it.groupValues[2].lowercase()}" }
+            ?: text.lowercase().takeIf { it.matches(Regex("[a-f0-9]{32,128}")) }
+    }
+
+    private fun nameAndSizeKey(item: FileItem): String = "${canonicalName(item.name)}|${item.size}"
+
+    private fun sizeKey(item: FileItem): String = item.size.toString()
+
+    private fun canonicalName(name: String): String = name.lowercase()
+        .replace(Regex("\\s*(?:\\(\\d+\\)|\\[?copy(?:\\s*\\d+)?\\]?|[-_]copy(?:[-_ ]?\\d+)?)\\s*(?=\\.[^.]+$|$)"), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+}

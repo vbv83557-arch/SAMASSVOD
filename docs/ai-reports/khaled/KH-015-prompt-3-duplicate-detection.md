@@ -1,0 +1,41 @@
+# KH-015 — Prompt 3 — Duplicate Detection
+
+## Status
+IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
+
+## Reviewed revision
+- Base SHA: `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`
+- Branch: `ai/khaled/prompt-3-duplicate-detection`
+- Scope: duplicate detection engine and focused JVM tests
+
+## Executive summary
+تمت إضافة محرك مستقل لاكتشاف مرشحي التكرار مع ترتيب الأدلة من الأقوى إلى الأضعف: Hash، ثم الاسم والحجم، ثم الحجم وحده. لا يعتبر المحرك تطابق الاسم وحده دليلاً، ولا ينفذ حذفاً أو يختار نسخة أصلية. الإلغاء والفشل يعيدان حالات صادقة ولا يعرضان مجموعات جزئية كأنها نتيجة مكتملة.
+
+## Files changed
+- `app/src/main/java/com/samavod/vod/DuplicateDetectionEngine.kt`
+- `app/src/test/java/com/samavod/vod/DuplicateDetectionEngineTest.kt`
+- هذا التقرير
+
+## Allowlist / denylist
+النطاق المسموح محصور بمحرك الاكتشاف والاختبارات والتقرير. لم تُعدّل `MainActivity.kt` أو `OperationQueue` أو قاعدة البيانات أو OpenList/auth/session أو ملفات SA-002 الخاصة بالحذف الآمن أو ملفات AI-032. ربط واجهة/مسار مشترك خارج هذا النطاق يبقى BLOCKED حتى يحدد سالم ملكية ملف غير متداخل.
+
+## Implemented behavior
+- Hash صالح يجمع الملفات حتى مع اختلاف الاسم، ويأخذ أعلى مستوى ثقة.
+- الاسم والحجم ينتجان مرشحاً ضعيفاً فقط؛ إزالة لاحقة `copy` لا تحول النتيجة إلى إثبات.
+- الحجم وحده ينتج مرشحاً أضعف وموسوماً `SIZE_ONLY`، وليس قرار حذف.
+- المجلدات لا تدخل فحص الملفات.
+- منع تداخل المجموعات: تُحجز العناصر أولاً لمجموعة Hash ثم الاسم/الحجم ثم الحجم.
+- الإلغاء يعيد `CANCELLED` مع مجموعات فارغة، والفشل يعيد `FAILED` مع عدد الملفات المقروءة ورسالة الخطأ.
+- لا يوجد حذف تلقائي ولا إعادة تنفيذ لحماية SA-002.
+
+## Tests
+- Not Tested locally: لا يوجد Gradle wrapper أو executable Gradle في Sandbox.
+- Added tests for hash matches with different names, weak name+size candidates, size-only candidates, directories, cancellation, and provider failure.
+- CI exact-head مطلوب قبل إعلان PASS.
+- Device/OpenList/SAF live tests: NOT_RUN، مؤجلة إلى Prompt 17 حسب سياسة المشروع.
+
+## Handoff
+- Coordination issue: #77
+- Draft PR: سيُضاف بعد أول commit
+- Decision owner: Salem
+- الحالة: SUBMITTED فقط؛ لا قبول أو دمج ذاتي.
