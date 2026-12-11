@@ -112,16 +112,3 @@
 - هاتف فعلي وSAF/OpenList live: NOT_RUN، مؤجل إلى Prompt 17.
 
 هذا يثبت CI للنسخة ذات 8 اختبارات على الرأس المذكور. تحديث التقرير الحالي توثيقي فقط؛ سيُشغّل CI جديد على الرأس الناتج لتأكيد التقرير المحدث. الحالة SUBMITTED / بانتظار مراجعة سالم، ولا يعني نجاح CI قبول المهمة أو إغلاق Prompt 4.
-
-
-## قرار سالم — AI-031 / PR #161 — 2026-12-11
-
-[VERIFIED] **ACCEPTED / MERGED** ضمن نطاق اختبارات Robolectric المستقلة فقط.
-
-- راجع سالم diff الكامل والاختبارات الثمانية وتوافقها مع OperationsCenter/OperationQueue.
-- Exact report-bearing HEAD: `9dbddc2d9c882549fffcd4dff77e946ad6432e10`.
-- CI #1158 / run `48750083081`: SUCCESS على exact HEAD؛ Scope Guard وLint وUnit/Robolectric وDebug APK/artifact PASS. Signed Release SKIPPED في PR workflow.
-- Merge SHA: `fb6b6756399bdef864a46080d22e61e81a2d6d9f`.
-- Main CI #1184 / run `48753877228`: SUCCESS على merge SHA، بما في ذلك Signed Release APK.
-
-القبول محدود باختبارات UI المستقلة؛ لا يعني إكمال Prompt 4 أو إغلاق KH-016. لا هاتف فعلي أو OpenList/SAF حي تم اختباره.
