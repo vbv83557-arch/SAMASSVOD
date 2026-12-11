@@ -36,3 +36,7 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 [VERIFIED] exact final HEAD `46246a00e3448beca4c31d401b5dbfe55d22548c` اجتاز CI relay run [48863114368](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48863114368): checkout/SHA verification، Android Lint، Unit/Robolectric، Debug APK، وartifact upload كلها PASS. Debug artifact: `16563211891`، `samavod-debug-46246a00e3448beca4c31d401b5dbfe55d22548c`، وفق سجل artifacts للـrun.
 
 اختبارات الجهاز الفعلي وOpenList/SAF الحي: NOT_RUN ومؤجلة إلى Prompt 17. الحالة تبقى SUBMITTED؛ لا إعلان ACCEPTED ولا دمج، والقرار لسالم.
+
+### تصحيح artifact
+
+المرجع الصحيح من API للـrun `48863114368` هو artifact `16563157636`، باسم `samavod-debug-46246a00e3448beca4c31d401b5dbfe55d22548c` وحجم `3,626,473` بايت. الرقم السابق `16563211891` كان غير صحيح ولا يُعتمد.
