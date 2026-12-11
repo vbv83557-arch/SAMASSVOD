@@ -186,3 +186,9 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 
 ## تقارير الحالة والتقدم
 - [لوحة تقدم الفريق Prompts 0–16 — 2026-12-11](SA-PROGRESS-DASHBOARD-2026-12-11.md): حالة main، تقدم كل Prompt، مهام علي وخالد وسعود وسالم، CI exact-head، التعارضات والبوابات.
+
+
+## أحدث تقارير الحالة
+- [SA-ADMIN-FOLLOWUP-2026-12-11.md](SA-ADMIN-FOLLOWUP-2026-12-11.md)
+- [SA-PROGRESS-DASHBOARD-2026-12-11.md](SA-PROGRESS-DASHBOARD-2026-12-11.md)
+- [SA-CI-003-live-ci-migration-and-team-status-2026-12-11.md](SA-CI-003-live-ci-migration-and-team-status-2026-12-11.md)
