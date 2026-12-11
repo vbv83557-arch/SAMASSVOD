@@ -687,3 +687,8 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 - PR #171 يبقى Draft / CHANGES_REQUIRED؛ لا merge ولا self-approval. KH-017 يبقى ملك خالد.
 
 هذا التصحيح يحل محل ملحق AI-032 السابق الذي ذكر ثلاث نقاط مفتوحة، ولا يحذف سجل المراجعات أو CI السابق.
+
+
+## [2026-12-11] قرار التنفيذ المتوازي
+
+علي وخالد وسعود يعملون بالتوازي دون انتظار بعضهم أو ACK سالم للمهام المستقلة. سعود لديه ثلاث مهام تدقيق فقط SD-006/SD-007/SD-008؛ القائمة الخماسية السابقة superseded. سالم يؤجل دفعة الدمج النهائية حتى اكتمال جميع مهام الفريق وتسليم PRs والتقارير وCI. المرجع: Issue #77 comment 7621591125 وdocs/ai-reports/salem/SA-PARALLEL-002-team-parallel-execution.md.
