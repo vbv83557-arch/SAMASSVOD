@@ -43,14 +43,14 @@ No changes to `MainActivity.kt`, `Sections.kt`, `SideDrawer.kt`, `SideDrawerNavi
 - Renderer Robolectric tests: 9 targeted cases (host callback dispatch, unavailable no-action, category headings/order, empty state/no placeholders, RTL, long localized text/accessibility, focus/accessibility, invalid unavailable entry).
 - Total targeted test cases: 17.
 - Local Gradle/Lint: NOT_RUN in this environment; no local repository checkout/Gradle wrapper is available here.
-- Exact report-bearing CI: PENDING; do not treat targeted test count as test success.
+- Exact report-bearing CI: a new run is required after this report/PR metadata update; do not treat targeted test count as test success.
 - Physical Android device, live SAF/OpenList, and production navigation integration: NOT_RUN / OUT OF SCOPE (Prompt 17 or separately authorized host integration).
 
 ## 6. Branch / PR / commit
 - Branch: `ai/ali/prompt-5-more-hub-ui`.
-- PR: to be opened as Draft after report and final five-file diff verification.
+- PR: [#171 — More Hub UI presentation](https://github.com/vbv83557-arch/SAMASSVOD/pull/171) (Draft/Open).
 - Source/test commit: `a6006ffdd08b02bd5b871f5f9bc3dc9aed662f4a`.
-- Report-bearing HEAD and PR URL: to be recorded after the report commit and PR creation.
+- Source/test commit SHA: `a6006ffdd08b02bd5b871f5f9bc3dc9aed662f4a`. PR #171 metadata tracks the exact report-bearing HEAD; no self-approval or merge.
 
 ## 7. CI
 - Main baseline CI #1184: SUCCESS on `719722c945a7e838eb55bc7cff4f19c31be400a5`.
