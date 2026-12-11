@@ -45,6 +45,7 @@ internal object DashboardUiRenderer {
         val status = UiKit.card(context).apply {
             tag = ACCOUNT_SUMMARY_TAG
             addView(UiKit.text(context, model.connectionLabel, 13f, Ds.teal(), true))
+            addView(UiKit.text(context, model.dataStateLabel, 12f, Ds.muted(), true))
             addView(UiKit.text(context, model.accountSummary, 13f, Ds.ink(), true))
             addView(UiKit.text(context, model.indexSummary, 12f, Ds.muted()))
             isClickable = true
