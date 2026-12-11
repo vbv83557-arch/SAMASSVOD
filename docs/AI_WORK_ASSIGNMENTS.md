@@ -975,7 +975,7 @@ No merge is authorized by a green CI alone. Salem retains independent review, ac
 | SA-002 / Prompt 3 | Salem | ACCEPTED / MERGED (#162) | Complete; post-merge main CI passed |
 | KH-014 / Prompt 2 | Khaled | AUTHORIZED / NOT_STARTED | Implement on ai/khaled/prompt-2-file-manager-core using Issue #77 allowlist |
 | KH-015 / Prompt 3 | Khaled | BLOCKED | Wait for KH-014 acceptance |
-| AI-032 / More Hub UI | Ali | CHANGES_REQUIRED (PR #171 Draft) | Accessibility grouping + empty-category + narrow-screen tests; new exact-head CI |
+| AI-032 / More Hub UI | Ali | CHANGES_REQUIRED (PR #171 Draft) | Unavailable-card single-node TalkBack/accessibility regression test, then report + exact-head CI |
 | AI-031 | Ali | MERGED | Complete bounded UI slice only |
 | KH-016 / Prompt 4 | Khaled | NOT_STARTED | Follow Prompt 4 sequencing |
 | KH-017 / Prompt 5 | Khaled | NOT_STARTED | Production integration remains Khaled-owned |
@@ -1006,8 +1006,10 @@ All cross-agent tasks and decisions must be recorded in Issue #77. No self-accep
 
 - علي أصلح accessibility grouping للبطاقة، وأضاف اختبار empty-category مستقل واختبار 320×480dp للتمرير والوصول إلى الفئة الأخيرة.
 - بقيت نقطة مراجعة واحدة: اختبار Robolectric مستقل لبطاقة UNAVAILABLE يثبت أن البطاقة نفسها عقدة وصول واحدة قابلة للاكتشاف مع contentDescription كامل (title/description/unavailable status/reason)، وأن title/description/status descendants مخفية عن شجرة الوصول، مع بقاء البطاقة disabled/non-clickable وعدم تنفيذ callback.
-- Exact-head CI #1323 / run `48782354560` على `cbf12be...` IN_PROGRESS؛ لا PASS قبل اكتماله، وأي commit لاحق يتطلب CI جديداً على exact report-bearing HEAD.
-- تقرير علي `docs/ai-reports/ali/AI-032-prompt-5-more-hub-ui.md` ما زال يحتاج تحديثاً يعكس HEAD الحالي وعدد الاختبارات والنتيجة النهائية؛ لا يعتمد نص التقرير القديم أو CI predecessor.
+- Exact-head CI #1323 / run `48782354560` على `cbf12be481a159b1a737864f901b63399239ac7f` SUCCESS؛ Scope Guard وAndroid Lint وUnit/Robolectric وDebug APK وartifact upload PASS. Debug artifact `16520163836` (3,981,847 bytes)؛ Signed Release SKIPPED في PR workflow.
+- تقرير علي يسجل الآن 21 اختباراً (9 Presentation JVM + 12 Renderer Robolectric) ومزامنة main العادية. بقي اختبار Robolectric مستقل لبطاقة UNAVAILABLE يثبت single-node TalkBack/contentDescription الكامل مع disabled/non-clickable وعدم callback؛ بعده يحدث علي التقرير ويشغّل CI على exact report-bearing HEAD الجديد.
 - PR #171 يبقى Draft / CHANGES_REQUIRED؛ لا merge ولا self-approval. KH-017 يبقى ملك خالد.
 
 هذا التصحيح يحل محل ملحق AI-032 السابق الذي ذكر ثلاث نقاط مفتوحة، ولا يحذف سجل المراجعات أو CI السابق.
+
+ملاحظة حالة: هذا آخر تحديث تشغيلي بعد نجاح CI على AI-032 HEAD cbf12؛ يحل محل أي سطر سابق يقول إن CI ما زال IN_PROGRESS أو إن الاختبارات الثلاثة السابقة لم تُنجز.

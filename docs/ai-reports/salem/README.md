@@ -103,9 +103,9 @@
 - MainActivity, Sections, SideDrawer, SideDrawerNavigation and production navigation/API/DB/operations are denied. KH-017 remains Khaled's integration/feature ownership; AI-032 does not complete Prompt 5.
 - Status: ASSIGNED; implementation not yet verified. Official scope: Issue #77 comment 7619058062.
 
-## الحالة الحاكمة بعد دمج AI-029 — 2026-12-11 (تحديث 14:39 +03)
+## لقطة تاريخية قبل دمج SA-002 — 2026-12-11 (تحديث 14:39 +03)
 
-هذه اللقطة هي الأحدث في هذا الملف وتعلو على الحالات الأقدم. المرجع الحي هو GitHub وIssue #77.
+هذه لقطة تاريخية تم تجاوزها باللقطة الحية النهائية في نهاية هذا الملف. المرجع الحي هو GitHub وIssue #77.
 
 - **main:** `719722c945a7e838eb55bc7cff4f19c31be400a5`; CI بعد الدمج `48769750152` SUCCESS على SHA نفسه، مع Debug وSigned Release artifacts.
 - **KH-013 / PR #155:** MERGED؛ القبول يخص DashboardData contract فقط، ولا يثبت production adapter.
@@ -142,7 +142,14 @@
 
 - تم إصلاح accessibility grouping، وإضافة empty-category Presentation test واختبار 320×480dp scroll/no-clipping.
 - بقي اختبار Robolectric مستقل لبطاقة UNAVAILABLE يثبت أنها عقدة وصول واحدة قابلة للاكتشاف مع الوصف الكامل، وأن descendants مخفية، وأن البطاقة disabled/non-clickable ولا تنفذ callback.
-- CI #1323 / run `48782354560` IN_PROGRESS على exact HEAD؛ لا PASS حتى يكتمل. تقرير علي ما زال قديماً ويحتاج تحديث HEAD/test inventory/CI ثم تشغيل exact report-bearing CI جديد.
+- CI #1323 / run `48782354560` SUCCESS على exact HEAD. الجرد 21 اختباراً (9 Presentation JVM + 12 Renderer Robolectric)، وبقي اختبار Robolectric مستقل لبطاقة UNAVAILABLE كعقدة TalkBack واحدة مع السبب الكامل وبدون callback. أي commit جديد يحتاج exact-head CI جديد.
 - PR #171 يبقى Draft / CHANGES_REQUIRED؛ لا self-approval أو merge. KH-017 ملك خالد.
 
 هذا التصحيح يحل محل ملحق AI-032 السابق الذي ذكر ثلاث نقاط مفتوحة، مع حفظ التاريخ.
+
+## AI-032 latest review status — 2026-12-11
+
+- Report-bearing HEAD: `cbf12be481a159b1a737864f901b63399239ac7f`; exact CI `48782354560` SUCCESS.
+- 21 tests: 9 Presentation JVM + 12 Renderer Robolectric. Debug artifact `16520163836`; Signed Release SKIPPED.
+- Empty-category omission and 320×480dp scrolling tests are present; actionable-card accessibility grouping is verified.
+- One remaining review item: a separate unavailable-card single-node TalkBack test proving full contentDescription/reason, hidden descendants, disabled/non-clickable state and no callback. PR #171 remains Draft / CHANGES_REQUIRED.
