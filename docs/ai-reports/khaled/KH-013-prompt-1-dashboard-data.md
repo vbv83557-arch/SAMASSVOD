@@ -109,6 +109,9 @@ SUBMITTED
 - Final verification CI `48748049707` passed on exact report-bearing HEAD `8cfdd4341bbd8a1028ca5021f6027838298bc2ed`: scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
 - Final debug artifact: `16501438132`, `samavod-debug-5507606fd331a8c76ba417b784c35b8fba2e4ebe`, 3,917,062 bytes.
 - This final verification is recorded on the exact report-bearing HEAD; no further code or report changes are pending in KH-013.
+- Operations mapping CI `48750290573` passed on exact code/test HEAD `8cd6b658bd31c5569e8bb93e7c80853e8472053b`: scope guard, Lint, Unit/Robolectric, Debug APK, and artifact upload passed. Signed Release APK was skipped for the pull-request workflow.
+- Debug artifact: `16503810642`, `samavod-debug-8724220a90064a414831eb5616a7503726d9a322`, 3,916,700 bytes.
+- This operations evidence append requires one final CI run on the new report-bearing HEAD after it is pushed.
 - Not Tested locally: Gradle Unit/Robolectric، Android Lint، compile، وDebug APK؛ لا يوجد `gradlew` أو Gradle نظامية في بيئة التنفيذ الحالية.
 - Not Tested: هاتف Android فعلي، OpenList حي، SAF حي، playback واقعي؛ هذه الاختبارات مؤجلة إلى Prompt 17.
 - Deferred: production wiring داخل `MainActivity.kt` واختبارات rendering/navigation؛ الملف مشترك مع UI ownership وليس ضمن allowlist KH-013.
