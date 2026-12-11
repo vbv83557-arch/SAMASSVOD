@@ -328,3 +328,21 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 ### الحالة
 
 SUBMITTED / CHANGES_REQUIRED بانتظار exact-head CI ومراجعة سالم المستقلة. لا self-approval ولا merge. قبول هذه الشريحة لا يغلق Prompt 1 الإنتاجي؛ Activity wiring ما زال خارج التفويض الحالي ويحتاج allowlist مستقلة من سالم.
+
+
+## نتيجة CI #1259 وإصلاح compile blocker الاختباري — 2026-12-11
+
+[VERIFIED] اكتمل CI #1259 / run `48767730049` على HEAD السابق `83c0cdc0625eb4db9f75fa5baaa8390ebdb0fa89` بنتيجة FAILURE. اجتاز Android Scope Guard وتهيئة JDK/SDK/Gradle، ثم فشل compile في:
+`DashboardUiRendererTest.kt:93,94,95,128,129,130 — Unresolved reference: assertNull`.
+
+### التصحيح
+- أضفت الاستيراد الصريح `org.junit.Assert.assertNull` إلى `DashboardUiRendererTest.kt`.
+- لم أغيّر assertions أو سلوك Renderer؛ أصلحت فقط import المفقود الذي كشفه Kotlin compiler.
+- لم يتغير عدد الاختبارات المستهدفة (13 Presentation JVM + 4 Renderer Robolectric).
+- Artifact debug الذي رفعه run الفاشل موجود، لكنه لا يمثل build ناجحاً: artifact ID `16514575016`, الحجم 3,761,827 bytes.
+
+### الحالة الحالية
+- إصلاح import على الفرع `ai/ali/prompt-1-dashboard-ui`؛ commit: `f9c2fbbdb9dfceb6e7d12292a977edd0e985ac05`.
+- يلزم تحديث هذا التقرير ثم تشغيل CI جديد على exact report-bearing HEAD.
+- CI #1259 يبقى FAILURE على predecessor، ولا يُعاد وصفه كنجاح.
+- لا Gradle محلي، ولا هاتف حقيقي أو OpenList/SAF live؛ هذه البنود NOT_RUN/DEFERRED إلى Prompt 17.
