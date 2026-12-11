@@ -7,8 +7,10 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.Future
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONObject
 
 object BackupScheduler {
@@ -59,6 +61,11 @@ internal fun persistScheduledBackup(
     val bytes = raw.toByteArray(Charsets.UTF_8)
     val json = JSONObject(raw)
     val savedFile = write(destination, bytes)
+    // Never announce/record success for a truncated destination, even if a custom
+    // writer returned without throwing.
+    if (!savedFile.isFile || savedFile.length() != bytes.size.toLong()) {
+        throw IOException("Backup file verification failed after write")
+    }
     record(
         ScheduledBackupRecord(
             id = json.optString("backupId"),
@@ -74,10 +81,13 @@ internal fun persistScheduledBackup(
 class ScheduledBackupService : JobService() {
     private val executor = Executors.newSingleThreadExecutor()
     @Volatile private var current: Future<*>? = null
+    private val running = AtomicBoolean(false)
 
     override fun onStartJob(params: JobParameters): Boolean {
         val interval = getSharedPreferences("samavod_settings", 0).getLong(BackupScheduler.PREF_INTERVAL, 0L)
         if (interval <= 0L) return false
+        // A second onStartJob must not queue a duplicate backup behind the first.
+        if (!running.compareAndSet(false, true)) return true
         current = executor.submit {
             val database = ScanDatabase(this)
             try {
@@ -99,6 +109,7 @@ class ScheduledBackupService : JobService() {
             } catch (error: Exception) {
                 AppLog.error("scheduled backup", error)
             } finally {
+                running.set(false)
                 database.close()
                 jobFinished(params, false)
             }
