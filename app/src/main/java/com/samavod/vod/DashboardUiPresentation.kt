@@ -54,7 +54,7 @@ internal enum class DashboardUiDestination {
 }
 
 internal enum class DashboardUiMetricId {
-    SAVED_ACCOUNTS, INDEXED_FILES, INDEXED_FOLDERS, INDEXED_FILE_SIZE, ACTIVE_OPERATIONS
+    SAVED_ACCOUNTS, INDEXED_FILES, INDEXED_FOLDERS, INDEXED_FILE_SIZE, ACTIVE_OPERATIONS, DUPLICATE_GROUPS
 }
 
 internal data class DashboardUiMetric(
