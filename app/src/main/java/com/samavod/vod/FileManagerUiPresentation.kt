@@ -1,0 +1,193 @@
+package com.samavod.vod
+
+internal enum class FileManagerUiStatus {
+    LOADING, EMPTY, CONTENT, OFFLINE_CACHED, ERROR, UNAUTHORIZED, REFRESHING, PARTIAL
+}
+
+internal enum class FileManagerSort(val key: String) {
+    NAME("name"), DATE("date"), SIZE("size"), TYPE("type")
+}
+
+internal enum class FileManagerAction {
+    OPEN_FOLDER, COPY, CUT, PASTE, MOVE_TO_ACCOUNT, DOWNLOAD, PLAY_OR_OPEN,
+    COPY_PATH, ADD_FAVORITE, DETAILS, SHARE_LINK, RENAME, EXPORT, DELETE,
+    SELECT_ALL, CLEAR_SELECTION, REFRESH, LOAD_MORE
+}
+
+/**
+ * UI-only fixture. Entries are the existing domain type; supportedActions must come from a
+ * verified host capability mapping. No action is assumed to be supported by this renderer.
+ */
+internal data class FileManagerUiFixture(
+    val status: FileManagerUiStatus,
+    val entries: List<RemoteEntry> = emptyList(),
+    val totalCount: Int? = null,
+    val writable: Boolean = false,
+    val selectedPaths: Set<String> = emptySet(),
+    val clipboardCount: Int = 0,
+    val hasMore: Boolean = false,
+    val searchQuery: String = "",
+    val sort: FileManagerSort = FileManagerSort.NAME,
+    val descending: Boolean = false,
+    val supportedActions: Set<FileManagerAction> = emptySet(),
+    val message: String? = null
+)
+
+internal data class FileManagerUiModel(
+    val title: String,
+    val searchHint: String,
+    val searchQuery: String,
+    val sort: FileManagerSort,
+    val descending: Boolean,
+    val sortLabel: String,
+    val directionLabel: String,
+    val summaryLabel: String,
+    val stateMessage: String?,
+    val showProgress: Boolean,
+    val showEntries: Boolean,
+    val entries: List<RemoteEntry>,
+    val selectedPaths: Set<String>,
+    val selectionActions: List<FileManagerAction>,
+    val refreshEnabled: Boolean,
+    val itemActions: Map<String, List<FileManagerAction>>,
+    val hasMore: Boolean
+)
+
+internal object FileManagerUiPresentation {
+    private val itemActionOrder = listOf(
+        FileManagerAction.OPEN_FOLDER,
+        FileManagerAction.COPY,
+        FileManagerAction.CUT,
+        FileManagerAction.PASTE,
+        FileManagerAction.MOVE_TO_ACCOUNT,
+        FileManagerAction.DOWNLOAD,
+        FileManagerAction.PLAY_OR_OPEN,
+        FileManagerAction.COPY_PATH,
+        FileManagerAction.ADD_FAVORITE,
+        FileManagerAction.DETAILS,
+        FileManagerAction.SHARE_LINK
+    )
+
+    private val selectionActionOrder = listOf(
+        FileManagerAction.SELECT_ALL,
+        FileManagerAction.COPY,
+        FileManagerAction.CUT,
+        FileManagerAction.PASTE,
+        FileManagerAction.MOVE_TO_ACCOUNT,
+        FileManagerAction.RENAME,
+        FileManagerAction.DETAILS,
+        FileManagerAction.EXPORT,
+        FileManagerAction.DELETE,
+        FileManagerAction.CLEAR_SELECTION
+    )
+
+    fun present(input: FileManagerUiFixture, arabic: Boolean): FileManagerUiModel {
+        val entries = RemoteEntrySorter.sort(input.entries, input.sort.key, input.descending)
+        val selectedPaths = input.selectedPaths.toSet()
+        val stateMessage = input.message?.takeIf { it.isNotBlank() }
+            ?: if (input.status == FileManagerUiStatus.CONTENT && entries.isEmpty()) {
+                if (arabic) "لم يتم تحميل عناصر." else "No entries loaded."
+            } else defaultStateMessage(input.status, arabic)
+        val showEntries = input.status in setOf(
+            FileManagerUiStatus.CONTENT,
+            FileManagerUiStatus.OFFLINE_CACHED,
+            FileManagerUiStatus.REFRESHING,
+            FileManagerUiStatus.PARTIAL
+        ) && entries.isNotEmpty()
+
+        return FileManagerUiModel(
+            title = if (arabic) "مدير الملفات" else "File manager",
+            searchHint = if (arabic) "ابحث في الملفات والمجلدات" else "Search files and folders",
+            searchQuery = input.searchQuery,
+            sort = input.sort,
+            descending = input.descending,
+            sortLabel = sortLabel(input.sort, arabic),
+            directionLabel = if (input.descending) {
+                if (arabic) "تنازلي" else "Descending"
+            } else {
+                if (arabic) "تصاعدي" else "Ascending"
+            },
+            summaryLabel = summaryLabel(entries.size, input.totalCount, arabic),
+            stateMessage = stateMessage,
+            showProgress = input.status == FileManagerUiStatus.LOADING ||
+                input.status == FileManagerUiStatus.REFRESHING,
+            showEntries = showEntries,
+            entries = if (showEntries) entries else emptyList(),
+            selectedPaths = selectedPaths,
+            selectionActions = availableSelectionActions(input),
+            refreshEnabled = FileManagerAction.REFRESH in input.supportedActions,
+            itemActions = if (showEntries) entries.associate { it.path to availableItemActions(it, input) } else emptyMap(),
+            hasMore = input.hasMore && FileManagerAction.LOAD_MORE in input.supportedActions
+        )
+    }
+
+    private fun availableItemActions(
+        entry: RemoteEntry,
+        input: FileManagerUiFixture
+    ): List<FileManagerAction> = itemActionOrder.filter { action ->
+        action in input.supportedActions && when (action) {
+            FileManagerAction.OPEN_FOLDER -> entry.isDir
+            FileManagerAction.DOWNLOAD,
+            FileManagerAction.PLAY_OR_OPEN,
+            FileManagerAction.SHARE_LINK -> !entry.isDir
+            FileManagerAction.PASTE -> entry.isDir && input.clipboardCount > 0 && input.writable
+            FileManagerAction.CUT,
+            FileManagerAction.MOVE_TO_ACCOUNT -> input.writable
+            else -> true
+        }
+    }
+
+    private fun availableSelectionActions(input: FileManagerUiFixture): List<FileManagerAction> {
+        val count = input.selectedPaths.size
+        return selectionActionOrder.filter { action ->
+            action in input.supportedActions && when (action) {
+                FileManagerAction.SELECT_ALL -> input.entries.isNotEmpty() &&
+                    !input.entries.all { it.path in input.selectedPaths }
+                FileManagerAction.CLEAR_SELECTION -> count > 0
+                FileManagerAction.COPY,
+                FileManagerAction.EXPORT -> count > 0
+                FileManagerAction.CUT,
+                FileManagerAction.MOVE_TO_ACCOUNT,
+                FileManagerAction.RENAME,
+                FileManagerAction.DELETE -> count > 0 && input.writable
+                FileManagerAction.DETAILS -> count == 1
+                FileManagerAction.PASTE -> input.clipboardCount > 0 && input.writable
+                                else -> true
+            }
+        }
+    }
+
+    private fun summaryLabel(loaded: Int, total: Int?, arabic: Boolean): String {
+        val safeTotal = total?.takeIf { it >= loaded }
+        return when {
+            safeTotal == null -> if (arabic) "العناصر المحمّلة: $loaded" else "Loaded items: $loaded"
+            safeTotal == loaded -> if (arabic) "عدد العناصر: $loaded" else "Items: $loaded"
+            arabic -> "تم تحميل $loaded من $safeTotal عنصر"
+            else -> "Loaded $loaded of $safeTotal items"
+        }
+    }
+
+    private fun sortLabel(sort: FileManagerSort, arabic: Boolean): String = when (sort) {
+        FileManagerSort.NAME -> if (arabic) "الاسم" else "Name"
+        FileManagerSort.DATE -> if (arabic) "التاريخ" else "Date"
+        FileManagerSort.SIZE -> if (arabic) "الحجم" else "Size"
+        FileManagerSort.TYPE -> if (arabic) "النوع" else "Type"
+    }
+
+    private fun defaultStateMessage(status: FileManagerUiStatus, arabic: Boolean): String? = when (status) {
+        FileManagerUiStatus.LOADING -> if (arabic) "جارٍ تحميل الملفات…" else "Loading files…"
+        FileManagerUiStatus.EMPTY -> if (arabic) "هذا المجلد فارغ." else "This folder is empty."
+        FileManagerUiStatus.CONTENT -> null
+        FileManagerUiStatus.OFFLINE_CACHED ->
+            if (arabic) "غير متصل؛ تُعرض قائمة محفوظة وقد لا تعكس أحدث تغييرات الخادم." else
+                "Offline; showing a saved listing that may not reflect the latest server changes."
+        FileManagerUiStatus.ERROR ->
+            if (arabic) "تعذر تحميل محتويات المجلد." else "Could not load this folder."
+        FileManagerUiStatus.UNAUTHORIZED ->
+            if (arabic) "انتهت الجلسة أو لا تملك صلاحية الوصول." else "The session expired or access is not permitted."
+        FileManagerUiStatus.REFRESHING ->
+            if (arabic) "جارٍ تحديث القائمة…" else "Refreshing listing…"
+        FileManagerUiStatus.PARTIAL ->
+            if (arabic) "نتائج جزئية؛ قد لا تظهر كل العناصر." else "Partial results; some items may be missing."
+    }
+}
