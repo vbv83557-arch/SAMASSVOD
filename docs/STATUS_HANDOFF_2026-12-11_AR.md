@@ -317,3 +317,14 @@ SD-001..SD-005 القديمة ليست عائدة؛ نُقلت ملكيتها إ
 - Polling الحالي 10 دقائق، وPR #3 المقترح لخمسة دقائق غير مدمج. Webhook smoke test #48860172347 SUCCESS على exact smoke SHA.
 - مخاطر معلومة: حفظ poller cache قبل نجاح Android matrix؛ وKV dedup best-effort لا يضمن exactly-once.
 - Prompt 17 / الهاتف الحقيقي / SAF/OpenList الحي / playback / install-upgrade-restore: NOT_RUN/DEFERRED.
+
+
+## تصحيح الحالة الحي — 2026-12-11 (بعد تشغيل CI على فروع الفريق)
+
+[VERIFIED] Current main `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`; Main CI #48780177959 SUCCESS. راجع `docs/ai-reports/salem/SA-PROGRESS-DASHBOARD-2026-12-11.md` للوحة التفصيلية.
+
+- الدفعة الحالية: 14 مهمة؛ 6 مدمجة، 8 مسلّمة مفتوحة. PRs: #171/#172/#176/#177/#178/#179/#180/#181. exact-head relay CI ناجح لكل رأس مسجل في اللوحة.
+- علي: 3 مدمجة وAI-032/#171 مسلّمة. خالد: KH-013/#155 مدمجة وKH-014..017 مسلّمة. سعود: SD-006..008 مسلّمة؛ scope mismatch بين التفويض READ-ONLY وPRs التي تغيّر كود الإنتاج. سالم: SA-001/#157 وSA-002/#162 مدمجتان؛ SA-003/#175 ما زالت مفتوحة.
+- KH-017/#178 لا يملك تعارض ملف مباشر مع AI-032/#171؛ العائق محصور في host/navigation wiring. لا توقف المهام المستقلة.
+- بعض تقارير AI-032 وKH-014..KH-017 وSD-006..SD-008 لا تعكس أحدث exact-head CI؛ كل مالك يحدث تقريره ووصف PR على فرعه. سالم لا يكتب في فروع المالكين.
+- لا merge قبل اكتمال دفعة الفريق وإعلان التسليم، ثم مراجعة كل diff وCI exact HEAD وفحوص البيانات/الأمان/التوافق. Prompt 17 NOT STARTED؛ اختبارات الجهاز والخدمات الحية NOT_RUN.
