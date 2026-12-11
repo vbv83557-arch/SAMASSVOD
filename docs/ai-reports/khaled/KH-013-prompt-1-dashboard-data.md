@@ -48,7 +48,7 @@ SUBMITTED
 |---|---|---|
 | Accounts | `AccountRepository.all()`، مع تحديد active من بيانات الحساب و`activeUrl` | لا يُخترع حساب نشط |
 | Session | `ConnectionState` و`remoteError` عبر `DashboardConnectionPresentation.resolve` | يحافظ على Connected/Connecting/Offline/SessionExpired/Error |
-| Index | `ScanDatabase.lastIndexedScan(account)` و`hasSuccessfulIndexedScan(account)` و`lastSuccessfulIndexedScan(account)` و`hasActiveScan(account)` | لا تستخدم `lastScan()` لإثبات فهرسة ناجحة؛ يجب استبعاد TEMP |
+| Index | `ScanDatabase.lastIndexedScan(account)` و`hasSuccessfulIndexedScan(account)` و`lastSuccessfulIndexedScan(account)`، مع قراءة حالة scan الفعلية قبل تعيين `indexing` | لا تستخدم `lastScan()` لإثبات فهرسة ناجحة؛ يجب استبعاد TEMP. `hasActiveScan(account)` تشمل Running وPaused وInterrupted، ولذلك لا تساوي actively indexing |
 | Files | `db.count() + db.remoteFileCount()` و`db.remoteFolderCount()` | بيانات فهرس محلية/سحابية، وليست quota |
 | Indexed storage | `db.totalRemoteSizeAll() + db.items().sumOf { it.size }` | indexed metadata فقط، وليست server capacity |
 | Operations | `db.tasks()` | Running/Waiting/Paused نشطة، مع إبقاء Failed/Completed قابلة للعرض |
@@ -57,6 +57,10 @@ SUBMITTED
 | Partial data/alerts | حالة الاتصال مع وجود الفهرس/الملفات المحلية | تُحافظ على alerts الحالية |
 
 سيتم تنفيذ production wiring في مهمة تكامل مستقلة يحدد سالم نطاقها. لا تعدل هذه المهمة `MainActivity.kt` أو `ScanDatabase.kt` أو ملفات علي/سالم.
+
+### Scan status mapping dependency
+
+`DashboardIndexInput.indexing = true` يجب أن يُبنى على حالة scan الفعلية `Running` فقط. لا يجوز استخدام `hasActiveScan(account)` وحدها لهذا الغرض، لأنها تشمل `Running` و`Paused` و`Interrupted` غير المكتمل. يجب أن يحافظ adapter القادم على `Paused` و`Interrupted` كحالات منفصلة أو يربطهما بـ`Stale`/`Unavailable` وفق العقد المعتمد، من دون اختزالهما إلى `Indexing` بلا دليل. استخراج الحالة الدقيقة يحتاج query أو adapter منفصلاً في مهمة التكامل، ولا يغير ذلك builder أو `ScanDatabase` ضمن KH-013.
 
 ## Tests
 
