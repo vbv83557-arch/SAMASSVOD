@@ -150,3 +150,17 @@ SUBMITTED
 - يلزم CI جديد على exact report-bearing HEAD الناتج عن هذا الملحق قبل قبول KH-013.
 
 [UNDER_PRIMARY_REVIEW] هذا التسليم يثبت عقد DashboardData فقط. لا production adapter أو MainActivity wiring في هذا PR؛ يظل ذلك في مهمة AI-029 بعد اعتماد العقد وتحديد seam تكامل مستقلة. لا هاتف فعلي أو OpenList/SAF حي تم اختباره.
+
+
+## نتيجة CI بعد مزامنة main — 2026-12-11
+
+[VERIFIED] CI #1196 / run `48756054085` اكتمل SUCCESS على exact synchronized HEAD `8cfcbfe9343fa8e7e2dc84187d261d83bc964c71`:
+- Standalone scope guard: PASS.
+- Android Lint: PASS.
+- Unit/Robolectric: PASS.
+- Debug APK: PASS.
+- Debug artifact upload: PASS.
+- Signed Release APK: SKIPPED بصورة متوقعة في pull_request workflow.
+- Debug artifact #16508047684: `samavod-debug-eedf4d026ffa8b5481027a523cc86105fd3880f8`, 3,921,222 bytes, SHA-256 `7c9084fea0a8c24f88ef63e710af721a3815536e63c8406252737f7f5c5f42c8`.
+
+هذا الملحق يغيّر report-bearing HEAD؛ يلزم CI جديد على الرأس الناتج لتأكيد التقرير النهائي. لا يتغير نطاق الملفات الثلاثة أو حالة المراجعة.
