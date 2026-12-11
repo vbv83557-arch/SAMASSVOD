@@ -40,6 +40,14 @@ class OperationsCenterUiTest {
         SettingsRepository(context).setLanguage("ar")
     }
 
+    private fun resetStore() {
+        queue.close()
+        database.close()
+        context.deleteDatabase("samavod.db")
+        database = ScanDatabase(context)
+        queue = OperationQueue(database)
+    }
+
     private fun task(
         status: String,
         total: Int = 4,
@@ -104,7 +112,7 @@ class OperationsCenterUiTest {
         assertHas(root, "temporary network failure")
         assertNotNull(labelView(root, "Pause"))
         assertNotNull(labelView(root, "Cancel"))
-        assertNotNull(labelView(root, "Details"))
+        assertNotNull(labelView(root, "Hide details"))
     }
 
     @Test
@@ -138,11 +146,7 @@ class OperationsCenterUiTest {
         assertLacks(paused, "Pause")
         assertLacks(paused, "Retry")
 
-        context.deleteDatabase("samavod.db")
-        database.close()
-        database = ScanDatabase(context)
-        queue.close()
-        queue = OperationQueue(database)
+        resetStore()
 
         task(status = "Waiting")
         val waiting = center()
@@ -185,6 +189,6 @@ class OperationsCenterUiTest {
         assertHas(root, "قيد التنفيذ")
         assertNotNull(labelView(root, "إيقاف مؤقت"))
         assertNotNull(labelView(root, "إلغاء"))
-        assertNotNull(labelView(root, "التفاصيل"))
+        assertNotNull(labelView(root, "إخفاء التفاصيل"))
     }
 }
