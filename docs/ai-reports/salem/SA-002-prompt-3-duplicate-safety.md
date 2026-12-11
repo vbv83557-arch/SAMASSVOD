@@ -302,3 +302,14 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - حد تقني باقٍ: لا توفر SAF/OpenList conditional-delete transaction ذرية تربط التحقق بالحذف؛ التنفيذ يعيد التحقق مباشرة قبل الحذف ويحتفظ بالنسخة التي تحقق منها، لكن لا ندعي ضماناً ضد تغيير خارجي متزامن في النافذة الدقيقة بين التحقق والحذف. يلزم اختبار live SAF/OpenList ضمن Prompt 17.
 
 هذا الملحق ينشئ report-bearing HEAD جديداً؛ يجب تشغيل CI على exact report-bearing HEAD قبل أي قبول أو دمج. Signed Release والهاتف الفعلي وSAF/OpenList live ما زالت NOT_RUN/DEFERRED حسب الخطة.
+
+## نتيجة CI على report-bearing HEAD بعد المزامنة — 2026-12-11
+
+[VERIFIED] اجتاز report-bearing HEAD `a1473cd3f95d16318cc5d5993d77c5b3d8f421c8` CI run `48772610178` بنجاح:
+- Standalone scope guard: PASS.
+- Android Lint + Unit/Robolectric + Debug APK + artifact upload: PASS.
+- Debug artifact `16516948455`, `samavod-debug-9ce3b292dd31872a7796a3ce5b56b86b59709621`, الحجم 3,963,459 bytes.
+- Signed Release APK: SKIPPED في pull_request workflow.
+- اختبارات التنظيف المستهدفة: 26 (7 + 7 + 12).
+
+هذا الملحق يوثق نتيجة CI ويغيّر report-bearing HEAD؛ لذلك يلزم CI نهائي جديد على الرأس الناتج بعد هذا التحديث قبل القبول والدمج. لم تُجرَ اختبارات Local Gradle أو جهاز فعلي أو SAF/OpenList حي؛ تبقى NOT_RUN/DEFERRED إلى Prompt 17.
