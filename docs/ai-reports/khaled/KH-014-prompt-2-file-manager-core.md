@@ -71,3 +71,9 @@ SUBMITTED
 - Failure evidence: عدد كبير من اختبارات المشروع، بما فيها `OpenListRepositoryTest`، انتهى عند `java.lang.AssertionError at MavenArtifactFetcher.java:129` مع `Caused by: java.io.IOException at HttpURLConnection.java:2034`. السجل لا يثبت فشل assertion وظيفي خاصاً بتغييرات KH-014؛ يشير إلى فشل جلب Maven/Robolectric المشترك في بيئة CI.
 - Lint/Debug APK: لم تُسجل كـPASS على هذا التشغيل؛ خطوة Upload Debug APK كانت skipped.
 - لا تزال الحالة `SUBMITTED / BLOCKED_BY_CI_ENVIRONMENT`، ولا أعتبر هذا التشغيل دليلاً على نجاح المهمة أو فشل كود KH-014 تحديداً. يلزم إعادة التشغيل بعد معالجة فشل جلب dependencies/بيئة CI، مع الحفاظ على exact final HEAD.
+
+## ملحق 2026-12-11 — تفعيل relay واختبار KH-014
+
+تم اعتماد ودمج Cloudflare CI relay في `SAMASSVOD_CI/main` عند `3f58f46fb4f209643dcb61bf53ab8808aa0138dd`. أثبت smoke test الموثق في Issue #77 أن push حقيقياً أدى إلى `workflow_dispatch` مع تسجيل `MANUAL_SOURCE_REF` ونجاح exact-source checkout. التشغيلان الناتجان عن smoke test كانا ما يزالان قيد التنفيذ عند كتابة هذا الملحق، ولا يخصان فرع KH-014.
+
+هذا الملحق هو تغيير توثيقي فقط، وسيُستخدم push الناتج لاختبار التقاط فرع KH-014 نفسه. لا أعتبر relay أو الاختبارات ناجحة للمهمة حتى يظهر تشغيل يطابق exact HEAD الجديد، ثم تُراجع نتيجة Lint وUnit/Robolectric وDebug APK والـartifact.
