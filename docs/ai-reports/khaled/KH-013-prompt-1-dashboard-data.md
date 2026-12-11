@@ -7,8 +7,8 @@ SUBMITTED
 ## Reviewed revision
 
 - Original base SHA: `3be0aebb24138d923d5f5df991b2d7d2de3e9b99`
-- Synchronized main SHA merged normally: `517b0ed` (`Merge AI-030 isolated File Manager UI presentation`)
-- Normal merge commit: `6eb11e1` (`Merge current main into KH-013`)
+- Synchronized main SHA merged normally: `517b0ed728014fe754e48c53efd85c2adda0bb53` (`Merge AI-030 isolated File Manager UI presentation`)
+- Normal merge commit: `6eb11e18cffbdd618164d5efa999f974e97b4243` (`Merge current main into KH-013`)
 - Branch: `ai/khaled/prompt-1-dashboard-data`
 - Scope: عقد وتجميع بيانات Dashboard واختبارات JVM فقط
 - Owner: Khaled
