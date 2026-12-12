@@ -46,3 +46,7 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 [VERIFIED] رأس التقرير الحالي هو `5ff2cc7dcf4741c02f142421cbb6db9a2bdf9bcd`. التشغيل الذي تحقّق من هذا الرأس هو relay CI [48863833599](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48863833599)، وartifact الصحيح هو `16562863702`، `samavod-debug-27e934e9e274d7e8b4c8a12ffa879c39fc1e7eb7`، بحجم `3,626,473` بايت. لا يُعتمد أي predecessor SHA أو artifact آخر.
 
 الحالة: SUBMITTED؛ لا قبول ذاتي ولا دمج. اختبارات الجهاز الفعلي وOpenList/SAF الحي NOT_RUN ومؤجلة إلى Prompt 17.
+
+## [VERIFIED] exact-head relay بعد تصحيح SHA — 2026-12-12
+
+الرأس `2c0bb7deee5bbdbce757514c267e3e718fe81269` اجتاز relay CI [48946367431](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48946367431): checkout/SHA verification، Android Lint، Unit/Robolectric، Debug APK وartifact upload PASS. تم تجاوز فشل التشغيل السابق [48946187720] الناتج عن HTTP 429 في تنزيل اعتماد Gradle. سيُشغّل CI مرة أخرى على رأس التقرير الناتج عن هذا الملحق.
