@@ -48,3 +48,11 @@
 ## [BLOCKED] Issue #77 publication
 
 Posting the `[SAUD → SALEM] [STARTED]` comment to Issue #77 is blocked by a GitHub integration 403 (credentials lack issue-comment write). The branch allowlist/denylist and plan are recorded in the PR description instead. No secrets are included.
+
+## Scope clarification and relayed CI (documentation-only update)
+
+- **Scope conflict flagged by Salem on PR #181:** a READ-ONLY audit assignment for SD-007 recorded in Issue #77 conflicts with Saud's implementation assignment for SD-007 (independent branch + PR, regression tests, report; Salem sole reviewer/merger, no self-merge/self-acceptance).
+- **Saud's position:** Saud proceeds under the implementation assignment and does not expand this PR beyond its allowlist. This update changes documentation only — no production code is modified. If Salem rules that the READ-ONLY assignment governs, Salem may close/reject PR #181 without merging code; the verified-gap analysis above remains usable as the audit deliverable. Saud awaits Salem's `ACCEPTED` / `CHANGES_REQUIRED` / `REJECTED` decision and does not merge or approve this work himself.
+- **Relayed CI (Salem, PR #181 comment 7633997081):** run `#48865059214` SUCCESS, artifact `#16563134575`, on predecessor HEAD `dd035186f9709f8c21f29ed7f40a02b9304c50a5`.
+- **Caveat:** that relayed SUCCESS applies to the predecessor only and does **not** transfer to the current or final HEAD. This documentation commit creates a new exact HEAD; CI for that exact HEAD still needs to be read in the GitHub UI by Salem (Saud's integration read remains 403). The `[BLOCKED]` notes above are therefore superseded only to the extent of recording Salem's relay for the predecessor — they are not claimed as a PASS for the final HEAD.
+- Status remains: **SUBMITTED / UNDER_PRIMARY_REVIEW**. NOT_RUN: real device JobScheduler/SAF (Prompt 17).
