@@ -69,3 +69,11 @@ PR #181 at HEAD `ba0d32b5ceedaec8ae1bcedf5a0f054fb6b7eeb1` contains a proposed f
 - **In-repository CI on sync HEAD `137f75d46c8ef6636cea2c8eccbe57d54c65d4d3`:** Android workflow run [#49014127707](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49014127707) — "Unit tests and debug APK" success (completed 2026-12-12T19:10:42Z); CodeQL "Analyze (java-kotlin)" success and "Analyze (actions)" success; "Signed release APK" skipped (expected on PRs). No PASS is transferred from this sync HEAD to the supplement HEAD created by this commit — that new exact HEAD requires its own fresh CI run.
 - **[BLOCKED] (narrowed):** Saud's GitHub integration still cannot list/read Actions runs for `vbv83557-arch/SAMASSVOD_CI`; the in-repository checks above were read successfully. If Salem requires the SAMASSVOD_CI run at the exact final HEAD, it must be confirmed in the GitHub UI.
 - **NOT_RUN:** real device JobScheduler / SAF destination backup (Prompt 17); local test execution (docs-only PR).
+
+## Final exact-head closeout supplement — 2026-12-12
+
+- **Requested by:** Salem comment 7658697471 on PR #182 (applies to PRs #182/#183/#184).
+- **Prior exact HEAD verified:** `62c3eb9a366048f4646a0785484b45846279d6c7` — in-repository Android CI run [49015010836](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49015010836) SUCCESS ("Unit tests and debug APK" success; "Signed release APK" skipped, expected on PRs); CodeQL run 49015003975 SUCCESS (Analyze java-kotlin, Analyze actions). This corrects the earlier narrowed [BLOCKED] note: the prior 403 / SAMASSVOD_CI-only limitation was a previous-session constraint and is superseded for this HEAD by the successful in-repository CI read above. Historical text above is preserved unchanged.
+- **This supplement:** docs-only append-only closeout on the same audit branch. No production code, no tests, and no change to executive PR #181. Findings F1–F3 are unchanged. This commit creates a new exact HEAD; its own fresh in-repository CI must pass before QUEUE_COMPLETE is declared in the PR. No CI result is transferred between HEADs.
+- **NOT_RUN:** real device JobScheduler / SAF destination backup (Prompt 17); local test execution (docs-only PR).
+- **Status:** SUBMITTED / UNDER_PRIMARY_REVIEW. No self-acceptance, no self-merge. No secrets included.
