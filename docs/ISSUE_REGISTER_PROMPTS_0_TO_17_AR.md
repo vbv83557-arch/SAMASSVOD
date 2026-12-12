@@ -795,3 +795,42 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 ### حدود الاختبار
 
 كل نتائج CI المذكورة تخص SHA محدداً. لم يُثبت بها اختبار هاتف Android فعلي أو SAF provider حي أو OpenList live أو playback أو install/upgrade/backup/restore على جهاز. تبقى هذه البنود `NOT_RUN` حتى Prompt 17.
+
+
+## نقطة متابعة إدارية إضافية — 2026-12-12 (بعد مراجعة PRs وCI)
+
+**مصدر الحالة:** GitHub main `d1edfd446921fc94b4d33803af8e941351798714`، رؤوس PR الحالية، وسجلات Actions على exact HEAD.
+
+### اكتمال الطوابير
+- علي: `QUEUE_COMPLETE`.
+- خالد: `QUEUE_COMPLETE` للمهام KH-014..KH-017.
+- سعود: `QUEUE_COMPLETION_PENDING` حتى الآن؛ لم يصدر بعد إعلان `QUEUE_COMPLETE` بعد تصحيح metadata. سالم أكد نجاح exact-head CI الحالي للتدقيقات وطلب من سعود تحديث التقارير/أوصاف PR ثم إعلان الإغلاق.
+
+### سعود — أدلة CI الحالية الدقيقة
+- PR #182 / SD-006: HEAD `8654fc6f191d0097e671dfa7c699bfc273e72fe2`, run #49022265237 SUCCESS.
+- PR #183 / SD-007: HEAD `38910f60ff33ebb1be23cbe065a3ab0fd2f41e14`, run #49022280537 SUCCESS.
+- PR #184 / SD-008: HEAD `3970e826748ed0811c62f6ae672ef6662dec5e34`, run #49022297002 SUCCESS.
+- لكل تشغيل: Android Lint + Unit/Robolectric + Debug APK + artifact upload SUCCESS؛ Signed Release SKIPPED في pull_request.
+- تقارير/أوصاف PRs لا تزال تذكر SHA أقدم، ولذلك طُلب تصحيح append-only من سعود. لا تعديل من سالم على فروعه أو تقاريره.
+- مقارنة base audit `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23` مع main الحالي أظهرت أن التغييرات الأربعة بينهما محصورة في `.github/workflows/android-ci.yml`; ملفات كود التدقيق المعنية لم تتغير، والنتائج ما زالت ذات صلة بـmain.
+
+### مراجعة سالم المستقلة — Prompt 0–5
+- PR #171 / AI-032: `CHANGES_REQUIRED`؛ diff يتضمن تغييراً خارج نطاق المهمة في `.github/workflows/android-ci.yml` ويثبت مرجع Gradle Action غير صالح `0b6dd653...`. طُلب من علي إزالة ملف workflow من PR، وترك إصلاح CI لPR سالم #190.
+- PR #172 / KH-014: لا blocker وظيفي إضافي في diff عند المراجعة الحالية؛ stale-cache fallback وعزل الحساب والإلغاء وpagination موثقة. يلزم تصحيح metadata: current HEAD `f7045beda5ae5aade89cf6352be771b37b07b3f0`, run #49005247987 SUCCESS.
+- PR #176 / KH-015: لا blocker وظيفي إضافي في diff عند المراجعة الحالية؛ المحرك discovery-only ويصنف قوة الدليل ولا يحذف. يلزم تصحيح metadata: current HEAD `e1b2bf17e061afb65e5923fb91f5776c4c619d42`, run #49005265424 SUCCESS.
+- PR #177 / KH-016: `CHANGES_REQUIRED`؛ activeKeys fast path قد يعيد task ID منتهية قبل تنظيف المفتاح في finally. طُلب تحقق حالة المهمة وإزالة المفتاح القديم ذرياً واختبار deterministic للنافذة الزمنية. CI #49015119746 SUCCESS على النسخة السابقة فقط.
+- PR #178 / KH-017: لا blocker إضافي في route catalog/wiring؛ التفويض لـMainActivity مثبت في Issue #77 comment 7657682842. CI #49017204226 SUCCESS وCodeQL كما هو مسجل.
+- هذه مراجعات وتعليقات وليست ACCEPTED أو موافقة دمج. لا تعديل على فروع المالكين.
+
+### PRs إدارية أخرى
+- PR #197 (توثيق سالم): exact HEAD `eb08b7528564cbbe896f5859ea1527564fd346b1`; Android CI #49021947326 SUCCESS، CodeQL #49021941521 SUCCESS. Signed Release skipped في PR. Diff توثيقي append-only، 14 ملفاً، 438 إضافة، صفر حذف. ما زال Draft/Open.
+- PR #190 (إصلاح CI): exact HEAD `e875db6bf36367a74e312ca06945b7b1c2c3410f`; Android CI #49003240269 SUCCESS، CodeQL حسب وصف PR SUCCESS. ما زال Draft/Open ولم يدمج.
+- PR #187: CI #48982955708 FAILURE؛ لم يُقبل ولم يُدمج.
+- PR #188: CI #48989498545 FAILURE قبل runner allocation؛ السبب غير مثبت، ولا يُسجل نجاحاً.
+- PRs التنفيذية سعود #179/#180/#181 محفوظة تاريخياً وخارج تفويض READ-ONLY الحالي؛ لا دمج ولا تعديل.
+
+### قرار الدمج الحالي
+لا دمج حتى إعلان سعود `QUEUE_COMPLETE` بعد تحديث تقاريره وأوصاف PR، ثم إكمال مراجعة كل PR من الدفعة. بعد فتح البوابة: مراجعة diff/CI exact-head/data/security/compatibility لكل PR، ثم دمج واحد في كل مرة وانتظار Main CI بعد كل دمج. CI الأخضر وحده ليس قبولاً.
+
+### حدود الاختبار
+كل تشغيلات PR المذكورة هي CI آلي. جهاز Android فعلي وSAF/OpenList live وplayback وinstall/upgrade/backup/restore على جهاز تبقى `NOT_RUN` حتى Prompt 17.
