@@ -71,7 +71,7 @@ CI على main بعد دمج PR #44: [47641945758](https://github.com/SACM871/SA
 
 ## تحديث التنفيذ الفعلي — 2026-12-12
 
-- SA-001 / PR #? تدقيق عقد OpenList قُبل ودُمج في main؛ وثّق المسارات والحقول والمصادقة والجلسات والأخطاء والإلغاء. لا يثبت اتصالاً حياً بالخادم.
+- SA-001 / PR #157 تدقيق عقد OpenList قُبل ودُمج في main؛ وثّق المسارات والحقول والمصادقة والجلسات والأخطاء والإلغاء. لا يثبت اتصالاً حياً بالخادم.
 - AI-030 / PR #159 دُمج كطبقة presentation/renderer مستقلة للبحث والفرز والتحديد والإجراءات والحالات؛ لا ينفذ الشبكة أو قاعدة البيانات أو تنقل Activity بنفسه.
 - KH-014 / PR #172 سُلّم مفتوحاً؛ exact-head Android CI #49005247987 SUCCESS على `f7045beda5ae5aade89cf6352be771b37b07b3f0`. النطاق يشمل refresh/stale-cache/pagination/cancellation/stale-request safety.
 - Prompt 2 ما زال بحاجة إلى مراجعة سالم لتكامل core مع UI renderer وعقد OpenList، وإثبات عدم وجود actions شكلية. OpenList/SAF على جهاز فعلي NOT_RUN حتى Prompt 17.
