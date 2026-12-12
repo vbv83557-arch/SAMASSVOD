@@ -32,7 +32,9 @@
 
 ## CI status
 
-- [BLOCKED] CI result could not be read: the GitHub integration returns `403 Resource not accessible by integration` for both check-runs and combined-status endpoints. Salem: please read CI at the exact PR head in the GitHub UI before deciding.
+- Predecessor HEAD `f9dd8764636b1555972f11ac805be96bbec9ad11`: Salem relayed run `#48865060834` SUCCESS, artifact `#16563254582` (PR #180 comment 7633996135). That result applies to the predecessor only and is **not** transferred to the exact final HEAD.
+- Exact final HEAD: the commit containing this report. Its SHA is recorded in PR #180.
+- [BLOCKED] Saud's GitHub integration read of check-runs/combined status returns `403 Resource not accessible by integration` for the exact final HEAD (retried at closure). No PASS is claimed for the final HEAD from the predecessor run. Salem: please read CI at the exact final HEAD in the GitHub UI before deciding.
 
 ## NOT_RUN
 
@@ -43,14 +45,11 @@
 - `TEMP` mode replaces only the scanned subtree by design; unchanged.
 - Full Scan (`/`) still uses `commitRemoteScan(replace=true)`; unchanged.
 
-## [BLOCKED] Issue #77 publication
+## Scope authorization
 
-Posting the `[SAUD → SALEM] [STARTED]` comment to Issue #77 is blocked by a GitHub integration 403 (credentials lack issue-comment write). The branch allowlist/denylist and plan are recorded in the PR description and PR comments instead. No secrets are included.
+- Per Salem's authorization comment 7649299708 on PR #180, recorded with reference to the owner decision in Issue #77, SD-006 is READ-WRITE within this PR's current allowlist. No files beyond the allowlist are changed in this PR.
+- [BLOCKED] Issue #77 publication: posting the `[SAUD → SALEM] [STARTED]` comment remains blocked by a GitHub integration 403 (retried at closure). Allowlist/denylist and status are recorded in PR #180 and its comments instead. No secrets are included.
 
-## Scope clarification and relayed CI (documentation-only update)
+## Delivery status
 
-- **Scope conflict flagged by Salem on PR #180:** a READ-ONLY audit assignment for SD-006 recorded in Issue #77 conflicts with Saud's implementation assignment for SD-006 (independent branch + PR, regression tests, report; Salem sole reviewer/merger, no self-merge/self-acceptance).
-- **Saud's position:** Saud proceeds under the implementation assignment and does not expand this PR beyond its allowlist. This update changes documentation only — no production code is modified. If Salem rules that the READ-ONLY assignment governs, Salem may close/reject PR #180 without merging code; the verified-gap analysis above remains usable as the audit deliverable. Saud awaits Salem's `ACCEPTED` / `CHANGES_REQUIRED` / `REJECTED` decision and does not merge or approve this work himself.
-- **Relayed CI (Salem, PR #180 comment 7633996135):** run `#48865060834` SUCCESS, artifact `#16563254582`, on predecessor HEAD `f9dd8764636b1555972f11ac805be96bbec9ad11`.
-- **Caveat:** that relayed SUCCESS applies to the predecessor only and does **not** transfer to the current or final HEAD. This documentation commit creates a new exact HEAD; CI for that exact HEAD still needs to be read in the GitHub UI by Salem (Saud's integration read remains 403). The `[BLOCKED]` notes above are therefore superseded only to the extent of recording Salem's relay for the predecessor — they are not claimed as a PASS for the final HEAD.
-- Status remains: **SUBMITTED / UNDER_PRIMARY_REVIEW**. NOT_RUN: real device SAF/OpenList live scan (Prompt 17).
+- Status remains: **SUBMITTED / UNDER_PRIMARY_REVIEW**. NOT_RUN: real device SAF/OpenList live scan (Prompt 17). No self-merge, no self-acceptance.
