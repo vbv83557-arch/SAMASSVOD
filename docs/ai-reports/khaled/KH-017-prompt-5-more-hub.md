@@ -134,3 +134,13 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - Android CI [49010849576](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49010849576): SUCCESS — scope guard, Lint, unit/Robolectric tests, Debug APK build, and artifact upload passed; Signed Release SKIPPED for pull_request.
 - CodeQL [49010844882](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49010844882): SUCCESS — Actions and Java/Kotlin analysis including Autobuild passed.
 - This addendum is the final requested evidence update; the resulting report-bearing commit must receive its own exact-head CI check before closure.
+
+## [VERIFIED] Scope clarification superseding stale blocked wording — 2026-12-12
+
+راجعت ملاحظة سالم في PR #178 مقابل التكليف الحاكم في Issue #77 comment `7657682842`. يثبت التكليف صراحةً أن allowlist KH-017 هو: `MainActivity.kt`، `MoreHubProductionRoutes.kt`، اختبار المسارات، وهذا التقرير. لذلك كان تعديل `MainActivity.kt` الخاص بربط More Hub ضمن التفويض الصريح للمهمة، وليس تعدياً على ملكية KH-014 أو AI-032.
+
+العبارات السابقة التي وصفت host/UI wiring بأنه `[BLOCKED]` كانت وصفاً مرحلياً قديماً قبل تحرير نقطة الربط، وقد أصبحت متقادمة بعد منح allowlist وتنفيذ الربط في هذا الفرع. لا توجد حاجة لإزالة تعديل `MainActivity.kt`؛ التصحيح هو توحيد التقرير ووصف PR مع التنفيذ الفعلي.
+
+- `MainActivity.kt` بقي ضمن allowlist KH-017، ولم تُعدّل ملفات `SideDrawer.kt` أو `SideDrawerNavigation.kt` أو أي ملف AI-032.
+- التنفيذ يعرض فقط `MoreHubProductionRoutes.available()`، ويربط كل بطاقة بقيمة `Sections` حقيقية عبر `renderSection()`، مع الحفاظ على وجهات drawer الأصلية.
+- الحالة: `SUBMITTED / IMPLEMENTED_UNVERIFIED` إلى أن ينجح CI الجديد على رأس هذا التصحيح؛ سالم وحده يقرر المراجعة والقبول والدمج.
