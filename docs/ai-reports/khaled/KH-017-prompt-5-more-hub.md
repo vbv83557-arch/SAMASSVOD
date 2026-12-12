@@ -111,3 +111,12 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - السبب المثبت: إدراج More Hub عند child index 2 جعل selector الاختبار الذي يبحث عن Settings يلتقط بطاقة More Hub قبل وجهة Settings الأصلية.
 - أصلحت ضمن `MainActivity.kt` فقط بإضافة More Hub في نهاية محتوى drawer (`content.addView(hub)`)، مع إبقاء عناصر SideDrawer الأصلية وترتيبها واختباراتها كما هي.
 - `git diff --check`: PASS. الاختبار المحلي: BLOCKED لعدم توفر Gradle executable؛ يلزم إعادة Android CI على الرأس الجديد.
+
+## [VERIFIED] Exact-head CI success after fixes — 2026-12-12
+
+- Implementation HEAD tested: `3c5cc29edfadfc0441dbe316bfbf08596f7ebc3c`.
+- Android CI run [49009808166](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49009808166): SUCCESS. Lint, 463 unit/Robolectric tests, Debug APK assembly, and artifact upload passed; Signed Release was SKIPPED because this was a pull request.
+- Debug artifact: ID `16632365559`, name `samavod-debug-7d3f2ce382be8902900455d0920befbe3d6e808c`, size `3,973,307` bytes.
+- CodeQL run [49009801963](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49009801963): SUCCESS. Actions and Java/Kotlin analysis, including Autobuild, passed.
+- The compile-type error and the drawer destination regression were corrected within the KH-017 allowlist. No device, live OpenList, or live SAF test was performed.
+- This report addendum creates a new report-bearing HEAD; Android CI and CodeQL must be checked again on that final documentation HEAD.
