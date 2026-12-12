@@ -43,6 +43,26 @@ class RemoteScanPathPruneTest {
     }
 
     @Test
+    fun rootDirectoryRowItselfIsNeverTreatedAsStale() {
+        val existing = listOf(
+            FileItem("Movies", "/Movies", true, 0, "2026-12-01"),
+            FileItem("old.mp4", "/Movies/old.mp4", false, 1, "2026-12-01"),
+        )
+
+        assertEquals(listOf("/Movies/old.mp4"), staleInventoryPaths(existing, emptyList(), "/Movies"))
+    }
+
+    @Test
+    fun siblingPathWithSharedNamePrefixIsNotTreatedAsUnderRoot() {
+        val existing = listOf(
+            FileItem("x.mp4", "/Movies2/x.mp4", false, 1, "2026-12-01"),
+            FileItem("y.mp4", "/MoviesArchive/y.mp4", false, 1, "2026-12-01"),
+        )
+
+        assertEquals(emptyList<String>(), staleInventoryPaths(existing, emptyList(), "/Movies"))
+    }
+
+    @Test
     fun pathScanPublishRemovesOnlyStalePathsUnderRoot() {
         val db = ScanDatabase(context).also { database = it }
         val account = "https://scan.example"
