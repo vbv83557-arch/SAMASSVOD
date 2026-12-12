@@ -195,3 +195,23 @@ Artifact الناتج من التشغيل نفسه:
 **دقة الرأس:** هذا النجاح يخص exact report-bearing HEAD `5aa3772ed311c5f79e95a9f1d91b58421507ba46` قبل هذا الملحق. إضافة نتيجة CI إلى هذا التقرير تنشئ HEAD جديداً؛ لذلك يجب إعادة تشغيل push relay على commit التقرير الناتج والتحقق من SHA الجديد قبل إعلان اكتمال exact-final-HEAD validation. لا أستخدم التشغيل السابق لتغطية التعديل اللاحق.
 
 الحالة المرحلية: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ لا self-approval ولا merge. اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى **NOT_RUN**، وSigned Release خارج نطاق هذا PR workflow.
+
+
+## تصحيح التقرير وفق مراجعة سالم — exact-head CI على 4c7568 — 2026-12-12
+
+[VERIFIED] استكملت مزامنة التقرير مع نتيجة CI التي تخص HEAD السابق مباشرة، بناءً على طلب سالم في PR #171 comment [7633990159](https://github.com/vbv83557-arch/SAMASSVOD/pull/171#issuecomment-7633990159).
+
+- PR #171 السابق قبل هذا التصحيح: `4c7568a89902a7b3d53b28df609b053f50a932a3`.
+- SAMASSVOD_CI run: [48862562968](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48862562968) — **SUCCESS**.
+- تم التحقق من عنوان التشغيل أنه يحدد فرع `ai/ali/prompt-5-more-hub-ui` وsource SHA `4c7568a89902a7b3d53b28df609b053f50a932a3` حرفياً.
+- نجح checkout للـsource revision المحدد والتحقق من commit، ثم JDK 21 وGradle 9.9.3 وإعداد Android SDK، وAndroid Lint + unit tests + Debug APK build ورفع artifact.
+- Artifact الصحيح من التشغيل نفسه:
+  - ID: **16565030214**.
+  - Name: `samavod-debug-4c7568a89902a7b3d53b28df609b053f50a932a3`.
+  - Size: **3,636,879 bytes**.
+  - SHA-256: `81df959cc3139fc355b5de17ffde28217cc98c6b527f60da1f6c12d28513aeb7`.
+  - Artifact API يؤكد أنه تابع إلى run 48862562968 وغير منتهي الصلاحية وقت التحقق.
+- Signed Release: **SKIPPED / خارج هذا relay workflow**؛ لا يُسجل PASS.
+- run `48784339355` وartifact `16522369307` يظلان دليلاً تاريخياً صحيحاً على source/test HEAD `27c91545e06645a45cfa4f970393e5410642b597` فقط، ولا يُستخدمان كدليل exact-head على رأس أحدث.
+- تقرير هذه النتيجة يغيّر report-bearing HEAD؛ لذلك لا أدّعي أن run 48862562968 يختبر هذا التعديل التوثيقي الجديد. يجب أن يُشغّل push relay على SHA الناتج عن هذا التحديث، ثم يُطابق source SHA في عنوان التشغيل وخطوة checkout مع PR HEAD قبل إغلاق بوابة exact-final-HEAD.
+- لا تغيير في نطاق التنفيذ أو ملفات الإنتاج؛ يبقى diff محصوراً في ملفات AI-032 الخمسة المسموح بها. PR #171 يظل Draft/Open، والحالة **SUBMITTED / UNDER_PRIMARY_REVIEW**. لا self-approval ولا merge؛ سالم يحتفظ بقرار القبول والدمج.
