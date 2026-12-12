@@ -144,3 +144,12 @@ The workflow hardening and two artifact samples reduce specific risks, but unres
 - It also concluded **FAILURE** before any recorded job steps: `runner_id: 0`, empty steps, and no retrievable runner log. Release was skipped for the PR event.
 - This is a repeated pre-runner failure, not evidence that Android Lint, Unit/Robolectric, or Gradle build failed. The cause remains **NOT ESTABLISHED**.
 - The current PR branch is 2 commits ahead / 0 behind its recorded base. The next report-bearing commit will itself require exact-head verification; no green CI is claimed.
+
+
+## 12. Bounded retry of the exact-head runner failure
+
+- The current workflow head at this check was `ba96d2d62c1d19182bc71a9a1bc5f0d254267497`.
+- Run [#48989360393](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48989360393) attempt 1 failed before runner allocation (`runner_id: 0`, no steps/logs).
+- I retried only the failed Android job once, as a bounded infrastructure retry. Attempt 2 also completed as FAILURE with `runner_id: 0`, an empty steps array, and no runner log.
+- The repeated pre-runner failure is now confirmed on the same exact HEAD after one retry. The underlying cause remains **NOT ESTABLISHED**. No Android Lint, Unit/Robolectric, Debug APK, or Release build result is available for this branch.
+- Do not keep retrying this run indefinitely. The owner/administrator must inspect GitHub Actions runner availability, account/plan limits, and repository Actions settings or provide an authorized alternative exact-source CI route. The separate relay workflow remains manually disabled and was not re-enabled by Salem.
