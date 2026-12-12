@@ -59,3 +59,14 @@
 ## Delivery status
 
 - Status remains: **SUBMITTED / UNDER_PRIMARY_REVIEW**. NOT_RUN: real device JobScheduler/SAF (Prompt 17). No self-merge, no self-acceptance.
+
+---
+
+## Append-only continuation — 2026-12-12 (main sync to d1edfd4)
+
+- Synced with current `main` `d1edfd446921fc94b4d33803af8e941351798714` by normal merge PR #192 (merge commit `d3bbf14635711a7c6be1853575364da7abd651a2`); no rebase/force-push. Net tree change from the main side since base `254bf64a`: `.github/workflows/android-ci.yml` (Actions pinned to immutable SHAs; temporary CI dispatch relay added and removed on main — net zero). No SD-007 production/test files changed by the sync.
+- Previous verified exact HEAD `02eb02042364b0300b4ca1d157273bd2c09087a4`: Salem verified SAMASSVOD_CI run `#48963616182` SUCCESS at that exact SHA — checkout/SHA verification, Android Lint, Unit/Robolectric, assembleDebug and artifact upload PASS; artifact `#16612330602`, `samavod-debug-02eb02042364b0300b4ca1d157273bd2c09087a4`, 3,625,351 bytes (PR #181 comment 7650192354). That PASS is attached to `02eb0204` only and is **not** transferred to this new report-bearing HEAD.
+- This appendix is docs-only beyond the sync; production code and tests are unchanged from implementation HEAD `2e59b69894a7c55d7a59de774a3b98b4d5b18691` / guard-leak fix `42f9ff7404b997f8198ab5be35703f9db822391f`.
+- Exact final HEAD: the commit containing this appendix. The original Android CI (`.github/workflows/android-ci.yml`, `pull_request` to `main`) must pass and be verified on this exact HEAD before any QUEUE_COMPLETE declaration; no PASS is claimed here until verified.
+- Salem checkpoint (Issue #77 comment 7656410237 §4) requires: reports/PR descriptions matching code and current HEAD, normal main sync, then original Android CI on exact final HEAD per PR. History is preserved append-only; allowlist is not expanded.
+- Status remains: **SUBMITTED / UNDER_PRIMARY_REVIEW**. NOT_RUN: real device JobScheduler/SAF destination backup (Prompt 17). No self-merge, no self-acceptance.
