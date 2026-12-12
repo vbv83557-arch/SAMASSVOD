@@ -364,3 +364,26 @@ Artifact الناتج من التشغيل نفسه:
 - اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى NOT_RUN حتى Prompt 17.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. لا self-approval ولا merge؛ سالم يحتفظ بالمراجعة والقبول والدمج النهائي.
+
+
+## Android CI بعد مزامنة main والتحقق النهائي من UNAVAILABLE — 2026-12-12
+
+[VERIFIED] اكتمل Android CI run **49004028302** (Android CI #1466) على report-bearing/source HEAD الدقيق `e1987293e431da7cdd7d2cc8818e6da780fb28f9` لفرع `ai/ali/prompt-5-more-hub-ui` وPR #171:
+- Workflow: `.github/workflows/android-ci.yml`; event: `pull_request`; conclusion: **SUCCESS**.
+- Job `Unit tests and debug APK`: **SUCCESS**.
+- Scope guard: PASS.
+- Android Lint + unit tests + Debug APK build (Robolectric mirror): PASS.
+- رفع Debug APK وتقارير الاختبار: PASS.
+- Debug artifact ID: **16630085034**.
+- Artifact name: `samavod-debug-44ce58deb045144ce2da40a2636afd7f230e3258`.
+- الحجم: **3,980,979 bytes**.
+- SHA-256: `9a108fa62c0924dbe6b8cc7406f92cd383624ea9ba8fae9e8955a436c65f1b3f`.
+- Artifact metadata تربطه بنفس run وsource SHA أعلاه؛ غير منتهي الصلاحية وقت الفحص.
+- Run: https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49004028302
+- Signed Release APK: **SKIPPED** في pull_request workflow، وليس PASS.
+
+هذا التشغيل يثبت اجتياز بوابة Android CI على source/test/report HEAD المذكور، بما في ذلك اختبارات UNAVAILABLE ذات الـ22 حالة المستهدفة بعد مزامنة main. إضافة هذا الملحق تنشئ report-bearing HEAD جديداً؛ لذلك يجب أن ينجح Android CI تلقائياً على commit الناتج، وأن تتم مطابقة SHA حرفياً قبل إعلان أن هذا التقرير النهائي اجتاز CI. لا تُنقل نتيجة run 49004028302 إلى commit التقرير الجديد.
+
+اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore: **NOT_RUN** (Prompt 17/تكامل المضيف). Signed Release خارج نتيجة هذا PR workflow.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ PR #171 يبقى Draft/Open. لا self-approval ولا merge؛ قرار المراجعة والقبول والدمج لسالم.
