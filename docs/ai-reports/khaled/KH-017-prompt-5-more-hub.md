@@ -127,3 +127,10 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - Android CI [49010315797](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49010315797): SUCCESS — Android scope guard, Lint, 463 unit/Robolectric tests, Debug APK assembly, and artifact upload all passed. Signed Release: SKIPPED for pull_request.
 - CodeQL [49010310236](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49010310236): SUCCESS — Actions and Java/Kotlin analysis including Autobuild passed.
 - This addendum is documentation-only and creates the next final report-bearing HEAD; exact-head CI must be checked once more on that resulting commit.
+
+## [VERIFIED] Final documentation-head CI result — 2026-12-12
+
+- Documentation/report HEAD tested: `8b3ebbdaf5a8eed53f24040528b9cf38170ec5a0`.
+- Android CI [49010849576](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49010849576): SUCCESS — scope guard, Lint, unit/Robolectric tests, Debug APK build, and artifact upload passed; Signed Release SKIPPED for pull_request.
+- CodeQL [49010844882](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49010844882): SUCCESS — Actions and Java/Kotlin analysis including Autobuild passed.
+- This addendum is the final requested evidence update; the resulting report-bearing commit must receive its own exact-head CI check before closure.
