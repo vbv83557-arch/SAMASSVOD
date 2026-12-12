@@ -68,3 +68,11 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - الملفات المسموحة المتغيرة في هذا التصحيح: `app/src/main/java/com/samavod/vod/OperationQueue.kt`، `app/src/test/java/com/samavod/vod/OperationQueueTest.kt`، وهذا التقرير فقط.
 - الاختبارات المحلية: `BLOCKED` لعدم توفر Gradle wrapper أو executable Gradle في Sandbox؛ لا أدعي نجاح Unit/Robolectric أو APK محلياً.
 - Android device وOpenList/SAF live: `NOT_RUN` ومؤجلة إلى Prompt 17. يلزم relay CI على exact final report-bearing HEAD قبل أي قرار من Salem.
+
+## [VERIFIED] CI for atomic correction — 2026-12-12
+
+- exact source HEAD الذي اختُبر: `2e83182185f4c86789bd3b10d958a06b987ebe2c`.
+- Android CI run: [49013995727](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49013995727) — `SUCCESS`.
+- نجحت مهمة Android Lint وUnit/Robolectric وDebug APK ورفع التقارير. Signed Release APK كان `SKIPPED` في تشغيل pull request.
+- Debug artifact: `16633524604`، الاسم `samavod-debug-fc1f2630e262fe6f9b2c02005c79ae05563dc295`، الحجم `3,969,343` بايت.
+- هذا التوثيق يغيّر رأس التقرير؛ لذلك يلزم تشغيل CI جديد على exact report-bearing HEAD الناتج عن هذا commit. لا قبول ذاتي ولا دمج؛ Salem صاحب القرار.
