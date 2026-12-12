@@ -11,6 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -327,5 +328,43 @@ class OperationQueueTest {
         assertTrue(firstId != differentTargetId)
         assertEquals(2, database!!.tasks().size)
         releaseFirst.countDown()
+    }
+
+    @Test
+    fun concurrentIdenticalEnqueuesAreAtomicAndCreateOneTask() {
+        val operationStarted = CountDownLatch(1)
+        val releaseOperation = CountDownLatch(1)
+        val operationCompleted = CountDownLatch(1)
+        val dbQueue = newQueue { if (it.status == "Completed") operationCompleted.countDown() }
+        val callers = Executors.newFixedThreadPool(8)
+        try {
+            val start = CountDownLatch(1)
+            val futures = (1..8).map {
+                callers.submit<Long> {
+                    start.await(5, TimeUnit.SECONDS)
+                    dbQueue.enqueue(
+                        type = "Download",
+                        source = "/remote/concurrent",
+                        target = "content://concurrent",
+                        total = 1
+                    ) {
+                        operationStarted.countDown()
+                        releaseOperation.await(5, TimeUnit.SECONDS)
+                        it.progress(1)
+                    }
+                }
+            }
+            start.countDown()
+            val ids = futures.map { it.get(5, TimeUnit.SECONDS) }
+
+            assertTrue("The first operation should start", operationStarted.await(5, TimeUnit.SECONDS))
+            assertEquals("All concurrent callers must reuse one task", setOf(ids.first()), ids.toSet())
+            assertEquals("Only one database task may be created", 1, database!!.tasks().size)
+
+            releaseOperation.countDown()
+            assertTrue("The shared operation should complete", operationCompleted.await(5, TimeUnit.SECONDS))
+        } finally {
+            callers.shutdownNow()
+        }
     }
 }

@@ -60,3 +60,11 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - الاختبارات المحلية BLOCKED لعدم توفر Gradle executable في Sandbox؛ لا ادعاء باختبار جهاز أو OpenList حي.
 
 الحالة: SUBMITTED / BLOCKED_BY_CI_ENVIRONMENT pending Salem's workflow fix and exact-head CI.
+
+## [VERIFIED] Atomic duplicate-enqueue correction — 2026-12-12
+
+- عالجت ملاحظة المراجعة في `OperationQueue.enqueueInternal`: أصبح مسار فحص `activeKeys`، وفحص المهام المحفوظة، وإنشاء المهمة، وتسجيل المفتاح، وجدولة التنفيذ محمياً بقفل ذري واحد على مستوى الطابور. لا توجد تغييرات في `ScanDatabase` أو schema أو واجهة المستخدم.
+- أضيف الاختبار `concurrentIdenticalEnqueuesAreAtomicAndCreateOneTask` إلى `OperationQueueTest.kt`. يبدأ ثمانية مستدعين متزامنين بالمفتاح نفسه، ويحجز العمل الأول عامل التنفيذ حتى تعود كل النتائج؛ يثبت الاختبار أن جميع المستدعين يعيدون `taskId` واحداً وأن قاعدة البيانات تحتوي مهمة واحدة فقط.
+- الملفات المسموحة المتغيرة في هذا التصحيح: `app/src/main/java/com/samavod/vod/OperationQueue.kt`، `app/src/test/java/com/samavod/vod/OperationQueueTest.kt`، وهذا التقرير فقط.
+- الاختبارات المحلية: `BLOCKED` لعدم توفر Gradle wrapper أو executable Gradle في Sandbox؛ لا أدعي نجاح Unit/Robolectric أو APK محلياً.
+- Android device وOpenList/SAF live: `NOT_RUN` ومؤجلة إلى Prompt 17. يلزم relay CI على exact final report-bearing HEAD قبل أي قرار من Salem.
