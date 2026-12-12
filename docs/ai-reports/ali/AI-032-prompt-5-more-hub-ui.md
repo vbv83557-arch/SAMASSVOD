@@ -325,3 +325,42 @@ Artifact الناتج من التشغيل نفسه:
 هذا التحديث التوثيقي ينشئ report-bearing HEAD جديداً. لذلك فإن run **48965451766** دليل على source HEAD السابق فقط، ولا يُنقل تلقائياً إلى commit التقرير الجديد. يلزم CI جديد على exact report-bearing HEAD الناتج. لا تعديل على ملفات التطبيق أو الاختبارات.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ PR #171 يبقى Draft/Open. لا self-approval أو merge. Signed Release خارج نطاق relay، واختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى NOT_RUN.
+
+
+## مزامنة main وإغلاق مراجعة UNAVAILABLE — 2026-12-12
+
+[VERIFIED] نُفذت مزامنة فرع AI-032 مع أحدث `main` بدمج عادي دون rebase أو force-push:
+
+- Main SHA المدمج: `d1edfd446921fc94b4d33803af8e941351798714`.
+- HEAD السابق للفرع: `1d0fa26ee4ee644d9b2060c7f720832ee8bc9547`.
+- Merge commit: `e43039de80f5fd3b721d58ecc40d6544d548c8ae`؛ main هو الأب الأول وHEAD السابق للفرع هو الأب الثاني.
+- المقارنة مع main: 35 commits ahead / 0 behind.
+- ظل فرق المهمة محصوراً في ملفات AI-032 الخمسة المسموح بها؛ لم تُعدّل ملفات MainActivity أو SideDrawer أو Sections أو ملفات خالد/سعود أو backend/DB.
+
+### تحقق UNAVAILABLE وAccessibility
+
+[VERIFIED] تمت مراجعة اختبار Robolectric `unavailableCardIsSingleAccessibilityNodeWithFullReasonAndNoAction` في `MoreHubUiRendererTest.kt`. الاختبار يتحقق من:
+- أن البطاقة هي عقدة Accessibility الوحيدة لمحتوى الميزة، وأن title/description/status مستبعدة من شجرة الأبناء.
+- تضمين العنوان والوصف والحالة وسبب عدم التوفر الكامل في `contentDescription`.
+- بقاء البطاقة disabled وغير clickable وغير focusable.
+- أن `performClick()` لا ينفذ callback وأن عدد الاستدعاءات يبقى صفراً.
+- عرض النص `Unavailable — Requires setup` للمستخدم.
+
+كما يؤكد اختبار `unavailableFeatureIsVisibleDisabledAndNeverInvokesItsInputCallback` عدم تفعيل العنصر وعدم تنفيذ callback، ويغطي اختبار Presentation اشتراط سبب محلي صريح وإزالة callback من حالة UNAVAILABLE.
+
+### جرد الاختبارات المستهدفة الحالي
+
+- Presentation JVM: 9 اختبارات.
+- Renderer Robolectric: 13 اختباراً.
+- الإجمالي: 22 اختباراً مستهدفاً.
+- هذه نتائج مراجعة ملفات الاختبار؛ لا تُعد بديلاً عن نتيجة تشغيل CI.
+
+### CI بعد المزامنة
+
+- تشغيل Android CI الأصلي PR run [49003913401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49003913401) بدأ على merge commit `e43039de80f5fd3b721d58ecc40d6544d548c8ae`.
+- عند إنشاء هذا الملحق، كان التشغيل ما يزال قيد التنفيذ؛ لذلك لا أسجل Lint أو Unit/Robolectric أو Debug APK كـPASS.
+- هذا الملحق يغيّر report-bearing HEAD؛ لا تُنقل نتيجة run 49003913401 إلى الرأس الناتج. يلزم CI جديد على exact final HEAD بعد هذا التحديث.
+- Signed Release في pull_request workflow متوقع أن يكون SKIPPED، ولا يُسجل PASS.
+- اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى NOT_RUN حتى Prompt 17.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. لا self-approval ولا merge؛ سالم يحتفظ بالمراجعة والقبول والدمج النهائي.
