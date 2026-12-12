@@ -1,0 +1,63 @@
+# SD-007 — Prompt 6: Backup Execution (READ-ONLY Audit)
+
+- **Owner:** Saud
+- **Mode:** READ-ONLY audit only — no production code, no new tests in this PR
+- **Base SHA:** `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23` (`main`)
+- **Branch:** `ai/saud/sd-007-backup-execution-audit`
+- **Delivery status:** SUBMITTED / UNDER_PRIMARY_REVIEW
+- **Scope decision:** Salem `CHANGES_REQUIRED — SCOPE DECISION` on PR #181 (comment 7648611397). PR #181 and its branch are preserved unchanged as historical evidence; no acceptance or merge is requested for that implementation PR.
+
+## Scope of audit
+
+`AtomicBackupFileWriter.kt` and `ScheduledBackupService.kt` on `main`, plus existing tests `AtomicBackupFileWriterTest.kt` and `ScheduledBackupServiceTest.kt`. `BackupManager` restore paths belong to SD-008 and were not modified or re-audited here beyond the shared writer's call sites.
+
+## Verified findings on `main`
+
+### F1 — A silent short write would be promoted
+
+`AtomicBackupFileWriter.write` writes the payload to a `.tmp` file, calls `sync()`, then promotes with `renameTo`. Throwing failures are handled correctly (temp deleted, previous backup untouched). However, there is **no length verification** between sync and promotion: if a flush ever returned without throwing while writing fewer bytes than the payload (e.g. partial flush on ENOSPC), the truncated temp file would be promoted over a good backup.
+
+### F2 — Scheduled history is recorded without verifying the promoted file
+
+`persistScheduledBackup` validates the payload with `preview()`, calls the injected writer, then records history using `bytes.size` from the in-memory payload — it never checks that the returned file exists or that its length equals the payload size. With the production atomic writer this only matters together with F1, but a writer returning a short file would still produce a history entry claiming the full size. (A throwing writer correctly records nothing — covered by existing tests.)
+
+### F3 — Duplicate `onStartJob` calls are queued, and setup failure can skip `jobFinished`
+
+`ScheduledBackupService.onStartJob` submits to a single-thread executor and overwrites `current`; a second start while a backup runs queues a duplicate run instead of being rejected, and `onStopJob` only cancels the most recent `Future`. Additionally, `ScanDatabase(this)` is constructed inside the submitted lambda but **before** the `try` block: if construction throws, the `finally` (DB close + `jobFinished`) never runs for that job.
+
+## Correct behavior already present in `main`
+
+- Temp file is written beside the destination with a UUID name and synced before promotion.
+- Any thrown write/promotion failure deletes the temp file and leaves the previous backup intact.
+- `persistScheduledBackup` runs validation before writing, and records history only after the writer returns normally.
+- Failed promotion (`renameTo == false`) throws and preserves the previous backup.
+
+## Existing test evidence on `main`
+
+`AtomicBackupFileWriterTest` (4 tests):
+
+- `completedWriteReplacesDestinationWithExactPayload`
+- `interruptedWritePreservesPreviousBackupAndRemovesPartialFile` (throwing partial write)
+- `failedFirstWriteDoesNotLeaveAUsableLookingBackup`
+- `failedPromotionPreservesPreviousBackupAndRemovesCompletedTemporaryFile`
+
+`ScheduledBackupServiceTest` (2 tests):
+
+- `failedFileWriteDoesNotCreateScheduledBackupHistoryEntry` (throwing writer)
+- `scheduledBackupIsRecordedOnlyAfterVerifiedFilePromotion` (test writer itself checks promoted length before recording)
+
+There is **no** test on `main` for a silent short write (no throw), for a writer returning a short file to `persistScheduledBackup`, or for duplicate `onStartJob` rejection. Those cases were covered only in preserved PR #181 and are not merged.
+
+## Gaps / NOT_RUN
+
+- **NOT_RUN:** real device JobScheduler / SAF destination backup (Prompt 17).
+- **NOT_RUN in this PR:** test execution — this is a docs-only audit PR; CI on the exact HEAD must be read by Salem in the GitHub UI (Saud's integration check-run read returns 403).
+- `renameTo` promotion relies on same-directory atomic rename semantics on Android (AI-018 design, unchanged).
+
+## Historical implementation evidence (preserved, not requested for merge)
+
+PR #181 at HEAD `ba0d32b5ceedaec8ae1bcedf5a0f054fb6b7eeb1` contains a proposed fix (temp-length check before promotion, promoted-file size check before history, duplicate-run guard with leak-safe release) plus 2 tests. Salem's relayed CI #48865059214 SUCCESS / artifact #16563134575 applies to predecessor `dd035186f9709f8c21f29ed7f40a02b9304c50a5` only and is **not** transferred to that HEAD or to this audit HEAD.
+
+## [BLOCKED]
+
+- Reading CI/check-runs and Issue #77 comments via Saud's GitHub integration returns 403. No secrets are included in this report.
