@@ -56,3 +56,14 @@
 ## Delivery status
 
 - Status remains: **SUBMITTED / UNDER_PRIMARY_REVIEW**. NOT_RUN: real device SAF/OpenList live scan (Prompt 17). No self-merge, no self-acceptance.
+
+---
+
+## Append-only continuation — 2026-12-12 (main sync to d1edfd4)
+
+- Synced with current `main` `d1edfd446921fc94b4d33803af8e941351798714` by normal merge PR #191 (merge commit `4a1f2636127a78d809c08b46e07b5ebfd645f1fe`); no rebase/force-push. Net tree change from the main side since base `254bf64a`: `.github/workflows/android-ci.yml` (Actions pinned to immutable SHAs; temporary CI dispatch relay added and removed on main — net zero). No SD-006 production/test files changed by the sync.
+- Previous verified exact HEAD `b105b907b0d859e1d79a5dcfcde515ae13469887`: Salem verified SAMASSVOD_CI run `#48963615490` SUCCESS at that exact SHA — checkout/SHA verification, Android Lint, Unit/Robolectric, assembleDebug and artifact upload PASS; artifact `#16612307012`, `samavod-debug-b105b907b0d859e1d79a5dcfcde515ae13469887`, 3,626,519 bytes (PR #180 comment 7650192282). That PASS is attached to `b105b907` only and is **not** transferred to this new report-bearing HEAD.
+- This appendix is docs-only beyond the sync; production code and tests are unchanged from implementation HEAD `2b615f9a08be7a8042d3219da140da2807e5bd76` / code `a7a622d`.
+- Exact final HEAD: the commit containing this appendix. The original Android CI (`.github/workflows/android-ci.yml`, `pull_request` to `main`) must pass and be verified on this exact HEAD before any QUEUE_COMPLETE declaration; no PASS is claimed here until verified.
+- Salem checkpoint (Issue #77 comment 7656410237 §4) requires: reports/PR descriptions matching code and current HEAD, normal main sync, then original Android CI on exact final HEAD per PR. History is preserved append-only; allowlist is not expanded.
+- Status remains: **SUBMITTED / UNDER_PRIMARY_REVIEW**. NOT_RUN: real device SAF/OpenList live scan (Prompt 17). No self-merge, no self-acceptance.
