@@ -61,3 +61,11 @@ PR #181 at HEAD `ba0d32b5ceedaec8ae1bcedf5a0f054fb6b7eeb1` contains a proposed f
 ## [BLOCKED]
 
 - Reading CI/check-runs and Issue #77 comments via Saud's GitHub integration returns 403. No secrets are included in this report.
+
+## Sync supplement — `main` `d1edfd44` (2026-12-12)
+
+- **Sync method:** normal merge (no rebase, no force-push) of `main` at `d1edfd446921fc94b4d33803af8e941351798714` into this audit branch, via sync PR #196, producing merge HEAD `137f75d46c8ef6636cea2c8eccbe57d54c65d4d3`. Executive PR #181 is preserved unchanged; this audit PR still adds **no production code and no tests**.
+- **Application-code impact:** the net `main` diff since the original audit base `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23` is CI-only (GitHub Actions workflow changes, no application-code changes), so findings F1–F3 above are unchanged. This report file was verified byte-identical after the sync merge (blob SHA unchanged).
+- **In-repository CI on sync HEAD `137f75d46c8ef6636cea2c8eccbe57d54c65d4d3`:** Android workflow run [#49014127707](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49014127707) — "Unit tests and debug APK" success (completed 2026-12-12T19:10:42Z); CodeQL "Analyze (java-kotlin)" success and "Analyze (actions)" success; "Signed release APK" skipped (expected on PRs). No PASS is transferred from this sync HEAD to the supplement HEAD created by this commit — that new exact HEAD requires its own fresh CI run.
+- **[BLOCKED] (narrowed):** Saud's GitHub integration still cannot list/read Actions runs for `vbv83557-arch/SAMASSVOD_CI`; the in-repository checks above were read successfully. If Salem requires the SAMASSVOD_CI run at the exact final HEAD, it must be confirmed in the GitHub UI.
+- **NOT_RUN:** real device JobScheduler / SAF destination backup (Prompt 17); local test execution (docs-only PR).
