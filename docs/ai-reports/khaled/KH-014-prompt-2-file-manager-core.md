@@ -95,3 +95,22 @@ SUBMITTED
 الرأس التنفيذي النهائي الحالي هو `53d1d2d6fbd913c322d192d42a726978dc2fd5f3`. التشغيل البديل الذي تحقّق من هذا الرأس هو relay CI [48856373930](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48856373930)، ونجحت فيه Lint وUnit/Robolectric وDebug APK ورفع artifact. Artifact: `16560846598`.
 
 هذا الملحق يغيّر رأس التقرير؛ يلزم relay جديد على الرأس الناتج قبل إعلان التسليم النهائي. تبقى اختبارات OpenList/SAF الحية والجهاز الفعلي NOT_RUN حتى Prompt 17.
+
+## [VERIFIED] Current-main synchronization — 2026-12-12
+
+- تمت مزامنة فرع `ai/khaled/prompt-2-file-manager-core` بدمج عادي لـ `origin/main` عند `d1edfd446921fc94b4d33803af8e941351798714`.
+- merge commit المحلي الناتج: `b28c227d1c5cd57192f3103dc52cf0ca0ab9387a`.
+- لم يتم إجراء rebase أو نقل commits أو تعديل كود KH-014 أثناء المزامنة.
+- التغيير الوظيفي ما زال محصوراً في ملفات المهمة؛ merge main حدّث workflow كما هو موجود في main.
+- PR #172 بقي Draft/Open، ولا merge أو self-approval.
+
+### CI status
+
+- Android CI الرسمي على main/الفروع متوقف عملياً قبل الاختبارات بسبب مرجع `gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d` غير الموجود في مستودع `gradle/actions` وفق سجل Issue #77؛ الإصلاح المقترح موجود في PR سالم #190 وليس ضمن ملكية KH-014.
+- لذلك لا أسجل PASS لـ Lint/Unit/Robolectric/Debug APK على الرأس المتزامن حتى يُعالج workflow من مالكه. الاختبارات المحلية: BLOCKED لعدم توفر Gradle executable في Sandbox.
+- لا توجد ادعاءات باختبار جهاز فعلي أو OpenList/SAF حي.
+
+### Handoff
+
+- الحالة: SUBMITTED / BLOCKED_BY_CI_ENVIRONMENT pending Salem's CI workflow fix and exact-head rerun.
+- المالك النهائي للمراجعة والدمج: Salem.
