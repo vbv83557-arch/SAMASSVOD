@@ -127,3 +127,12 @@ Both ZIPs were downloaded from the repository's Actions artifact API and inspect
 **NOT READY — SECURITY RISKS REMAIN**
 
 The workflow hardening and two artifact samples reduce specific risks, but unresolved legal, disclosure, ownership, branch-protection, full-history scanning, external integration, and exact-head CI gates remain. Keep the repository PRIVATE. Do not change visibility until owner decisions are recorded and the remaining evidence is complete.
+
+
+## 10. Exact-head CI and relay status addendum — 2026-12-12
+
+- GitHub Actions run [#48989101953](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48989101953) was triggered for exact PR HEAD `796e1a3ff696fd08fd40b568cf4aff7c0eeb0eef`. The run concluded **FAILURE**.
+- The job API returned `runner_id: 0`, an empty `steps` array, and no job log was retrievable (the log endpoint returned BlobNotFound). The release job was skipped as expected for a pull-request event.
+- Therefore, the failure occurred before any recorded Android Lint, Unit/Robolectric, Debug APK or Release build step. Its root cause is **NOT ESTABLISHED**. No code regression, action SHA failure, YAML failure, runner quota issue, or other cause is asserted without evidence.
+- The private-source relay workflow `.github/workflows/dispatch-private-source-ci.yml` is currently reported by GitHub as `disabled_manually`. It was not re-enabled or modified because it is the separate CI relay owned/coordinated by Saud. Its current disabled state means no relay run was triggered for this PR.
+- This exact-head failure supersedes the earlier “pending” wording in section 6. No Android test/build is PASS for this PR HEAD. Obtain a usable runner/job log or owner-authorized CI relay execution, then rerun on the exact final HEAD before considering acceptance.
