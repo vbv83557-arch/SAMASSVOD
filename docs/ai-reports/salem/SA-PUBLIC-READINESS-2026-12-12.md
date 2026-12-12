@@ -153,3 +153,10 @@ The workflow hardening and two artifact samples reduce specific risks, but unres
 - I retried only the failed Android job once, as a bounded infrastructure retry. Attempt 2 also completed as FAILURE with `runner_id: 0`, an empty steps array, and no runner log.
 - The repeated pre-runner failure is now confirmed on the same exact HEAD after one retry. The underlying cause remains **NOT ESTABLISHED**. No Android Lint, Unit/Robolectric, Debug APK, or Release build result is available for this branch.
 - Do not keep retrying this run indefinitely. The owner/administrator must inspect GitHub Actions runner availability, account/plan limits, and repository Actions settings or provide an authorized alternative exact-source CI route. The separate relay workflow remains manually disabled and was not re-enabled by Salem.
+
+
+## 13. Exact-head run after the bounded retry — 2026-12-12
+
+- GitHub Actions run [#48989444307](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48989444307) targeted exact HEAD `d9ff6185176354d5ffc101109d6b981e1b0ffee2` and concluded FAILURE before runner allocation (`runner_id: 0`, no steps, no retrievable logs).
+- This confirms the same pre-runner failure pattern on a later exact HEAD. It still does not identify the underlying cause and does not represent an Android build/test failure.
+- The final report update creates a new HEAD; CI for that new report-bearing SHA must be checked separately. No PASS is claimed.
