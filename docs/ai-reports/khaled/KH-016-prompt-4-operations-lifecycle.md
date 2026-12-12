@@ -50,3 +50,13 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 ## [VERIFIED] exact-head relay بعد تصحيح SHA — 2026-12-12
 
 الرأس `2c0bb7deee5bbdbce757514c267e3e718fe81269` اجتاز relay CI [48946367431](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48946367431): checkout/SHA verification، Android Lint، Unit/Robolectric، Debug APK وartifact upload PASS. تم تجاوز فشل التشغيل السابق [48946187720] الناتج عن HTTP 429 في تنزيل اعتماد Gradle. سيُشغّل CI مرة أخرى على رأس التقرير الناتج عن هذا الملحق.
+
+## [VERIFIED] Current-main synchronization — 2026-12-12
+
+- تمت مزامنة فرع `ai/khaled/prompt-4-operations-lifecycle` بدمج عادي لـ `origin/main` عند `d1edfd446921fc94b4d33803af8e941351798714`.
+- لم يتم إجراء rebase أو نقل commits أو تعديل كود KH-016 أثناء المزامنة.
+- PR #177 بقي Draft/Open؛ لا merge أو self-approval.
+- Android CI الرسمي لا يمكن اعتباره PASS على الرأس الجديد بسبب مرجع Gradle غير الموجود في workflow الحالي على main؛ إصلاح workflow خارج allowlist KH-016 وموجود ضمن PR سالم #190.
+- الاختبارات المحلية BLOCKED لعدم توفر Gradle executable في Sandbox؛ لا ادعاء باختبار جهاز أو OpenList حي.
+
+الحالة: SUBMITTED / BLOCKED_BY_CI_ENVIRONMENT pending Salem's workflow fix and exact-head CI.
