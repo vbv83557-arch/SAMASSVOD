@@ -232,3 +232,30 @@ Artifact الناتج من التشغيل نفسه:
 - هذا relay هو دليل CI الناجح على exact source HEAD؛ لا يحوّل تشغيل Android CI المعطّل إلى PASS ولا يثبت Signed Release.
 
 [BLOCKED] لم يتغير كود التطبيق أو الاختبارات بسبب run 48946153958؛ لم تُجرَ إعادة تشغيل محلية بسبب عدم توفر سجل/Runner وعدم وجود checkout محلي. يتطلب إصلاح Android CI المحلي إعادة تمكين workflow/صلاحياته من مالك المستودع. يبقى التسليم **SUBMITTED / UNDER_PRIMARY_REVIEW**، وقرار القبول/الدمج لسالم. اختبارات الجهاز الحقيقي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى NOT_RUN.
+
+
+## CI النهائي على report-bearing HEAD الحالي — 2026-12-12
+
+[VERIFIED] بعد قرار سالم في Issue #77 comment [7649476052](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7649476052)، تم التحقق من SAMASSVOD_CI workflow `.github/workflows/private-source-android-ci.yml` على الرأس النهائي الحالي دون أي تعديل لاحق على الفرع:
+
+- PR #171 / branch `ai/ali/prompt-5-more-hub-ui` exact HEAD: `51d4ffab6774e21d719d1bed7caf61f86eb97809`.
+- Run [48959507190](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48959507190), run #124, event `workflow_dispatch`, attempt 1 — **SUCCESS**.
+- Run title يحدد اسم الفرع وsource SHA أعلاه حرفياً. سجل Android job يؤكد:
+  - checkout للمستودع الخاص `vbv83557-arch/SAMASSVOD` باستخدام ref = `51d4ffab6774e21d719d1bed7caf61f86eb97809`.
+  - `git rev-parse HEAD` أعاد SHA نفسه، وتحقق `EXPECTED_SOURCE_REF` نجح؛ الرسالة: `Checked out manual at exact source commit: 51d4ffab6774e21d719d1bed7caf61f86eb97809`.
+  - JDK 21 وGradle 9.9.3 وAndroid SDK setup: PASS.
+  - أمر التحقق `lintDebug testDebugUnitTest assembleDebug`: PASS، والسجل ينتهي بـ `BUILD SUCCESSFUL in 3m 39s`.
+  - خطوات `Android Lint, unit tests, and Debug APK build` و`Upload Debug APK`: SUCCESS.
+- Debug APK artifact من نفس التشغيل:
+  - ID: **16610945559**.
+  - Name: `samavod-debug-51d4ffab6774e21d719d1bed7caf61f86eb97809`.
+  - Size: **3,636,879 bytes**.
+  - SHA-256: `02642de0142e041b8a55067bf4b05df237c29c131f22f2c9a5c56a6fd5bffe35`.
+  - Artifact API يؤكد أنه تابع إلى run 48959507190 وغير منتهي الصلاحية؛ تاريخ الانتهاء 2026-12-19 09:50:47 UTC.
+- الـworkflow metadata `head_sha` يعود إلى controller repository commit `bcec37de018d8e8a35813431180cab046f8ff740`، وليس source repo. مطابقة المصدر مثبتة من run title وخطوات checkout والتحقق الفعلية أعلاه، ولا أخلط بينهما.
+- Signed Release APK: **NOT_RUN / غير مشمول في relay**؛ يبقى حصراً في private source CI على main وفق قرار سالم.
+- اختبارات الجهاز الفعلي، SAF/OpenList live، playback، install/upgrade/restore: **NOT_RUN**.
+
+[VERIFIED] هذا التشغيل يطابق exact report-bearing HEAD الحالي ويغلق عائق exact-head CI لهذه المهمة. لا توجد حاجة إلى commit تقرير آخر بعد هذا التشغيل؛ أي تعديل لاحق سيستلزم CI جديداً على SHA الناتج.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ PR #171 يبقى Draft/Open بانتظار مراجعة سالم المستقلة وقرار القبول. لا self-approval ولا merge.
