@@ -340,3 +340,8 @@ This dated owner decision supersedes any older sentence in this file that makes 
 - This decision does not reactivate paused/superseded task IDs or change report/branch ownership.
 
 The binding decision is recorded in GitHub Issue #77 comment 7590368466.
+
+
+## مرجع الحالة التشغيلية الحالي — 2026-12-12
+
+الحالة الحاكمة لأعمال Prompts 0–5 وتسليمات الفريق محفوظة في `docs/STATUS_HANDOFF_2026-12-12_AR.md` على فرع سالم `ai/salem/prompt-0-5-status-2026-12-12`. لا تعتمد على ملخصات Project Sources القديمة. آخر main تم فحصه: `d1edfd446921fc94b4d33803af8e941351798714`. لا دمج قبل إعلان علي وخالد وسعود اكتمال طوابيرهم؛ علي وخالد أعلنا الاكتمال، وسعود ما زال مطلوباً منه استكمال تحديث تقارير SD-006/007/008 READ-ONLY وإعلان QUEUE_COMPLETE. سالم وحده يراجع ويقبل ويدمج.
