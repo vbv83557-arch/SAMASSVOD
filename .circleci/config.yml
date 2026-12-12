@@ -18,7 +18,27 @@ jobs:
           name: Verify Java and install Android SDK 36
           command: |
             java -version
+
+            # Capture both pipeline statuses without letting CircleCI's
+            # default bash -e terminate before we can inspect sdkmanager.
+            set +e
+            set +o pipefail
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+            license_status=( "${PIPESTATUS[@]}" )
+            set -o pipefail
+            set -e
+
+            echo "yes exit code: ${license_status[0]}"
+            echo "sdkmanager --licenses exit code: ${license_status[1]}"
+
+            # 'yes' commonly receives SIGPIPE (141) after sdkmanager has
+            # accepted all licenses. That is harmless only when sdkmanager
+            # itself exits successfully.
+            if [ "${license_status[1]}" -ne 0 ]; then
+              echo "sdkmanager --licenses failed with exit code ${license_status[1]}"
+              exit "${license_status[1]}"
+            fi
+
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
             echo "sdk.dir=$ANDROID_HOME" > local.properties
       - run:
