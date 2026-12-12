@@ -76,3 +76,10 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - نجحت مهمة Android Lint وUnit/Robolectric وDebug APK ورفع التقارير. Signed Release APK كان `SKIPPED` في تشغيل pull request.
 - Debug artifact: `16633524604`، الاسم `samavod-debug-fc1f2630e262fe6f9b2c02005c79ae05563dc295`، الحجم `3,969,343` بايت.
 - هذا التوثيق يغيّر رأس التقرير؛ لذلك يلزم تشغيل CI جديد على exact report-bearing HEAD الناتج عن هذا commit. لا قبول ذاتي ولا دمج؛ Salem صاحب القرار.
+
+## [BLOCKED → FIXED] Retry cleanup race found by CI — 2026-12-12
+
+- CI [49014303861](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49014303861) كشف فشل assertion في `failedWorkCanBeRetriedWhenRetryWasDeclaredSafe` عند انتظار إكمال retry، بينما نجح اختبار التزامن الجديد وبقية `OperationQueueTest` (11/12 في هذا الصف).
+- السبب المثبت: بعد تحديث المهمة الأصلية إلى `Failed` كان `activeKeys` قد يحتفظ بالمفتاح إلى نهاية `finally`. إذا استدعى `retry()` خلال هذه النافذة، كان dedup يعيد معرف المهمة الفاشلة القديمة، فلا يبدأ retry جديد.
+- عالجت ذلك داخل `enqueueInternal` فقط: يسمح مسار retry بتجاوز المفتاح إذا كان المفتاح يشير إلى `retryOriginId` نفسه، بينما يستمر منع أي enqueue آخر أو retry يتصادم مع عملية مختلفة.
+- يلزم CI جديد على الرأس الناتج؛ لا أعتبر KH-016 مسلّماً نهائياً قبل نجاح الاختبارات على exact final HEAD.

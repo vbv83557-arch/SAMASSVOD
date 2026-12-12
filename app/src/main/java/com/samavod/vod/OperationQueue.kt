@@ -29,7 +29,9 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
 
     @Synchronized private fun enqueueInternal(type:String,source:String,target:String,total:Int,retrySafeAfterProgress:Boolean,resumePayload:String,accountUrls:Set<String>,accountScopeKnown:Boolean,retryOriginId:Long?,work:OperationWork):Long{
         val key=operationKey(type,source,target,resumePayload,accountUrls)
-        activeKeys[key]?.let{return it}
+        activeKeys[key]?.let { activeId ->
+            if (activeId != retryOriginId) return activeId
+        }
         db.tasks().firstOrNull { task ->
             task.status in setOf("Waiting","Running","Paused") &&
                 operationKey(task.type,task.source,task.target,task.resumePayload,db.operationAccounts(task.id).toSet())==key
