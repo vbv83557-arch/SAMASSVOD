@@ -88,3 +88,11 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - PR #178 is open on `ai/khaled/prompt-5-more-hub`; exact pushed HEAD at verification was `162d566c3c31a029b7dc8565dd33741159dcd03f`.
 - Android CI and CodeQL were queued for that exact HEAD; release APK check was skipped by workflow policy.
 - Final handoff remains SUBMITTED; Salem retains review, approval, and merge authority.
+
+## [BLOCKED] Exact-head CI result — 2026-12-12
+
+- Exact implementation HEAD tested: `8fd2e9daab5f4889db71ca97290067e388bf0365`.
+- CodeQL `Analyze (actions)`: PASS.
+- CodeQL `Analyze (java-kotlin)`: BLOCKED/FAILED at CodeQL `Autobuild`; GitHub reported that automatic build detection could not build the Android project and recommended custom build steps. This is an infrastructure/workflow build-mode failure, not a reported test assertion or source diagnostic in KH-017.
+- No production source change was made in response; Salem/CI owners may adjust CodeQL build configuration separately.
+- PR #178 remains OPEN/DRAFT and SUBMITTED; no merge or self-approval performed.
