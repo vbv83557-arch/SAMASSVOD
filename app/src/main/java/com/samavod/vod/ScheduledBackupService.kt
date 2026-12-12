@@ -90,31 +90,49 @@ class ScheduledBackupService : JobService() {
         // Returning false completes this job immediately (no jobFinished owed);
         // the first run keeps ownership of its own params.
         if (!running.compareAndSet(false, true)) return false
-        current = executor.submit {
-            val database = ScanDatabase(this)
-            try {
-                val manager = BackupManager(database, applicationContext)
-                val raw = manager.export()
-                val file = File(filesDir, "samavod-Scheduled-${System.currentTimeMillis()}.json")
-                val saved = persistScheduledBackup(
-                    raw = raw,
-                    destination = file,
-                    validate = manager::preview,
-                    write = { target, bytes -> AtomicBackupFileWriter.write(target, bytes) }
-                ) { record ->
-                    database.recordBackup(
-                        record.id, record.createdAt, record.size, record.sha256,
-                        record.destination, "Scheduled"
-                    )
+        try {
+            current = executor.submit {
+                var database: ScanDatabase? = null
+                try {
+                    val db = ScanDatabase(this).also { database = it }
+                    val manager = BackupManager(db, applicationContext)
+                    val raw = manager.export()
+                    val file = File(filesDir, "samavod-Scheduled-${System.currentTimeMillis()}.json")
+                    val saved = persistScheduledBackup(
+                        raw = raw,
+                        destination = file,
+                        validate = manager::preview,
+                        write = { target, bytes -> AtomicBackupFileWriter.write(target, bytes) }
+                    ) { record ->
+                        db.recordBackup(
+                            record.id, record.createdAt, record.size, record.sha256,
+                            record.destination, "Scheduled"
+                        )
+                    }
+                    AppLog.info("scheduled backup", "Saved verified snapshot (${saved.length()} bytes)")
+                } catch (error: Exception) {
+                    AppLog.error("scheduled backup", error)
+                } finally {
+                    // Release the duplicate guard only after cleanup and jobFinished,
+                    // so a following job can never overlap this run's closing work,
+                    // and never leak the guard if setup itself throws.
+                    try {
+                        database?.close()
+                    } finally {
+                        try {
+                            jobFinished(params, false)
+                        } finally {
+                            running.set(false)
+                        }
+                    }
                 }
-                AppLog.info("scheduled backup", "Saved verified snapshot (${saved.length()} bytes)")
-            } catch (error: Exception) {
-                AppLog.error("scheduled backup", error)
-            } finally {
-                running.set(false)
-                database.close()
-                jobFinished(params, false)
             }
+        } catch (error: Exception) {
+            // Submission failed (e.g. executor shut down): do not leak the guard or
+            // leave this job unfinished. Returning false finishes it immediately.
+            running.set(false)
+            AppLog.error("scheduled backup", error)
+            return false
         }
         return true
     }
