@@ -259,3 +259,20 @@ Artifact الناتج من التشغيل نفسه:
 [VERIFIED] هذا التشغيل يطابق exact report-bearing HEAD الحالي ويغلق عائق exact-head CI لهذه المهمة. لا توجد حاجة إلى commit تقرير آخر بعد هذا التشغيل؛ أي تعديل لاحق سيستلزم CI جديداً على SHA الناتج.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ PR #171 يبقى Draft/Open بانتظار مراجعة سالم المستقلة وقرار القبول. لا self-approval ولا merge.
+
+
+## توثيق مراجعة سالم لنتيجة exact-head CI — 2026-12-12
+
+[VERIFIED] تم توثيق نتيجة التشغيل المعتمد على report-bearing HEAD السابق `caf9896a9f8e6e54af583c1434dd7932f8b6720b` وفق مراجعة سالم في PR #171 comment [7649791090](https://github.com/vbv83557-arch/SAMASSVOD/pull/171#issuecomment-7649791090):
+
+- SAMASSVOD_CI run [48960581638](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48960581638), attempt 2: checkout والتحقق من source SHA وتهيئة JDK 21 وGradle 9.9.3 وAndroid SDK نجحت.
+- `lintDebug` و`assembleDebug` اكتملتا بنجاح في سجل Gradle.
+- `testDebugUnitTest` فشلت أثناء اختبارات Robolectric؛ تكرر stack signature عبر فئات اختبار مستقلة: `MavenArtifactFetcher.java:129` ثم `ExecutionException` ثم `java.io.IOException at HttpURLConnection.java:2034`. شمل ذلك `MoreHubUiRendererTest`.
+- إعداد Robolectric في `app/build.gradle.kts` يحدد مستودع الاعتماديات `https://repo.maven.apache.org/maven2`. لذلك الآلية المشتركة المرصودة هي محاولة Robolectric جلب artifact من Maven عن بُعد.
+- السجل المتاح لا يحتوي رسالة IOException الأصلية ولا artifact URL ولا HTTP response/status. لذلك السبب الجذري الدقيق على مستوى النقل **NOT ESTABLISHED**. لا يوجد دليل كافٍ لتصنيف محاولة الاختبار هذه HTTP 429، ولا أنسبها إلى assertion أو منطق التطبيق.
+- لم يُرفع Debug APK في هذا التشغيل؛ لا يوجد artifact لهذا الـHEAD. لا أدّعي نجاح Unit/Robolectric أو exact-head CI.
+- لم تتغير ملفات التطبيق أو الاختبارات في هذا التصحيح؛ هذا تحديث توثيقي فقط. تبقى الاختبارات المستهدفة 9 Presentation JVM + 13 Renderer Robolectric = 22، لكن نتائج تشغيلها على هذا الـHEAD غير ناجحة/غير مكتملة كما سبق.
+
+[BLOCKED] يتطلب إغلاق بوابة CI إعادة تشغيل التحقق عبر `vbv83557-arch/SAMASSVOD_CI` على report-bearing HEAD الناتج عن هذا التحديث، مع مطابقة source SHA في عنوان التشغيل وخطوة checkout. لا يُنقل نجاح أي predecessor إلى الرأس الجديد. إذا تكرر IOException دون تفاصيل النقل، يُسجل العائق كما هو ولا تُجرى تغييرات إنتاجية تخمينية.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — [BLOCKED] exact-head CI**. PR #171 يبقى Draft/Open؛ لا self-approval ولا merge. قرار المراجعة والقبول والدمج لسالم.
