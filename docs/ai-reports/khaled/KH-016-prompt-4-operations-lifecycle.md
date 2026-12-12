@@ -40,3 +40,9 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 ### تصحيح artifact
 
 المرجع الصحيح من API للـrun `48863114368` هو artifact `16563157636`، باسم `samavod-debug-46246a00e3448beca4c31d401b5dbfe55d22548c` وحجم `3,626,473` بايت. الرقم السابق `16563211891` كان غير صحيح ولا يُعتمد.
+
+## تصحيح نهائي للـmetadata — 2026-12-12
+
+[VERIFIED] رأس التقرير الحالي هو `27e934e9e274d7e8b4c8a12ffa879c39fc1e7eb7`. التشغيل الذي تحقّق من هذا الرأس هو relay CI [48863833599](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48863833599)، وartifact الصحيح هو `16562863702`، `samavod-debug-27e934e9e274d7e8b4c8a12ffa879c39fc1e7eb7`، بحجم `3,626,473` بايت. لا يُعتمد أي predecessor SHA أو artifact آخر.
+
+الحالة: SUBMITTED؛ لا قبول ذاتي ولا دمج. اختبارات الجهاز الفعلي وOpenList/SAF الحي NOT_RUN ومؤجلة إلى Prompt 17.
