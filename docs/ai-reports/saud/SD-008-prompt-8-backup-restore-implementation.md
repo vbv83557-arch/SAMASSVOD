@@ -5,8 +5,8 @@
 - **Branch:** `ai/saud/sd-008-backup-restore-implementation`
 - **Delivery status:** SUBMITTED / UNDER_PRIMARY_REVIEW
 - **PR:** #179 — https://github.com/vbv83557-arch/SAMASSVOD/pull/179
-- **Implementation HEAD SHA:** `b709406b258b0f07e99155f0341625bc25b6e9da`
-- **Exact final HEAD:** the report-update commit containing this file (report-only change; code HEAD above). The exact SHA is recorded in PR #179.
+- **Implementation HEAD SHA:** `9cc54c5c79007200c4e8f5e22cf9145407e3e79b` (code `da2f8a9`/`b709406` + second test)
+- **Exact final HEAD:** the report-update commit containing this file. The exact SHA is recorded in PR #179.
 
 ## Verified gap addressed
 
@@ -18,15 +18,17 @@ Verified-not-repeated: PBKDF2/AES-GCM `BackupEncryption`, SHA-256 manifest + rec
 ## Files changed
 
 - `app/src/main/java/com/samavod/vod/BackupManager.kt`
-- `app/src/test/java/com/samavod/vod/PreRestoreAtomicTest.kt` (new: 1 test)
+- `app/src/test/java/com/samavod/vod/PreRestoreAtomicTest.kt` (new: 2 tests)
+- `docs/ai-reports/saud/SD-008-prompt-8-backup-restore-implementation.md`
 
 ## Tests
 
-- `restoreWritesACompletePreRestoreSnapshotFile`: after a restore, the recorded Pre-Restore file exists, has the recorded size, and passes `preview()` with a valid checksum and full (non-incremental) format.
+- `restoreWritesACompletePreRestoreSnapshotFile` — after a successful restore, the recorded Pre-Restore file exists, matches the recorded size, and passes `preview()` with a valid checksum.
+- `failedRestoreStillLeavesACompletePreRestoreSnapshotFile` — fault injected after DB + settings restore (baseline promotion): the restore fails and rolls back, yet the Pre-Restore snapshot is still complete and checksum-valid, and the previous library is intact. This covers the exact moment the snapshot is the only rollback source.
 
 ## CI status
 
-- [BLOCKED] CI result could not be read: the GitHub integration returns `403 Resource not accessible by integration` for both check-runs and combined-status endpoints on this HEAD. PR `mergeable_state` was `unstable` at last read (checks not completed/accessible). Salem: please read CI at the exact PR head before deciding.
+- [BLOCKED] CI result could not be read: the GitHub integration returns `403 Resource not accessible by integration` for both check-runs and combined-status endpoints. Salem: please read CI at the exact PR head in the GitHub UI before deciding.
 
 ## NOT_RUN
 
@@ -38,4 +40,4 @@ Verified-not-repeated: PBKDF2/AES-GCM `BackupEncryption`, SHA-256 manifest + rec
 
 ## [BLOCKED] Issue #77 publication
 
-Posting the `[SAUD → SALEM] [STARTED]` comment to Issue #77 is blocked by a GitHub integration 403 (credentials lack issue-comment write). The branch allowlist/denylist and plan are recorded in the PR description instead. No secrets are included.
+Posting the `[SAUD → SALEM] [STARTED]` comment to Issue #77 is blocked by a GitHub integration 403 (credentials lack issue-comment write). The branch allowlist/denylist and plan are recorded in the PR description and PR comments instead. No secrets are included.
