@@ -302,3 +302,26 @@ Artifact الناتج من التشغيل نفسه:
 هذا التحديث يضيف نتيجة CI إلى التقرير وينشئ report-bearing HEAD جديداً؛ لذلك لا تُنقل نتيجة run أعلاه إلى commit التقرير الناتج. يلزم تشغيل SAMASSVOD_CI جديد على exact HEAD بعد هذا التحديث، ثم مطابقة SHA في عنوان التشغيل وسجل checkout قبل اعتبار التسليم نهائياً. لا تُجرى تعديلات تقرير إضافية بعد ذلك التحقق.
 
 الحالة المرحلية: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ PR #171 يبقى Draft/Open، دون self-approval أو merge. اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى **NOT_RUN**، وSigned Release خارج نطاق relay.
+
+
+## Exact report-bearing HEAD CI closure — 2026-12-12
+
+[VERIFIED] تم التحقق من تشغيل SAMASSVOD_CI رقم **48965451766** على report-bearing source HEAD السابق `abb757ebbef3eada23264e7bde325531d5d9355e` لفرع `ai/ali/prompt-5-more-hub-ui`:
+
+- سجل Android job يؤكد أن checkout ref و`git rev-parse HEAD` و`EXPECTED_SOURCE_REF` تطابقت جميعها مع `abb757ebbef3eada23264e7bde325531d5d9355e`.
+- Android Lint: PASS.
+- `testDebugUnitTest`: PASS.
+- `assembleDebug`: PASS؛ سجل Gradle ينتهي بـ `BUILD SUCCESSFUL in 3m 10s`.
+- رفع Debug APK: PASS.
+- Artifact ID: **16622272957**.
+- Artifact name: `samavod-debug-abb757ebbef3eada23264e7bde325531d5d9355e`.
+- الحجم: **3,636,875 bytes**.
+- SHA-256 للـartifact archive: `d6a58ddbef01b8ef4c119bee7762e692b06407f1884d2249372b90320de88b92`.
+- Run: https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48965451766
+- Artifact: https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48965451766/artifacts/16622272957
+
+المحاولة الأولى واجهت Maven Central HTTP 429 وفق triage سالم في Issue #77؛ نتيجة التشغيل الناجحة أعلاه تثبت اجتياز الاختبارات والبناء على نفس source SHA. لا يُخلط `head_sha` الخاص بمستودع CI relay مع source SHA؛ مصدر التحقق هو سجل checkout و`EXPECTED_SOURCE_REF`.
+
+هذا التحديث التوثيقي ينشئ report-bearing HEAD جديداً. لذلك فإن run **48965451766** دليل على source HEAD السابق فقط، ولا يُنقل تلقائياً إلى commit التقرير الجديد. يلزم CI جديد على exact report-bearing HEAD الناتج. لا تعديل على ملفات التطبيق أو الاختبارات.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ PR #171 يبقى Draft/Open. لا self-approval أو merge. Signed Release خارج نطاق relay، واختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى NOT_RUN.
