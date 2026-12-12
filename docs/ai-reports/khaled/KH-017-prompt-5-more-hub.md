@@ -120,3 +120,10 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - CodeQL run [49009801963](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49009801963): SUCCESS. Actions and Java/Kotlin analysis, including Autobuild, passed.
 - The compile-type error and the drawer destination regression were corrected within the KH-017 allowlist. No device, live OpenList, or live SAF test was performed.
 - This report addendum creates a new report-bearing HEAD; Android CI and CodeQL must be checked again on that final documentation HEAD.
+
+## [VERIFIED] Final report-bearing CI result — 2026-12-12
+
+- Report-bearing implementation HEAD tested: `c3cf5a0905411c89fa4520cc612cd2e141ade49b`.
+- Android CI [49010315797](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49010315797): SUCCESS — Android scope guard, Lint, 463 unit/Robolectric tests, Debug APK assembly, and artifact upload all passed. Signed Release: SKIPPED for pull_request.
+- CodeQL [49010310236](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49010310236): SUCCESS — Actions and Java/Kotlin analysis including Autobuild passed.
+- This addendum is documentation-only and creates the next final report-bearing HEAD; exact-head CI must be checked once more on that resulting commit.
