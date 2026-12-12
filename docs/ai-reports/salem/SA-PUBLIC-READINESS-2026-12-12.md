@@ -136,3 +136,11 @@ The workflow hardening and two artifact samples reduce specific risks, but unres
 - Therefore, the failure occurred before any recorded Android Lint, Unit/Robolectric, Debug APK or Release build step. Its root cause is **NOT ESTABLISHED**. No code regression, action SHA failure, YAML failure, runner quota issue, or other cause is asserted without evidence.
 - The private-source relay workflow `.github/workflows/dispatch-private-source-ci.yml` is currently reported by GitHub as `disabled_manually`. It was not re-enabled or modified because it is the separate CI relay owned/coordinated by Saud. Its current disabled state means no relay run was triggered for this PR.
 - This exact-head failure supersedes the earlier “pending” wording in section 6. No Android test/build is PASS for this PR HEAD. Obtain a usable runner/job log or owner-authorized CI relay execution, then rerun on the exact final HEAD before considering acceptance.
+
+
+## 11. Repeated exact-head CI attempt — 2026-12-12
+
+- After the report addendum commit, GitHub Actions run [#48989231053](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48989231053) was triggered for exact HEAD `546581fdf4d671f26426fe17a3b9b08573bc0f3e`.
+- It also concluded **FAILURE** before any recorded job steps: `runner_id: 0`, empty steps, and no retrievable runner log. Release was skipped for the PR event.
+- This is a repeated pre-runner failure, not evidence that Android Lint, Unit/Robolectric, or Gradle build failed. The cause remains **NOT ESTABLISHED**.
+- The current PR branch is 2 commits ahead / 0 behind its recorded base. The next report-bearing commit will itself require exact-head verification; no green CI is claimed.
