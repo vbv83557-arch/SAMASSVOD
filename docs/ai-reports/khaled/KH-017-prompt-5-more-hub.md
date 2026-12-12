@@ -43,3 +43,9 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 ### تصحيح artifact الأخير
 
 المرجع الصحيح من API للـrun `48864544424` هو artifact `16565400504`، باسم `samavod-debug-ce5bea800fcb088f47c6f348d1efba4bed52f8bd` وحجم `3,628,719` بايت. الرقم السابق `16566504931` غير صحيح ولا يُعتمد.
+
+## [BLOCKED] CI migration dispatch note — 2026-12-12
+
+وفق قرار سالم في Issue #77، أصبح `SAMASSVOD_CI` المرجع الوحيد للتحقق من Android PRs. محاولة تشغيل `private-source-android-ci.yml` يدوياً على الرأس السابق `8365c7808626c953af28d481f5702cff809a9d2c` رُفضت من GitHub بـHTTP 403: `Resource not accessible by integration`. هذا الملحق توثيقي فقط ولا يغير host wiring أو `MainActivity.kt` أو ملفات التنقل المشتركة.
+
+سيتم استخدام push webhook على هذا الفرع للتحقق من الرأس التقريرّي الناتج. يبقى host/UI wiring `[BLOCKED]` حتى تحديد ملكية `MainActivity.kt` وتسلسل الدمج.
