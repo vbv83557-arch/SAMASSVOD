@@ -32,9 +32,11 @@
 
 ## CI status
 
-- Predecessor HEAD `f9dd8764636b1555972f11ac805be96bbec9ad11`: Salem relayed run `#48865060834` SUCCESS, artifact `#16563254582` (PR #180 comment 7633996135). That result applies to the predecessor only and is **not** transferred to the exact final HEAD.
-- Exact final HEAD: the commit containing this report. Its SHA is recorded in PR #180.
-- [BLOCKED] Saud's GitHub integration read of check-runs/combined status returns `403 Resource not accessible by integration` for the exact final HEAD (retried at closure). No PASS is claimed for the final HEAD from the predecessor run. Salem: please read CI at the exact final HEAD in the GitHub UI before deciding.
+- CI migration (per Salem comment 7649479090 on PR #180, referencing the full CI decision in Issue #77 comment 7649476052): validation now runs exclusively in `vbv83557-arch/SAMASSVOD_CI`, workflow `.github/workflows/private-source-android-ci.yml`, dispatched via the Cloudflare push webhook (scheduled branch poller / `workflow_dispatch` as fallback) with `inputs.source_ref` = exact source SHA and `inputs.source_branch` = branch name. The old in-repository workflow is no longer used, waited on, or re-run.
+- That workflow checks out the exact private source revision, verifies the checked-out SHA equals `source_ref`, then runs Android Lint (`lintDebug`), unit/Robolectric tests (`testDebugUnitTest`), and Debug APK assembly (`assembleDebug`), uploading artifact `samavod-debug-<exact SHA>`. An HTTP 429 from Maven Central, if encountered, is classified as a dependencies/infrastructure failure (not a code failure), recorded, and retried moderately.
+- Predecessor HEAD `f9dd8764636b1555972f11ac805be96bbec9ad11`: Salem relayed run `#48865060834` SUCCESS, artifact `#16563254582` (PR #180 comment 7633996135). Historical only; **not** transferred to the exact final HEAD.
+- Exact final HEAD: the commit containing this report (docs-only CI-status update on top of `bfa7aafc`; production code and tests unchanged from implementation HEAD `2b615f9a08be7a8042d3219da140da2807e5bd76`). Its exact SHA is recorded in PR #180. The SAMASSVOD_CI run link and result for this exact SHA are recorded in the superseding comment on PR #180, because embedding them in this file would create a newer HEAD and invalidate them. No PASS is claimed here until that run is verified at the exact SHA.
+- [BLOCKED] Saud's GitHub integration read of the old check-runs/combined status returns `403 Resource not accessible by integration`. Salem: please verify the SAMASSVOD_CI run at the exact final HEAD above in the GitHub UI before deciding.
 
 ## NOT_RUN
 
