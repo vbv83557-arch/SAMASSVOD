@@ -127,7 +127,7 @@ jobs:
         run: gradle assembleRelease --stacktrace
 
       - name: Remove release signing material
-        if: always() && steps.prepare.outputs.enabled == 'true'
+        if: always()
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/samavod-release.jks
         run: |
