@@ -53,3 +53,38 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 ## [BLOCKED] CI run 48960655245 — dependency throttling — 2026-12-12
 
 تم تشغيل `SAMASSVOD_CI` على exact source ref `4f28c49fa32da093c1e4bd2bca6dbf93c25e10cc` عبر push webhook. تحقق workflow من checkout ثم وصل إلى Gradle، لكنه فشل قبل اكتمال Lint/Unit/Robolectric/assembleDebug بسبب `HTTP 429 Too Many Requests` من Maven Central أثناء تنزيل dependency. لا يوجد assertion أو compile أو lint failure مثبت، ولم يُرفع APK artifact. محاولة rerun المباشر رُفضت بـHTTP 403 `Resource not accessible by integration`؛ ستتم إعادة المحاولة عبر push webhook على هذا التقرير التوثيقي فقط.
+
+## [VERIFIED] Host/UI wiring authorization and implementation — 2026-12-12
+
+- قرار سالم الموثق في Issue #77 منح KH-017 ملكية حصرية لجزء host/UI wiring في `MainActivity.kt` على فرع KH-017، بعد تثبيت KH-014 كمجمّد للتعديلات على الملف.
+- تمت مزامنة الفرع بدمج عادي لـ `origin/main` الحالي `d1edfd446921fc94b4d33803af8e941351798714`، دون rebase أو force-push أو تعديل فروع أخرى.
+- أضيف قسم More Hub داخل drawer المضيف من خلال `MoreHubProductionRoutes.available()` فقط.
+- كل بطاقة تستخدم `Sections` حقيقية وتنفذ `section=...; renderSection()` بعد إغلاق popup؛ لا توجد وجهات placeholder أو أزرار شكلية.
+- حافظ التنفيذ على `SideDrawer.kt` و`SideDrawerNavigation.kt` وملفات AI-032 دون تعديل، وحافظ على drawer القديم واختباراته.
+- أضيف اختبار يثبت أن جميع الوجهات المنشورة في catalog تطابق أقساماً إنتاجية منفذة.
+
+### Scope
+
+- Allowlist: `MainActivity.kt`, `MoreHubProductionRoutes.kt`, `MoreHubProductionRoutesTest.kt`, هذا التقرير.
+- Denylist respected: KH-014/KH-015/KH-016 files and branches, `OpenListApi`, `Connection`, `AccountRepository`, `CacheManager`, database/migrations, AI-032 files, `Sections.kt`, `SideDrawer.kt`, `SideDrawerNavigation.kt`, and other owners' files.
+
+### Tests
+
+- `git diff --check`: PASS.
+- `./gradlew :app:testDebugUnitTest --tests com.samavod.vod.MoreHubProductionRoutesTest`: BLOCKED — repository has no `gradlew` wrapper and no system `gradle` executable in Sandbox.
+- Android CI, Lint, Robolectric, Debug APK, device QA, and live OpenList QA: NOT RUN in this local environment; CI must validate the exact pushed HEAD.
+
+### Handoff
+
+- Status: SUBMITTED / IMPLEMENTED_UNVERIFIED pending exact-head CI and Salem review.
+- Decision owner: Salem.
+- No merge or self-approval performed.
+
+## [BLOCKED] Remote handoff authentication — 2026-12-12
+
+- Implementation commit before report correction: `381e07d283cb8d72a953562701119d48bc28655f`; the final delivery commit is recorded below after this report correction.
+- `git diff --check`: PASS before commit; worktree is clean after commit.
+- Initial push was blocked by missing credentials, then completed after GitHub was reconnected.
+- PR #178 is open on `ai/khaled/prompt-5-more-hub`; exact pushed HEAD at verification was `162d566c3c31a029b7dc8565dd33741159dcd03f`.
+- Android CI and CodeQL were queued for that exact HEAD; release APK check was skipped by workflow policy.
+- Final handoff remains SUBMITTED; Salem retains review, approval, and merge authority.

@@ -27,4 +27,16 @@ class MoreHubProductionRoutesTest {
         assertNotNull(MoreHubProductionRoutes.byId("help"))
         assertNull(MoreHubProductionRoutes.byId("placeholder-feature"))
     }
+
+    @Test
+    fun everyPublishedRouteTargetsAnImplementedSection() {
+        val expectedSections = setOf(
+            Sections.FILE_MANAGER, Sections.OPERATIONS, Sections.DUPLICATES,
+            Sections.SCAN, Sections.OFFLINE_INDEX, Sections.MOVIES, Sections.SERIES,
+            Sections.ANALYTICS, Sections.SOURCES, Sections.FAVORITES, Sections.RECENT,
+            Sections.LOGS, Sections.HELP, Sections.SETTINGS
+        )
+        assertEquals(expectedSections, MoreHubProductionRoutes.available().map { it.section }.toSet())
+        assertTrue(MoreHubProductionRoutes.available().all { it.id.isNotBlank() })
+    }
 }

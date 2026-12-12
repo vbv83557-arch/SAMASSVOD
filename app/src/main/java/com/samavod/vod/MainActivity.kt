@@ -101,7 +101,47 @@ class MainActivity:Activity(){
         more.addView(TextView(this).apply{text=if(ar)"المزيد" else "More";textSize=10f;gravity=Gravity.CENTER;setTextColor(if(section !in tabs.map{it.first})Ds.teal() else Ds.muted());typeface=UiKit.font(this@MainActivity)})
         footer.addView(more,LinearLayout.LayoutParams(0,-1,1f))
     }
-    private fun openDrawer(){val panel=SideDrawer(this,section,{target->when(target){Sections.HOME->0;Sections.FILE_MANAGER->if(activeUrl.isBlank())0 else db.remoteCount(activeUrl);Sections.OPERATIONS->db.tasks().count{it.status in setOf("Waiting","Running","Paused")};Sections.FAVORITES->db.favorites().size;Sections.RECENT->db.recentFiles().size;else->0}},{popup?.dismiss()}){s->popup?.dismiss();section=s;renderSection()}.view();val animateDrawer=UiKit.shouldAnimate();panel.alpha=if(animateDrawer)0f else 1f;popup=PopupWindow(panel,(resources.displayMetrics.widthPixels*0.84f).toInt(),-1,true).apply{elevation=22f;setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Ds.card()));showAtLocation(root,if(LanguageManager.rtl(this@MainActivity))Gravity.RIGHT or Gravity.TOP else Gravity.LEFT or Gravity.TOP,0,0);if(animateDrawer)panel.animate().alpha(1f).setDuration(170).start()}}
+    private fun moreHubCategoryTitle(category:MoreHubProductionCategory,ar:Boolean)=when(category){
+        MoreHubProductionCategory.FILE_TOOLS->if(ar)"أدوات الملفات" else "File tools"
+        MoreHubProductionCategory.SCAN_TOOLS->if(ar)"أدوات الفحص" else "Scan tools"
+        MoreHubProductionCategory.ORGANIZATION->if(ar)"أدوات التنظيم" else "Organization"
+        MoreHubProductionCategory.BACKUP->if(ar)"النسخ الاحتياطي" else "Backup"
+        MoreHubProductionCategory.ANALYTICS->if(ar)"التحليلات" else "Analytics"
+        MoreHubProductionCategory.ACCOUNTS->if(ar)"الحسابات" else "Accounts"
+        MoreHubProductionCategory.HELP->if(ar)"التعليمات" else "Help"
+        MoreHubProductionCategory.SETTINGS->if(ar)"الإعدادات" else "Settings"
+    }
+    private fun addMoreHubProductionSection(panel:ScrollView){
+        val content=panel.getChildAt(0) as? LinearLayout?:return
+        val ar=LanguageManager.rtl(this)
+        val hub=LinearLayout(this).apply{
+            orientation=LinearLayout.VERTICAL
+            layoutDirection=if(ar)View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            setPadding(0,dp(8),0,dp(12))
+        }
+        hub.addView(UiKit.text(this,if(ar)"مركز المزيد" else "More tools hub",17f,Ds.ink(),true))
+        hub.addView(UiKit.text(this,if(ar)"وظائف إنتاجية مرتبطة بوجهات حقيقية" else "Production features linked to real destinations",12f,Ds.muted()).apply{setPadding(0,dp(3),0,dp(10))})
+        MoreHubProductionCategory.values().forEach{category->
+            val routes=MoreHubProductionRoutes.available().filter{it.category==category}
+            if(routes.isNotEmpty()){
+                hub.addView(UiKit.text(this,moreHubCategoryTitle(category,ar),12f,Ds.muted(),true).apply{setPadding(0,dp(8),0,dp(5))})
+                routes.forEach{route->
+                    val card=UiKit.card(this).apply{
+                        tag="more-hub-feature-${route.id}"
+                        isClickable=true
+                        isFocusable=true
+                        contentDescription=if(ar)"${route.titleArabic}. ${route.descriptionArabic}" else "${route.titleEnglish}. ${route.descriptionEnglish}"
+                        setOnClickListener{popup?.dismiss();section=route.section;renderSection()}
+                    }
+                    card.addView(UiKit.text(this,if(ar)route.titleArabic else route.titleEnglish,14f,Ds.ink(),true))
+                    card.addView(UiKit.text(this,if(ar)route.descriptionArabic else route.descriptionEnglish,11f,Ds.muted()).apply{setPadding(0,dp(2),0,0)})
+                    hub.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(6)})
+                }
+            }
+        }
+        content.addView(hub,2)
+    }
+    private fun openDrawer(){val panel=SideDrawer(this,section,{target->when(target){Sections.HOME->0;Sections.FILE_MANAGER->if(activeUrl.isBlank())0 else db.remoteCount(activeUrl);Sections.OPERATIONS->db.tasks().count{it.status in setOf("Waiting","Running","Paused")};Sections.FAVORITES->db.favorites().size;Sections.RECENT->db.recentFiles().size;else->0}},{popup?.dismiss()}){s->popup?.dismiss();section=s;renderSection()}.view();addMoreHubProductionSection(panel);val animateDrawer=UiKit.shouldAnimate();panel.alpha=if(animateDrawer)0f else 1f;popup=PopupWindow(panel,(resources.displayMetrics.widthPixels*0.84f).toInt(),-1,true).apply{elevation=22f;setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Ds.card()));showAtLocation(root,if(LanguageManager.rtl(this@MainActivity))Gravity.RIGHT or Gravity.TOP else Gravity.LEFT or Gravity.TOP,0,0);if(animateDrawer)panel.animate().alpha(1f).setDuration(170).start()}}
     private fun renderSection(){body.removeAllViews();renderFooter();when(section){Sections.HOME->home();Sections.FILE_MANAGER->fileManager();Sections.SEARCH->searchScreen();Sections.OPERATIONS->operations();Sections.DUPLICATES,Sections.CLEANUP->duplicates();Sections.COMPARE->compareAccounts();Sections.AUTOMATION->automationRules();Sections.SERIES->seriesScreen();Sections.MOVIES->moviesScreen();Sections.ANALYTICS->analyticsScreen();Sections.FAVORITES->favoritesScreen();Sections.RECENT->recentScreen();Sections.LIBRARY->library();Sections.SCAN->scanCenter();Sections.OFFLINE_INDEX->offlineIndex();Sections.SOURCES->sources();Sections.LOGS->logs();Sections.SETTINGS->settings();Sections.HELP->helpCenter()}}
     private fun scroll(content:View){val direction=if(LanguageManager.rtl(this))View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR;val s=ScrollView(this).apply{isFillViewport=true;layoutDirection=direction};s.addView(content);content.layoutDirection=direction;s.layoutDirection=direction;body.addView(s,LinearLayout.LayoutParams(-1,0,1f))}
     private fun page(title:String,subtitle:String?=null):LinearLayout=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(18),dp(20),dp(28));addView(UiKit.text(this@MainActivity,title,26f,Ds.ink(),true));if(subtitle!=null){addView(UiKit.text(this@MainActivity,subtitle,14f,Ds.muted()));addView(View(this@MainActivity),LinearLayout.LayoutParams(1,dp(8)))};addView(View(this@MainActivity).apply{setBackgroundColor(Ds.BRAND)},LinearLayout.LayoutParams(dp(38),dp(3)).apply{bottomMargin=dp(18)})}
