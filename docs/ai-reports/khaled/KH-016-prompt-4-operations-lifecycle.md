@@ -83,3 +83,11 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - السبب المثبت: بعد تحديث المهمة الأصلية إلى `Failed` كان `activeKeys` قد يحتفظ بالمفتاح إلى نهاية `finally`. إذا استدعى `retry()` خلال هذه النافذة، كان dedup يعيد معرف المهمة الفاشلة القديمة، فلا يبدأ retry جديد.
 - عالجت ذلك داخل `enqueueInternal` فقط: يسمح مسار retry بتجاوز المفتاح إذا كان المفتاح يشير إلى `retryOriginId` نفسه، بينما يستمر منع أي enqueue آخر أو retry يتصادم مع عملية مختلفة.
 - يلزم CI جديد على الرأس الناتج؛ لا أعتبر KH-016 مسلّماً نهائياً قبل نجاح الاختبارات على exact final HEAD.
+
+## [VERIFIED] Retry race correction CI — 2026-12-12
+
+- exact source HEAD الذي اختُبر بعد الإصلاح: `a01d2cb94ad34da11245cc7d65644a85dc3a056a`.
+- Android CI [49014851147](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49014851147) — `SUCCESS`: Android Lint، Unit/Robolectric، Debug APK ورفع التقارير/الـartifact.
+- Debug artifact: `16634885354`، الاسم `samavod-debug-a1d68a1f95c385683c8971e29880fffa42a519ce`، الحجم `3,965,837` بايت.
+- أثبتت النتيجة نجاح اختبار retry الذي كشفه التشغيل السابق، ونجاح اختبار dedup المتعدد الخيوط. Signed Release APK كان `SKIPPED` في pull request.
+- هذا الملحق يغيّر رأس التقرير؛ يلزم تشغيل أخير على exact report-bearing HEAD الناتج عنه. الحالة تبقى `SUBMITTED`، ولا قبول ذاتي أو دمج.
