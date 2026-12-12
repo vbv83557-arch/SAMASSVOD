@@ -33,7 +33,7 @@ Verified-not-repeated: PBKDF2/AES-GCM `BackupEncryption`, SHA-256 manifest + rec
 - Predecessor HEAD `728f925043190aecdce6e62cf2a9746ab21c89d0`: Salem relayed run `#48865057796` SUCCESS, artifact `#16563743759` (PR #179 comment 7633995117). Historical only; **not** transferred to the exact final HEAD.
 - Exact final HEAD: the commit containing this report (docs-only CI-status update on top of `bf6c7afc`; production code and tests unchanged from implementation HEAD `9cc54c5c79007200c4e8f5e22cf9145407e3e79b` / code `da2f8a9` / `b709406`). Its exact SHA is recorded in PR #179. The SAMASSVOD_CI run link and result for this exact SHA are recorded in the superseding comment on PR #179, because embedding them in this file would create a newer HEAD and invalidate them. No PASS is claimed here until that run is verified at the exact SHA.
 - [BLOCKED] Saud's GitHub integration read of the old check-runs/combined status returns `403 Resource not accessible by integration`. Salem: please verify the SAMASSVOD_CI run at the exact final HEAD above in the GitHub UI before deciding.
-- Previous exact HEAD `e0b131e1d6843ac38d55c122bacf83de996b6ad1` (docs-only CI-status update on top of `bf6c7afc`; production code and tests unchanged from implementation HEAD `9cc54c5c79007200c4e8f5e22cf9145407e3e79b` / code `da2f8a9` / `b709406`): Salem verified in `vbv83557-arch/SAMASSVOD_CI` (workflow `private-source-android-ci.yml`) run `#48960951343` SUCCESS at the matching source SHA — Android Lint + Unit/Robolectric + Debug APK upload PASS; artifact `#16611197753`, `samavod-debug-e0b131e1d6843ac38d55c122bacf83de996b6ad1`, 3,625,355 bytes (PR #179 comment 7649789772). Appended per Salem's reconciliation instruction; this `[VERIFIED]` evidence is attached to predecessor `e0b131e1` only and is **not** transferred to the new exact final HEAD (the report-update commit containing this file, docs-only; production code and tests unchanged). That new exact HEAD receives its own SAMASSVOD_CI run on push; its verbatim run URL/artifact will be recorded in the superseding comment on PR #179, and Salem's verification remains requested since Saud's integration cannot list/read Actions runs (`403 Resource not accessible by integration` on check-runs / Issue #77).
+- Previous exact HEAD `e0b131e1d6843ac38d55c122bacf83de996b6ad1` (docs-only CI-status update on top of `bf6c7afc`; production code and tests unchanged from implementation HEAD `9cc54c5c79007200c4e8f5e22cf9145407e3e79b` / code `da2f8a9` / `b709406`): Salem verified in `vbv83557-arch/SAMASSVOD_CI` (workflow `private-source-android-ci.yml`) run `#48960951343` SUCCESS at the matching source SHA — Android Lint + Unit/Robolectric + Debug APK upload PASS; artifact `#16611197753`, `samavod-debug-e0b131e1d6843ac38d55c122bacf83de996b6ad1`, 3,625,355 bytes (PR #179 comment 7649789772). Appended per Salem's reconciliation instruction; this `[VERIFIED]` evidence is attached to predecessor `e0b131e1` only and is **not** transferred to the new exact final HEAD (the report-update commit containing this file, docs-only; production code and tests unchanged). That new exact HEAD receives its own SAMASSVOD_CI run on push; its verbatim run URL/artifact will be recorded in the superseding comment on PR #179, and Salem's verification remains requested since Saud's integration cannot list/read Actions runs (`403` on check-runs / Issue #77).
 
 ## NOT_RUN
 
@@ -51,3 +51,35 @@ Verified-not-repeated: PBKDF2/AES-GCM `BackupEncryption`, SHA-256 manifest + rec
 ## Delivery status
 
 - Status remains: **SUBMITTED / UNDER_PRIMARY_REVIEW**. NOT_RUN: real device SAF restore / encrypted round-trip (Prompt 17). No self-merge, no self-acceptance.
+
+---
+
+## Append-only review reconciliation — 2026-12-12
+
+This section supersedes inaccurate/stale wording above without rewriting the historical record.
+
+### Exact-head CI verification
+
+Per Salem's verification in PR #179 comment `7650270394`, the exact source HEAD `7ff3195db0803741f167f6b7dda1e9ef41967ef9` was checked out and SHA-verified by `vbv83557-arch/SAMASSVOD_CI`:
+
+- Run `#48963595281`, attempt 1: dependency/infrastructure failure caused by Maven Central HTTP 429 while resolving `org.robolectric:nativeruntime-dist-compat:1.0.16`; no artifact was produced by that attempt.
+- Run `#48963595281`, attempt 2: **SUCCESS** on the same exact source SHA.
+- Exact-source checkout verification: PASS.
+- Android Lint (`lintDebug`): PASS.
+- Unit/Robolectric tests (`testDebugUnitTest`): PASS.
+- Debug APK assembly (`assembleDebug`): PASS.
+- Artifact upload: PASS; artifact `#16613365423`, `samavod-debug-7ff3195db0803741f167f6b7dda1e9ef41967ef9`, 3,625,362 bytes.
+- Artifact SHA-256: `33f2576e9b987b5ffbbd8c221d72842f9f71ad39697da3eed593e6348eed52f4`.
+- Run URL: https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48963595281
+
+This PASS applies only to source HEAD `7ff3195db0803741f167f6b7dda1e9ef41967ef9`; it is not transferable to this report-update commit or any later HEAD. A new exact-head CI run is required after this append-only update.
+
+### Correction — AtomicBackupFileWriter guarantee
+
+The earlier sentence in **Verified gap addressed** saying `AtomicBackupFileWriter` performs a “size check” is inaccurate. Inspection of the implementation shows that it writes the temporary file, calls `fd.sync()`, closes the stream, and promotes the temporary file; there is no explicit `temporary.length() == bytes.size` check in the current writer. The report therefore makes no claim that such a size check exists. This is a documentation correction only: `AtomicBackupFileWriter` is outside this PR's allowlist/owned SD-007 scope and was not modified. The two Pre-Restore tests independently verify the resulting snapshot's recorded size and checksum after the restore paths they exercise; they do not test simulated partial temporary-file writes.
+
+### Current review boundaries
+
+- PR #179 remains OPEN and SUBMITTED / UNDER_PRIMARY_REVIEW; no self-approval or merge.
+- The allowlist remains exactly `BackupManager.kt`, `PreRestoreAtomicTest.kt`, and this report. No SD-006/SD-007 files were changed.
+- Real-device SAF restore and encrypted backup round-trip remain NOT_RUN (Prompt 17).
