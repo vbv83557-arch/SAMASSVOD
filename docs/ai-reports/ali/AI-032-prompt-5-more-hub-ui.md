@@ -387,3 +387,32 @@ Artifact الناتج من التشغيل نفسه:
 اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore: **NOT_RUN** (Prompt 17/تكامل المضيف). Signed Release خارج نتيجة هذا PR workflow.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ PR #171 يبقى Draft/Open. لا self-approval ولا merge؛ قرار المراجعة والقبول والدمج لسالم.
+
+
+## إعادة محاولة Android CI على HEAD الحالي — 2026-12-12
+
+[VERIFIED] اكتملت إعادة محاولة Android CI run **49004733243**, attempt **2**, على source HEAD الدقيق `d072b0726f59e43ba02039ee3837d53134fd898b` لفرع `ai/ali/prompt-5-more-hub-ui`:
+
+- Run conclusion: **SUCCESS**.
+- Job `Unit tests and debug APK`: **SUCCESS**.
+- Scope guard: PASS.
+- Android Lint: PASS.
+- `testDebugUnitTest` / Robolectric: PASS.
+- Debug APK build: PASS.
+- Upload Debug APK and test reports: PASS.
+- Signed Release APK: **SKIPPED** لحدث pull_request؛ ليس PASS.
+- Run: https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49004733243
+
+Artifact المرتبط بالتشغيل الناجح والمحاولة الثانية:
+- Artifact ID: **16629928376**.
+- Name: `samavod-debug-d5474438bc24c35e2d856df79dffa08107bad6f5`.
+- Size: **3,977,316 bytes**.
+- SHA-256: `f20aa281bac072dcf3a7b7d1e123ebc214e98bf44857ecaa920adcf03a2a3122`.
+- Artifact metadata يؤكد run ID وbranch وsource SHA أعلاه، وهو غير منتهي الصلاحية وقت التحقق.
+- Artifact #16630200562 يخص محاولة/رفعاً آخر ضمن run نفسه، ولا أخلطه مع artifact المحاولة الناجحة أعلاه.
+
+المحاولة الأولى على نفس SHA واجهت IOException أثناء جلب Robolectric remote artifacts؛ لا تُنسب تلك النتيجة إلى التطبيق بعد نجاح إعادة المحاولة الثانية. نتيجة المحاولة الثانية تثبت نجاح lint/unit/Robolectric/debug build على SHA `d072b0726f59e43ba02039ee3837d53134fd898b`.
+
+هذا الملحق يغيّر report-bearing HEAD؛ لذلك لا تُنقل نتيجة run 49004733243 إلى commit التقرير الناتج. يجب أن يعمل Android CI جديد تلقائياً على exact HEAD الناتج عن هذا التحديث، ثم تتم مطابقة SHA والنتيجة والـartifact قبل إغلاق بوابة CI النهائية.
+
+الحالة المرحلية: **SUBMITTED / UNDER_PRIMARY_REVIEW**. PR #171 يبقى Draft/Open. لا self-approval ولا merge. اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى **NOT_RUN**؛ Signed Release خارج نطاق pull_request workflow.
