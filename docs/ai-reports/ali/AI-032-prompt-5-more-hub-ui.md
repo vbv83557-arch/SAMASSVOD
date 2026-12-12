@@ -276,3 +276,29 @@ Artifact الناتج من التشغيل نفسه:
 [BLOCKED] يتطلب إغلاق بوابة CI إعادة تشغيل التحقق عبر `vbv83557-arch/SAMASSVOD_CI` على report-bearing HEAD الناتج عن هذا التحديث، مع مطابقة source SHA في عنوان التشغيل وخطوة checkout. لا يُنقل نجاح أي predecessor إلى الرأس الجديد. إذا تكرر IOException دون تفاصيل النقل، يُسجل العائق كما هو ولا تُجرى تغييرات إنتاجية تخمينية.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — [BLOCKED] exact-head CI**. PR #171 يبقى Draft/Open؛ لا self-approval ولا merge. قرار المراجعة والقبول والدمج لسالم.
+
+
+## Exact report-bearing HEAD CI retry — 2026-12-12
+
+[VERIFIED] تم استكمال إعادة محاولة SAMASSVOD_CI run **48964154267 / attempt 2** على source SHA الدقيق `efc96e5234777309ce7bc11b00037e98d5466823` (فرع `ai/ali/prompt-5-more-hub-ui`). سجل التشغيل يثبت checkout للـSHA نفسه عبر `ref` و`git rev-parse` و`EXPECTED_SOURCE_REF`، ثم:
+
+- JDK 21 وGradle 9.9.3 وAndroid SDK setup: PASS.
+- `lintDebug`: PASS.
+- `testDebugUnitTest`: PASS.
+- `assembleDebug`: PASS.
+- سجل Gradle: `BUILD SUCCESSFUL in 4m 37s`.
+- خطوة Upload Debug APK: SUCCESS.
+
+بيانات artifact من التشغيل نفسه:
+- Run: https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48964154267
+- Artifact ID: **16613330611**.
+- Name: `samavod-debug-efc96e5234777309ce7bc11b00037e98d5466823`.
+- Size: **3,636,874 bytes**.
+- SHA-256: `165ea603630065c287e7a3e5d4edda14a66407271dd44c3bda1aeb8f62854d1f`.
+- Artifact download: https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48964154267/artifacts/16613330611
+
+المحاولة الأولى من run نفسه فشلت بسبب Maven Central HTTP 429 أثناء جلب `org.robolectric:nativeruntime-dist-compat:1.0.16`; لا تمثل فشل اختبار تطبيقي. إعادة المحاولة الثانية على نفس SHA أكملت جميع الاختبارات والبناء ورفع artifact بنجاح.
+
+هذا التحديث يضيف نتيجة CI إلى التقرير وينشئ report-bearing HEAD جديداً؛ لذلك لا تُنقل نتيجة run أعلاه إلى commit التقرير الناتج. يلزم تشغيل SAMASSVOD_CI جديد على exact HEAD بعد هذا التحديث، ثم مطابقة SHA في عنوان التشغيل وسجل checkout قبل اعتبار التسليم نهائياً. لا تُجرى تعديلات تقرير إضافية بعد ذلك التحقق.
+
+الحالة المرحلية: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ PR #171 يبقى Draft/Open، دون self-approval أو merge. اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى **NOT_RUN**، وSigned Release خارج نطاق relay.
