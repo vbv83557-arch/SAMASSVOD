@@ -6,7 +6,8 @@
 - **Delivery status:** SUBMITTED / UNDER_PRIMARY_REVIEW
 - **PR:** #181 — https://github.com/vbv83557-arch/SAMASSVOD/pull/181
 - **Implementation HEAD SHA:** `2e59b69894a7c55d7a59de774a3b98b4d5b18691`
-- **Exact final HEAD:** the report-update commit containing this file (report-only change; code HEAD above). The exact SHA is recorded in PR #181.
+- **Guard-leak fix commit:** `42f9ff7404b997f8198ab5be35703f9db822391f`
+- **Exact final HEAD:** the report-update commit containing this file (report-only change on top of the guard-leak fix; code HEAD above). The exact SHA is recorded in PR #181.
 
 ## Verified gaps addressed
 
@@ -18,6 +19,7 @@
 
 3. **Duplicate scheduled runs.**
    A second `onStartJob` while a backup is running queued a duplicate. An `AtomicBoolean` guard now rejects the duplicate immediately (returns `false`, so no `jobFinished` is owed and the first run keeps ownership of its params).
+   Self-review fix (42f9ff7): the guard is released only after database close and `jobFinished`, inside nested `finally` blocks so it can never leak — including when `ScanDatabase` construction or `executor.submit` itself throws (submission failure returns `false` and releases the guard). Previously a setup failure before the inner `try` would have left the guard stuck `true` forever and skipped `jobFinished`.
 
 ## Files changed
 
