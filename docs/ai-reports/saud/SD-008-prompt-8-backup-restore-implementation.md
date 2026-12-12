@@ -83,3 +83,15 @@ The earlier sentence in **Verified gap addressed** saying `AtomicBackupFileWrite
 - PR #179 remains OPEN and SUBMITTED / UNDER_PRIMARY_REVIEW; no self-approval or merge.
 - The allowlist remains exactly `BackupManager.kt`, `PreRestoreAtomicTest.kt`, and this report. No SD-006/SD-007 files were changed.
 - Real-device SAF restore and encrypted backup round-trip remain NOT_RUN (Prompt 17).
+
+---
+
+## Append-only continuation — 2026-12-12 (main sync to d1edfd4)
+
+- Synced with current `main` `d1edfd446921fc94b4d33803af8e941351798714` by normal merge PR #193 (merge commit `45f084cb6faa004f09c4b19e5a34b96fde05fd95`); no rebase/force-push. Net tree change from the main side since base `254bf64a`: `.github/workflows/android-ci.yml` (Actions pinned to immutable SHAs; temporary CI dispatch relay added and removed on main — net zero). No SD-008 production/test files changed by the sync.
+- Previous verified exact HEAD `45f084cb6faa004f09c4b19e5a34b96fde05fd95`: in-repository Android CI run `49009404066` — job "Unit tests and debug APK" SUCCESS, CodeQL SUCCESS (Signed release APK skipped, as expected on PRs). That PASS is attached to `45f084cb` only and is **not** transferred to this new report-bearing HEAD.
+- Correction restated for the synced tree: on this branch `AtomicBackupFileWriter` is the `main` version (temp-write → `fd.sync()` → close → atomic rename) with **no** explicit `temp.length() == bytes.size` check. Any "size check" wording above is superseded by the correction section above. The size check exists only on the SD-007 branch (PR #181), which is not part of this PR. Documentation correction only; `AtomicBackupFileWriter.kt` is outside this PR's allowlist and was not modified.
+- This appendix is docs-only beyond the sync; production code and tests are unchanged from implementation HEAD `9cc54c5c79007200c4e8f5e22cf9145407e3e79b` (code `da2f8a9`/`b709406`).
+- Exact final HEAD: the commit containing this appendix. The original Android CI (`.github/workflows/android-ci.yml`, `pull_request` to `main`) must pass and be verified on this exact HEAD before any QUEUE_COMPLETE declaration; no PASS is claimed here until verified. Its verbatim run will be recorded in a comment on PR #179 (comments do not change HEAD).
+- Salem checkpoint (Issue #77 comment 7656410237 §4) requires: reports/PR descriptions matching code and current HEAD, normal main sync, then original Android CI on exact final HEAD per PR. History is preserved append-only; allowlist is not expanded.
+- Status remains: **SUBMITTED / UNDER_PRIMARY_REVIEW**. NOT_RUN: real device SAF restore / encrypted round-trip (Prompt 17). No self-merge, no self-acceptance.
