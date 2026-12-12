@@ -45,3 +45,9 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 [VERIFIED] relay run [48860962760](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48860962760) checked out exact source `16e9d06101cbea466ed7ab32113ae5d6fffbe97f` and succeeded. Android Lint، unit/Robolectric tests، Debug APK build، and artifact upload all passed. Artifact: [samavod-debug-16e9d06101cbea466ed7ab32113ae5d6fffbe97f](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48860962760/artifacts/16563666715)، ID `16563666715`، الحجم `3,632,421` bytes.
 
 هذا الملحق يغيّر رأس التقرير؛ لذلك يلزم تشغيل relay جديد على exact report-bearing HEAD قبل إعلان التسليم النهائي. لا تزال الحالة `SUBMITTED` وليست `ACCEPTED`.
+
+## [VERIFIED] تصحيح metadata النهائي — 2026-12-12
+
+الرأس النهائي الحالي هو `091dc5dc4e1b38730f16993cabb5df4830259034`. التشغيل البديل الذي تحقّق من هذا الرأس هو relay CI [48861917758](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48861917758)، ونجحت فيه Lint وUnit/Robolectric وDebug APK ورفع artifact. Artifact: `16563083567`، بحجم `3,632,421` بايت.
+
+هذا الملحق يغيّر رأس التقرير؛ يلزم relay جديد على الرأس الناتج قبل إعلان التسليم النهائي. لا يوجد حذف تلقائي، وحماية SA-002 خارج نطاق هذا المحرك وتبقى المرجع الحاكم.
