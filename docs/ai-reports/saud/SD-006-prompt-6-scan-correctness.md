@@ -1,0 +1,62 @@
+# SD-006 — Prompt 6: Scan Correctness (READ-ONLY Audit)
+
+- **Owner:** Saud
+- **Mode:** READ-ONLY audit only — no production code, no new tests in this PR
+- **Base SHA:** `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23` (`main`)
+- **Branch:** `ai/saud/sd-006-scan-correctness-audit`
+- **Delivery status:** SUBMITTED / UNDER_PRIMARY_REVIEW
+- **Scope decision:** Salem `CHANGES_REQUIRED — SCOPE DECISION` on PR #180 (comment 7648610873). PR #180 and its branch are preserved unchanged as historical evidence; no acceptance or merge is requested for that implementation PR.
+
+## Scope of audit
+
+`RemoteLibraryScanner.kt` on `main`, its two production construction sites (`RemoteScanService`, `MainActivity`), and the existing inventory test `RemoteScanInventoryTest.kt`. Local SAF scanning and live OpenList behavior were not exercised.
+
+## Verified findings on `main`
+
+### F1 — Cancellation state is sticky if a scanner instance is reused
+
+`RemoteLibraryScanner` holds `cancelled`, `paused` and a `RequestCancellation` token created once at construction. `scan()` resets telemetry counters (`requestsMade`, `foldersSkipped`, `requestsAvoided`, `retryCount`) but does **not** reset `cancelled`, `paused`, the cancellation token, or `lastDiff`.
+
+Impact today is limited: both production call sites construct a fresh `RemoteLibraryScanner` per run (`RemoteScanService.runScan`, `MainActivity` OperationWork), and no concurrent `scan()` on one instance exists in the app. The risk appears if a future caller reuses an instance after `cancel()` — every later request would fail immediately.
+
+### F2 — Path Scan never removes vanished entries under the scanned root
+
+Publication in `main`:
+
+- `TEMP` mode replaces only the scanned subtree (`replaceTemporaryScan`) — by design.
+- Root `/` uses `commitRemoteScan(replace = true)` — full replacement, correct.
+- Any other root (Path Scan) uses `saveRemoteInventory(...)` — merge only.
+
+So after a completed Path Scan, entries deleted under that root stay indexed forever. A partial/cancelled scan does not prune, because `checkpoint()` throws before publication — that ordering is correct and should be preserved by any future fix.
+
+## Correct behavior already present in `main`
+
+- `checkpoint()` is checked before folders, pages, retries and before publication; cancellation/interruption aborts before any commit.
+- The 30,000-item safety limit throws instead of committing a partial inventory.
+- Stale-cache listings are refused (`fromStaleCache`) both for resumed folders and fresh pages.
+- Directory change during pagination (`listing.total != total`) aborts instead of publishing a mixed listing.
+- Transient network/SQLITE_BUSY failures retry up to 3 times; non-transient failures throw before publication, so the last good inventory is not overwritten by a failed scan.
+- SMART skip requires reliable modification metadata and a matching folder fingerprint.
+
+## Existing test evidence on `main`
+
+`RemoteScanInventoryTest` (2 tests):
+
+- `fullReplacementReportsAddedModifiedDeletedAndKeepsOtherAccountsIsolated` — `commitRemoteScan(replace = true)` reports added/modified/deleted and isolates accounts.
+- `incrementalCommitAddsRowsWithoutDeletingUnseenInventory` — merge mode never deletes unseen rows.
+
+There is **no** test on `main` for scanner-instance reuse after `cancel()`, and none for Path-Scan stale pruning. Those regression tests existed only in preserved PR #180 (`RemoteScanPathPruneTest`, 5 tests) and are not merged.
+
+## Gaps / NOT_RUN
+
+- **NOT_RUN:** real device SAF / live OpenList scan (Prompt 17).
+- **NOT_RUN in this PR:** test execution — this is a docs-only audit PR; CI on the exact HEAD must be read by Salem in the GitHub UI (Saud's integration check-run read returns 403).
+- Unreadable/denied folders: a non-transient `getPage` failure aborts the whole scan before publication. Safe for inventory integrity, but no per-folder skip/reporting exists — noted as a gap, not changed here.
+
+## Historical implementation evidence (preserved, not requested for merge)
+
+PR #180 at HEAD `14b51784332248b9c8a64124e3bdf2ededca4434` contains a proposed fix (per-run state reset + stale pruning only after successful traversal, root/sibling-prefix boundary tests). Salem's relayed CI #48865060834 SUCCESS / artifact #16563254582 applies to predecessor `f9dd8764636b1555972f11ac805be96bbec9ad11` only and is **not** transferred to that HEAD or to this audit HEAD.
+
+## [BLOCKED]
+
+- Reading CI/check-runs and Issue #77 comments via Saud's GitHub integration returns 403. No secrets are included in this report.
