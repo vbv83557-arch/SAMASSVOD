@@ -49,3 +49,7 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 وفق قرار سالم في Issue #77، أصبح `SAMASSVOD_CI` المرجع الوحيد للتحقق من Android PRs. محاولة تشغيل `private-source-android-ci.yml` يدوياً على الرأس السابق `8365c7808626c953af28d481f5702cff809a9d2c` رُفضت من GitHub بـHTTP 403: `Resource not accessible by integration`. هذا الملحق توثيقي فقط ولا يغير host wiring أو `MainActivity.kt` أو ملفات التنقل المشتركة.
 
 سيتم استخدام push webhook على هذا الفرع للتحقق من الرأس التقريرّي الناتج. يبقى host/UI wiring `[BLOCKED]` حتى تحديد ملكية `MainActivity.kt` وتسلسل الدمج.
+
+## [BLOCKED] CI run 48960655245 — dependency throttling — 2026-12-12
+
+تم تشغيل `SAMASSVOD_CI` على exact source ref `4f28c49fa32da093c1e4bd2bca6dbf93c25e10cc` عبر push webhook. تحقق workflow من checkout ثم وصل إلى Gradle، لكنه فشل قبل اكتمال Lint/Unit/Robolectric/assembleDebug بسبب `HTTP 429 Too Many Requests` من Maven Central أثناء تنزيل dependency. لا يوجد assertion أو compile أو lint failure مثبت، ولم يُرفع APK artifact. محاولة rerun المباشر رُفضت بـHTTP 403 `Resource not accessible by integration`؛ ستتم إعادة المحاولة عبر push webhook على هذا التقرير التوثيقي فقط.
