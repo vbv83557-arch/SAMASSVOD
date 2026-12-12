@@ -43,6 +43,6 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 
 ## تصحيح نهائي للـmetadata — 2026-12-12
 
-[VERIFIED] رأس التقرير الحالي هو `27e934e9e274d7e8b4c8a12ffa879c39fc1e7eb7`. التشغيل الذي تحقّق من هذا الرأس هو relay CI [48863833599](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48863833599)، وartifact الصحيح هو `16562863702`، `samavod-debug-27e934e9e274d7e8b4c8a12ffa879c39fc1e7eb7`، بحجم `3,626,473` بايت. لا يُعتمد أي predecessor SHA أو artifact آخر.
+[VERIFIED] رأس التقرير الحالي هو `5ff2cc7dcf4741c02f142421cbb6db9a2bdf9bcd`. التشغيل الذي تحقّق من هذا الرأس هو relay CI [48863833599](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48863833599)، وartifact الصحيح هو `16562863702`، `samavod-debug-27e934e9e274d7e8b4c8a12ffa879c39fc1e7eb7`، بحجم `3,626,473` بايت. لا يُعتمد أي predecessor SHA أو artifact آخر.
 
 الحالة: SUBMITTED؛ لا قبول ذاتي ولا دمج. اختبارات الجهاز الفعلي وOpenList/SAF الحي NOT_RUN ومؤجلة إلى Prompt 17.
