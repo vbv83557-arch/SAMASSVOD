@@ -51,3 +51,13 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 الرأس النهائي الحالي هو `091dc5dc4e1b38730f16993cabb5df4830259034`. التشغيل البديل الذي تحقّق من هذا الرأس هو relay CI [48861917758](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48861917758)، ونجحت فيه Lint وUnit/Robolectric وDebug APK ورفع artifact. Artifact: `16563083567`، بحجم `3,632,421` بايت.
 
 هذا الملحق يغيّر رأس التقرير؛ يلزم relay جديد على الرأس الناتج قبل إعلان التسليم النهائي. لا يوجد حذف تلقائي، وحماية SA-002 خارج نطاق هذا المحرك وتبقى المرجع الحاكم.
+
+## [VERIFIED] Current-main synchronization — 2026-12-12
+
+- تمت مزامنة فرع `ai/khaled/prompt-3-duplicate-detection` بدمج عادي لـ `origin/main` عند `d1edfd446921fc94b4d33803af8e941351798714`.
+- لم يتم إجراء rebase أو نقل commits أو تعديل كود KH-015 أثناء المزامنة.
+- PR #176 بقي Draft/Open؛ لا merge أو self-approval.
+- Android CI الرسمي لا يمكن اعتباره PASS على الرأس الجديد بسبب مرجع Gradle غير الموجود في workflow الحالي على main؛ إصلاح workflow خارج allowlist KH-015 وموجود ضمن PR سالم #190.
+- الاختبارات المحلية BLOCKED لعدم توفر Gradle executable في Sandbox؛ لا ادعاء باختبار جهاز أو OpenList حي.
+
+الحالة: SUBMITTED / BLOCKED_BY_CI_ENVIRONMENT pending Salem's workflow fix and exact-head CI.
