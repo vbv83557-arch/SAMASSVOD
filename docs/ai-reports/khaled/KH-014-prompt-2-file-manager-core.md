@@ -89,3 +89,9 @@ SUBMITTED
 ## ملحق 2026-12-11 — نتيجة CI للرأس الموثق
 
 [VERIFIED] تشغيل relay [48855360155](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48855360155) نجح على exact source `de7b87b62d14af66363f41d2867ea83ae6104c86`. نجحت عملية checkout والتحقق من SHA، وAndroid Lint، وunit/Robolectric tests، وDebug APK build، ورفع الـartifact. لا يثبت ذلك اختبار هاتف فعلياً أو OpenList/SAF حيّاً؛ تبقى هذه البنود مؤجلة إلى Prompt 17.
+
+## [VERIFIED] تصحيح metadata النهائي — 2026-12-12
+
+الرأس التنفيذي النهائي الحالي هو `53d1d2d6fbd913c322d192d42a726978dc2fd5f3`. التشغيل البديل الذي تحقّق من هذا الرأس هو relay CI [48856373930](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48856373930)، ونجحت فيه Lint وUnit/Robolectric وDebug APK ورفع artifact. Artifact: `16560846598`.
+
+هذا الملحق يغيّر رأس التقرير؛ يلزم relay جديد على الرأس الناتج قبل إعلان التسليم النهائي. تبقى اختبارات OpenList/SAF الحية والجهاز الفعلي NOT_RUN حتى Prompt 17.
