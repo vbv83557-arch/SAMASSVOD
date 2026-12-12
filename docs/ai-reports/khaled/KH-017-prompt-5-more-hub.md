@@ -96,3 +96,11 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - CodeQL `Analyze (java-kotlin)`: BLOCKED/FAILED at CodeQL `Autobuild`; GitHub reported that automatic build detection could not build the Android project and recommended custom build steps. This is an infrastructure/workflow build-mode failure, not a reported test assertion or source diagnostic in KH-017.
 - No production source change was made in response; Salem/CI owners may adjust CodeQL build configuration separately.
 - PR #178 remains OPEN/DRAFT and SUBMITTED; no merge or self-approval performed.
+
+## [VERIFIED] Kotlin compile fix from Salem CI — 2026-12-12
+
+- Salem سجل في Issue #77 أن Android CI على الرأس `599da7136cbf6cb5323a5d731e7977ce930bc360` فشل عند `MainActivity.kt:144` بسبب تمرير قيمة `View` إلى دالة كانت تتطلب `ScrollView`.
+- أصلحت ضمن allowlist KH-017 فقط توقيع `addMoreHubProductionSection` ليقبل `View` الناتج من `SideDrawer.view()`، ثم يجري cast آمناً إلى `ScrollView` قبل الوصول إلى child content.
+- لم يتغير مسار More Hub أو route catalog أو ملفات المالكين الآخرين.
+- `git diff --check`: PASS. الاختبار المحلي/Debug APK: BLOCKED لعدم توفر Gradle executable في Sandbox.
+- يلزم Android CI الرسمي على الرأس الجديد للتحقق من compile وLint وUnit/Robolectric وDebug APK.

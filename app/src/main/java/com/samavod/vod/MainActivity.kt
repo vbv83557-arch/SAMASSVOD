@@ -111,8 +111,9 @@ class MainActivity:Activity(){
         MoreHubProductionCategory.HELP->if(ar)"التعليمات" else "Help"
         MoreHubProductionCategory.SETTINGS->if(ar)"الإعدادات" else "Settings"
     }
-    private fun addMoreHubProductionSection(panel:ScrollView){
-        val content=panel.getChildAt(0) as? LinearLayout?:return
+    private fun addMoreHubProductionSection(panel:View){
+        val scroll=panel as? ScrollView?:return
+        val content=scroll.getChildAt(0) as? LinearLayout?:return
         val ar=LanguageManager.rtl(this)
         val hub=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL
