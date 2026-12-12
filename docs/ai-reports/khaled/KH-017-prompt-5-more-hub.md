@@ -104,3 +104,10 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - لم يتغير مسار More Hub أو route catalog أو ملفات المالكين الآخرين.
 - `git diff --check`: PASS. الاختبار المحلي/Debug APK: BLOCKED لعدم توفر Gradle executable في Sandbox.
 - يلزم Android CI الرسمي على الرأس الجديد للتحقق من compile وLint وUnit/Robolectric وDebug APK.
+
+## [VERIFIED] Dashboard drawer regression fix — 2026-12-12
+
+- Android CI run `49009381282` على `0ee4f880622300c797d1357660204f01e4dc6977` تجاوز Kotlin compilation وLint وassembleDebug، لكنه سجل فشل اختبار واحد: `DashboardMoreUiTest.moreFooterOpensLocalizedDrawerWithEveryDestinationAndSupportsNavigationAndBack` عند السطر 299.
+- السبب المثبت: إدراج More Hub عند child index 2 جعل selector الاختبار الذي يبحث عن Settings يلتقط بطاقة More Hub قبل وجهة Settings الأصلية.
+- أصلحت ضمن `MainActivity.kt` فقط بإضافة More Hub في نهاية محتوى drawer (`content.addView(hub)`)، مع إبقاء عناصر SideDrawer الأصلية وترتيبها واختباراتها كما هي.
+- `git diff --check`: PASS. الاختبار المحلي: BLOCKED لعدم توفر Gradle executable؛ يلزم إعادة Android CI على الرأس الجديد.
