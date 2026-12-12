@@ -215,3 +215,20 @@ Artifact الناتج من التشغيل نفسه:
 - run `48784339355` وartifact `16522369307` يظلان دليلاً تاريخياً صحيحاً على source/test HEAD `27c91545e06645a45cfa4f970393e5410642b597` فقط، ولا يُستخدمان كدليل exact-head على رأس أحدث.
 - تقرير هذه النتيجة يغيّر report-bearing HEAD؛ لذلك لا أدّعي أن run 48862562968 يختبر هذا التعديل التوثيقي الجديد. يجب أن يُشغّل push relay على SHA الناتج عن هذا التحديث، ثم يُطابق source SHA في عنوان التشغيل وخطوة checkout مع PR HEAD قبل إغلاق بوابة exact-final-HEAD.
 - لا تغيير في نطاق التنفيذ أو ملفات الإنتاج؛ يبقى diff محصوراً في ملفات AI-032 الخمسة المسموح بها. PR #171 يظل Draft/Open، والحالة **SUBMITTED / UNDER_PRIMARY_REVIEW**. لا self-approval ولا merge؛ سالم يحتفظ بقرار القبول والدمج.
+
+
+## متابعة فشل Android CI المحلي والتحقق البديل — 2026-12-12
+
+[VERIFIED] وفق توجيه سالم في Issue #77 comment 7649325783، تم فحص Android CI run **48946153958** على source HEAD الدقيق `6ba6115265382cafacc0c449df15ed780b85356f`:
+- GitHub Actions يعرض run conclusion = `failure` لوظيفة `Unit tests and debug APK`، ووظيفة Signed Release = `skipped`.
+- Jobs API لا يعرض خطوات منفذة للوظيفة الفاشلة (`steps: null`) ولا يتوفر سجل job؛ محاولة جلب سجل التشغيل أعادت BlobNotFound، لذلك لا يمكن إثبات فشل Lint أو Unit أو build من هذا التشغيل.
+- لا يوجد Artifact لهذا التشغيل.
+- طلب إعادة تشغيل الوظائف الفاشلة رُفض من GitHub برسالة `Unable to retry disabled workflow` (HTTP 403). هذا يثبت أن Android CI workflow المحلي معطّل ولا يمكن إعادة تشغيله عبر واجهة Actions الحالية؛ لا أصف الحالة بأنها فشل اختبار تطبيقي.
+
+[VERIFIED] يوجد تحقق بديل مستقل على **نفس source SHA حرفياً**:
+- SAMASSVOD_CI run **48946148819**, attempt 2 — **SUCCESS**.
+- خطوات Checkout exact private source revision وRecord and verify exact source commit وAndroid Lint + unit tests + Debug APK build وUpload Debug APK كلها PASS.
+- Debug artifact **16604029852**، الاسم `samavod-debug-6ba6115265382cafacc0c449df15ed780b85356f`، الحجم 3,636,877 bytes.
+- هذا relay هو دليل CI الناجح على exact source HEAD؛ لا يحوّل تشغيل Android CI المعطّل إلى PASS ولا يثبت Signed Release.
+
+[BLOCKED] لم يتغير كود التطبيق أو الاختبارات بسبب run 48946153958؛ لم تُجرَ إعادة تشغيل محلية بسبب عدم توفر سجل/Runner وعدم وجود checkout محلي. يتطلب إصلاح Android CI المحلي إعادة تمكين workflow/صلاحياته من مالك المستودع. يبقى التسليم **SUBMITTED / UNDER_PRIMARY_REVIEW**، وقرار القبول/الدمج لسالم. اختبارات الجهاز الحقيقي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى NOT_RUN.
