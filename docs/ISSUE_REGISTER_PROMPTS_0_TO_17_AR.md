@@ -751,3 +751,19 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 ## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
 
 [VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.
+
+
+## ملحق سجل المشاكل — مراجعة Salem بعد دمج SD-007 (2026-12-13)
+
+| المرجع | الحالة | القرار / الإجراء المطلوب |
+|---|---|---|
+| SD-007 / PR #199 | CLOSED — MERGED | دمج ذري؛ main SHA `668ec83928a0dcf7e522b9e0d98eae6942281d70`، Main Android #49157585166 وDynamic/CodeQL #49157583962 SUCCESS. |
+| SD-008 / PR #200 | OPEN — SYNC REQUIRED | دمج عادي من main بعد SD-007، إثبات short-write length guard، تحديث التقرير، وإعادة CI على exact final HEAD. |
+| KH-015 / PR #176 | ACCEPTED — NOT MERGED | يعاد فحص exact HEAD/base قبل الدمج. |
+| KH-016 / PR #177 | ACCEPTED — NOT MERGED | يعاد فحص exact HEAD/base قبل الدمج. |
+| AI-032 / PR #171 | ACCEPTED — LIMITED SCOPE | قبول presentation component فقط؛ تكامل Prompt 5 production غير مكتمل. |
+| KH-017 / PR #178 | CHANGES_REQUIRED | CLEANUP وDUPLICATES يفتحان الشاشة نفسها؛ أصلح alias واختبر mapping الفعلي. |
+| SD-006 / PR #201 | CHANGES_REQUIRED | اختبارات خدمة حتمية لـpendingCancel/pendingPause قبل نشر scanner وعدم تسربها للـrun التالي؛ استبدال sleep/isAlive بـlatches/barriers. |
+| SAH-004 / PR #203 | CHANGES_REQUIRED | منع shell fallback من إخفاء فشل Lint/assemble؛ retry يقتصر على Unit/Robolectric. |
+
+تظل اختبارات Prompt 17 الواقعية (Android device، SAF، OpenList، playback، install/upgrade، backup/restore) NOT_RUN. لا تُحوّل نتائج CI إلى ادعاء باكتمال الاختبار الواقعي.
