@@ -657,3 +657,13 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW**. Salem retains independent review, 
 - This is the final exact report-bearing HEAD verification; no report/source mutation follows this CI evidence. PR metadata-only description is updated to this exact SHA/run/artifact.
 
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
+
+
+
+## Report HEAD reconciliation — correction
+
+The preceding section's CI #49101246579 and artifact #16670712377 are valid and verified for exact HEAD `c4d099e0f42d0ade891409f19c9acafe218d3846`, not for the later report commit. The report was subsequently updated, producing report-bearing HEAD `f7c6d7b6bcacbf005b71da45fad36eeefa13af7e`. Therefore the preceding sentence calling c4d099e0... the "final exact report-bearing HEAD" and saying no later report mutation occurred is superseded by this correction.
+
+[VERIFIED] A new Android CI run #49101682671 was observed for exact HEAD `f7c6d7b6bcacbf005b71da45fad36eeefa13af7e`; at this report update it was **IN_PROGRESS**, with scope guard and initial JDK/SDK steps passing, no artifact yet. A successful run on this SHA will still precede this corrective report commit, so the resulting new report-bearing HEAD must receive its own CI before final exact-HEAD verification can be claimed.
+
+No claim of final exact-HEAD CI is made in this correction. Signed Release remains skipped on pull_request; Prompt 17 physical-device/live integration checks remain NOT_RUN.
