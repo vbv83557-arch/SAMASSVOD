@@ -171,7 +171,7 @@ SUBMITTED
 
 - رأس الفرع قبل الدمج: `9d14ef7ee467c98d6bae8bbdd569636a03bd68c8`.
 - `main` المدموج: `b7b1e70d73ba2af383fd479cef593a0d83f70a2a` (إصلاح workflow من PR #190).
-- Commit الدمج: `4cb181b0564a0c9cb7eb1cd39c0db3c18b4d5fd0` بوالدين.
+- Commit الدمج: `4cb181b0821d90117182b5440653d16b76140572` بوالدين.
 - التغيير الوحيد القادم من main: `.github/workflows/android-ci.yml` وتقرير سالم `docs/ai-reports/salem/CI_GRADLE_ACTION_SHA_FIX_2026-12-12.md`. لا تغيير في كود KH-014 أو اختباره.
 - لم يُعدّل أي ملف مالك آخر، ولم تُمس ملفات SA-002 أو DB/schema أو OpenList.
 
