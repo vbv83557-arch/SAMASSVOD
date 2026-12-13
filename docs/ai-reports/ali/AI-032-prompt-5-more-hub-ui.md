@@ -447,3 +447,31 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 [VERIFIED] هذا التشغيل يثبت نجاح Android CI على HEAD `023e0bbbae618153c6081ba85297dc14a1f8167e` قبل إضافة هذا التصحيح التوثيقي. وبما أن هذا التحديث ينشئ report-bearing HEAD جديداً، فلا يُنقل نجاح run **49009283794** إلى commit التقرير الناتج. يلزم تشغيل Android CI جديد على exact report-bearing HEAD الجديد ومطابقة `head_sha` قبل اعتبار التقرير النهائي متحققاً.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. PR #171 يبقى Draft/Open؛ لا self-approval ولا merge. سالم يحتفظ بالمراجعة والقبول والدمج النهائي.
+
+## Exact final report-bearing HEAD CI — 2026-12-13
+
+[VERIFIED] اكتمل Android CI على exact report-bearing/source HEAD الحالي قبل هذا الملحق:
+
+- Branch: `ai/ali/prompt-5-more-hub-ui`.
+- Source/report HEAD: `ce2f6b724d521b5036fc16a2e357ed32ebdfa721`.
+- Android CI run **49091219173**, event `pull_request`, conclusion **SUCCESS**.
+- Job `Unit tests and debug APK`: SUCCESS.
+- Scope guard: PASS.
+- Android Lint: PASS.
+- `testDebugUnitTest` / Unit + Robolectric: PASS.
+- `assembleDebug`: PASS.
+- Upload Debug APK and test reports: PASS.
+- Signed Release APK: **SKIPPED** for pull_request; not claimed PASS.
+- Run: https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49091219173
+
+### Debug APK artifact — same run and source SHA
+- Artifact ID: **16665934000**.
+- Name: `samavod-debug-2c45e0769fa4e0e27f521269b9e6da3ab59900c4`.
+- Size: **3,979,207 bytes**.
+- SHA-256: `03dd5a3819516f60e6928e379fbf6e796355e4ce31bf3c0235ee41aa223458c5`.
+- Artifact metadata confirms run ID **49091219173**, branch `ai/ali/prompt-5-more-hub-ui`, and source SHA `ce2f6b724d521b5036fc16a2e357ed32ebdfa721`; not expired at verification.
+- Artifact expires: 2027-01-12T09:13:41Z.
+
+[VERIFIED] This run and artifact match the same source/report HEAD `ce2f6b724d521b5036fc16a2e357ed32ebdfa721`. This paragraph itself changes the report and creates a new report-bearing HEAD; therefore run **49091219173** is evidence for the immediately preceding HEAD only. A fresh Android CI run must pass on the new exact HEAD before the final report-bearing HEAD can be marked CI-verified. Do not transfer this result to the new commit.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. PR #171 remains Draft/Open. No self-approval or merge; independent review and merge authority remain with Salem. Physical-device, live SAF/OpenList, playback, install/upgrade/restore remain **NOT_RUN**; Signed Release remains **SKIPPED** for this workflow.
