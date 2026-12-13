@@ -577,3 +577,22 @@ P1: KH-013 Dashboard data + AI-029 Dashboard UI. P2: KH-014 File Manager core + 
 **التفعيل:** خالد يواصل KH-013 في فرعه المخصص. علي يبدأ AI-029 الآن بالتوازي، على ملفات UI/presentation/tests منفصلة، باستخدام fixtures تمثل حالات العقد المقترح؛ لا يلمس DashboardData.kt أو مصادر البيانات أو MainActivity.kt المشترك دون تفويض. AI-030 وAI-031 يمكنهما أيضاً تنفيذ أجزاء UI المستقلة بfixtures بالتوازي مع KH-014/KH-016، بينما ينتظر الربط الفعلي العقود المعتمدة.
 
 لا يعاد تفعيل أي مهمة PAUSED/SUPERSEDED بهذا القرار. تقارير علي في docs/ai-reports/ali/ وتقارير خالد في docs/ai-reports/khaled/ وتقارير سالم في docs/ai-reports/salem/.
+
+
+## تحديث خارطة الطريق بعد دمج SD-007 — 2026-12-13
+
+### خط الأساس
+- `main` = `668ec83928a0dcf7e522b9e0d98eae6942281d70`.
+- PR #199 / SD-007 مدمج؛ Android Main CI #49157585166 وDynamic/CodeQL #49157583962 ناجحان على SHA الدمج نفسه.
+
+### المسار التالي
+1. **SD-008 / PR #200:** مزامنة عادية من main الجديد بواسطة Buffy، التحقق من short-write length guard المدمج من #199، تحديث التقرير append-only، ثم PR/push/CodeQL على exact final HEAD. لا يعتمد CI السابق للمزامنة.
+2. **KH-015 / #176 وKH-016 / #177:** مقبولان ضمن المراجعة السابقة؛ يعاد التحقق من exact HEAD/base عند فتح نافذة الدمج.
+3. **AI-032 / #171:** قبول طبقة presentation component فقط؛ تكامل Prompt 5 الإنتاجي لا يزال منفصلاً.
+4. **KH-017 / #178:** إزالة تكرار CLEANUP/DUPLICATES أو تقديم شاشة مستقلة واختبار renderer.
+5. **SD-006 / #201:** اختبارات حتمية لمسارات pendingCancel/pendingPause في الخدمة قبل نشر scanner، ومنع تسربها إلى التشغيل التالي.
+6. **SAH-004 / #203:** فصل Lint وassembleDebug عن Unit/Robolectric وحصر retry في unit tests.
+
+لا دمج تالياً قبل اكتمال التسليمات والمراجعة المستقلة ونجاح CI على exact HEAD. بعد كل دمج، انتظر Main CI على SHA الناتج قبل الدمج التالي.
+
+Prompt 17: اختبارات جهاز Android الفعلي وSAF/OpenList الحي وPlayback وinstall/upgrade/restore ما زالت NOT_RUN.
