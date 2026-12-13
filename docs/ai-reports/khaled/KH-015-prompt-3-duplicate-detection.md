@@ -102,3 +102,11 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - Android CI [#49096318965](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49096318965) وCodeQL [#49096314411](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49096314411) نجحا على ذلك الرأس السابق، ولا تُنقل النتيجة تلقائياً إلى رأس التقرير الجديد.
 - هذا الملحق توثيقي فقط؛ لا يغيّر محرك الاكتشاف أو الاختبارات، وتبقى حماية الحذف الآمن ضمن SA-002.
 - بعد دفع هذا الملحق سيُتحقق من Android CI وCodeQL على exact final HEAD الناتج، مع إبقاء الحالة `SUBMITTED` وPR مفتوحاً/Draft ودون merge أو self-approval.
+
+## [VERIFIED] Metadata-fix CI evidence — 2026-12-13
+
+- Exact source HEAD: `c40f084fc51a2305e269371f9387cececc6272c3`.
+- Android CI [#49099968999](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099968999): SUCCESS; Lint, Unit/Robolectric, Debug APK, and artifact upload passed.
+- Debug artifact: [#16669908304](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099968999/artifacts/16669908304), `samavod-debug-6b3260048c7e2023e91435580d2bb5e8a8450f7b`, 3,973,760 bytes.
+- CodeQL [#49099964138](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099964138): SUCCESS on the same HEAD. Signed Release: SKIPPED by pull-request policy.
+- هذا الملحق توثيقي فقط؛ سيُتحقق مرة أخيرة من الرأس الناتج عن هذا الملحق نفسه.
