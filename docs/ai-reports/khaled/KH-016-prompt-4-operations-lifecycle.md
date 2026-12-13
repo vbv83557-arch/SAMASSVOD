@@ -154,3 +154,11 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - أضيف الاختبار الحتمي `retryDedupReleasesGuardAndAllowsLaterRetryAfterActiveTaskCompletes`: يستخدم `CountDownLatch` لحجز المهمة المطابقة، يثبت إعادة ID المهمة النشطة، حالة الأصل، ثم نجاح retry لاحق بعد تحرير المهمة الأولى.
 - الملفات المسموح بها فقط: `OperationQueue.kt` و`OperationQueueTest.kt` وهذا التقرير. لا DB/schema أو UI أو ملفات أخرى.
 - الاختبارات المحلية: `BLOCKED`؛ لا يوجد `gradle` أو `gradlew` في Sandbox. اختبارات الجهاز وOpenList/SAF الحي تبقى `NOT_RUN` ومؤجلة إلى Prompt 17.
+
+## [VERIFIED] Retry-fix CI evidence — 2026-12-13
+
+- Exact source HEAD: `57703777e7323d3733416787a7ed13e585e775fd`.
+- Android CI [#49099897498](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099897498): SUCCESS; Lint, Unit/Robolectric, Debug APK, and artifact upload passed.
+- Debug artifact: [#16669648489](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099897498/artifacts/16669648489), `samavod-debug-229f17c0f0077029c7055c932d67ed430a6b10e8`, 3,964,930 bytes.
+- CodeQL [#49099893881](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099893881): SUCCESS on the same HEAD. Signed Release: SKIPPED by pull-request policy.
+- هذا الملحق يثبت CI للرأس الوظيفي؛ سيُتحقق مرة أخيرة من الرأس الناتج عن هذا الملحق نفسه.
