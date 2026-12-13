@@ -3,6 +3,7 @@ package com.samavod.vod
 import android.content.Context
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -85,5 +86,126 @@ class RemoteScanPathPruneTest {
             listOf("/Movies/keep.mp4", "/Other/other.mp4"),
             db.remoteInventory(account).map { it.path }.sorted(),
         )
+    }
+
+    private fun scanner(
+        db: ScanDatabase,
+        list: (String, Int) -> ApiResult<DirectoryPage>,
+    ): RemoteLibraryScanner {
+        val baseUrl = "https://scan.example"
+        val api = OpenListApi(ConnectionConfig(baseUrl, "token"))
+        val repository = OpenListRepository(api, CacheManager(context, db), baseUrl)
+        return RemoteLibraryScanner(baseUrl, repository, db) { path, page, _, _, _ -> list(path, page) }
+    }
+
+    @Test
+    fun pathScanPublishesTheTraversalAndPrunesOnlyInsideRoot() {
+        val db = ScanDatabase(context).also { database = it }
+        val account = "https://scan.example"
+        val keep = FileItem("keep.mp4", "/Movies/keep.mp4", false, 100, "2026-12-01")
+        db.saveRemoteInventory(
+            account,
+            listOf(
+                keep,
+                FileItem("old.mp4", "/Movies/old.mp4", false, 100, "2026-12-01"),
+                FileItem("other.mp4", "/Other/other.mp4", false, 100, "2026-12-01"),
+            ),
+        )
+        val subject = scanner(db) { path, _ ->
+            if (path == "/Movies") {
+                ApiResult.Success(DirectoryPage(path, listOf(keep), 1, false))
+            } else {
+                ApiResult.Failure("unexpected path $path")
+            }
+        }
+
+        val found = subject.scan(root = "/Movies", mode = "FULL", runId = 7L) { _, _ -> }
+
+        assertEquals(listOf("/Movies/keep.mp4"), found.map { it.path })
+        assertEquals(
+            listOf("/Movies/keep.mp4", "/Other/other.mp4"),
+            db.remoteInventory(account).map { it.path }.sorted(),
+        )
+    }
+
+    @Test
+    fun cancelledTraversalDoesNotPublishOrPrune() {
+        val db = ScanDatabase(context).also { database = it }
+        val account = "https://scan.example"
+        val keep = FileItem("keep.mp4", "/Movies/keep.mp4", false, 100, "2026-12-01")
+        db.saveRemoteInventory(account, listOf(keep))
+        var calls = 0
+        lateinit var subject: RemoteLibraryScanner
+        subject = scanner(db) { path, _ ->
+            if (calls++ == 0) subject.cancel()
+            ApiResult.Success(DirectoryPage(path, emptyList(), 0, false))
+        }
+
+        var cancelled = false
+        try {
+            subject.scan(root = "/Movies", mode = "FULL", runId = 8L) { _, _ -> }
+        } catch (_: InterruptedException) {
+            cancelled = true
+        }
+
+        assertEquals("a cancelled scan must stop instead of publishing", true, cancelled)
+        assertEquals(listOf("/Movies/keep.mp4"), db.remoteInventory(account).map { it.path })
+    }
+
+    @Test
+    fun cancelThatLandsAtRunStartIsNotSwallowedByTheStateReset() {
+        val db = ScanDatabase(context).also { database = it }
+        val account = "https://scan.example"
+        val subject = scanner(db) { path, _ -> ApiResult.Success(DirectoryPage(path, emptyList(), 0, false)) }
+        var published = false
+        subject.afterRunStateReset = {
+            // User pressed cancel exactly while the new run reset its flags.
+            subject.cancel()
+        }
+
+        var cancelled = false
+        try {
+            subject.scan(root = "/Movies", mode = "FULL", runId = 9L) { _, _ -> published = true }
+        } catch (_: InterruptedException) {
+            cancelled = true
+        }
+
+        assertEquals("cancel at run start must survive the reset", true, cancelled)
+        assertEquals(true, subject.isCancelled)
+        assertEquals("no progress may be reported for a cancelled run", false, published)
+        assertEquals(emptyList<String>(), db.remoteInventory(account).map { it.path })
+    }
+
+    @Test
+    fun cancelReleasesAWorkerThatIsPausedMidRun() {
+        val db = ScanDatabase(context).also { database = it }
+        lateinit var subject: RemoteLibraryScanner
+        val pausedLatch = java.util.concurrent.CountDownLatch(1)
+        subject = scanner(db) { path, _ ->
+            // The user pauses while the first page is being processed.
+            subject.pause(true)
+            pausedLatch.countDown()
+            ApiResult.Success(DirectoryPage(path, emptyList(), 0, false))
+        }
+
+        var cancelled = false
+        val worker = Thread {
+            try {
+                subject.scan(root = "/Movies", mode = "FULL", runId = 10L) { _, _ -> }
+            } catch (_: InterruptedException) {
+                cancelled = true
+            } catch (_: IllegalStateException) {
+            }
+        }
+        worker.start()
+        assertTrue("worker reached the paused state", pausedLatch.await(10, java.util.concurrent.TimeUnit.SECONDS))
+        Thread.sleep(150)
+        assertTrue("worker still holds the paused run", worker.isAlive)
+
+        subject.cancel()
+        worker.join(10_000)
+
+        assertEquals("cancel must release a paused worker", false, worker.isAlive)
+        assertEquals("paused-then-cancelled run reports cancellation", true, cancelled)
     }
 }
