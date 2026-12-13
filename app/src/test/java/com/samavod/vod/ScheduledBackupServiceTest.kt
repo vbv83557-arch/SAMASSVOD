@@ -3,11 +3,17 @@ package com.samavod.vod
 import android.content.Context
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -140,5 +146,190 @@ class ScheduledBackupServiceTest {
             database.close()
             destination.delete()
         }
+    }
+
+    /**
+     * Deterministic queue: submissions are captured, never run automatically, and
+     * are executed by the test thread only when explicitly drained. Fake futures
+     * mimic executor semantics: cancel(true) before run prevents execution.
+     */
+    private class FakeSubmitter {
+        val submitted = mutableListOf<Pair<Runnable, FakeFuture>>()
+
+        fun submit(runnable: Runnable): Future<*> {
+            val future = FakeFuture(runnable)
+            submitted += runnable to future
+            return future
+        }
+
+        fun runAll() {
+            submitted.toList().forEach { (runnable, future) -> future.runIfNotCancelled(runnable) }
+        }
+    }
+
+    private class FakeFuture(private val runnable: Runnable) : Future<Unit> {
+        @Volatile var cancelled = false
+            private set
+
+        fun runIfNotCancelled(task: Runnable) {
+            if (!cancelled) task.run()
+        }
+
+        override fun cancel(mayInterruptIfRunning: Boolean): Boolean {
+            if (cancelled || isDone) return false
+            cancelled = true
+            return true
+        }
+
+        override fun isCancelled(): Boolean = cancelled
+        override fun isDone(): Boolean = cancelled
+        override fun get(): Unit = runnable.let { Unit }
+        override fun get(timeout: Long, unit: TimeUnit): Unit = Unit
+    }
+
+    @Test
+    fun stopBeforeWorkerStartReleasesGuardAndLaterRunIsAccepted() {
+        val coordinator = ScheduledBackupRunCoordinator()
+        val submitter = FakeSubmitter()
+        val finishes = AtomicInteger(0)
+        val workRuns = AtomicInteger(0)
+
+        val accepted = coordinator.start(
+            taskFactory = { token ->
+                Runnable {
+                    if (!coordinator.markStarted(token)) return@Runnable
+                    try {
+                        workRuns.incrementAndGet()
+                    } finally {
+                        coordinator.finish(token)
+                    }
+                }
+            },
+            submit = submitter::submit,
+            onFinish = { finishes.incrementAndGet() }
+        )
+        assertTrue("first run accepted", accepted)
+        assertTrue("guard held while queued", coordinator.isBusy)
+
+        // JobScheduler stops the job before the single worker picks the task up.
+        assertTrue(coordinator.stop())
+        assertEquals("run finished exactly once at stop", 1, finishes.get())
+        assertFalse("guard released even though worker never ran", coordinator.isBusy)
+        assertTrue("queued future cancelled", submitter.submitted.single().second.cancelled)
+
+        // Even if the executor later drains the cancelled task, no work/finish repeats.
+        submitter.runAll()
+        assertEquals(0, workRuns.get())
+        assertEquals(1, finishes.get())
+
+        // A later job is accepted (guard did not leak) and runs to completion.
+        val acceptedAgain = coordinator.start(
+            taskFactory = { token ->
+                Runnable {
+                    if (!coordinator.markStarted(token)) return@Runnable
+                    try {
+                        workRuns.incrementAndGet()
+                    } finally {
+                        coordinator.finish(token)
+                    }
+                }
+            },
+            submit = submitter::submit,
+            onFinish = { finishes.incrementAndGet() }
+        )
+        assertTrue("later run accepted after stop-before-start", acceptedAgain)
+        submitter.runAll()
+        assertEquals(1, workRuns.get())
+        assertEquals(2, finishes.get())
+        assertFalse(coordinator.isBusy)
+    }
+
+    @Test
+    fun stopWhileRunningDoesNotReleaseGuardEarlyOrAllowOverlap() {
+        val coordinator = ScheduledBackupRunCoordinator()
+        val executor = Executors.newSingleThreadExecutor()
+        val finishes = AtomicInteger(0)
+        val workRuns = AtomicInteger(0)
+        val startedLatch = CountDownLatch(1)
+        val releaseLatch = CountDownLatch(1)
+        try {
+            val accepted = coordinator.start(
+                taskFactory = { token ->
+                    Runnable {
+                        if (!coordinator.markStarted(token)) return@Runnable
+                        try {
+                            workRuns.incrementAndGet()
+                            startedLatch.countDown()
+                            // Interruptible wait: onStopJob's cancel(true) interrupts it.
+                            try {
+                                releaseLatch.await(10, TimeUnit.SECONDS)
+                            } catch (interrupted: InterruptedException) {
+                                Thread.currentThread().interrupt()
+                            }
+                        } finally {
+                            coordinator.finish(token)
+                        }
+                    }
+                },
+                submit = { runnable -> executor.submit(runnable) },
+                onFinish = { finishes.incrementAndGet() }
+            )
+            assertTrue(accepted)
+            assertTrue("worker started", startedLatch.await(10, TimeUnit.SECONDS))
+
+            // Stop during execution: interrupt only; the worker's finally must
+            // remain the sole completion path so the guard cannot be released early.
+            assertTrue(coordinator.stop())
+            assertEquals("no finish while worker still closing", 0, finishes.get())
+            assertTrue("guard still held while worker closing", coordinator.isBusy)
+
+            val rejected = coordinator.start(
+                taskFactory = { token -> Runnable { coordinator.finish(token) } },
+                submit = { runnable -> executor.submit(runnable) },
+                onFinish = { finishes.incrementAndGet() }
+            )
+            assertFalse("overlapping run rejected", rejected)
+
+            releaseLatch.countDown()
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+            while (finishes.get() == 0 && System.nanoTime() < deadline) {
+                Thread.sleep(10)
+            }
+            assertEquals("worker finished exactly once", 1, finishes.get())
+            assertEquals(1, workRuns.get())
+            assertFalse("guard released by worker finally", coordinator.isBusy)
+        } finally {
+            releaseLatch.countDown()
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun duplicateStartIsRejectedAndFirstRunFinishesExactlyOnce() {
+        val coordinator = ScheduledBackupRunCoordinator()
+        val submitter = FakeSubmitter()
+        val finishes = AtomicInteger(0)
+        val workRuns = AtomicInteger(0)
+
+        fun task(token: Long) = Runnable {
+            if (!coordinator.markStarted(token)) return@Runnable
+            try {
+                workRuns.incrementAndGet()
+            } finally {
+                coordinator.finish(token)
+            }
+        }
+
+        assertTrue(coordinator.start(::task, submitter::submit) { finishes.incrementAndGet() })
+        assertFalse(
+            "second start while first is queued must be rejected",
+            coordinator.start(::task, submitter::submit) { finishes.incrementAndGet() }
+        )
+        assertEquals("only one task queued", 1, submitter.submitted.size)
+
+        submitter.runAll()
+        assertEquals(1, workRuns.get())
+        assertEquals(1, finishes.get())
+        assertFalse(coordinator.isBusy)
     }
 }
