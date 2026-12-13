@@ -76,3 +76,14 @@ PR #180 at HEAD `14b51784332248b9c8a64124e3bdf2ededca4434` contains a proposed f
 - **This supplement:** docs-only append-only closeout on the same audit branch. No production code, no tests, and no change to executive PR #180. Findings F1/F2 are unchanged. This commit creates a new exact HEAD; its own fresh in-repository CI must pass before QUEUE_COMPLETE is declared in the PR. No CI result is transferred between HEADs.
 - **NOT_RUN:** real device SAF / live OpenList scan (Prompt 17); local test execution (docs-only PR).
 - **Status:** SUBMITTED / UNDER_PRIMARY_REVIEW. No self-acceptance, no self-merge. No secrets included.
+
+## Metadata correction supplement — Salem review 6315292571 (2026-12-12)
+
+- **Requested by:** Salem review 6315292571 on PR #182 and Issue #77 comment 7659449260.
+- **Exact HEAD immediately preceding this commit:** `8654fc6f191d0097e671dfa7c699bfc273e72fe2` (branch `ai/saud/sd-006-scan-correctness-audit`, base `main` @ `d1edfd446921fc94b4d33803af8e941351798714`).
+- **[VERIFIED] In-repository CI on that exact preceding HEAD:** Android run [49022265237](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49022265237) SUCCESS — "Unit tests and debug APK" success, "Signed release APK" skipped (expected on PRs); CodeQL run [49022259978](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49022259978) SUCCESS — "Analyze (java-kotlin)" success, "Analyze (actions)" success. No CI result is transferred to this supplement's HEAD.
+- **Correction:** this appends the exact current SHA and run evidence that the PR body/report previously lacked (the PR body still named older HEAD `c139e04b0eb81bf805e60922b3451d8b30582870` and described exact-head CI as blocked). All historical text above is preserved unchanged; the prior 403 / SAMASSVOD_CI-only limitation was a previous-session constraint and is superseded for the preceding HEAD by the successful in-repository CI read above.
+- **Unchanged:** findings F1 (sticky cancellation on scanner reuse) and F2 (Path Scan never prunes vanished entries) remain applicable on current `main`; no production code, no new tests in this audit PR; executive PR #180 untouched/preserved.
+- **This commit** is docs-only and creates a new exact HEAD; fresh in-repository CI on that new HEAD must pass before the formal QUEUE_COMPLETE announcement in Issue #77. No PASS is transferred between HEADs.
+- **NOT_RUN:** real device SAF / live OpenList scan (Prompt 17); local test execution (docs-only PR).
+- **Status:** SUBMITTED / UNDER_PRIMARY_REVIEW. No self-acceptance, no self-merge. No secrets included.
