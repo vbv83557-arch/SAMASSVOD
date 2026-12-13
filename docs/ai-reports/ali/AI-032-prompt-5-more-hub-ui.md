@@ -876,3 +876,14 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact report-bearing HEAD CI SUCC
 - هذا الملحق لا يغيّر أي كود؛ يثبّت مطابقة التقرير مع الرأس الحالي append-only ويحفظ السجل السابق كما هو.
 - نتيجة Android CI وCodeQL على **الرأس النهائي الناتج عن هذا الملحق** تُسجَّل في وصف PR وتعليق التسليم، ولا تُنسب إلى رأس سابق.
 - جهاز Android فعلي، SAF حي، OpenList حي، playback، install/upgrade/restore: NOT_RUN حتى Prompt 17.
+
+
+---
+
+## ملحق مزامنة main ومطابقة الرأس — AI-032 / 2026-12-14
+
+- Production main عند المزامنة: `668ec83928a0dcf7e522b9e0d98eae6942281d70`.
+- تمت مزامنة main بدمج عادي إلى فرع المهمة. المكوّن ما زال مقبولاً ضمن presentation component فقط؛ لا يثبت هذا اكتمال تكامل Prompt 5 الإنتاجي.
+- Merge/sync commit: `479f9e13bddc77ec6a38ee00d27d93b0f01c92eb`.
+- CI على report-bearing HEAD الناتج: PENDING وقت كتابة هذا الملحق؛ لا PASS مدعى.
+- لا rebase أو force-push أو حذف لفروع/تقارير تاريخية. الحالة تبقى SUBMITTED/UNDER_PRIMARY_REVIEW بحسب قرار سالم السابق.
