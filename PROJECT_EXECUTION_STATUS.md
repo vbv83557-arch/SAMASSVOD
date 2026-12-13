@@ -699,3 +699,17 @@
 **التفعيل:** خالد يواصل KH-013 في فرعه المخصص. علي يبدأ AI-029 الآن بالتوازي، على ملفات UI/presentation/tests منفصلة، باستخدام fixtures تمثل حالات العقد المقترح؛ لا يلمس DashboardData.kt أو مصادر البيانات أو MainActivity.kt المشترك دون تفويض. AI-030 وAI-031 يمكنهما أيضاً تنفيذ أجزاء UI المستقلة بfixtures بالتوازي مع KH-014/KH-016، بينما ينتظر الربط الفعلي العقود المعتمدة.
 
 لا يعاد تفعيل أي مهمة PAUSED/SUPERSEDED بهذا القرار. تقارير علي في docs/ai-reports/ali/ وتقارير خالد في docs/ai-reports/khaled/ وتقارير سالم في docs/ai-reports/salem/.
+
+
+## Salem post-merge reconciliation — 2026-12-13
+
+- Production main: `668ec83928a0dcf7e522b9e0d98eae6942281d70`.
+- PR #199 / SD-007: ACCEPTED and squash-merged. Main Android CI #49157585166 and Dynamic/CodeQL #49157583962 both SUCCESS on this exact SHA.
+- PR #200 / SD-008: remains open on pre-merge base/head; its old green CI is not evidence for a post-merge synchronized branch. Buffy was asked to normal-merge current main, verify the short-write guard from #199, append the report update, and rerun Android PR/push/CodeQL on exact final HEAD.
+- PR #176 KH-015 and #177 KH-016: ACCEPTED, not merged.
+- PR #171 AI-032: ACCEPTED for presentation component only; Prompt 5 production integration remains incomplete.
+- PR #178 KH-017: CHANGES_REQUIRED — CLEANUP and DUPLICATES map to the same duplicates screen; needs renderer-level coverage.
+- PR #201 SD-006: CHANGES_REQUIRED — deterministic service/coordinator tests for pendingCancel/pendingPause before scanner publication and no leakage into next run; use latches/barriers.
+- PR #203 SAH-004: CHANGES_REQUIRED — separate Lint, Unit/Robolectric and assembleDebug; retry only unit tests, never mask Lint/build failures.
+- PR #202 SAH-003 report HEAD `8685eee3d920d46be93dd41017a383a65e5d7da1`: Android PR #49158436965, push #49158432325, Dynamic/CodeQL #49158432365 SUCCESS.
+- Physical-device Android, live SAF, live OpenList, playback, install/upgrade and real restore remain NOT_RUN pending Prompt 17. No local Gradle build is claimed.
