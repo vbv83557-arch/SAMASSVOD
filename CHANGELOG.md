@@ -75,3 +75,12 @@
 - Main `6595b5e314e8abb80e4876390168b1b0b54f28ad` passed CI #48548706061: scope guard, Lint, Unit/Robolectric, Debug APK and Signed Release APK.
 - Debug artifact #16407102470 (3,875,845 bytes); Release artifact #16406142302 (2,673,193 bytes).
 - Physical-device and live SAF/OpenList QA remain deferred to Prompt 17.
+
+
+## 2026-12-13 — Operational status and team handoff
+
+- Added a unified current-state handoff at `docs/STATUS_HANDOFF_2026-12-13_AR.md`.
+- Refreshed agent rules, execution status, team roles, assignments, issue register, roadmap, prompt reviews and Prompt 17 remaining-work notes append-only in Salem PR #197.
+- Recorded Saleh's SAH-001 read-only batch-readiness audit assignment in GitHub Issue #77; active implementation ownership remains with each existing owner.
+- No production application code, database, signing, package identity or release settings changed by this documentation update.
+- Batch merge remains blocked pending independent review and closure of findings; Prompt 17 real-device/live QA remains not run.
