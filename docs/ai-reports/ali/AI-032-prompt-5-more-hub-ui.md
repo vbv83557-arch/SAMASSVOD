@@ -495,3 +495,16 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 هذا الملحق يغير التقرير ويولد report-bearing HEAD جديداً؛ يجب انتظار Android CI على exact HEAD الناتج والتحقق من run/artifact قبل إغلاق بوابة CI النهائية.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ finding النطاق عولج في الفرع، وقرار المراجعة النهائي لسالم. PR #171 يبقى Draft/Open؛ لا self-approval ولا merge.
+
+## CI startup retry after scope correction — 2026-12-13
+
+[VERIFIED] أُنشئ Android CI run **49092221496** على report-bearing HEAD `40f03f6124bbf73ca8479c4271b04455c2a2332a` بعد إزالة ملف Workflow من PR. انتهى التشغيل بحالة **startup_failure** قبل إنشاء أي Job؛ endpoint الخاص بالـrun يعيد `jobs: []`. لذلك لا توجد نتيجة Lint أو Unit/Robolectric أو APK يمكن تسجيلها، ولا أتعامل مع startup_failure كفشل اختبار كود أو PASS.
+
+- Run: https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49092221496
+- Exact HEAD: `40f03f6124bbf73ca8479c4271b04455c2a2332a`.
+- Job count: 0; workflow لم يبدأ تنفيذ خطوات البناء.
+- The earlier #49092091583 was created before the scope correction and is not evidence for the corrected HEAD.
+
+هذا التوثيق يغير report-bearing HEAD مجدداً؛ يلزم تشغيل Android CI جديد على exact HEAD الناتج. لا تُنقل أي نتيجة سابقة إلى هذا الرأس.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. نطاق الملفات المصحح يقتصر على ملفات AI-032 الخمسة؛ سالم يملك قرار المراجعة والقبول والدمج.
