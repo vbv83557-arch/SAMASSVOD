@@ -167,3 +167,18 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 الإصلاح: `algorithmForDigest` يستنتج الخوارزمية من الطول — 32=md5، 40=sha1، 64=sha256، 128=sha512، وغير ذلك `digest`. أُضيف اختبار `rawMd5AndSha1DigestsReuseTheStructuredAlgorithmForm` يجمع الشكل الخام وJSON والنص لمنطقتين md5 وsha1.
 
 لا تغيير في حدود المهمة، ولا في حماية SA-002، ولا في منطق الحذف. لا بناء محلي (لا JDK/Gradle). الاختبارات وCI تُتحقق على GitHub فقط. الحالة `SUBMITTED`؛ لا قبول أو دمج ذاتي.
+
+
+## [VERIFIED] Salem review follow-up: exact-head reconciliation — 2026-12-13
+
+[SALEM → KHALED] لاحظ Salem أن وصف PR #176 وتقرير KH-015 ما زالا يذكران `4647ee7efa802ef6aeb2464def3871f53ac7b746` وأن التقرير لا يوثق commit تطبيع hash الحالي. هذا الملحق يطابق التقرير مع الواقع.
+
+- الرأس الفعلي للفرع وقت المراجعة، ويشمل إصلاح `algorithmForDigest`: `c55e668b5204530740ad7ed944de2b43d92ff0d8`.
+- Android CI [#49120612397](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49120612397): SUCCESS على ذلك الـSHA — Lint، Unit/Robolectric، Debug APK، ورفع artifact.
+- CodeQL [#49120606901](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49120606901): SUCCESS على الـSHA نفسه، بلا تنبيهات جديدة.
+- Debug artifact: [#16679175913](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49120612397/artifacts/16679175913)، بحجم `3,975,367` bytes، SHA-256 `d53175509827b8cec31997d25e5e1bdbfae534c58a340e22d9377850da56eaab`.
+- Signed Release: `SKIPPED` بسياسة CI لحدثي push/PR؛ لا يُدّعى Release PASS.
+
+حدود المهمة لم تتغير: المحرك discovery-only، ولا يعيد تنفيذ حماية الحذف SA-002، ولا تغيير في DB/schema أو OpenList أو RTL. لا اختبار جهاز أو SAF أو OpenList حي؛ يبقى NOT_RUN حتى Prompt 17.
+
+هذا الملحق يغيّر رأس التقرير؛ لذلك تُسجل نتيجة Android CI وCodeQL على exact report-bearing HEAD الناتج في وصف PR #176. الحالة `SUBMITTED`، ولا قبول أو دمج ذاتي.
