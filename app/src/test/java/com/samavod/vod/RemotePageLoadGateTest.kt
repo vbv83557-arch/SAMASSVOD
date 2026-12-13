@@ -42,4 +42,20 @@ class RemotePageLoadGateTest {
         gate.complete()
         assertTrue(gate.tryBeginPage())
     }
+
+    @Test
+    fun duplicateOnlyPageBlocksFurtherRequestsUntilARefreshStarts() {
+        val gate = RemotePageLoadGate()
+        assertTrue(gate.tryBeginPage())
+        gate.blockPagination()
+
+        assertTrue(gate.isPaginationBlocked())
+        assertFalse(gate.tryBeginPage())
+
+        gate.startNewRequest()
+        assertFalse(gate.isPaginationBlocked())
+        assertFalse(gate.tryBeginPage())
+        gate.complete()
+        assertTrue(gate.tryBeginPage())
+    }
 }
