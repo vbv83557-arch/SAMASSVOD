@@ -538,3 +538,16 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 هذا الملحق ينشئ report-bearing HEAD جديداً. لذلك **لا يوجد حتى الآن CI ناجح على exact final report-bearing HEAD الناتج عن هذا الملحق**؛ يجب إعادة تشغيل Android CI بعد حل عائق Workflow ودمج إصلاحه، ثم مطابقة SHA والـArtifact حرفياً.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED BY SALEM-OWNED WORKFLOW REPAIR**. لا self-approval ولا merge. اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى **NOT_RUN** حتى Prompt 17.
+
+
+## Exact report-bearing HEAD CI attempt after artifact reconciliation — 2026-12-13
+
+[VERIFIED] Android CI run **#49092780900** was created for report-bearing HEAD `a840a11072a7814542736d0eef77dbb1596446d6` and ended **startup_failure** before any job was created. Jobs API returned an empty list; no Lint, Unit/Robolectric, Debug build, or Artifact exists for this run. This is not an application test failure.
+
+- Run: https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49092780900
+- Exact source HEAD: `a840a11072a7814542736d0eef77dbb1596446d6`.
+- Conclusion: `startup_failure`; jobs: 0; artifact: none.
+
+[BLOCKED] This is the latest observed exact-head CI attempt, but this report append itself creates a newer report-bearing HEAD. Since Salem-owned workflow repair PR #190 remains unmerged and main's Android workflow is still unable to start, no successful exact-head CI can currently be obtained. Do not transfer #49092780900 to the new HEAD. After the workflow is repaired on main, trigger and verify Android CI on the then-current report-bearing HEAD and record its artifact.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED BY EXTERNAL WORKFLOW STARTUP**. لا self-approval ولا merge.
