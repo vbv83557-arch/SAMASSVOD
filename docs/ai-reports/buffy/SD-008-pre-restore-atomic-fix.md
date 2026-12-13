@@ -62,3 +62,14 @@ Full/Incremental rollback order, encryption, and legacy v1 compatibility.
 - **تغطية الاختبارات:** `PreRestoreAtomicTest` (اختباران) يتحقق من أن الملف المكتوب كامل ومطابق للحجم المسجّل في `lastBackup()`، بما فيها مسار الفشل المحقون؛ و`AtomicBackupFileWriterTest` القادم من main يغطي الحارس نفسه.
 - **الحالة:** SUBMITTED — لا قبول ولا دمج مني؛ القرار لسالم.
 - **NOT_RUN:** لا JDK/Gradle محلياً؛ التحقق عبر CI على exact final HEAD. جهاز/SAF/OpenList حي/playback/install/restore: NOT_RUN حتى Prompt 17.
+
+
+---
+
+## ملحق مزامنة main ومطابقة الرأس — SD-008 / 2026-12-14
+
+- Production main عند المزامنة: `668ec83928a0dcf7e522b9e0d98eae6942281d70`.
+- تأكيد reconciliation: الفرع مبني مباشرة على main `668ec83928a0dcf7e522b9e0d98eae6942281d70`، وقد تحقق short-write guard في `AtomicBackupFileWriter` الذي أضافه SD-007/#199. نتائج Android/CodeQL السابقة على exact code HEAD لا تُنقل تلقائياً إلى هذا report-bearing HEAD.
+- Merge/sync commit: `668ec83928a0dcf7e522b9e0d98eae6942281d70`.
+- CI على report-bearing HEAD الناتج: PENDING وقت كتابة هذا الملحق؛ لا PASS مدعى.
+- لا rebase أو force-push أو حذف لفروع/تقارير تاريخية. الحالة تبقى SUBMITTED/UNDER_PRIMARY_REVIEW بحسب قرار سالم السابق.
