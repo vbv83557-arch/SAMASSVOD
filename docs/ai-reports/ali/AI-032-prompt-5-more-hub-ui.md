@@ -704,3 +704,14 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by exact-head GitHub Acti
 [BLOCKED] The exact report-bearing HEAD has no passing Android CI and no corresponding Debug APK artifact. No test PASS is claimed. Do not modify the restored shared workflow or unrelated owner files from AI-032. A successful exact-head Android CI run and matching artifact remain required after Actions startup recovers.
 
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by repeated GitHub Actions startup_failure before job creation**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
+
+
+## Third exact-head GitHub Actions startup failure — 2026-12-13
+
+[VERIFIED] Android CI run #49102531877 was created for exact report-bearing/source HEAD `35d8c83a18d5d1afefeb937490493adc6c465989` (event `pull_request`, branch `ai/ali/prompt-5-more-hub-ui`). GitHub reports `status=completed`, `conclusion=startup_failure`, and `run_attempt=1`.
+
+[VERIFIED] The run has zero workflow jobs and zero artifacts. It did not reach checkout, scope guard, Android Lint, Unit/Robolectric tests, Debug APK packaging, or artifact upload. This is a pre-job GitHub Actions startup failure; available run/job/artifact metadata does not establish a root cause. It is not evidence of an application test failure and is not a PASS.
+
+[BLOCKED] No passing Android CI or matching Debug APK artifact exists for exact HEAD `35d8c83a18d5d1afefeb937490493adc6c465989`. The prior exact-head startup failures #49102415342 and #49102479351 are retained as separate historical attempts. No predecessor CI or artifact is attributed to this SHA. Keep the restored shared workflow and five-file AI-032 scope unchanged; do not modify other owners' files to work around the Actions infrastructure failure.
+
+Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by three repeated exact-head GitHub Actions startup failures before job creation**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
