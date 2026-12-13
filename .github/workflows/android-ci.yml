@@ -87,7 +87,7 @@ jobs:
           # Retry only the documented MavenArtifactFetcher dependency-download failure.
           # Assertion failures, test races, compilation errors and all other failures stay fatal.
           if grep -Fq 'MavenArtifactFetcher.java:129' "$log_file" \
-            && grep -Eq 'Caused by: java\\.io\\.IOException|java\\.io\\.IOException' "$log_file"; then
+            && grep -Eq 'Caused by: java\.io\.IOException|java\.io\.IOException' "$log_file"; then
             echo "::warning::Detected the known Robolectric MavenArtifactFetcher IOException; retrying unit tests once."
             gradle testDebugUnitTest --stacktrace
             exit $?
