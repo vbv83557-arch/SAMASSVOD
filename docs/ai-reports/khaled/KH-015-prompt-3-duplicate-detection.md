@@ -219,3 +219,14 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - هذا الملحق لا يغيّر أي كود؛ يثبّت مطابقة التقرير مع الرأس الحالي append-only ويحفظ السجل السابق كما هو.
 - نتيجة Android CI وCodeQL على **الرأس النهائي الناتج عن هذا الملحق** تُسجَّل في وصف PR وتعليق التسليم، ولا تُنسب إلى رأس سابق.
 - جهاز Android فعلي، SAF حي، OpenList حي، playback، install/upgrade/restore: NOT_RUN حتى Prompt 17.
+
+
+---
+
+## ملحق مزامنة main ومطابقة الرأس — KH-015 / 2026-12-14
+
+- Production main عند المزامنة: `668ec83928a0dcf7e522b9e0d98eae6942281d70`.
+- تمت مزامنة main بدمج عادي إلى فرع المهمة؛ لم يتغير نطاق الكود الوظيفي المقبول. لا يُعاد استخدام CI السابق بعد المزامنة.
+- Merge/sync commit: `b64cd67cfd25aacbbdbc81c5e31482d070cb1fbd`.
+- CI على report-bearing HEAD الناتج: PENDING وقت كتابة هذا الملحق؛ لا PASS مدعى.
+- لا rebase أو force-push أو حذف لفروع/تقارير تاريخية. الحالة تبقى SUBMITTED/UNDER_PRIMARY_REVIEW بحسب قرار سالم السابق.
