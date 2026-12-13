@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 /** One worker prevents concurrent OpenList mutations; work remains cancellable at its checkpoints. */
 class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Unit={}){
+    private val activeStatuses=setOf("Waiting","Running","Paused")
     private val executor=Executors.newSingleThreadExecutor()
     private val cancelled=ConcurrentHashMap<Long,AtomicBoolean>()
     private val paused=ConcurrentHashMap<Long,AtomicBoolean>()
@@ -30,7 +31,9 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
     @Synchronized private fun enqueueInternal(type:String,source:String,target:String,total:Int,retrySafeAfterProgress:Boolean,resumePayload:String,accountUrls:Set<String>,accountScopeKnown:Boolean,retryOriginId:Long?,work:OperationWork):Long{
         val key=operationKey(type,source,target,resumePayload,accountUrls)
         activeKeys[key]?.let { activeId ->
-            if (activeId != retryOriginId) return activeId
+            val status=db.tasks().firstOrNull { it.id==activeId }?.status
+            if (activeId != retryOriginId && status in activeStatuses) return activeId
+            activeKeys.remove(key,activeId)
         }
         db.tasks().firstOrNull { task ->
             task.status in setOf("Waiting","Running","Paused") &&

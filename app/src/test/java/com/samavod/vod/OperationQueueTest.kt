@@ -14,6 +14,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -366,5 +367,33 @@ class OperationQueueTest {
         } finally {
             callers.shutdownNow()
         }
+    }
+
+    @Test
+    fun terminalTaskIsNotReturnedDuringCleanupWindow() {
+        val replacementCompleted = CountDownLatch(1)
+        val replacementId = AtomicReference<Long?>()
+        val queueReference = AtomicReference<OperationQueue>()
+        val replacementStarted = AtomicInteger()
+        val dbQueue = newQueue { task ->
+            if (task.status == "Completed" && replacementStarted.compareAndSet(0, 1)) {
+                replacementId.set(queueReference.get().enqueue(
+                    "Download", "/remote/terminal-race", "content://terminal-race", 1
+                ) { it.progress(1) })
+            } else if (task.status == "Completed" && replacementId.get() != null) {
+                replacementCompleted.countDown()
+            }
+        }
+        queueReference.set(dbQueue)
+
+        val firstId = dbQueue.enqueue(
+            "Download", "/remote/terminal-race", "content://terminal-race", 1
+        ) { it.progress(1) }
+
+        assertTrue("Replacement operation should complete", replacementCompleted.await(5, TimeUnit.SECONDS))
+        assertTrue("Terminal cleanup must allow a fresh task", replacementId.get() != null)
+        assertTrue("Fresh task must not reuse terminal task id", replacementId.get() != firstId)
+        assertEquals(2, database!!.tasks().size)
+        assertEquals("Completed", database!!.tasks().first { it.id == replacementId.get() }.status)
     }
 }

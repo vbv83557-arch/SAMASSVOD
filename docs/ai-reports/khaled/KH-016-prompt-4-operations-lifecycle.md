@@ -91,3 +91,14 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - Debug artifact: `16634885354`، الاسم `samavod-debug-a1d68a1f95c385683c8971e29880fffa42a519ce`، الحجم `3,965,837` بايت.
 - أثبتت النتيجة نجاح اختبار retry الذي كشفه التشغيل السابق، ونجاح اختبار dedup المتعدد الخيوط. Signed Release APK كان `SKIPPED` في pull request.
 - هذا الملحق يغيّر رأس التقرير؛ يلزم تشغيل أخير على exact report-bearing HEAD الناتج عنه. الحالة تبقى `SUBMITTED`، ولا قبول ذاتي أو دمج.
+
+## [VERIFIED] Salem review correction — terminal active-key race — 2026-12-13
+
+استجبت لملاحظة المراجعة في PR #177 comment `6315286358`. كان fast-path في `enqueueInternal` يعيد `activeKeys[key]` دون التحقق من حالة المهمة persisted، مع أن worker يكتب `Completed` أو `Failed` أو `Cancelled` قبل تنفيذ `finally` الذي يزيل المفتاح. لذلك كان يمكن لمستدعٍ متزامن أن يستلم ID لمهمة terminal.
+
+- أضيف تحقق من أن ID الموجود في `activeKeys` ما زال في `Waiting` أو `Running` أو `Paused` قبل إعادته.
+- إذا كانت المهمة مفقودة أو terminal، يُزال المفتاح شرطياً عبر `activeKeys.remove(key, activeId)` ثم يستمر المسار الطبيعي إلى persisted active-task lookup أو إنشاء مهمة جديدة.
+- أضيف اختبار deterministic `terminalTaskIsNotReturnedDuringCleanupWindow`؛ يستغل callback بعد كتابة الحالة terminal لإدخال العملية نفسها قبل cleanup، دون timing sleeps، ويتحقق من إنشاء ID جديد وإكمال المهمتين.
+- الملفات المعدلة بقيت ضمن allowlist KH-016: `OperationQueue.kt` و`OperationQueueTest.kt` وهذا التقرير. لا DB/schema أو ملفات مالكين آخرين.
+
+`git diff --check`: PASS. الاختبار المحلي Gradle: BLOCKED لعدم وجود wrapper أو executable في Sandbox. يلزم Android CI على رأس التقرير الجديد قبل إغلاق الملاحظة.
