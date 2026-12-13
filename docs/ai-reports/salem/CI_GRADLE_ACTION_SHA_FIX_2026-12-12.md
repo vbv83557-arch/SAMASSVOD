@@ -87,3 +87,36 @@ The following evidence supersedes the earlier PR-head references above; historic
 - **Main baseline:** `d1edfd446921fc94b4d33803af8e941351798714`. Its push run #48996849223 remains `startup_failure`; successful workflow_dispatch evidence on the same SHA does not establish the cause of that push startup failure.
 
 This addendum itself creates a new report-bearing HEAD. Therefore the above CI evidence is for the predecessor source HEAD `83a95747...` only; fresh Android CI and CodeQL on the new report-bearing HEAD are required before this PR can be marked ready or accepted. PR #190 remains Draft/Open/unmerged pending that exact-head verification and the project batch review gate.
+
+
+---
+
+## تصحيح إضافي حاسم — 2026-12-13 / مراجعة سجل Runner وملف علي الفعلي
+
+هذا الملحق يصحح الاستنتاج السابق حول مرجع Gradle، ويحدد بدقة سبب فشل AI-032. لا تُحذف الملاحظات التاريخية، لكن هذا التصحيح هو المرجع الحاكم عند التعارض.
+
+### 1) مرجع Gradle القديم
+- سجل Runner في Android CI [#49099111686](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099111686)، على main SHA `d1edfd446921fc94b4d33803af8e941351798714`، يعرض صراحةً:
+  `Download action repository 'gradle/actions@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d'`
+  ثم يكمل إعداد Gradle ويشغّل مهام Android.
+- لذلك أسحب الادعاء السابق بأن SHA هذا غير موجود/غير قابل للتنزيل؛ سجل Runner الفعلي يثبت أنه تم تنزيله واستخدامه. نتيجة استعلام API السابقة كانت غير كافية/مضللة.
+- استبداله في هذا PR بـ`e8fca55a592a1b6a1217db26eec54c8faaf5aceb` تحديث إلى مرجع مثبت آخر، لكنه **ليس السبب المثبت** لفشل startup في AI-032.
+
+### 2) سبب AI-032 المثبت من مصدر الفرع
+- ملف `.github/workflows/android-ci.yml` على فرع علي الحالي `ai/ali/prompt-5-more-hub-ui`، HEAD `db4e88ebb7d2ef7268a0ff8a7f06d249f1d6ffa9`، يحتوي فعلياً على أربعة مراجع Tags:
+  - `actions/checkout@v4`
+  - `actions/setup-java@v4`
+  - `gradle/actions/setup-gradle@v4`
+  - `actions/upload-artifact@v4`
+- هذه المراجع لا تحقق سياسة المستودع التي تشترط pin كامل SHA. هذا يطابق رسالة startup policy المرفقة في متابعة المالك، ويفسر فشل Android CI #49103666759 قبل إنشاء أي Jobs.
+- Dynamic/CodeQL run [#49103660736](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49103660736) نجح على نفس SHA، لكنه لا يشغّل Android build ولا يعوض Android CI الفاشل.
+- PR #190 يحدّث workflow المشترك إلى SHA pins كاملة، ويضيف push trigger لفروع `ai/**`. بعد دمجه فقط، على علي مزامنة main إلى فرعه بدمج عادي، والتحقق من workflow الفعلي، ثم تشغيل Android CI على exact final HEAD.
+
+### 3) حالة PR #190 بعد إعادة المحاولة
+- PR #190 HEAD: `3293227339d00330513827003aa2f35e9974772c`.
+- Android PR CI #49099045732: SUCCESS.
+- Android Push CI #49099040264 attempt 2: SUCCESS على نفس HEAD. Signed Release = SKIPPED وفق سياسة branch event، وليس PASS.
+- لا يزال PR #190 Draft/Open وغير مدمج. يلزم exact-head CodeQL reconciliation والمراجعة الكاملة وبوابة الدفعة قبل قرار القبول أو الدمج.
+
+### القرار
+لا أزعم أن تغيير Gradle SHA هو السبب الجذري. السبب المحدد لفشل AI-032 الحالي هو استخدام Tags `@v4` في workflow فرع علي. PR #190 يعالج workflow المشترك ويتيح CI على فروع الفريق. لا تغييرات تطبيقية أو DB أو توقيع أو بيانات مستخدم في هذا الإصلاح.
