@@ -268,3 +268,53 @@ PR #202 / هذا التقرير: exact HEAD السابق `cbce1f195a3107efb1bb34
 - PR #202 current report HEAD is `cd0b9f77611d6f90573a58f927a6be2c2699061c`; Android PR #49157401008, Android push #49157395999, and Dynamic/CodeQL #49157396143 all completed SUCCESS on this exact SHA. This supersedes the earlier pending/cancelled run notes for older report heads.
 - The next merge remains blocked on Buffy delivering the post-sync #200 revision and Salem reviewing its complete diff and exact-head CI. Other findings remain: #178 CLEANUP/DUPLICATES semantic alias; #201 deterministic pendingCancel/pendingPause service tests; #203 shell fallback can mask Lint/assemble failures.
 - No real-device Android, live SAF provider, live OpenList, playback, install/upgrade, or real restore test was performed in this cycle; these remain NOT_RUN pending Prompt 17. No local Gradle build is claimed.
+
+
+## 12. Salem review checkpoint — 2026-12-14 (append-only)
+
+### 12.1 Production baseline and queue gate
+
+- Current production main remains `668ec83928a0dcf7e522b9e0d98eae6942281d70`, introduced by the merge of #199 / SD-007.
+- Main Android CI #49157585166 and Dynamic/CodeQL #49157583962 are SUCCESS on that exact merge SHA.
+- PR #172 / KH-014 is already merged into main at `bcfbe7d64b9d48583dc9bccc3fd0f42d23463959`; PR #199 is the only later main commit in this review interval.
+- Queue evidence: Ali posted QUEUE_COMPLETE in Issue #77 comment 7647411679; Khaled posted QUEUE_COMPLETE in comment 7647487867. Saud's queue closure is recorded in comment 7670610251 under the repository owner's GitHub identity; do not characterize it as a personally authenticated Saud account statement without separate confirmation.
+- No merge was performed in this checkpoint. The next merge wave remains subject to full-diff review, exact-current-head CI, owner scope, and sequential Main CI gates.
+
+### 12.2 Exact-head checks revalidated
+
+All run IDs below were retrieved for the exact full HEAD shown, using the repository workflow-run API. Signed Release remains SKIPPED for PR/branch workflows.
+
+| PR | Exact HEAD | Android PR | Android push | Dynamic / CodeQL | Current review state |
+|---|---|---:|---:|---:|---|
+| #171 AI-032 | `eb522392d3abf73ce6a4d70415d7eb85e7368ca2` | #49151928576 SUCCESS | #49151922726 SUCCESS | #49151922811 SUCCESS | ACCEPTED for presentation component only; current-main sync required |
+| #176 KH-015 | `347ec5a98d222495ab81da9cc14f45dceb13bb11` | #49151903699 SUCCESS | #49151898631 SUCCESS | #49151898805 SUCCESS | ACCEPTED; current-main sync required |
+| #177 KH-016 | `0e0f635e5190d945c8469da25905e9f3c6e06b4d` | #49151917875 SUCCESS | #49151911408 SUCCESS | #49151911689 SUCCESS | ACCEPTED; current-main sync required |
+| #178 KH-017 | `b0ada755e9d39cd51885c50a1f9034993984220b` | #49166292685 SUCCESS | #49166286013 SUCCESS | #49166286397 SUCCESS | CHANGES_REQUIRED: consume accepted AI-032 renderer after #171 is merged, or supply a concrete non-orphaning architecture decision |
+| #200 SD-008 | `ddaaac808f97449183eca5b4d887f6b51692c163` | #49166132855 SUCCESS | #49166128701 SUCCESS | #49166128668 SUCCESS | Code review positive; report/PR metadata still stale |
+| #201 SD-006 | `bdf23974fc684a5231b1e789f1a654d58c480750` | #49166520528 SUCCESS | #49166513402 SUCCESS | #49166514171 SUCCESS | Code review positive; normal sync to current main required |
+| #203 SAH-004 | `a553915da61512a7e21d8c58b1e08b2c045e7281` | #49166081643 SUCCESS | #49166076826 SUCCESS | #49166076758 SUCCESS | CHANGES_REQUIRED: retry must be limited to known MavenArtifactFetcher dependency-fetch failures |
+| #204 SAH-005 docs | `c62f328e1c6bfde819833f51f4dd670dfe1ea431` | #49163007548 SUCCESS | — | #49163029907 SUCCESS | Documentation snapshot is stale relative to the latest owner fixes |
+
+### 12.3 Independent review notes and owner actions
+
+- **#171 / AI-032:** The accepted presentation model/renderer and its tests have not changed since acceptance; compare from the accepted code HEAD to the current HEAD shows only an 11-line report addendum. The branch is one commit behind current main. Ali was asked in PR comment #7680993919 to normal-merge main, update report/PR metadata, and rerun Android PR/push/CodeQL on the resulting exact HEAD.
+- **#176 / KH-015:** The accepted implementation has not changed since acceptance; compare shows only an 11-line report addendum. The branch is one commit behind current main. Khaled was asked in #7680994371 to normal-merge main and rerun all exact-head checks.
+- **#177 / KH-016:** The accepted implementation has not changed since acceptance; compare shows only an 11-line report addendum. The branch is one commit behind current main. Khaled was asked in #7680994839 to normal-merge main and rerun all exact-head checks.
+- **#178 / KH-017:** The latest diff removes the semantic CLEANUP/DUPLICATES alias by mapping sections to rendered screens and publishing only SEARCH/LIBRARY. The latest Android/CodeQL checks pass. However, the production MoreHubProductionRenderer still does not consume the accepted MoreHubUiPresentation/MoreHubUiRenderer from #171. Keep #178 open; after #171 is merged, normal-sync main and integrate the shared presentation contract/renderer, or document a concrete architecture that does not leave the accepted component orphaned. Salem's request is in #7680995312.
+- **#200 / SD-008:** Full diff review found the bounded production change routes the pre-restore safety snapshot through AtomicBackupFileWriter.write(); the two tests verify a complete checksum-valid snapshot after successful restore and after an injected restore failure. No database schema, account data, OpenList, signing, or package identity changes were observed. The branch is current with main and all three checks pass. Its PR body still says CI PENDING and cites an obsolete base SHA, so Buffy was asked to append the current base/HEAD/run evidence to the report and PR body, then rerun checks on the report-bearing HEAD (#7680995767). No acceptance until metadata and exact-head CI are reconciled.
+- **#201 / SD-006:** Full review of RemoteLibraryScanner, RemoteScanService, ScanControlGate and tests found the beginRun generation is prepared before scanner publication; pending pause/cancel are applied on attach and cleared on detach; deterministic tests cover pre-publication requests and no leakage to the next run. No additional functional blocker was found in the reviewed scope. The branch is one commit behind main; Buffy was asked to normal-merge main, reconcile report/PR metadata, and rerun checks (#7680996351).
+- **#203 / SAH-004:** Separating Lint and assembleDebug from the unit-test step closes the prior shell-fallback masking of those tasks. However, the current retry retries every test failure; a transient assertion/race could pass on retry and hide a flaky test. Saleh was asked to retry only when logs match MavenArtifactFetcher + IOException/dependency-fetch failure, and fail immediately for other test failures. The branch is also behind current main; normal sync and fresh exact-head CI are required (#7680996727).
+- **#204 / SAH-005:** Its append-only documentation correctly records the #199 merge, but now contains superseded statuses for #200/#201/#203/#178. Salem recorded the reconciliation requirement in #7680997209. Do not merge this snapshot until the owner fixes and current exact-head CI passes.
+
+### 12.4 Mainline and compatibility checks
+
+- The #199 merge changed AtomicBackupFileWriter and ScheduledBackupService plus their tests/report. The reviewed #200 branch is based on this current main and explicitly verifies the short-write length guard is present and used by BackupManager.restore().
+- #201's changed files are scanner/service/control-gate code and associated tests/report; #199's backup changes do not overlap those paths, but the branch still must normal-sync to current main before merge.
+- #203 changes only the Android CI workflow and its report; it must be synced against current main so no later workflow hardening is lost.
+- #171/#176/#177 are each one commit behind main; their accepted code was unchanged after acceptance, but current-main synchronization and exact-head CI remain mandatory.
+- #178 touches MainActivity and the More hub host; it must be merged only after the AI-032 dependency is available and the integration is reviewed as a single production route/render path.
+- No reviewed PR in this checkpoint was merged. No branch owned by Ali, Khaled, Buffy, or Saleh was modified by Salem.
+
+### 12.5 Deferred verification
+
+No local Gradle build or real-device test was performed by Salem. The evidence in this report is from GitHub diffs, compare results, and Actions runs only. Android physical-device UI, live SAF provider, live OpenList, playback, install/upgrade, and real backup/restore remain NOT_RUN until Prompt 17.
