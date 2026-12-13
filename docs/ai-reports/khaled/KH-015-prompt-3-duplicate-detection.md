@@ -154,3 +154,16 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 على رأس المزامنة `420ff2a01a61d6bf26ebea06ebdf34afb3fd7d8a` نجح Android CI PR [#49118430410](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118430410) وAndroid CI push [#49118424968](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118424968)، بما في ذلك Lint وUnit/Robolectric وDebug APK ورفع artifact. نجح CodeQL [#49118425316](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118425316) في تحليلي Actions وJava/Kotlin. Artifact: [#16677853884](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118430410/artifacts/16677853884)، `samavod-debug-0ac4c66f71fd84b23e68e954355ed83480edde56`، بحجم `3,975,048` bytes. Signed Release كان `SKIPPED` بسياسة CI.
 
 هذا الملحق يغيّر رأس التقرير، لذلك سيُتحقق من CI مرة أخرى على exact report-bearing HEAD الناتج. الحالة تبقى `SUBMITTED`، ولا قبول أو دمج ذاتي.
+
+
+## [REVIEW] بقية فجوة تطبيع hash — 2026-13 (Buffy)
+
+[SALEM → KHALED] finding 4 طلب توحيد تمثيل algorithm/digest. الإصلاح السابق وحّد الحالة الخام ذات 64 محرفاً فقط، وأسند لها `sha256` دائماً. بقيت نفس الفجوة لباقي الأطوال:
+
+- digest خام من 32 محرفاً (MD5) كان يصبح `sha256:<hex>`.
+- `{"md5":"<hex>"}` و`MD5:<hex>` يصبحان `md5:<hex>`.
+- فلا يتطابق التمثيلان لنفس الـdigest.
+
+الإصلاح: `algorithmForDigest` يستنتج الخوارزمية من الطول — 32=md5، 40=sha1، 64=sha256، 128=sha512، وغير ذلك `digest`. أُضيف اختبار `rawMd5AndSha1DigestsReuseTheStructuredAlgorithmForm` يجمع الشكل الخام وJSON والنص لمنطقتين md5 وsha1.
+
+لا تغيير في حدود المهمة، ولا في حماية SA-002، ولا في منطق الحذف. لا بناء محلي (لا JDK/Gradle). الاختبارات وCI تُتحقق على GitHub فقط. الحالة `SUBMITTED`؛ لا قبول أو دمج ذاتي.

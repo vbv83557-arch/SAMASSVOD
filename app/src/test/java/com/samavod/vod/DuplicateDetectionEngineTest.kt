@@ -36,6 +36,26 @@ class DuplicateDetectionEngineTest {
     }
 
     @Test
+    fun rawMd5AndSha1DigestsReuseTheStructuredAlgorithmForm() {
+        val md5 = "e".repeat(32)
+        val sha1 = "f".repeat(40)
+        val result = DuplicateDetectionEngine().scan(listOf(
+            file("md5-raw.bin", "/md5-raw.bin", 10, md5.uppercase()),
+            file("md5-json.bin", "/md5-json.bin", 11, "{\"md5\":\"$md5\"}"),
+            file("md5-text.bin", "/md5-text.bin", 12, "MD5:$md5"),
+            file("sha1-raw.bin", "/sha1-raw.bin", 20, sha1),
+            file("sha1-json.bin", "/sha1-json.bin", 21, "{\"algorithm\":\"SHA1\",\"digest\":\"$sha1\"}"),
+        ))
+
+        assertEquals(DuplicateScanStatus.COMPLETED, result.status)
+        assertEquals(2, result.groups.size)
+        assertTrue(result.groups.all { it.level == DuplicateMatchLevel.HASH })
+        assertEquals(listOf(3, 2), result.groups.map { it.items.size }.sortedDescending())
+        assertTrue(result.groups.any { it.confidenceLabel == "hash:md5:$md5" })
+        assertTrue(result.groups.any { it.confidenceLabel == "hash:sha1:$sha1" })
+    }
+
+    @Test
     fun nameAndSizeIsOnlyAWeakCandidateAndNameAloneDoesNotMatch() {
         val result = DuplicateDetectionEngine().scan(listOf(
             file("Movie.mkv", "/a/Movie.mkv", 100),
