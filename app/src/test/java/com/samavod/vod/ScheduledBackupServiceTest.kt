@@ -212,14 +212,14 @@ class ScheduledBackupServiceTest {
 
         // JobScheduler stops the job before the single worker picks the task up.
         assertTrue(coordinator.stop())
-        assertEquals("run finished exactly once at stop", 1, finishes.get())
+        assertEquals("no jobFinished after onStopJob", 0, finishes.get())
         assertFalse("guard released even though worker never ran", coordinator.isBusy)
         assertTrue("queued future cancelled", submitter.submitted.single().second.cancelled)
 
         // Even if the executor later drains the cancelled task, no work/finish repeats.
         submitter.runAll()
         assertEquals(0, workRuns.get())
-        assertEquals(1, finishes.get())
+        assertEquals("stopped run still owes no jobFinished", 0, finishes.get())
 
         // A later job is accepted (guard did not leak) and runs to completion.
         val acceptedAgain = coordinator.start(
@@ -307,15 +307,105 @@ class ScheduledBackupServiceTest {
 
             allowCloseLatch.countDown()
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-            while (finishes.get() == 0 && System.nanoTime() < deadline) {
+            while (coordinator.isBusy && System.nanoTime() < deadline) {
                 Thread.sleep(10)
             }
-            assertEquals("worker finished exactly once", 1, finishes.get())
+            assertEquals("stopped run never calls jobFinished", 0, finishes.get())
             assertEquals(1, workRuns.get())
             assertFalse("guard released by worker finally", coordinator.isBusy)
         } finally {
             allowCloseLatch.countDown()
             closingLatch.countDown()
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun jobFinishedIsReportedOnceForAnUnstoppedRun() {
+        val coordinator = ScheduledBackupRunCoordinator()
+        val submitter = FakeSubmitter()
+        val finishes = AtomicInteger(0)
+        val workRuns = AtomicInteger(0)
+
+        val accepted = coordinator.start(
+            taskFactory = { token ->
+                Runnable {
+                    if (!coordinator.markStarted(token)) return@Runnable
+                    try {
+                        workRuns.incrementAndGet()
+                    } finally {
+                        coordinator.finish(token)
+                    }
+                }
+            },
+            submit = submitter::submit,
+            onFinish = { finishes.incrementAndGet() }
+        )
+        assertTrue(accepted)
+
+        submitter.runAll()
+
+        assertEquals(1, workRuns.get())
+        assertEquals("an unstopped run reports jobFinished exactly once", 1, finishes.get())
+        assertFalse(coordinator.isBusy)
+    }
+
+    @Test
+    fun lifecycleStopWhileRunningThenReleaseFinishesWithoutJobFinished() {
+        // Full onStartJob -> onStopJob -> worker cleanup order for one run.
+        val coordinator = ScheduledBackupRunCoordinator()
+        val executor = Executors.newSingleThreadExecutor()
+        val finishes = AtomicInteger(0)
+        val startedLatch = CountDownLatch(1)
+        val interruptedLatch = CountDownLatch(1)
+        val releaseLatch = CountDownLatch(1)
+        try {
+            assertTrue(
+                coordinator.start(
+                    taskFactory = { token ->
+                        Runnable {
+                            if (!coordinator.markStarted(token)) return@Runnable
+                            try {
+                                startedLatch.countDown()
+                                releaseLatch.await(10, TimeUnit.SECONDS)
+                            } catch (_: InterruptedException) {
+                                interruptedLatch.countDown()
+                                // Cleanup keeps the guard until the worker's finally runs.
+                                Thread.sleep(200)
+                            } finally {
+                                coordinator.finish(token)
+                            }
+                        }
+                    },
+                    submit = { runnable -> executor.submit(runnable) },
+                    onFinish = { finishes.incrementAndGet() }
+                )
+            )
+            assertTrue(startedLatch.await(10, TimeUnit.SECONDS))
+
+            assertTrue(coordinator.stop())
+            assertTrue(interruptedLatch.await(10, TimeUnit.SECONDS))
+            assertEquals("onStopJob must not call jobFinished", 0, finishes.get())
+
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+            while (coordinator.isBusy && System.nanoTime() < deadline) Thread.sleep(10)
+            assertFalse("worker cleanup released the guard", coordinator.isBusy)
+            assertEquals("still no jobFinished after cleanup", 0, finishes.get())
+
+            // The next accepted run reports jobFinished exactly once, so the stop did not leak state.
+            assertTrue(
+                coordinator.start(
+                    taskFactory = { token -> Runnable { coordinator.markStarted(token); coordinator.finish(token) } },
+                    submit = { runnable -> executor.submit(runnable) },
+                    onFinish = { finishes.incrementAndGet() }
+                )
+            )
+            val nextDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+            while (finishes.get() == 0 && System.nanoTime() < nextDeadline) Thread.sleep(10)
+            assertEquals(1, finishes.get())
+            assertFalse(coordinator.isBusy)
+        } finally {
+            releaseLatch.countDown()
             executor.shutdownNow()
         }
     }

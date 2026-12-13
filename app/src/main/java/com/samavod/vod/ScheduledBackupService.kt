@@ -80,12 +80,17 @@ internal fun persistScheduledBackup(
 /**
  * Single-run guard for scheduled backups. Each accepted run ends exactly once: by
  * [stop] when the worker never started, or by the worker's [finish] after cleanup.
+ *
+ * [stop] is onStopJob. JobScheduler already owns a job it stopped, so a stopped run
+ * never calls jobFinished: Android forbids it after onStopJob. [finish] therefore reports
+ * to [onFinish] only when the run ended on its own.
  */
 internal class ScheduledBackupRunCoordinator {
     private val lock = Any()
     private var activeToken = 0L
     private var nextToken = 0L
     private var started = false
+    private var stopped = false
     private var future: Future<*>? = null
     private var finishAction: (() -> Unit)? = null
 
@@ -102,6 +107,7 @@ internal class ScheduledBackupRunCoordinator {
             val token = ++nextToken
             activeToken = token
             started = false
+            stopped = false
             future = null
             finishAction = onFinish
             future = try {
@@ -135,30 +141,30 @@ internal class ScheduledBackupRunCoordinator {
             activeToken = 0L
             started = false
             future = null
-            action = finishAction
+            // A stopped run owes no jobFinished; JobScheduler already recorded the stop.
+            action = if (stopped) null else finishAction
             finishAction = null
+            stopped = false
         }
         action?.invoke()
     }
 
     fun stop(): Boolean {
-        var action: (() -> Unit)? = null
         var toCancel: Future<*>? = null
         synchronized(lock) {
             if (activeToken == 0L) return false
+            stopped = true
             toCancel = future
             if (!started) {
-                // The worker never began, so nothing else will complete this run.
-                // Claim completion here (exactly once) and release the guard.
+                // The worker never began, so nothing else will release the guard.
+                // The stopped job is already complete from JobScheduler's point of view.
                 activeToken = 0L
                 future = null
-                action = finishAction
                 finishAction = null
             }
             // Started: leave completion to the worker's finally in finish().
         }
         toCancel?.cancel(true)
-        action?.invoke()
         return true
     }
 }
@@ -215,8 +221,9 @@ class ScheduledBackupService : JobService() {
     }
 
     override fun onStopJob(params: JobParameters): Boolean {
-        // Before worker start: completes the run and releases the guard here.
-        // While running: only interrupts; the worker's finally finishes the run.
+        // Before worker start: releases the guard here. While running: only interrupts; the
+        // worker's finally releases the guard. Neither path calls jobFinished, because Android
+        // forbids jobFinished after onStopJob. Returning true asks for a reschedule.
         coordinator.stop()
         return true
     }

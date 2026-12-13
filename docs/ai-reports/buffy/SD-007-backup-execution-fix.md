@@ -63,3 +63,26 @@ Kept on purpose: the per-run token, because a cancelled worker must not finish a
 - **NOT_RUN:** real device JobScheduler / SAF destination backup (Prompt 17).
 
 No secrets, no schema change, no package/signature identity change.
+
+## [SUBMITTED] Salem review follow-up: onStopJob vs jobFinished — 2026-12-13
+
+[SALEM → BUFFY] طلب Salem في #77 (تعليق 7674607594) حسم دلالة `onStopJob` مقابل `jobFinished` وإضافة اختبار lifecycle.
+
+الفجوة: كان `ScheduledBackupRunCoordinator.stop()` (أي `onStopJob`) يترك الإنهاء للـworker عندما يكون قد بدأ، ثم كان الـworker يستدعي `finish()` فيسجّل `jobFinished(params,false)`. وثائق Android تمنع `jobFinished` بعد `onStopJob`، لأن JobScheduler يملك المهمة الموقوفة. و`stop()` قبل بدء الـworker كان يستدعي `onFinish` أيضاً، وهو نفس الخطأ في مسار آخر.
+
+القاعدة المعتمدة الآن:
+
+- `onStartJob` → worker يكمل طبيعياً → `finish(token)` يستدعي `jobFinished` **مرة واحدة**.
+- `onStopJob` → `stop()` يسجّل `stopped=true`:
+  - قبل بدء الـworker: يُحرَّر الحارس هنا، ولا `jobFinished`.
+  - بعد بدء الـworker: إيقاف/مقاطعة فقط، والـworker يحرّر الحارس في `finally` عبر `finish()` الذي يتخطى `jobFinished` لأن التشغيل موقوف.
+- `stop()` لا يستدعي `onFinish` في أي مسار، والـflag `stopped` يُصفَّر عند بدء تشغيل جديد.
+- `onStopJob` يبقى `true` لطلب إعادة الجدولة.
+
+اختبارات lifecycle:
+
+- `jobFinishedIsReportedOnceForAnUnstoppedRun` — تشغيل بلا إيقاف يسجّل `jobFinished` مرة واحدة.
+- `lifecycleStopWhileRunningThenReleaseFinishesWithoutJobFinished` — الترتيب الكامل `onStartJob` → `onStopJob` → تنظيف العامل: لا `jobFinished`، والحارس يُحرَّر، والتشغيل التالي يعمل ويبلّغ مرة واحدة.
+- تحديث `stopBeforeWorkerStartReleasesGuardAndLaterRunIsAccepted` و`stopWhileRunningDoesNotReleaseGuardEarlyOrAllowOverlap` ليعكسا القاعدة الجديدة (صفر `jobFinished` بعد الإيقاف).
+
+حدود المهمة لم تتغير: لا تغيير في قاعدة البيانات أو الواجهة أو الكتابة الذرية. لا بناء محلي (لا JDK/Gradle)؛ Android CI وCodeQL على exact HEAD في وصف PR #199. اختبار JobScheduler الحقيقي على جهاز يبقى NOT_RUN حتى Prompt 17.
