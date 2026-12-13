@@ -230,3 +230,17 @@ The authorized deliverables are the three audit-only PRs. Implementation PRs #17
 
 ### Gate decision
 All three owner queues are formally closed, but the review batch is **not accepted**. No feature/audit PR is merged. The merge gate remains closed until AI-032 report reconciliation, KH-014 and KH-016 fixes, exact-head metadata/CI reconciliation, full-diff/security/data/compatibility review, and the required Main CI sequence are complete. Prompt 17 real-device, live SAF/OpenList, playback, install/upgrade, and backup/restore remain NOT_RUN.
+
+
+---
+
+## تصحيح نتيجة CI على تقرير متابعة سالم — 2026-12-13 (append-only)
+
+- **Exact report-bearing HEAD قبل هذا الملحق:** `c30304f6a573f8362a13523b88c3578aa05be0b6` على `ai/salem/prompt-0-5-batch-review-followup`.
+- **Android CI run #49099111686 — attempt 1:** FAILURE داخل `:app:testDebugUnitTest`. فشلت عدة اختبارات غير مترابطة في `MavenArtifactFetcher.java:129` مع `ExecutionException` و`IOException` من `HttpURLConnection`. السجل لا يثبت HTTP status أو dependency محددة؛ لذلك لا أصنفها كفشل assertions وظيفية ولا أنسبها إلى 429 دون دليل.
+- **Android CI run #49099111686 — attempt 2 (failed jobs only):** SUCCESS على SHA نفسه. Unit tests and debug APK = SUCCESS؛ Signed release APK = SKIPPED حسب سياسة pull_request.
+- **Debug artifact:** #16673644852، `samavod-debug-ef1a39872d45bfc2840e286aa55389cf9b984ec7`, 3,966,022 bytes، SHA-256 `8bd8b711d7d61094afd5694164bb9efc0e0cb0f458a2f4f01062da74feecfe53`.
+- **CodeQL على SHA نفسه:** Analyze(actions) SUCCESS، Analyze(java-kotlin) SUCCESS، وCodeQL summary SUCCESS.
+- **الدلالة:** إعادة المحاولة نجحت دون تعديل source أو tests؛ وهذا يرجح أن فشل المحاولة الأولى كان عارضاً في جلب مورد اختبار/اعتماد خارجي، لكنه لا يثبت سبب HTTP الدقيق.
+- **هذا الملحق ينشئ HEAD جديداً**؛ لذلك لا تُنقل إليه نتائج CI/CodeQL أعلاه. يلزم تشغيل Android CI وCodeQL على exact report-bearing HEAD الجديد قبل اعتماد PR #198.
+- لا تغيير في كود التطبيق أو الاختبارات أو DB أو التوقيع أو بيانات المستخدم. PR #198 يبقى Draft/Open وغير مدمج.
