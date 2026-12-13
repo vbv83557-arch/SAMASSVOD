@@ -239,7 +239,8 @@ class ScheduledBackupServiceTest {
         assertTrue("later run accepted after stop-before-start", acceptedAgain)
         submitter.runAll()
         assertEquals(1, workRuns.get())
-        assertEquals(2, finishes.get())
+        // Only the second run completes on its own; the stopped run owes no jobFinished.
+        assertEquals(1, finishes.get())
         assertFalse(coordinator.isBusy)
     }
 
