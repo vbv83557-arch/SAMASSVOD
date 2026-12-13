@@ -77,3 +77,12 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 ## [VERIFIED] Metadata correction CI result — 2026-12-13
 
 على exact report-bearing HEAD `090134f9bfe42c336460003da215029d8a268e91` نجح Android CI [#49088037791](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088037791) وCodeQL [#49088033060](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088033060). مرّت scope guard وLint وUnit/Robolectric وDebug APK وartifact upload وتحليلات CodeQL. Artifact: `16664982634`، `samavod-debug-18b9e5a6df260f559508b9ca8ba66256c9071acb`، `3,977,706` bytes.
+
+## [VERIFIED] Final exact-head metadata reconciliation — 2026-12-13
+
+- Current report-bearing/source HEAD before this append-only supplement: `23c60f4a737b99f02d5cefb120645f5bcc004e7b` on `ai/khaled/prompt-3-duplicate-detection`.
+- Android CI [#49088502033](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088502033): `SUCCESS` on that exact HEAD.
+- CodeQL [#49088497421](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088497421): `SUCCESS` on that exact HEAD.
+- No application code or tests changed in this supplement; local Gradle remains `BLOCKED`, and device/OpenList/SAF live tests are `NOT_RUN` until Prompt 17. Signed Release is `SKIPPED` for pull_request. Destructive duplicate cleanup remains governed by SA-002 and is not reimplemented here.
+
+إضافة هذا الملحق توثيقية append-only، وتحتاج CI جديداً على رأس التقرير الناتج قبل قرار Salem النهائي.
