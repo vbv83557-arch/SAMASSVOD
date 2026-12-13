@@ -258,3 +258,13 @@ PR #202 / هذا التقرير: exact HEAD السابق `cbce1f195a3107efb1bb34
 - **PR #203 / SAH-004**: تحققت الآن من أن Android PR #49156540416 وAndroid push #49156516297 وCodeQL #151215452028 جميعها SUCCESS على exact HEAD `9e14801a58b3777e54dda9bcf972b057269bc1f8`; Signed Release SKIPPED. هذا يصحح وصف IN_PROGRESS/NEUTRAL وقت التعليق الأول. قرار CHANGES_REQUIRED لا يتغير لأن بنية shell قد تخفي فشل Lint أو assembleDebug حتى مع نجاح هذه التشغيلات.
 - **PR #202 / report HEAD السابق**: على `69b0c05d30c5798ace3656151af48bde2309c880` التعيين الصحيح هو PR #49157163237، Push #49157158242، Dynamic #49157158127. جميعها كانت IN_PROGRESS عند آخر قراءة؛ CodeQL check-run neutral في لقطة check-runs.
 - **PR #202 / current report HEAD**: `8e19031a109063fbb4528afe8f7cb6c2fd2e2ed7`. Android PR #49157337403 وDynamic #49157337854 ما زالا IN_PROGRESS عند الفحص، وSigned Release SKIPPED. لا يوجد ادعاء نجاح لهذه الرؤوس حتى تكتمل.
+
+
+## 11. Post-merge gate and final report CI — 2026-12-13 (append-only)
+
+- PR #199 / SD-007 was squash-merged as `668ec83928a0dcf7e522b9e0d98eae6942281d70`.
+- Main CI completed successfully on that exact merge SHA: Android CI push run #49157585166 = SUCCESS; Dynamic/CodeQL run #49157583962 = SUCCESS. This opens the dependency gate for #200; it does not itself accept or merge #200.
+- PR #200 remains open on exact HEAD `2bc921e0d42b1ecb5b64824d05c20ffd9300446f`, still based on the pre-merge main SHA `bcfbe7d64b9d48583dc9bccc3fd0f42d23463959` at the time of this check. Its prior PR CI #49151957175 succeeded on that older HEAD, but must not be reused as evidence for a post-sync head. Buffy was instructed in PR #200 to normal-merge current main, verify the writer's short-write length guard, update report/PR description, and rerun Android PR/Push/CodeQL on the exact resulting HEAD.
+- PR #202 current report HEAD is `cd0b9f77611d6f90573a58f927a6be2c2699061c`; Android PR #49157401008, Android push #49157395999, and Dynamic/CodeQL #49157396143 all completed SUCCESS on this exact SHA. This supersedes the earlier pending/cancelled run notes for older report heads.
+- The next merge remains blocked on Buffy delivering the post-sync #200 revision and Salem reviewing its complete diff and exact-head CI. Other findings remain: #178 CLEANUP/DUPLICATES semantic alias; #201 deterministic pendingCancel/pendingPause service tests; #203 shell fallback can mask Lint/assemble failures.
+- No real-device Android, live SAF provider, live OpenList, playback, install/upgrade, or real restore test was performed in this cycle; these remain NOT_RUN pending Prompt 17. No local Gradle build is claimed.
