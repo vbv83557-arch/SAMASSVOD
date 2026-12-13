@@ -52,3 +52,19 @@
 **تصحيح دقة:** التغيير في هذا PR لا يقتصر على Gradle SHA؛ فهو أيضاً يوسع push trigger إلى `main` و`ai/**`. لم تتغير خطوات البناء أو إصدار Gradle أو شروط التوقيع. لذلك فإن عبارة «لم تتغير triggers» في القسم التاريخي أعلاه غير دقيقة، ويُقرأ هذا الملحق كتوضيح حاكم.
 
 هذه النتائج تثبت نجاح Android CI على exact HEAD المذكور، لكنها لا تعني قبول PR #190 أو دمجه. PR ما زال Draft/Open؛ لا دمج قبل اكتمال طوابير علي وخالد وسعود ومراجعة سالم المستقلة للدفعة.
+
+
+---
+
+## Independent verification and CI-causality clarification — 2026-12-13
+
+This addendum refines the earlier root-cause wording without deleting historical evidence.
+
+- **Current PR #190 HEAD:** `e875db6bf36367a74e312ca06945b7b1c2c3410f`.
+- **Android CI:** run #49003240269 SUCCESS on that exact HEAD; Unit tests and Debug APK job passed. Signed Release was SKIPPED under the pull_request policy.
+- **CodeQL:** Analyze(actions) and Analyze(java-kotlin) both SUCCESS on that exact HEAD.
+- **New Gradle Action pin:** `e8fca55a592a1b6a1217db26eec54c8faaf5aceb` was independently fetched from upstream `gradle/actions`; `setup-gradle/action.yml` exists at that exact commit.
+- **Main baseline:** main remains `d1edfd446921fc94b4d33803af8e941351798714`. Android workflow_dispatch run #49001748738 SUCCESS on that exact SHA, including Signed Release; dynamic run #48996848015 also SUCCESS on the same SHA. Push run #48996849223 ended `startup_failure`.
+- **Causality correction:** the old Gradle SHA `0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d` currently fails upstream commit lookup, but the successful workflow_dispatch and dynamic runs on the same main SHA mean the push-event `startup_failure` is **not proven** to have been caused by that reference. No runner/job evidence establishes that causal link. The defensible finding is that the old action pin is currently unresolvable by the upstream commit API and should be replaced; the root cause of run #48996849223 remains unconfirmed.
+- **Trigger-scope clarification:** PR #190 changes two things: (1) the setup-gradle action pin, and (2) the push trigger to include `ai/**`. The second change may produce a push CI run as well as the pull_request CI run for the same commit once a team branch has an open PR. This is intentional only if pre-PR branch validation is required; otherwise it is duplicate pipeline work and should be evaluated separately. No app code, Gradle version, signing condition, or secrets were changed.
+- **Decision:** PR #190 remains OPEN/DRAFT and unmerged. Its exact-head CI is green, but that is not acceptance. The team batch gate remains closed until all owner queues and review findings are closed; after that, review the full workflow diff and verify Main CI after any eventual merge.
