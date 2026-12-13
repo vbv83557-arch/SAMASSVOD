@@ -77,3 +77,14 @@ PR #181 at HEAD `ba0d32b5ceedaec8ae1bcedf5a0f054fb6b7eeb1` contains a proposed f
 - **This supplement:** docs-only append-only closeout on the same audit branch. No production code, no tests, and no change to executive PR #181. Findings F1–F3 are unchanged. This commit creates a new exact HEAD; its own fresh in-repository CI must pass before QUEUE_COMPLETE is declared in the PR. No CI result is transferred between HEADs.
 - **NOT_RUN:** real device JobScheduler / SAF destination backup (Prompt 17); local test execution (docs-only PR).
 - **Status:** SUBMITTED / UNDER_PRIMARY_REVIEW. No self-acceptance, no self-merge. No secrets included.
+
+## Metadata correction supplement — Salem review 6315292703 (2026-12-12)
+
+- **Requested by:** Salem review 6315292703 on PR #183 and Issue #77 comment 7659449260.
+- **Exact HEAD immediately preceding this commit:** `38910f60ff33ebb1be23cbe065a3ab0fd2f41e14` (branch `ai/saud/sd-007-backup-execution-audit`, base `main` @ `d1edfd446921fc94b4d33803af8e941351798714`).
+- **[VERIFIED] In-repository CI on that exact preceding HEAD:** Android run [49022280537](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49022280537) SUCCESS — "Unit tests and debug APK" success, "Signed release APK" skipped (expected on PRs); CodeQL run [49022276051](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49022276051) SUCCESS — "Analyze (java-kotlin)" success, "Analyze (actions)" success. No CI result is transferred to this supplement's HEAD.
+- **Correction:** this appends the exact current SHA and run evidence that the PR body/report previously lacked (the PR body still named older HEAD `05ac561ca6a0b32a81b4701dec2420da25a055a2` and described exact-head CI as blocked). All historical text above is preserved unchanged; the prior 403 / SAMASSVOD_CI-only limitation was a previous-session constraint and is superseded for the preceding HEAD by the successful in-repository CI read above.
+- **Unchanged:** findings F1 (silent short write promoted without length check), F2 (history recorded without verifying promoted file), and F3 (duplicate `onStartJob` queued; setup failure can skip `jobFinished`) remain applicable on current `main`; no production code, no new tests in this audit PR; executive PR #181 untouched/preserved.
+- **This commit** is docs-only and creates a new exact HEAD; fresh in-repository CI on that new HEAD must pass before the formal QUEUE_COMPLETE announcement in Issue #77. No PASS is transferred between HEADs.
+- **NOT_RUN:** real device JobScheduler / SAF destination backup (Prompt 17); local test execution (docs-only PR).
+- **Status:** SUBMITTED / UNDER_PRIMARY_REVIEW. No self-acceptance, no self-merge. No secrets included.
