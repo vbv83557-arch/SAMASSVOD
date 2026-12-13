@@ -162,3 +162,12 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - Debug artifact: [#16669648489](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099897498/artifacts/16669648489), `samavod-debug-229f17c0f0077029c7055c932d67ed430a6b10e8`, 3,964,930 bytes.
 - CodeQL [#49099893881](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099893881): SUCCESS on the same HEAD. Signed Release: SKIPPED by pull-request policy.
 - هذا الملحق يثبت CI للرأس الوظيفي؛ سيُتحقق مرة أخيرة من الرأس الناتج عن هذا الملحق نفسه.
+
+
+## [SUBMITTED] Active-duplicate retry safety correction — 2026-12-13
+
+استجبت لملاحظة Salem في PR #177 comment `7671438316` ضمن allowlist KH-016. عند محاولة `retry(originId)` بينما توجد عملية مطابقة نشطة، لا يعيد `OperationQueue` معرف العملية النشطة كأنه retry ناجح؛ بل ينظف `retryInFlight` ويرجع `null`. يبقى الأصل في حالته `Failed`، وتظل إعادة المحاولة اللاحقة ممكنة بعد انتهاء العملية النشطة. أما retry الذي ينشئ مهمة جديدة فعلياً فيستمر في ربط المهمة الجديدة بالأصل ومعالجة الإكمال كالمعتاد.
+
+حُدّث الاختبار الحتمي `retryDedupReleasesGuardAndAllowsLaterRetryAfterActiveTaskCompletes` ليثبت رفض retry أثناء النشاط، بقاء الأصل `Failed`، ثم قبول retry لاحق بعد إكمال العملية النشطة وتحول الأصل إلى `Retried`. الملفات المسموحة المتغيرة هي `OperationQueue.kt` و`OperationQueueTest.kt` وهذا التقرير فقط؛ لا تغيير في ScanDatabase أو schema أو UI أو ملفات مالكين آخرين.
+
+`git diff --check` مطلوب/مراجع قبل الدفع. الاختبارات المحلية وAPK: `BLOCKED` لعدم توفر Gradle wrapper أو executable في Sandbox. يلزم Android CI وCodeQL على exact final HEAD بعد الدفع. اختبارات الجهاز الفعلي وOpenList/SAF الحي: `NOT_RUN` ومؤجلة إلى Prompt 17. الحالة تبقى `SUBMITTED`؛ لا قبول ذاتي ولا دمج، والقرار لسالم.

@@ -249,7 +249,7 @@ class OperationQueueTest {
         }
         assertTrue("The matching active task should start", activeStarted.await(5, TimeUnit.SECONDS))
 
-        assertEquals("Retry should deduplicate onto the active task", activeId, dbQueue.retry(originalId))
+        assertNull("Retry must be rejected rather than reported as another task", dbQueue.retry(originalId))
         assertEquals("The origin remains failed until a retry really succeeds", "Failed", database!!.tasks().first { it.id == originalId }.status)
 
         releaseActive.countDown()

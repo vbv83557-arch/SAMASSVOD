@@ -76,7 +76,10 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
         return try{
             val work=workFor(task) ?: run { retryInFlight.remove(id); return null }
             val retryId=enqueueInternal(task.type,task.source,task.target,task.total,id in safeRetryAfterProgress||persistedRetryIsSafe(task),task.resumePayload,db.operationAccounts(task.id).toSet(),db.operationScopeKnown(task.id),id,work)
-            if (retryOriginByTask[retryId] != id) retryInFlight.remove(id)
+            if (retryOriginByTask[retryId] != id) {
+                retryInFlight.remove(id)
+                return null
+            }
             retryId
         }catch(error:Throwable){
             retryInFlight.remove(id)
