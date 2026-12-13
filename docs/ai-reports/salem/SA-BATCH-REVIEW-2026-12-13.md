@@ -69,3 +69,17 @@ Posted review follow-up to Issue #77 in comment [#7669330969](https://github.com
 - Merge only one PR at a time after acceptance; wait for successful Main CI on the resulting exact main SHA before the next merge.
 - Preserve all historical branches, reports, PRs and comments. No force-push, rebase, or cross-owner edits.
 - Real-device Android, live SAF/OpenList, playback, install/upgrade and backup/restore tests remain NOT_RUN until Prompt 17. Local Gradle execution by the agents was reported BLOCKED where noted; CI is not a substitute for device/live QA.
+
+
+## Append-only correction — KH-016 cancellation race follow-up (2026-12-13)
+
+After the initial checkpoint above, a further inspection of the final `OperationQueue.kt` patch identified a separate enqueue/cancel race:
+
+- In the `Waiting` cancellation path, `cancel()` removes `activeKeys[key]` before it updates the persisted task to `Cancelled`.
+- `cancel()` does not share the synchronization lock used by `enqueueInternal()`.
+- An enqueue interleaving between those operations can miss the in-memory key, observe the old task still in `Waiting`, and return its ID. The cancellation then marks that task `Cancelled`, leaving the new caller with a terminal task ID.
+- This is distinct from the already-fixed terminal-status-before-finally cleanup race.
+
+Salem recorded the preliminary finding and requested Khaled to make the cancellation state transition and active-key index consistent relative to enqueue, add a deterministic regression test for this interleaving, update the report/PR, and rerun Android CI + CodeQL on the new exact report-bearing HEAD. Comment: [Issue #77 follow-up #7669348043](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7669348043).
+
+**Correction to the earlier checkpoint:** KH-016 is not yet clear of review findings. Khaled's queue-complete announcement is superseded for KH-016 until this follow-up is resolved and verified. No change was made to Khaled's branch or report by Salem. PR #177 remains OPEN/DRAFT/SUBMITTED; no acceptance or merge decision has been issued.
