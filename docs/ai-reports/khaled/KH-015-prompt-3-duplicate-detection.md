@@ -142,3 +142,8 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - Debug artifact: [#16675097019](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49111570987/artifacts/16675097019)، `samavod-debug-2ab1cbe111132f7003cfa303153345ac8d9c8663`، الحجم `3,974,879` bytes.
 
 إضافة هذا الدليل تغيّر رأس التقرير؛ سيُعاد تشغيل Android CI وCodeQL على exact report-bearing HEAD الناتج. الحالة تبقى `SUBMITTED`، ولا merge أو self-approval. Device/OpenList/SAF live tests تبقى `NOT_RUN` حتى Prompt 17.
+
+
+## [SUBMITTED] Normal main synchronization — 2026-12-13
+
+تحرك `main` إلى `b7b1e70d73ba2af383fd479cef593a0d83f70a2a` بعد إصلاح workflow في PR #190. تمت مزامنة فرع KH-015 بدمج عادي دون rebase أو force-push؛ رأس الفرع الناتج هو `d2dc367abea2c3babaf934fd7b294327758cc951`. الدمج أضاف فقط تغييرات main الخاصة بـworkflow وتقرير سالم، ولم يغير ملفات تنفيذ KH-015. ستُعاد فحوص Android CI وCodeQL على exact report-bearing HEAD التالي. الحالة تبقى `SUBMITTED`، والقبول والدمج من صلاحية سالم فقط.
