@@ -94,3 +94,14 @@ Android CI فشل على الرأس `848d82d4f17cf0be53f30cecb92790d0b9f50b5f` �
 السبب من مراجعة الاختبار: `stopBeforeWorkerStartReleasesGuardAndLaterRunIsAccepted` كان يتوقع `finishes == 2` بعد تشغيل ثانٍ ناجح، بينما التشغيل الأول أُوقف قبل أن يبدأ العامل، والقاعدة المعتمدة أن المسار الموقوف لا يستدعي `onFinish`/`jobFinished`. النتيجة الصحيحة هي `1` (التشغيل الثاني وحده). كان الخطأ في التوقع داخل الاختبار لا في السلوك.
 
 التصحيح: `assertEquals(1, finishes.get())` مع تعليق يوضح أن التشغيل الموقوف لا يستدعي `jobFinished`. لا تغيير في `ScheduledBackupService.kt` ولا في `ScheduledBackupRunCoordinator`. نتيجة CI على الرأس الجديد تُسجل في وصف PR #199، ولا أدّعي نجاحاً قبلها.
+
+---
+
+## ملحق reconciliation — 2026-12-13 (exact-head)
+
+- المهمة: SD-007
+- الرأس المرجعي الذي راجعه سالم: `42ae7d2dd824109b609e5b59463e8f09483dc8cb`
+- وصف PR كان يعرض رأساً أقدم؛ صُحّح، وهذا الملحق يطابق التقرير مع الرأس الحالي.
+- هذا الملحق لا يغيّر أي كود؛ يثبّت مطابقة التقرير مع الرأس الحالي append-only ويحفظ السجل السابق كما هو.
+- نتيجة Android CI وCodeQL على **الرأس النهائي الناتج عن هذا الملحق** تُسجَّل في وصف PR وتعليق التسليم، ولا تُنسب إلى رأس سابق.
+- جهاز Android فعلي، SAF حي، OpenList حي، playback، install/upgrade/restore: NOT_RUN حتى Prompt 17.
