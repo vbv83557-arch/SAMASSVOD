@@ -508,3 +508,14 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 هذا التوثيق يغير report-bearing HEAD مجدداً؛ يلزم تشغيل Android CI جديد على exact HEAD الناتج. لا تُنقل أي نتيجة سابقة إلى هذا الرأس.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. نطاق الملفات المصحح يقتصر على ملفات AI-032 الخمسة؛ سالم يملك قرار المراجعة والقبول والدمج.
+
+## External CI workflow blocker after scope cleanup — 2026-12-13
+
+[VERIFIED] أُعيد تشغيل Android CI بعد تصحيح النطاق، لكن GitHub أنهى run **49092313367** بحالة **startup_failure** قبل إنشاء أي Job (`jobs=[]`) على report-bearing HEAD السابق `1ffbb32355b8b8307e579ffee14b8d03dc918ac8`. لا توجد خطوات build/test ولا Artifact في هذا التشغيل؛ لا أسجل PASS أو فشل اختبار تطبيق.
+
+- Run: https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49092313367
+- Exact predecessor HEAD: `1ffbb32355b8b8307e579ffee14b8d03dc918ac8`.
+- PR #171 changed-files still excludes `.github/workflows/android-ci.yml`; the five-file AI-032 allowlist is preserved.
+- Salem-owned PR #190 is the separate owner for Android CI workflow repair. AI-032 will not edit or copy changes to that workflow. The current CI startup blocker must be resolved through the workflow owner's PR before a meaningful exact-head Android CI result can be obtained.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — CI BLOCKED BY EXTERNAL WORKFLOW STARTUP**. لا تعديل على Workflow سالم، ولا self-approval أو merge. بعد توفر workflow صالح من مالكه، يجب تشغيل Android CI على أحدث report-bearing HEAD exact ومطابقة النتيجة والـArtifact قبل اعتبار بوابة CI مغلقة.
