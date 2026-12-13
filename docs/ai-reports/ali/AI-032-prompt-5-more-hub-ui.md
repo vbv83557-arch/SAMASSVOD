@@ -715,3 +715,14 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by repeated GitHub Action
 [BLOCKED] No passing Android CI or matching Debug APK artifact exists for exact HEAD `35d8c83a18d5d1afefeb937490493adc6c465989`. The prior exact-head startup failures #49102415342 and #49102479351 are retained as separate historical attempts. No predecessor CI or artifact is attributed to this SHA. Keep the restored shared workflow and five-file AI-032 scope unchanged; do not modify other owners' files to work around the Actions infrastructure failure.
 
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by three repeated exact-head GitHub Actions startup failures before job creation**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
+
+
+## Fourth exact-head GitHub Actions startup failure — 2026-12-13
+
+[VERIFIED] Android CI run #49102614373 was triggered for exact report-bearing/source HEAD `57788fbccc5520d3833aa913fe29a5d9301d85c6` (event `pull_request`, branch `ai/ali/prompt-5-more-hub-ui`). GitHub reports conclusion `startup_failure`; workflow run metadata shows zero jobs and the artifact listing is empty.
+
+[BLOCKED] No checkout, scope guard, lint, Unit/Robolectric test, Debug APK build, or artifact upload ran. This is a pre-job startup failure, not an application test failure or PASS. The four observed exact-head startup failures (#49102415342, #49102479351, #49102531877, #49102614373) provide no evidence of a root cause. No matching Debug APK artifact exists for HEAD `57788fbccc5520d3833aa913fe29a5d9301d85c6`.
+
+The current report update will itself create a new report-bearing HEAD. Because Actions is repeatedly failing before job creation, exact-head CI for that resulting HEAD remains a required but infrastructure-blocked gate; no predecessor result is carried forward. Do not change the restored shared workflow or exceed the five-file AI-032 allowlist to bypass this failure.
+
+Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by repeated GitHub Actions startup_failure before job creation**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
