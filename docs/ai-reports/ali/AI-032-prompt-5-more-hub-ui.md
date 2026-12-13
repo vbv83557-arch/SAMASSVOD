@@ -667,3 +667,16 @@ The preceding section's CI #49101246579 and artifact #16670712377 are valid and 
 [VERIFIED] A new Android CI run #49101682671 was observed for exact HEAD `f7c6d7b6bcacbf005b71da45fad36eeefa13af7e`; at this report update it was **IN_PROGRESS**, with scope guard and initial JDK/SDK steps passing, no artifact yet. A successful run on this SHA will still precede this corrective report commit, so the resulting new report-bearing HEAD must receive its own CI before final exact-HEAD verification can be claimed.
 
 No claim of final exact-HEAD CI is made in this correction. Signed Release remains skipped on pull_request; Prompt 17 physical-device/live integration checks remain NOT_RUN.
+
+
+## Salem review remediation — remove unrelated workflow diff — 2026-12-13
+
+[VERIFIED] Salem's review finding was reproduced against PR #171's actual base SHA `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`: `.github/workflows/android-ci.yml` was an effective sixth changed file. The branch version pinned external Actions, including the `gradle/actions/setup-gradle` SHA identified by Salem as nonexistent upstream. This workflow change is unrelated to AI-032 and outside Ali's ownership.
+
+[VERIFIED] Reverted only `.github/workflows/android-ci.yml` to the byte-identical content/blob from PR base `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23` (restored blob SHA `fed0a50bc12aefc4d2cd5de127c5aca424782841`). The revert commit is `f01287f580b861dfba1a99d174d0f4327aaf0903`. A fresh compare from the PR base now reports 59 ahead / 0 behind and exactly five changed files: the two More Hub presentation files, their two dedicated test files, and this AI-032 report. No workflow file, MainActivity, backend/database, or other-owner files remain in the effective diff.
+
+[VERIFIED — PRE-REMEDIATION CI, NOT FINAL GATE] Android CI #49101743417 completed SUCCESS on predecessor HEAD `1fa575db8adda5ba2ed89d4342621d5977d0a6c9`; its Unit tests and debug APK job succeeded and artifact #16671481225 was uploaded (`samavod-debug-006f8822ff810bcd13ee61361703aaf6d7e67321`, 3,985,063 bytes, SHA-256 `173a101cf7918e37f44a3f6f302f0cec206bf615f8e8bd46a649254ff4261d9a`). GitHub artifact metadata binds it to run #49101743417, branch `ai/ali/prompt-5-more-hub-ui`, and predecessor source SHA `1fa575db8adda5ba2ed89d4342621d5977d0a6c9`. Signed Release APK was SKIPPED for pull_request. Because that predecessor contained the out-of-scope workflow changes, this run/artifact are retained as historical evidence only and are NOT the final acceptance gate.
+
+[BLOCKED / PENDING] The workflow restoration creates a new source HEAD, and this report addendum creates another report-bearing HEAD. A fresh Android CI run (and matching Debug artifact) must complete successfully on the final report-bearing HEAD before exact-head validation can be claimed. No predecessor CI result is carried forward.
+
+Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact-head CI pending after scope remediation**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
