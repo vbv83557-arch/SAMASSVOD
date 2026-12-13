@@ -182,3 +182,8 @@ Prompt 17 ليس مرحلة تطوير ميزات أو دمج كود جديد. �
 - علي أعلن QUEUE_COMPLETE، وخالد أعلن QUEUE_COMPLETE. سعود مطالب بتحديث التقارير الثلاثة وأوصاف PR بنتائج exact-head CI الحالية ثم إعلان QUEUE_COMPLETE.
 - لا دمج قبل إغلاق طوابير الثلاثة ومراجعة سالم المستقلة. PRs التنفيذية #179/#180/#181 محفوظة تاريخياً ولا تُدمج لأنها خارج التفويض READ-ONLY.
 - Prompt 17 لم يبدأ: الجهاز الفعلي وSAF/OpenList live وplayback/install-upgrade/backup-restore/data-preservation NOT_RUN.
+
+
+## حالة التحقق والتسليم — 2026-12-13
+
+راجع [التسليم التشغيلي الموحد](STATUS_HANDOFF_2026-12-13_AR.md) لمراجع PR/CI الدقيقة. الدفعة ما زالت BATCH_MERGE_BLOCKED ولا يعني نجاح Android CI اكتمال Prompt أو قبول PR. لا تُعلن اختبارات جهاز/SAF/OpenList/playback/install-upgrade/restore؛ كلها NOT_RUN حتى Prompt 17.
