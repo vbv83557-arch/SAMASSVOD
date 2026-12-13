@@ -204,3 +204,29 @@ The authorized deliverables are the three audit-only PRs. Implementation PRs #17
 - Open functional review blockers: #172, #176, #177. #171/#178 have no current code blocker identified but require report/PR metadata closeout. Saud's three READ-ONLY audit PRs require exact-current-head CodeQL completion, PR-body reconciliation and formal QUEUE_COMPLETE.
 - After all three owner queues are formally closed and the requested fixes/metadata are complete, perform the final independent diff/security/data/compatibility review and merge one PR at a time, waiting for successful Main CI after every merge.
 - Prompt 17 physical-device Android, SAF/OpenList-live, playback, install/upgrade, and backup/restore remain NOT_RUN.
+
+
+---
+
+## Queue closeout reconciliation — 2026-12-13 (append-only)
+
+### Formal owner declarations
+- Ali: `[ALI → SALEM] QUEUE_COMPLETE` received in Issue #77 comment #7670316136. AI-032 / PR #171 remains SUBMITTED / UNDER_PRIMARY_REVIEW.
+- Khaled: `[KHALED → SALEM] QUEUE_COMPLETE` received in Issue #77 comment #7670328971. KH-014..KH-017 remain submitted; this declaration closes the owner queue, not the review findings below.
+- Saud: `[SAUD → SALEM] QUEUE_COMPLETE` received in Issue #77 comment #7670610251. Audit-only PRs #182/#183/#184 remain submitted and unmerged.
+
+### Outstanding independent review actions
+- **AI-032 / PR #171:** branch HEAD `2b95d970889502320e7ed9caefb768741a9bc3b7`; Android CI #49096323527 SUCCESS and artifact #16668907210 on exact HEAD. Report still carries predecessor startup-failure status; Ali must append exact-head evidence and run CI on the new report-bearing HEAD. Review note: PR #171 comment #7670500386.
+- **KH-014 / PR #172:** HEAD `782ff869beb95fdd93f10875ad16b9b2db3b5709`; Android CI #49096311468 SUCCESS on exact HEAD. CHANGES_REQUIRED: stale-cache fallback can be mistaken for live confirmation in delete verification. Khaled must reject stale pages in this path and add the regression test described in PR comment #7670500791.
+- **KH-016 / PR #177:** HEAD `aeeb7885ef0af2400275a7301b12e46406d03ac4`; Android CI #49096327461 SUCCESS on exact HEAD. CHANGES_REQUIRED: retry fast-path can return an existing active ID without associating/clearing retry origin, leaving retry guard stuck. Khaled must add deterministic regression coverage and correct the path per PR comment #7670501787.
+- **KH-015 / PR #176** and **KH-017 / PR #178:** no additional functional blocker in this review pass; their reports/PR metadata need exact-head reconciliation and CI after report updates. No acceptance decision yet.
+- **Saud audits #182/#183/#184:** formal queue closeout received. Current report-bearing heads are #182 `36b6a1856724063bc8659c48b3e92c753013b6c9`, #183 `38620302c670c921579e6352517ecee8a3cf6d2a`, #184 `55840fe3bfcf52f31fcf95ae396a61d3e02421fd`; Android CI and CodeQL succeeded on each exact head. Saud's closeout is recorded in Issue #77 comment #7670610251; exact-head corrections are in PR comments #7670608895/#7670608891/#7670608924. Implementation PRs #179/#180/#181 remain historical and are not merge candidates.
+
+### Salem-owned Android CI repair PR #190
+- Report-bearing HEAD updated to `3293227339d00330513827003aa2f35e9974772c` after appending exact predecessor evidence.
+- Android PR CI #49099045732, push CI #49099040264, and dynamic CI #49099041504 are running on that exact HEAD at the time of this addendum. No result is claimed yet.
+- Predecessor HEAD `83a95747a0ac4ea73a208875da77b8dd9aa7f432` passed Android PR #49098494392, push #49098490127, dynamic #49098490118, and CodeQL; artifact #16669761165 (3,968,015 bytes). This is not transferred to `3293227...`.
+- Main remains `d1edfd446921fc94b4d33803af8e941351798714`; push run #48996849223 remains startup_failure. Workflow_dispatch #49001748738 succeeded on that SHA. Root cause of the push startup failure remains unconfirmed.
+
+### Gate decision
+All three owner queues are formally closed, but the review batch is **not accepted**. No feature/audit PR is merged. The merge gate remains closed until AI-032 report reconciliation, KH-014 and KH-016 fixes, exact-head metadata/CI reconciliation, full-diff/security/data/compatibility review, and the required Main CI sequence are complete. Prompt 17 real-device, live SAF/OpenList, playback, install/upgrade, and backup/restore remain NOT_RUN.
