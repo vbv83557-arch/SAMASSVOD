@@ -176,3 +176,10 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 ## [SUBMITTED] Normal main synchronization — 2026-12-13
 
 تحرك `main` إلى `b7b1e70d73ba2af383fd479cef593a0d83f70a2a` بعد إصلاح workflow في PR #190. تمت مزامنة فرع KH-016 بدمج عادي دون rebase أو force-push؛ رأس الفرع الناتج هو `82e772b85cd123271caf6c3b936060605da59f8b`. الدمج أضاف فقط تغييرات main الخاصة بـworkflow وتقرير سالم، ولم يغير ملفات تنفيذ KH-016. ستُعاد فحوص Android CI وCodeQL على exact report-bearing HEAD التالي. الحالة تبقى `SUBMITTED`، والقبول والدمج من صلاحية سالم فقط.
+
+
+## [VERIFIED] Post-main-sync CI evidence — 2026-12-13
+
+على رأس المزامنة `84839867b59aa8731fcbf9af510d878c1b31494a` نجح Android CI PR [#49118435529](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118435529) وAndroid CI push [#49118430559](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118430559)، بما في ذلك Lint وUnit/Robolectric وDebug APK ورفع artifact. نجح CodeQL [#49118430776](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118430776) في تحليلي Actions وJava/Kotlin. Artifact: [#16678111829](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118435529/artifacts/16678111829)، `samavod-debug-30dfec5f86aad462c5f3f7e01ec4465e7aa952dc`، بحجم `3,965,629` bytes. Signed Release كان `SKIPPED` بسياسة CI.
+
+هذا الملحق يغيّر رأس التقرير، لذلك سيُتحقق من CI مرة أخرى على exact report-bearing HEAD الناتج. الحالة تبقى `SUBMITTED`، ولا قبول أو دمج ذاتي.
