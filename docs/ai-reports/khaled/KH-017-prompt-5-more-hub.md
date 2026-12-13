@@ -190,3 +190,37 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - لم يُعدّل أي ملف مالك آخر، ولم تُضف مسارات أو أزرار غير حقيقية.
 
 التحقق المحلي: `Blocked` — لا `gradlew` ولا Gradle ولا JDK في Sandbox. هذا الملحق يغيّر رأس التقرير؛ لذلك تُسجل نتيجة Android CI وCodeQL على exact final HEAD الناتج في وصف PR #178. الاختبارات الحية للجهاز وSAF وOpenList تبقى NOT_RUN حتى Prompt 17. الحالة `SUBMITTED`، ولا قبول أو دمج ذاتي.
+
+## [SUBMITTED] Salem integration note: one production More Hub renderer — 2026-12-13
+
+[SALEM → KHALED] طلب Salem في PR #178 (comment `7674167792`) حسم تكامل Prompt 5، لأن `MainActivity.addMoreHubProductionSection()` كانت تبني البطاقات يدوياً بجانب presentation/renderer من AI-032.
+
+### القرار المعماري
+- يوجد الآن **renderer إنتاجي واحد فقط** لمركز More في هذا الفرع: `MoreHubProductionRenderer`.
+- `MainActivity` لم يعد يبني أي بطاقة أو عنوان تصنيف. يستدعي `MoreHubProductionRenderer.render(this, MoreHubProductionRoutes.available(), LanguageManager.rtl(this)) { section = it }` فقط.
+- الـrenderer يرسم حصراً ما ينشره `MoreHubProductionRoutes`؛ لا وجهة placeholder، ولا مصدر بيانات ثانٍ، والنقر يعيد `Sections` للمضيف.
+- ترتيب التصنيفات، نصوص العربية/الإنجليزية، اتجاه RTL/LTR، والوصف النصي للوصولية كلها في مكان واحد بدل نسختين.
+
+### العلاقة بـAI-032
+- `MoreHubUiPresentation` و`MoreHubUiRenderer` في PR #171 يبقيان طبقة العرض المعتمدة لنطاقهما (قائمة features مع available/unavailable وسبب عدم الإتاحة). لم يُنسخ أي ملف من فرع علي ولم يُعدّل.
+- بعد دمج #171 في `main`، يصبح استبدال جسم `MoreHubProductionRenderer.render` بنداء إلى `MoreHubUiRenderer` تغييراً في ملف واحد، لأن `MainActivity` لم يعد يحمل أي منطق عرض. ذلك تسليم متابعة على `main`، وليس جزءاً من هذا الـdiff.
+
+### الملفات المتغيرة في هذا الالتزام
+```
+app/src/main/java/com/samavod/vod/MoreHubProductionRenderer.kt   (جديد)
+app/src/main/java/com/samavod/vod/MainActivity.kt                (حذف البناء اليدوي + التفويض)
+app/src/test/java/com/samavod/vod/MoreHubProductionRendererTest.kt (جديد)
+docs/ai-reports/khaled/KH-017-prompt-5-more-hub.md               (هذا الملحق)
+```
+
+### الاختبارات المضافة
+```
+- everyPublishedRouteRendersOneCardThatOpensItsOwnSection
+- onlyCategoriesWithRoutesGetAHeading
+- languageAndDirectionReachTheHubAndItsCards
+```
+
+### الحالة
+- التحقق المحلي: `Blocked` — لا JDK ولا Gradle في الـSandbox، فلا بناء أو اختبار محلي ولا أدّعي نجاحاً.
+- نتيجة Android CI وCodeQL على exact final HEAD تُسجل في وصف PR #178 وتعليق التسليم.
+- جهاز فعلي، SAF حي، OpenList حي: `NOT_RUN` حتى Prompt 17. لا self-approval ولا merge؛ الحالة `SUBMITTED`.
