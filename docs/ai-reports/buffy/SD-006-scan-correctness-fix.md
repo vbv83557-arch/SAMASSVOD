@@ -92,3 +92,21 @@ publication, the 30,000-item safety limit, stale-cache refusal, and SMART finger
 - `listPage` وسيط اختياري رابع بقيمة افتراضية `repository::list`، فبقي `RemoteLibraryScanner(accountUrl, repository, db)` في `MainActivity` و`RemoteScanService` بلا تغيير.
 - لا تغيير في المخطط أو الواجهة أو التوقيع أو RTL/اللغتين.
 - Android CI وCodeQL على exact final HEAD في وصف PR #201. فحص OpenList حي وجهاز فعلي يبقى NOT_RUN حتى Prompt 17.
+
+---
+
+## ملحق — إغلاق finding سالم على نافذة النشر/البداية (2026-12-13)
+
+**الملاحظة (تعليق سالم 7678106083 على HEAD `792aba52`):** الخدمة تنشر `activeScanner` ثم تستدعي `scan()`. إذا وصل `ACTION_CANCEL` بعد النشر وقبل أخذ snapshot في `scan()`، كان العداد يُقرأ بعد الزيادة ثم يُصفَّر الحالة، فيبدأ الفحص رغم الإلغاء. وإذا وصل قبل تعيين `activeScanner` لم تكن الخدمة تحتفظ بطلب معلّق. الاختبار السابق يحقن الإلغاء من `afterRunStateReset` أي بعد الـsnapshot، فلا يغطي النافذة.
+
+**الإصلاح:**
+1. `RemoteLibraryScanner.beginRun()` جديد: يهيّئ حالة الـrun ويأخذ generation الإلغاء (`cancelRequests`) **قبل** إتاحة الـscanner للتحكم الخارجي. الـreset انتقل من `scan()` إلى هذه النقطة.
+2. `scan()` يستخدم الـgeneration المُهيّأ إن وُجد، ويعتبر أي زيادة في `cancelRequests` بعد هذا الـsnapshot إلغاءً للـrun: يرمي `InterruptedException` **قبل** `beginRemoteScanCheckpoint` وقبل أي طلب صفحة أو نشر progress. سلوك الاستدعاء المباشر (بلا `beginRun`) يبقى كما كان.
+3. `RemoteScanService` صار يحمي تعيين `activeScanner` بقفل `scannerLock` ويحتفظ بطلب `pendingCancel`/`pendingPause` إن وصل قبل النشر، ثم يطبّقه على الـrun الجديد بعد التعيين. الطلب لا يتسرب إلى run تالٍ (يُصفَّر في `finally`).
+4. `pause` قبل `scan()` لم يبقَ يُمحى بـreset، لأن الـreset صار قبل النشر.
+
+**الاختبارات الحتمية الجديدة:**
+- `cancelThatLandsAfterPublishBeforeScanIsNotSwallowedByTheStateReset` — `beginRun()` ثم `cancel()` ثم `scan()`: إلغاء، صفر طلبات صفحات، صفر checkpoint لـrunId، لا progress، ولا صفوف مخزّنة.
+- `pauseThatLandsAfterPublishBeforeScanIsNotErasedByTheStateReset` — `beginRun()` ثم `pause(true)` ثم `scan()` في عامل: صفر طلبات صفحات والعامل محتفظ بالـrun، وبعد `pause(false)` يكتمل ويصل للشبكة.
+
+**حدود:** لا JDK ولا Gradle في الـSandbox ⇒ لا بناء محلي ولا أدّعي نتيجة. Android CI وCodeQL على exact final HEAD يُسجَّلان في وصف PR #201 وتعليق التسليم. جهاز/SAF/OpenList حي: NOT_RUN حتى Prompt 17.

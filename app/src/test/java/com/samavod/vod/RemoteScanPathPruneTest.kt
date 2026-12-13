@@ -177,6 +177,64 @@ class RemoteScanPathPruneTest {
     }
 
     @Test
+    fun cancelThatLandsAfterPublishBeforeScanIsNotSwallowedByTheStateReset() {
+        val db = ScanDatabase(context).also { database = it }
+        val account = "https://scan.example"
+        var pageRequests = 0
+        val subject = scanner(db) { path, _ ->
+            pageRequests++
+            ApiResult.Success(DirectoryPage(path, emptyList(), 0, false))
+        }
+        // The service prepares the run, publishes the scanner to the UI, and only then calls scan.
+        subject.beginRun()
+        subject.cancel() // cancel lands in the window after publish and before scan()
+        var published = false
+        var cancelled = false
+
+        try {
+            subject.scan(root = "/Movies", mode = "FULL", runId = 11L) { _, _ -> published = true }
+        } catch (_: InterruptedException) {
+            cancelled = true
+        }
+
+        assertEquals("cancel after publish must survive scan's reset", true, cancelled)
+        assertEquals("no page may be requested for a cancelled run", 0, pageRequests)
+        assertEquals("no progress may be reported", false, published)
+        assertEquals("no checkpoint may be opened", 0, db.remoteScanCheckpointCount(11L))
+        assertEquals(emptyList<String>(), db.remoteInventory(account).map { it.path })
+    }
+
+    @Test
+    fun pauseThatLandsAfterPublishBeforeScanIsNotErasedByTheStateReset() {
+        val db = ScanDatabase(context).also { database = it }
+        var pageRequests = 0
+        lateinit var subject: RemoteLibraryScanner
+        subject = scanner(db) { path, _ ->
+            pageRequests++
+            ApiResult.Success(DirectoryPage(path, emptyList(), 0, false))
+        }
+        subject.beginRun()
+        subject.pause(true) // pause lands in the window after publish and before scan()
+
+        val worker = Thread {
+            try {
+                subject.scan(root = "/Movies", mode = "FULL", runId = 12L) { _, _ -> }
+            } catch (_: InterruptedException) {
+            }
+        }
+        worker.start()
+        Thread.sleep(400)
+
+        assertEquals("a paused run must not request pages", 0, pageRequests)
+        assertTrue("worker is still held by the pause", worker.isAlive)
+
+        subject.pause(false)
+        worker.join(10_000)
+        assertEquals("resumed worker finishes", false, worker.isAlive)
+        assertTrue("resumed run reaches the network", pageRequests > 0)
+    }
+
+    @Test
     fun cancelReleasesAWorkerThatIsPausedMidRun() {
         val db = ScanDatabase(context).also { database = it }
         lateinit var subject: RemoteLibraryScanner

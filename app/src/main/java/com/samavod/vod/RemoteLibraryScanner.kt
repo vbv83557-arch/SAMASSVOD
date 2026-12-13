@@ -22,6 +22,10 @@ class RemoteLibraryScanner(
     private val stateLock=Any()
     /** Test hook: runs right after a new run resets its state, inside the reset boundary. */
     @Volatile internal var afterRunStateReset:(()->Unit)?=null
+    // Set by beginRun(), which the service calls before it publishes this scanner to external
+    // control. scan() then inherits that generation instead of taking a snapshot after a cancel
+    // may already have arrived.
+    @Volatile private var preparedGeneration:Long?=null
     @Volatile private var requestCancellation=RequestCancellation()
     @Volatile private var activeRunId=0L
     @Volatile private var requestsMade=0
@@ -37,6 +41,22 @@ class RemoteLibraryScanner(
         requestCancellation.cancel()
     }
     fun pause(value:Boolean){paused.set(value)}
+    private fun resetRunStateLocked(){
+        cancelled.set(false);paused.set(false);requestCancellation=RequestCancellation();lastDiff=InventoryDiff()
+    }
+    /**
+     * Prepares a run before the scanner becomes reachable by external cancel/pause control.
+     *
+     * The service publishes `activeScanner` and only then calls [scan]. Any control that lands in
+     * that window must not be erased by scan's state reset, so the reset and the cancel-count
+     * snapshot both happen here, while the scanner is still private to the caller.
+     */
+    internal fun beginRun():Long=synchronized(stateLock){
+        val generation=cancelRequests.get()
+        resetRunStateLocked()
+        preparedGeneration=generation
+        generation
+    }
     private fun checkpoint(){while(paused.get()&&!cancelled.get()){Thread.sleep(150)};if(cancelled.get()||Thread.currentThread().isInterrupted)throw InterruptedException("Scan cancelled")}
 
     private fun getPage(path:String,page:Int):DirectoryPage{
@@ -79,9 +99,18 @@ class RemoteLibraryScanner(
         // cancel count taken before the reset and restore the request if it moved.
         val entryCancelCount=cancelRequests.get()
         synchronized(stateLock){
-            cancelled.set(false);paused.set(false);requestCancellation=RequestCancellation();lastDiff=InventoryDiff()
-            afterRunStateReset?.invoke()
-            if(cancelRequests.get()!=entryCancelCount){cancelled.set(true);requestCancellation.cancel()}
+            val prepared=preparedGeneration
+            preparedGeneration=null
+            if(prepared==null){
+                cancelled.set(false);paused.set(false);requestCancellation=RequestCancellation();lastDiff=InventoryDiff()
+                afterRunStateReset?.invoke()
+                if(cancelRequests.get()!=entryCancelCount){cancelled.set(true);requestCancellation.cancel()}
+            }else{
+                // beginRun() already reset the state before this scanner was published. Only a
+                // cancel that arrived after that snapshot still has to claim this run.
+                afterRunStateReset?.invoke()
+                if(cancelRequests.get()!=prepared){cancelled.set(true);requestCancellation.cancel()}
+            }
         }
         // A cancel that already claimed this run must not open a checkpoint it will never publish.
         if(cancelled.get())throw InterruptedException("Scan cancelled")
