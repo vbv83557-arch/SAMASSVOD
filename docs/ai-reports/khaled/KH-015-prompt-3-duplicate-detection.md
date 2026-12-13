@@ -208,3 +208,14 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - `localEngineDefaultIdentityStaysPathBased` — الفحص المحلي يحتفظ بهوية المسار الافتراضية.
 
 حدود المهمة لم تتغير: discovery فقط، بلا حذف، وبلا تغيير في DB/schema أو OpenList أو RTL أو ملفات مالك آخر. لا بناء محلي (لا JDK/Gradle)؛ Android CI وCodeQL على exact HEAD يُسجلان في وصف PR #176. لا اختبار جهاز أو SAF أو OpenList حي؛ NOT_RUN حتى Prompt 17. الحالة `SUBMITTED`، ولا قبول أو دمج ذاتي.
+
+---
+
+## ملحق reconciliation — 2026-12-13 (exact-head)
+
+- المهمة: KH-015
+- الرأس المرجعي الذي راجعه سالم: `7d48f4cff5ec23e379479a0a65acbf30a488f116`
+- الهوية المركّبة account+path والاختبارات الخمسة موجودة في `DuplicateManager`/`DuplicateDetectionEngine` على هذا الرأس، ولا blocker وظيفياً أضافياً.
+- هذا الملحق لا يغيّر أي كود؛ يثبّت مطابقة التقرير مع الرأس الحالي append-only ويحفظ السجل السابق كما هو.
+- نتيجة Android CI وCodeQL على **الرأس النهائي الناتج عن هذا الملحق** تُسجَّل في وصف PR وتعليق التسليم، ولا تُنسب إلى رأس سابق.
+- جهاز Android فعلي، SAF حي، OpenList حي، playback، install/upgrade/restore: NOT_RUN حتى Prompt 17.
