@@ -251,3 +251,10 @@ PR #202 / هذا التقرير: exact HEAD السابق `cbce1f195a3107efb1bb34
 - Dynamic / CodeQL workflow: #49157158127.
 
 كانت التشغيلات الثلاثة IN_PROGRESS عند القراءة؛ Signed Release SKIPPED. لا تنقل أسماء PR/push من ترتيب check-runs، ولا تعتبرها نجاحاً. هذا الملحق يصحح IDs فقط؛ لا يغيّر قرارات مراجعة PRs ولا حالة main.
+
+
+## 10. استكمال حالة SAH-004 وCI لرأس التقرير (append-only)
+
+- **PR #203 / SAH-004**: تحققت الآن من أن Android PR #49156540416 وAndroid push #49156516297 وCodeQL #151215452028 جميعها SUCCESS على exact HEAD `9e14801a58b3777e54dda9bcf972b057269bc1f8`; Signed Release SKIPPED. هذا يصحح وصف IN_PROGRESS/NEUTRAL وقت التعليق الأول. قرار CHANGES_REQUIRED لا يتغير لأن بنية shell قد تخفي فشل Lint أو assembleDebug حتى مع نجاح هذه التشغيلات.
+- **PR #202 / report HEAD السابق**: على `69b0c05d30c5798ace3656151af48bde2309c880` التعيين الصحيح هو PR #49157163237، Push #49157158242، Dynamic #49157158127. جميعها كانت IN_PROGRESS عند آخر قراءة؛ CodeQL check-run neutral في لقطة check-runs.
+- **PR #202 / current report HEAD**: `8e19031a109063fbb4528afe8f7cb6c2fd2e2ed7`. Android PR #49157337403 وDynamic #49157337854 ما زالا IN_PROGRESS عند الفحص، وSigned Release SKIPPED. لا يوجد ادعاء نجاح لهذه الرؤوس حتى تكتمل.
