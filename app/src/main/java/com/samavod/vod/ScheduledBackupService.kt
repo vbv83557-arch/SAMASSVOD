@@ -78,23 +78,8 @@ internal fun persistScheduledBackup(
 }
 
 /**
- * Owns the single-run guard for scheduled backups.
- *
- * A run is claimed by [start] under [lock], queued via the supplied submitter, and
- * only counts as started once the worker calls [markStarted]. [stop] (JobScheduler
- * cancellation) behaves differently in the two phases:
- *
- * - Not started yet: the queued worker will never run (or will observe
- *   [markStarted] == false and return immediately), so its `finally` would never
- *   release the guard. [stop] therefore completes the run exactly once here:
- *   it cancels the future, releases the guard and invokes the finish action.
- * - Already started: [stop] only cancels/interrupts the future. The guard stays
- *   held until the worker's own `finally` calls [finish], after cleanup, so a
- *   following run can never overlap the still-finishing one.
- *
- * Submission and future attachment happen under [lock] inside [start], so a stop
- * cannot slip between queueing and attachment. The finish action runs exactly
- * once per accepted run, outside the lock.
+ * Single-run guard for scheduled backups. Each accepted run ends exactly once: by
+ * [stop] when the worker never started, or by the worker's [finish] after cleanup.
  */
 internal class ScheduledBackupRunCoordinator {
     private val lock = Any()
@@ -119,23 +104,16 @@ internal class ScheduledBackupRunCoordinator {
             started = false
             future = null
             finishAction = onFinish
-            val submitted = try {
+            future = try {
                 submit(taskFactory(token))
             } catch (error: Exception) {
-                // Submission failed before the job was accepted: release the guard
-                // without invoking onFinish (the caller returns false, so no
-                // jobFinished is owed for this attempt).
+                // Not accepted: release the guard without calling onFinish, because
+                // the caller returns false and owes no jobFinished call.
                 activeToken = 0L
                 started = false
-                future = null
                 finishAction = null
                 AppLog.error("scheduled backup", error)
                 return false
-            }
-            // A synchronous executor may already have run and finished this token;
-            // only attach the future while this run is still the active one.
-            if (activeToken == token) {
-                future = submitted
             }
             return true
         }
@@ -202,34 +180,32 @@ class ScheduledBackupService : JobService() {
                     // coordinator already finished it exactly once: never start the
                     // backup (and never finish it a second time).
                     if (!coordinator.markStarted(token)) return@Runnable
-                    var database: ScanDatabase? = null
                     try {
-                        val db = ScanDatabase(this).also { database = it }
-                        val manager = BackupManager(db, applicationContext)
-                        val raw = manager.export()
-                        val file = File(filesDir, "samavod-Scheduled-${System.currentTimeMillis()}.json")
-                        val saved = persistScheduledBackup(
-                            raw = raw,
-                            destination = file,
-                            validate = manager::preview,
-                            write = { target, bytes -> AtomicBackupFileWriter.write(target, bytes) }
-                        ) { record ->
-                            db.recordBackup(
-                                record.id, record.createdAt, record.size, record.sha256,
-                                record.destination, "Scheduled"
-                            )
+                        val db = ScanDatabase(this)
+                        try {
+                            val manager = BackupManager(db, applicationContext)
+                            val raw = manager.export()
+                            val file = File(filesDir, "samavod-Scheduled-${System.currentTimeMillis()}.json")
+                            val saved = persistScheduledBackup(
+                                raw = raw,
+                                destination = file,
+                                validate = manager::preview,
+                                write = { target, bytes -> AtomicBackupFileWriter.write(target, bytes) }
+                            ) { record ->
+                                db.recordBackup(
+                                    record.id, record.createdAt, record.size, record.sha256,
+                                    record.destination, "Scheduled"
+                                )
+                            }
+                            AppLog.info("scheduled backup", "Saved verified snapshot (${saved.length()} bytes)")
+                        } finally {
+                            db.close()
                         }
-                        AppLog.info("scheduled backup", "Saved verified snapshot (${saved.length()} bytes)")
                     } catch (error: Exception) {
                         AppLog.error("scheduled backup", error)
                     } finally {
-                        // Release the guard only after cleanup; finish() invokes
-                        // jobFinished exactly once for this run.
-                        try {
-                            database?.close()
-                        } finally {
-                            coordinator.finish(token)
-                        }
+                        // Release the guard only after cleanup; finish() calls jobFinished once.
+                        coordinator.finish(token)
                     }
                 }
             },

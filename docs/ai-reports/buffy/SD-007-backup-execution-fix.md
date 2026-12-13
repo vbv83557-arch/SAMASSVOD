@@ -24,10 +24,23 @@ payload size before it calls `record(...)`. A short or missing destination throw
 
 - A second `onStartJob` while a run is active returns `false` immediately; no duplicate work is queued.
 - `ScanDatabase` is constructed inside the worker `try` block, so a construction failure still
-  runs `finally` and releases the run.
+  releases the guard and calls `jobFinished`.
 - `onStopJob` before the worker starts completes the run exactly once and releases the guard.
   `onStopJob` after the worker started only interrupts it; the worker `finally` finishes the run.
 - `jobFinished` is invoked exactly once per accepted run.
+
+## Review pass — 2026-12-13 (self, after first push)
+
+Read the whole diff again before opening the PR. Removed parts that were not needed:
+
+- Deleted an unreachable "synchronous executor already finished" branch in `start()`. A submitter
+  that runs inline cannot pass `markStarted` while `start()` holds the lock, so the branch never ran.
+- Deleted the nullable `database` holder and the nested `try/finally`. The worker now opens the
+  database in an inner `try/finally` and the guard is released in one outer `finally`.
+- Shortened the class comment to state the two completion paths only.
+
+Kept on purpose: the per-run token, because a cancelled worker must not finish a newer run; and
+`isBusy`, because the guard tests read it.
 
 ## Files changed
 
