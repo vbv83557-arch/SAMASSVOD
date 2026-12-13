@@ -416,3 +416,34 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 هذا الملحق يغيّر report-bearing HEAD؛ لذلك لا تُنقل نتيجة run 49004733243 إلى commit التقرير الناتج. يجب أن يعمل Android CI جديد تلقائياً على exact HEAD الناتج عن هذا التحديث، ثم تتم مطابقة SHA والنتيجة والـartifact قبل إغلاق بوابة CI النهائية.
 
 الحالة المرحلية: **SUBMITTED / UNDER_PRIMARY_REVIEW**. PR #171 يبقى Draft/Open. لا self-approval ولا merge. اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى **NOT_RUN**؛ Signed Release خارج نطاق pull_request workflow.
+
+## تصحيح التقرير النهائي — UNAVAILABLE + exact report-bearing CI — 2026-12-13
+
+[VERIFIED] أُعيدت مطابقة حالة اختبار UNAVAILABLE مع كود الاختبار الموجود في HEAD الحالي، ثم تحققت من تشغيل Android CI الذي يطابق report-bearing HEAD السابق حرفياً:
+
+- Branch: `ai/ali/prompt-5-more-hub-ui`.
+- Source/report HEAD قبل هذا التصحيح: `023e0bbbae618153c6081ba85297dc14a1f8167e`.
+- Android CI run **49009283794** — conclusion **SUCCESS**، event `pull_request`.
+- Run head SHA يساوي source/report HEAD أعلاه حرفياً.
+- Job `Unit tests and debug APK`: SUCCESS.
+- Scope guard: PASS.
+- JDK 21 / Android SDK / Gradle setup: PASS.
+- Android Lint + `testDebugUnitTest` (Unit/Robolectric) + `assembleDebug`: PASS.
+- Upload Debug APK and test reports: PASS.
+- Signed release APK: **SKIPPED** في pull_request workflow؛ لا يُسجل PASS.
+- Run: https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49009283794
+
+### Artifact المرتبط بنفس التشغيل
+- Artifact ID: **16630909737**.
+- Name: `samavod-debug-ad2a385ce7a2796e1489ada89a6d6085060f064a`.
+- Size: **3,978,204 bytes**.
+- Artifact metadata: run ID وbranch وsource SHA مطابقون؛ artifact غير منتهي الصلاحية وقت الفحص.
+
+### مراجعة UNAVAILABLE
+- `unavailableCardIsSingleAccessibilityNodeWithFullReasonAndNoAction` يتحقق من عقدة Accessibility واحدة، والوصف الكامل، والحالة disabled/non-clickable/non-focusable، وعدم تنفيذ callback.
+- اختبارات Presentation/Renderer المستهدفة: **9 + 13 = 22**.
+- لا تُخلط هذه النتيجة باختبارات الجهاز أو تكامل المضيف؛ physical device وSAF/OpenList live وplayback وinstall/upgrade/restore تظل **NOT_RUN** حتى Prompt 17.
+
+[VERIFIED] هذا التشغيل يثبت نجاح Android CI على HEAD `023e0bbbae618153c6081ba85297dc14a1f8167e` قبل إضافة هذا التصحيح التوثيقي. وبما أن هذا التحديث ينشئ report-bearing HEAD جديداً، فلا يُنقل نجاح run **49009283794** إلى commit التقرير الناتج. يلزم تشغيل Android CI جديد على exact report-bearing HEAD الجديد ومطابقة `head_sha` قبل اعتبار التقرير النهائي متحققاً.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. PR #171 يبقى Draft/Open؛ لا self-approval ولا merge. سالم يحتفظ بالمراجعة والقبول والدمج النهائي.
