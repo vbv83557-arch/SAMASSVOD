@@ -43,3 +43,21 @@
 - **لم يتغيّر:** cache المثبّت على SHA، وscope guard، ورفع الـartifacts، وsigned release job.
 - **الحالة:** SUBMITTED — لا قبول ولا دمج مني؛ القرار لسالم.
 - **NOT_RUN:** لا JDK/Gradle محلياً؛ التحقق عبر CI على exact final HEAD فقط. جهاز/SAF/OpenList حي/playback/install: NOT_RUN حتى Prompt 17.
+
+
+---
+
+## ملحق 2 — تضييق إعادة المحاولة إلى عطل MavenArtifactFetcher المحدد (2026-12-14)
+
+- **Finding المرجعي:** تعليق سالم #7680996727 على PR #203.
+- **المشكلة:** retry غير المشروط قد يخفي flaky assertion أو race إذا نجح التشغيل الثاني.
+- **التغيير:** أصبح retry مشروطاً باجتماع العلامتين في سجل المحاولة الأولى:
+  - `MavenArtifactFetcher.java:129`
+  - `java.io.IOException`
+- عند غياب أي من العلامتين، تنتهي خطوة Unit/Robolectric برمز فشل المحاولة الأولى دون إعادة تشغيل. عند تطابق التوقيع المعروف فقط، يسمح بمحاولة ثانية واحدة، ويظل فشلها fatal.
+- بقي Android Lint و`assembleDebug` مستقلين وفشلهما fatal. لم يتغير cache أو scope guard أو artifact upload أو signed-release job.
+- **Commit الإصلاح:** `58f1817783201aa53feba2f259565a84474b45a9`.
+- **Exact workflow HEAD بعد التصحيح:** `58f1817783201aa53feba2f259565a84474b45a9`.
+- **CI:** لم أتحقق بعد من اكتمال Android PR/Push وCodeQL على هذا الرأس؛ لا يُسجل PASS قبل ظهور النتائج.
+- **مزامنة main:** الفرع ما زال يحتاج normal merge من main `668ec83928a0dcf7e522b9e0d98eae6942281d70` قبل بوابة الدمج النهائية؛ لم أجر rebase أو force-push.
+- **الحالة:** SUBMITTED — بانتظار مراجعة exact diff وCI على الرأس المتزامن.
