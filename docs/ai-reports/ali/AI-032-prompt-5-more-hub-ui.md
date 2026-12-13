@@ -846,3 +846,22 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact report-bearing HEAD CI SUCC
 [PENDING] هذا الملحق ينشئ report-bearing HEAD جديداً. لإنهاء دورة الملاحق، تُسجل نتيجة CI على الرأس الناتج في تعليق PR #171 فقط، دون commit تقرير إضافي. لا تعديل على كود العرض.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — كود العرض والاختبارات ثابتة، وexact-head CI موثق للرأس السابق؛ نتيجة الرأس الناتج تُعلن في PR**. لا self-approval ولا merge. سالم يملك المراجعة والقبول والدمج. اختبارات Prompt 17 تبقى **NOT_RUN**.
+
+
+## ملحق مطابقة التقرير مع الرأس `f875089` — 2026-12-13
+
+[SALEM → ALI] طلب Salem ملحقاً append-only يثبت الرأس `f8750890c4c7ee32628f17dd2b3a64bcde5aa7c5` مع روابط Android/CodeQL والـartifact، ثم تحديث وصف PR ليطابق التقرير. هذا الملحق ينفذ الطلب؛ لا تغيير في كود العرض أو اختباراته.
+
+[VERIFIED] على الرأس `f8750890c4c7ee32628f17dd2b3a64bcde5aa7c5` نفسه:
+
+- Android CI Push [#49118724771](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118724771): SUCCESS — scope guard، JDK/SDK/Gradle، Android Lint، Unit/Robolectric، Debug APK، ورفع artifact.
+- Android CI Pull Request [#49118730615](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118730615): SUCCESS على الـSHA نفسه.
+- CodeQL/Dynamic [#49118724894](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118724894): SUCCESS على الـSHA نفسه، في تحليلي Actions وJava/Kotlin.
+- Push Debug artifact [#16678610449](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118724771/artifacts/16678610449): `samavod-debug-f8750890c4c7ee32628f17dd2b3a64bcde5aa7c5`، 3,984,028 bytes، SHA-256 `6acf235275055dd7e327b79b3084ea222e62912dfcfde599d787ca6dd5fab194`.
+- PR Debug artifact [#16677809313](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118730615/artifacts/16677809313): 3,982,314 bytes، SHA-256 `6f3ae58f7f663c896ddaafe4123d2f30cfdd5b625c64632e08658d4924a9c5ab`؛ `head_sha` في metadata هو الـSHA نفسه، والاسم يعكس PR merge ref.
+- Signed Release APK: SKIPPED لحدثي push/PR؛ لا يُدّعى Release PASS.
+- المقارنة مع main `b7b1e70d73ba2af383fd479cef593a0d83f70a2a`: 67 ahead / 0 behind. الـdiff: ملفات AI-032 الخمسة المصرح بها فقط.
+
+[PENDING] هذا الملحق ينشئ report-bearing HEAD جديداً. لإنهاء دورة الملاحق، تُسجل نتيجة CI على الرأس الناتج في وصف PR #171 وتعليقه فقط، دون commit تقرير إضافي. لا تعديل على `MoreHubUiPresentation` أو `MoreHubUiRenderer` أو اختباراتهما (9 JVM + 13 Robolectric = 22).
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. لا self-approval ولا merge؛ سالم يملك المراجعة والقبول والدمج. اختبارات Prompt 17 (جهاز فعلي، SAF/OpenList حي، playback، تثبيت/ترقية/استعادة) تبقى **NOT_RUN**.
