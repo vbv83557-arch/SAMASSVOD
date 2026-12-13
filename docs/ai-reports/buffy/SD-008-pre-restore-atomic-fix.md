@@ -39,3 +39,14 @@ The history row is still recorded only after the atomic write returns, with the 
 
 Unchanged on purpose: manifest/integrity checks, secret exclusion, account metadata preservation,
 Full/Incremental rollback order, encryption, and legacy v1 compatibility.
+
+---
+
+## ملحق reconciliation — 2026-12-13 (exact-head)
+
+- المهمة: SD-008
+- الرأس المرجعي الذي راجعه سالم: `96474246738de07ca18db962812816fb3b639532`
+- الاعتماد على #199 محفوظ كما هو: لا دمج قبل #199 ثم sync عادي وCI جديد.
+- هذا الملحق لا يغيّر أي كود؛ يثبّت مطابقة التقرير مع الرأس الحالي append-only ويحفظ السجل السابق كما هو.
+- نتيجة Android CI وCodeQL على **الرأس النهائي الناتج عن هذا الملحق** تُسجَّل في وصف PR وتعليق التسليم، ولا تُنسب إلى رأس سابق.
+- جهاز Android فعلي، SAF حي، OpenList حي، playback، install/upgrade/restore: NOT_RUN حتى Prompt 17.
