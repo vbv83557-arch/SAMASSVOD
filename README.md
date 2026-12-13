@@ -138,3 +138,8 @@ AI-018 / PR #124 على HEAD 013744ac3a52dc4e021a04034f13963e9266d823 مبني �
 ## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
 
 [VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.
+
+
+## Operational status — 2026-12-13
+
+The current GitHub operational handoff is [`docs/STATUS_HANDOFF_2026-12-13_AR.md`](docs/STATUS_HANDOFF_2026-12-13_AR.md). Current `main` baseline: `b7b1e70d73ba2af383fd479cef593a0d83f70a2a` (Android Main CI #49112947576 SUCCESS). The current team batch remains `BATCH_MERGE_BLOCKED`; see the handoff for exact PR heads, CI evidence, ownership, findings and the Saleh SAH-001 read-only audit assignment. Prompt 17 remains NOT STARTED; real-device/live-service tests remain NOT_RUN.
