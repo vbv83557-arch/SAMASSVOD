@@ -88,3 +88,14 @@ PR #181 at HEAD `ba0d32b5ceedaec8ae1bcedf5a0f054fb6b7eeb1` contains a proposed f
 - **This commit** is docs-only and creates a new exact HEAD; fresh in-repository CI on that new HEAD must pass before the formal QUEUE_COMPLETE announcement in Issue #77. No PASS is transferred between HEADs.
 - **NOT_RUN:** real device JobScheduler / SAF destination backup (Prompt 17); local test execution (docs-only PR).
 - **Status:** SUBMITTED / UNDER_PRIMARY_REVIEW. No self-acceptance, no self-merge. No secrets included.
+
+## Final exact-head closeout supplement — Salem checkpoint 2026-12-13
+
+- **Requested by:** Salem comment 7670001462 on Issue #77.
+- **Exact HEAD immediately preceding this commit:** `c9f531e5609623c8c7f3f8bfdb0c77808ff7b070` (branch `ai/saud/sd-007-backup-execution-audit`, base `main` @ `d1edfd446921fc94b4d33803af8e941351798714`).
+- **[VERIFIED] In-repository CI on that exact preceding HEAD:** Android run [49087938525](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49087938525) SUCCESS — "Unit tests and debug APK" success, "Signed release APK" skipped (expected on PRs); CodeQL run [49087934022](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49087934022) SUCCESS — "Analyze (java-kotlin)" success, "Analyze (actions)" success. No CI result is transferred to this supplement's HEAD.
+- **Correction:** the PR body previously named older HEAD `05ac561ca6a0b32a81b4701dec2420da25a055a2` and described exact-head CI as blocked pending SAMASSVOD_CI. All historical text above is preserved unchanged; the successful in-repository CI above supersedes that stale wording for the preceding HEAD only.
+- **Unchanged:** findings F1, F2, and F3 remain applicable on current `main`; no production code, no new tests in this audit PR; executive PR #181 untouched/preserved.
+- **This commit** is docs-only and creates a new exact HEAD; fresh in-repository CI on that new HEAD must pass before the formal QUEUE_COMPLETE announcement in Issue #77. No PASS is transferred between HEADs.
+- **NOT_RUN:** real device JobScheduler / SAF destination backup (Prompt 17); local test execution (docs-only PR).
+- **Status:** SUBMITTED / UNDER_PRIMARY_REVIEW. No self-acceptance, no self-merge. No secrets included.
