@@ -244,3 +244,46 @@ All three owner queues are formally closed, but the review batch is **not accept
 - **الدلالة:** إعادة المحاولة نجحت دون تعديل source أو tests؛ وهذا يرجح أن فشل المحاولة الأولى كان عارضاً في جلب مورد اختبار/اعتماد خارجي، لكنه لا يثبت سبب HTTP الدقيق.
 - **هذا الملحق ينشئ HEAD جديداً**؛ لذلك لا تُنقل إليه نتائج CI/CodeQL أعلاه. يلزم تشغيل Android CI وCodeQL على exact report-bearing HEAD الجديد قبل اعتماد PR #198.
 - لا تغيير في كود التطبيق أو الاختبارات أو DB أو التوقيع أو بيانات المستخدم. PR #198 يبقى Draft/Open وغير مدمج.
+
+
+
+---
+
+## تصحيح الحالة الحية ونتائج exact-head — 2026-12-13 (append-only)
+
+هذا الملحق أحدث من حالة المراجعة السابقة أعلاه، ويصححها عند التعارض دون حذف السجل التاريخي.
+
+### تصحيح سبب فشل AI-032
+- PR #171 / AI-032 على HEAD الحالي `db4e88ebb7d2ef7268a0ff8a7f06d249f1d6ffa9` ما زال يحتوي على أربعة Action tags عائمة `@v4` في `.github/workflows/android-ci.yml` (checkout/setup-java/setup-gradle/upload-artifact). هذا يخالف سياسة المستودع التي تشترط Full-length commit SHA.
+- Android CI #49103666759 انتهى `startup_failure` بصفر Jobs؛ Dynamic/CodeQL #49103660736 نجح لكنه لا ينفذ Android build.
+- **أسحب الادعاء السابق بأن Gradle SHA `0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d` غير موجود.** Runner #49099111686 على main نزّله وأكمل Set up Gradle بنجاح؛ استعلام API السابق لم يكن دليلاً كافياً.
+- PR #190 هو إصلاح workflow المشترك. بعد إدخاله في main، على علي دمج main إلى فرعه بدمج عادي ثم تشغيل Android CI على exact report-bearing HEAD. لا تُنقل نتائج #190 إلى #171.
+
+### PR #190 — آخر فحوص exact HEAD
+- Current HEAD: `6ba647e91ef3cec9752ab58d2ddcc17b92410647`.
+- Android PR CI #49108733093: **SUCCESS** على SHA نفسه؛ Lint وUnit/Robolectric وDebug APK وartifact upload PASS، وSigned Release SKIPPED حسب سياسة pull_request.
+- CodeQL/Dynamic #49108728807: **SUCCESS** على SHA نفسه؛ Analyze(actions) وAnalyze(java-kotlin) كلاهما SUCCESS.
+- Push CI #49108729109: المحاولة الأولى فشلت في Gradle dependency resolution مع عدد كبير من الاعتماديات غير المحلولة؛ المحاولة الثانية كانت IN_PROGRESS عند آخر تحقق. لا أصنف ذلك فشل assertion في كود التطبيق، ولا أسجل Push CI PASS قبل اكتمال المحاولة الثانية.
+- Diff #190 محصور في `.github/workflows/android-ci.yml` وتقرير سالم. يثبت SHA كامل لمرجع Gradle ويضيف push trigger إلى `ai/**` بالإضافة إلى main. يجب مراجعة تكلفة التشغيل المزدوج عند وجود PR مفتوح، لكن لا يوجد تغيير في كود التطبيق أو قاعدة البيانات أو التوقيع أو بيانات المستخدم.
+- PR #190 ما زال Draft/Open وغير مدمج؛ exact PR CI وCodeQL ناجحان لا يعنيان القبول النهائي.
+
+### PR #198 — تقرير سالم
+- Report-bearing HEAD السابق: `c30304f6a573f8362a13523b88c3578aa05be0b6`.
+- Android CI #49099111686، attempt 2: **SUCCESS** على SHA نفسه؛ Lint وUnit/Robolectric وDebug APK وartifact upload PASS، وSigned Release SKIPPED.
+- CodeQL/Dynamic #49099105609: **SUCCESS** على SHA نفسه؛ Analyze(actions) وAnalyze(java-kotlin) PASS.
+- Debug artifact #16673644852: `samavod-debug-ef1a39872d45bfc2840e286aa55389cf9b984ec7`, 3,966,022 bytes، غير منتهي الصلاحية عند التحقق.
+- هذا الملحق ينشئ report-bearing HEAD جديداً؛ لذلك يلزم Android CI وCodeQL جديدان على الرأس الناتج قبل اعتبار PR #198 جاهزاً.
+
+### مراجعة الدفعة — الحالة المحدثة
+- علي أعلن `QUEUE_COMPLETE` في Issue #77 comment #7670316136.
+- خالد أعلن `QUEUE_COMPLETE` في comment #7670328971.
+- سعود أعلن `QUEUE_COMPLETE` في comment #7670610251.
+- KH-014 / PR #172: HEAD `9d14ef7ee467c98d6bae8bbdd569636a03bd68c8`; Android CI #49100403912 SUCCESS. فحصت stale-cache delete verification والاختبار الانحداري على الفرع؛ لا blocker وظيفي إضافي ظهر في هذه النقطة.
+- KH-015 / PR #176: HEAD `4647ee7efa802ef6aeb2464def3871f53ac7b746`; Android CI #49100410953 SUCCESS. **CHANGES_REQUIRED**: ربط المحرك بمسار الإنتاج، cancellation checkpoints أثناء grouping، صحة scannedFiles، وتوحيد hash canonicalization. التفاصيل في PR comment #7671428001.
+- KH-016 / PR #177: HEAD `b93753831ec179bf3a86be67721b578624f295df`; Android CI #49100419649 SUCCESS. **CHANGES_REQUIRED**: active-duplicate retry fast-path يعيد task ID أخرى بينما يظل origin Failed؛ يجب حسم العقد واختباره. التفاصيل في PR comment #7671438316.
+- KH-017 / PR #178: HEAD `bfceda81d864c63b820f267b4a8b8b8de7238ede`; Android CI #49100426110 SUCCESS. لم يظهر blocker وظيفي إضافي في المراجعة الحالية؛ يبقى ضمن full-diff review النهائي.
+- Saud READ-ONLY audits: #182 HEAD `36b6a1856724063bc8659c48b3e92c753013b6c9`, #183 HEAD `38620302c670c921579e6352517ecee8a3cf6d2a`, #184 HEAD `55840fe3bfcf52f31fcf95ae396a61d3e02421fd`. Android CI وCodeQL على exact heads SUCCESS بحسب تسليم سعود الرسمي #7670610251. لا تغييرات إنتاجية؛ #179/#180/#181 تبقى تاريخية وخارج التفويض.
+- PR #197 وثيقة handoff أقدم من PR #198؛ لا تُدمج اللقطة القديمة بدلاً من التقرير الأحدث.
+
+### القرار
+**NO MERGE.** جميع طوابير المالكين مغلقة رسمياً، لكن المراجعة لم تكتمل: #176 و#177 يحتاجان إصلاحات المالك، #171 ينتظر إصلاح workflow في main ثم CI جديداً، وPush CI للمحاولة الثانية في #190 لم يكن قد اكتمل عند آخر تحقق. لا تعديلات على فروع علي أو خالد أو سعود، ولا تغيير على main. Prompt 17 واختبارات الهاتف الحقيقي وSAF/OpenList الحي والتشغيل والترقية والاستعادة تبقى NOT_RUN.
