@@ -183,3 +183,10 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 على رأس المزامنة `84839867b59aa8731fcbf9af510d878c1b31494a` نجح Android CI PR [#49118435529](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118435529) وAndroid CI push [#49118430559](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118430559)، بما في ذلك Lint وUnit/Robolectric وDebug APK ورفع artifact. نجح CodeQL [#49118430776](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118430776) في تحليلي Actions وJava/Kotlin. Artifact: [#16678111829](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118435529/artifacts/16678111829)، `samavod-debug-30dfec5f86aad462c5f3f7e01ec4465e7aa952dc`، بحجم `3,965,629` bytes. Signed Release كان `SKIPPED` بسياسة CI.
 
 هذا الملحق يغيّر رأس التقرير، لذلك سيُتحقق من CI مرة أخرى على exact report-bearing HEAD الناتج. الحالة تبقى `SUBMITTED`، ولا قبول أو دمج ذاتي.
+
+
+## [VERIFIED] Push/PR CI discrepancy correction — 2026-12-13
+
+على الرأس `22e5ded0cdd1b9e93d45044d442eec65e56c1996` نجح PR Android CI [#49118961270](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118961270) وCodeQL [#49118956609](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118956609)، بما في ذلك Unit/Robolectric وDebug APK. فشل Push Android CI [#49118957006](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118957006) في اختبارات Backup غير المرتبطة بـKH-016 بسبب `MavenArtifactFetcher` و`java.io.IOException` أثناء جلب artifact، وتكرر الفشل عبر عدد كبير من الاختبارات؛ لم يظهر فشل في `OperationQueueTest` أو كود KH-016. لا تغيير كود استجابة لهذا الفشل، ونجاح PR CI هو الدليل الوظيفي المعتمد لهذا الفرع.
+
+Signed Release بقي `SKIPPED` وفق سياسة CI. هذا الملحق توثيقي ويغيّر رأس التقرير؛ سيُعاد تشغيل Android CI وCodeQL على exact report-bearing HEAD الناتج. الحالة تبقى `SUBMITTED`، ولا قبول أو دمج ذاتي.
