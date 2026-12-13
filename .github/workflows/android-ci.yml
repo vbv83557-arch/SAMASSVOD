@@ -73,10 +73,28 @@ jobs:
         run: gradle assembleDebug --stacktrace
 
       - name: Run unit tests (Robolectric mirror)
+        shell: bash
         run: |
-          gradle testDebugUnitTest --stacktrace && exit 0
-          echo "::warning::Unit tests failed on the first attempt. Retrying once: MavenArtifactFetcher network flake is the known cause of mass Robolectric failures. A real failure fails this step below."
-          gradle testDebugUnitTest --stacktrace
+          set +e
+          set -o pipefail
+          log_file="$RUNNER_TEMP/robolectric-first-attempt.log"
+          gradle testDebugUnitTest --stacktrace 2>&1 | tee "$log_file"
+          first_status=${PIPESTATUS[0]}
+          if [ "$first_status" -eq 0 ]; then
+            exit 0
+          fi
+
+          # Retry only the documented MavenArtifactFetcher dependency-download failure.
+          # Assertion failures, test races, compilation errors and all other failures stay fatal.
+          if grep -Fq 'MavenArtifactFetcher.java:129' "$log_file" \
+            && grep -Eq 'Caused by: java\\.io\\.IOException|java\\.io\\.IOException' "$log_file"; then
+            echo "::warning::Detected the known Robolectric MavenArtifactFetcher IOException; retrying unit tests once."
+            gradle testDebugUnitTest --stacktrace
+            exit $?
+          fi
+
+          echo "::error::Unit tests failed without the known MavenArtifactFetcher IOException signature; no retry will be attempted."
+          exit "$first_status"
 
       - name: Upload debug APK and test reports
         if: always()
