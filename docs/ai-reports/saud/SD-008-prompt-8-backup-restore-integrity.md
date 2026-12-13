@@ -75,3 +75,14 @@ PR #179 at HEAD `dfe28bf05f1cd8de5873ddb3595bf2ffae2025ec` contains a proposed f
 - **This commit** is docs-only and creates a new exact HEAD; fresh in-repository CI on that new HEAD must pass before the formal QUEUE_COMPLETE announcement in Issue #77. No PASS is transferred between HEADs.
 - **NOT_RUN:** real device SAF restore / hardware encrypted round-trip (Prompt 17); local test execution (docs-only PR).
 - **Status:** SUBMITTED / UNDER_PRIMARY_REVIEW. No self-acceptance, no self-merge. No secrets included.
+
+## Final exact-headcloseout supplement — Salem checkpoint 2026-12-13
+
+- **Requested by:** Salem comment 7670001462 on Issue #77.
+- **Exact HEAD immediately preceding this commit:** `89e9773caee8e10c1753da7904e963fbe656970a` (branch `ai/saud/sd-008-backup-restore-integrity-audit`, base `main` @ `d1edfd446921fc94b4d33803af8e941351798714`).
+- **[VERIFIED] In-repository CI on that exact preceding HEAD:** Android run [49087938823](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49087938823) SUCCESS — "Unit tests and debug APK" success, "Signed release APK" skipped (expected on PRs); CodeQL run [49087934840](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49087934840) SUCCESS — "Analyze (java-kotlin)" success, "Analyze (actions)" success. No CI result is transferred to this supplement's HEAD.
+- **Correction:** the PR body previously named older HEAD `ec5b072ae0bf83db3b69c76652b38d559f27eb9a` and described exact-head CI as blocked pending SAMASSVOD_CI. All historical text above is preserved unchanged; the successful in-repository CI above supersedes that stale wording for the preceding HEAD only.
+- **Unchanged:** the verified gap (non-atomic Pre-Restore snapshot write) and verified-correct behavior remain applicable on current `main`; no production code, no new tests in this audit PR; executive PR #179 untouched/preserved.
+- **This commit** is docs-only and creates a new exact HEAD; fresh in-repository CI on that new HEAD must pass before the formal QUEUE_COMPLETE announcement in Issue #77. No PASS is transferred between HEADs.
+- **NOT_RUN:** real device SAF restore / hardware encrypted round-trip (Prompt 17); local test execution (docs-only PR).
+- **Status:** SUBMITTED / UNDER_PRIMARY_REVIEW. No self-acceptance, no self-merge. No secrets included.
