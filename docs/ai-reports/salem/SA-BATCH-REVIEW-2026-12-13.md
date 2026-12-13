@@ -287,3 +287,43 @@ All three owner queues are formally closed, but the review batch is **not accept
 
 ### القرار
 **NO MERGE.** جميع طوابير المالكين مغلقة رسمياً، لكن المراجعة لم تكتمل: #176 و#177 يحتاجان إصلاحات المالك، #171 ينتظر إصلاح workflow في main ثم CI جديداً، وPush CI للمحاولة الثانية في #190 لم يكن قد اكتمل عند آخر تحقق. لا تعديلات على فروع علي أو خالد أو سعود، ولا تغيير على main. Prompt 17 واختبارات الهاتف الحقيقي وSAF/OpenList الحي والتشغيل والترقية والاستعادة تبقى NOT_RUN.
+
+
+---
+
+## Current governance checkpoint — 2026-12-13 15:31 +03 (append-only)
+
+This checkpoint supersedes earlier pending-status statements where newer GitHub evidence exists. Historical entries above are retained.
+
+### Main and branch protection
+- Current `main` remains `d1edfd446921fc94b4d33803af8e941351798714`; no merge has occurred.
+- GitHub reports the `main` branch as protected. The branch-protection detail endpoint returned 403 to this integration, so required-check configuration was not independently enumerated.
+- Main push CI #48996849223 on exact SHA `d1edfd446921fc94b4d33803af8e941351798714` is `startup_failure`; it did not establish an Android build/test result. The workflow repair PR #190 is intended to correct the shared Gradle action reference and enable team-branch push validation.
+- All three owner queues are now formally closed: Ali (#7670316136), Khaled (#7670328971), Saud (#7670610251). This opens the independent batch-review stage; it does not waive findings or CI gates.
+
+### Independent decisions after complete batch review
+- **ACCEPTED — KH-014 / PR #172**, exact HEAD `9d14ef7ee467c98d6bae8bbdd569636a03bd68c8`; Android CI #49100403912 and CodeQL #49100399175 SUCCESS. The stale-cache delete-verification guard and regression test are present. Its MainActivity changes occupy file-manager/pagination areas.
+- **CHANGES_REQUIRED — KH-015 / PR #176**, exact HEAD `4647ee7efa802ef6aeb2464def3871f53ac7b746`; Android CI #49100410953 and CodeQL #49100406741 SUCCESS. Required owner fixes remain: production consumption/integration of the duplicate engine, cancellation checkpoints during grouping, accurate scannedFiles semantics, and consistent mixed-format hash canonicalization. Salem's detailed findings are recorded in PR comment #7671428001; follow-up #7672337200 asks Khaled to continue independently.
+- **CHANGES_REQUIRED — KH-016 / PR #177**, exact HEAD `b93753831ec179bf3a86be67721b578624f295df`; Android CI #49100419649 and CodeQL #49100415048 SUCCESS. The active-duplicate retry fast path still returns another task's ID while leaving the requested origin Failed. The owner must define and test the contract (link the active task to the origin, or reject with null and release the guard). Findings: PR comment #7671438316; follow-up #7672337591.
+- **ACCEPTED — KH-017 / PR #178**, exact HEAD `bfceda81d864c63b820f267b4a8b8b8de7238ede`; Android CI #49100426110 and CodeQL #49100420250 SUCCESS. Routes resolve to concrete Sections and preserve the existing drawer. Its MainActivity changes occupy drawer/More Hub areas. It has no standalone test that clicks every host card; that remains an integration/QA check.
+- **ACCEPTED — Saud READ-ONLY audits #182/#183/#184** at exact HEADs `36b6a1856724063bc8659c48b3e92c753013b6c9`, `38620302c670c921579e6352517ecee8a3cf6d2a`, and `55840fe3bfcf52f31fcf95ae396a61d3e02421fd`. Their Android CI and CodeQL exact-head results are recorded by Saud in Issue #77 comment #7670610251 and individually reviewed in PR comments #7672256639/#7672257142/#7672257651. These accept audit reports only; they do not accept or merge implementation PRs #179/#180/#181.
+- **HISTORICAL / NOT MERGE CANDIDATES — implementation PRs #179/#180/#181.** Preserve branches, PRs and reports unchanged. The governing scope decision keeps SD-006/007/008 as READ-ONLY audit deliverables in #182–184; no new implementation work is authorized in #179–181.
+- **ACCEPTED — shared CI repair PR #190**, exact HEAD `c2a0ff400d7a9cff9e93a664ec5b104561d7464b`. Android PR #49109475291, Android push #49109468578 and Dynamic/CodeQL #49109470044 all SUCCESS on that exact SHA. Push artifact #16674128632 (3,966,275 bytes; SHA-256 `eee0e50a3d1b2c773690d91608f0cd55373998129d33f1cfa04f868778223b0c`). Signed Release was SKIPPED as designed on PR/team-branch events.
+- **CHANGES_REQUIRED — AI-032 / PR #171.** The current branch still includes `.github/workflows/android-ci.yml` in its diff, with four floating `@v4` references. Android CI #49103666759 is `startup_failure` with zero Jobs. This file is outside the five-file AI-032 allowlist. Ali was asked in PR comment #7672336753 to remove it from his diff, then normal-merge updated main after #190 is merged and run exact-head Android CI. No predecessor or PR #190 result transfers to #171.
+- **ACCEPTED — PR #187** for preventive `.gitignore` hygiene only; prior independent source-CI evidence is documented in PR comment #7653521731. It remains unmerged and is based on an older main; normal-sync with current main and exact-head CI are required before merge.
+- **NOT READY — PR #188** public-readiness workflow hardening. Its exact-head Android CI #48989498545 failed before runner allocation (root cause not established). Its workflow revision also lacks the `ai/**` push trigger added by #190; merging it later without reconciliation would remove team-branch push validation. The report correctly retains unresolved legal/security/operational risks; keep repository PRIVATE.
+- **ACCEPTED — PR #198** as this report-only delivery. Its preceding exact HEAD `6e9897c52956fcf2279235247c6628bb3dd1d4dc` passed Android CI #49109261988 and Dynamic/CodeQL #49109255250; artifact #16674032247. This new addendum creates another report-bearing HEAD and therefore requires fresh exact-head Android CI and CodeQL.
+- **PR #197** is an older 2026-12-12 operational documentation snapshot and is superseded for the latest batch checkpoint by this 2026-12-13 report. Do not merge the stale snapshot as the current handoff.
+- Older documentation snapshots #134/#135/#140/#153/#158/#160/#174/#175 remain preserved. Their bases/status/CI are historical or stale; none is promoted to a current merge candidate by this checkpoint. In particular, #174/#175 exact-head Android PR runs #48824652868/#48869126909 failed, and their reports must not be represented as current operational status.
+
+### Merge attempt and required independent GitHub approval
+- PR #190 was marked Ready for Review after ACCEPTED review.
+- A squash merge was attempted with expected head `c2a0ff400d7a9cff9e93a664ec5b104561d7464b`. GitHub rejected it with HTTP 405: `New changes require approval from someone other than the last pusher.`
+- No merge occurred; no branch protection was bypassed or weakened. An independent GitHub approval is required before retrying the merge. This approval is a repository enforcement requirement and does not replace Salem's acceptance decision.
+- After #190 is merged, wait for Main CI SUCCESS on the exact merge SHA. Only then ask each owner to normal-merge current main into their own dependent branch and rerun CI on the resulting exact HEAD. Do not modify owner branches from Salem.
+- Integration order for the accepted MainActivity changes: merge one accepted PR, wait for Main CI, then have Khaled normal-sync the other MainActivity PR (#172/#178) and rerun exact-head CI before its merge. Their reviewed hunks are distinct, but the shared file requires sequential integration.
+
+### Prompt 17 and invariants
+- Prompt 17 remains NOT STARTED. Physical-device, live SAF provider, live OpenList, playback, install/upgrade, backup/restore and real data-preservation tests remain NOT_RUN; CI/Robolectric is not a substitute.
+- No application source/tests, applicationId/namespace, signing identity, versioning, DB/schema/migrations, OpenList/auth/session behavior, or user data were changed by this Salem report update.
+- No branches or historical reports were deleted. No PR other than #190 was merged; main remains unchanged at the SHA above.
