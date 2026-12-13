@@ -590,3 +590,19 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 هذا الملحق يحدّث التقرير فقط ولا يغيّر كود الإنتاج أو الاختبارات. ينشئ commit/report-bearing HEAD جديداً؛ لذلك CI #49096323527 **لا** يثبت هذا الرأس الجديد. يجب التحقق من Android CI على exact report-bearing HEAD الناتج بعد هذا التحديث، ثم تسجيل run/artifact الجديدين في وصف PR #171. لا يُستخدم CI تاريخي لإغلاق بوابة الرأس الجديد.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. سالم وحده يملك قرار القبول والدمج؛ لا self-approval ولا merge. اختبارات الهاتف الفعلي وSAF/OpenList الحي وplayback وinstall/upgrade/restore تبقى **NOT_RUN** حتى Prompt 17.
+
+
+## Exact report-bearing predecessor CI and artifact reconciliation — 2026-12-13
+
+[VERIFIED] The report-bearing HEAD immediately before this addendum, `d9566f1ae2643dc3acf1915030f4f08ab1bdeb24`, completed Android CI successfully:
+
+- Android CI [run #49099575375](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099575375): **SUCCESS**, event `pull_request`, exact `head_sha=d9566f1ae2643dc3acf1915030f4f08ab1bdeb24`.
+- Job `Unit tests and debug APK`: **SUCCESS**. Scope guard, JDK 21, Android SDK/build tools, Gradle setup, Android Lint, unit tests/Robolectric, Debug APK build, and artifact/test-report upload all completed successfully.
+- Job `Signed release APK`: **SKIPPED** by the pull_request workflow; it is not a PASS.
+- Debug artifact [#16670436818](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099575375): `samavod-debug-ac9a9cbe890276f2dc2a121f407d15cdd63c4f46`, **3,978,725 bytes**, SHA-256 `51a5d44c092699eb3a09c5fd64e6720b88e52cc0cea39ff1d96dab8bc7bc3087`. GitHub artifact metadata binds it to run #49099575375, branch `ai/ali/prompt-5-more-hub-ui`, and the exact SHA above; it was not expired at verification (expires 2027-01-12).
+- Historical Android CI [#48784339355](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48784339355) is **SUCCESS** on exact source SHA `27c91545e06645a45cfa4f970393e5410642b597`, including the UNAVAILABLE accessibility regression coverage. Its historical artifact is #16522369307, `samavod-debug-5388a3f023b13f3cbb8d374c2953de75ac72f3f6`, 3,981,892 bytes, SHA-256 `ccb9d4082eebeee8abe2e7a79a6fa031cf89c0a03d1a28be018c820a9d1f1275`. The current GitHub run-artifact API returns `total_count=0` for #48784339355; the artifact metadata is retained as historical evidence only and no downloadable ZIP is claimed.
+- The report addendum itself creates a new report-bearing commit. Therefore run #49099575375 is predecessor evidence only; a fresh Android CI run on the new report-bearing HEAD is required. The final exact-head run/artifact will be recorded in PR #171's description without another report mutation, avoiding a self-referential commit/CI loop.
+
+[VERIFIED] Current-main comparison remains the scope authority: the effective net diff contains the five authorized AI-032 files (two More Hub UI files, two tests, and this report). The workflow file is byte-identical between current `main` and the AI-032 branch; it is not an effective changed file in the current-main comparison. No workflow, MainActivity, backend, database, or other-owner files are changed by this report update.
+
+Status: **SUBMITTED / UNDER_PRIMARY_REVIEW**. No self-approval or merge. Prompt 17 real-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
