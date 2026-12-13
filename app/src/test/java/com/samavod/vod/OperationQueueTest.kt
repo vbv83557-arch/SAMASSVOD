@@ -210,6 +210,57 @@ class OperationQueueTest {
     }
 
     @Test
+    fun retryDedupReleasesGuardAndAllowsLaterRetryAfterActiveTaskCompletes() {
+        val originalFailed = CountDownLatch(1)
+        val activeStarted = CountDownLatch(1)
+        val releaseActive = CountDownLatch(1)
+        val activeCompleted = CountDownLatch(1)
+        val retryCompleted = CountDownLatch(1)
+        val attempts = AtomicInteger()
+        val dbQueue = newQueue {
+            if (it.status == "Failed" && it.completed == 0) originalFailed.countDown()
+            if (it.status == "Completed" && attempts.get() == 2) activeCompleted.countDown()
+            if (it.status == "Completed" && attempts.get() == 3) retryCompleted.countDown()
+        }
+
+        val originalId = dbQueue.enqueue(
+            type = "Download",
+            source = "/remote/retry-dedup",
+            target = "content://retry-dedup",
+            total = 1,
+            retrySafeAfterProgress = true
+        ) {
+            if (attempts.incrementAndGet() == 1) throw IllegalStateException("temporary failure")
+            it.progress(1)
+        }
+        assertTrue("Original attempt should fail", originalFailed.await(5, TimeUnit.SECONDS))
+
+        val activeId = dbQueue.enqueue(
+            type = "Download",
+            source = "/remote/retry-dedup",
+            target = "content://retry-dedup",
+            total = 1,
+            retrySafeAfterProgress = true
+        ) {
+            attempts.incrementAndGet()
+            activeStarted.countDown()
+            releaseActive.await(5, TimeUnit.SECONDS)
+            it.progress(1)
+        }
+        assertTrue("The matching active task should start", activeStarted.await(5, TimeUnit.SECONDS))
+
+        assertEquals("Retry should deduplicate onto the active task", activeId, dbQueue.retry(originalId))
+        assertEquals("The origin remains failed until a retry really succeeds", "Failed", database!!.tasks().first { it.id == originalId }.status)
+
+        releaseActive.countDown()
+        assertTrue("The active deduplicated task should complete", activeCompleted.await(5, TimeUnit.SECONDS))
+        val laterRetryId = dbQueue.retry(originalId)
+        assertTrue("A later retry should be allowed after the active task completes", laterRetryId != null)
+        assertTrue("The later retry should complete", retryCompleted.await(5, TimeUnit.SECONDS))
+        assertEquals("Retried", database!!.tasks().first { it.id == originalId }.status)
+    }
+
+    @Test
     fun interruptedWorkIsMarkedFailedAndSafeRetryCanBeRecoveredAfterRestart() {
         val firstDatabase = ScanDatabase(context)
         val interruptedId = firstDatabase.newTask(

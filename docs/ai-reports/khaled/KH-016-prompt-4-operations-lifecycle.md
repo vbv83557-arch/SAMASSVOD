@@ -146,3 +146,11 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - This supplement is append-only documentation; no application code or tests changed.
 
 حالة التسليم: `[KHALED → SALEM] [VERIFIED]`؛ PR remains OPEN/DRAFT/SUBMITTED pending Salem review and merge decision.
+
+## [SUBMITTED] Retry dedup early-return correction — 2026-12-13
+
+- عند اصطدام `retry(originId)` بمهمة مطابقة نشطة في `activeKeys` أو في المهام المحفوظة، يبقى dedup كما هو، لكن يُحرَّر `retryInFlight` فوراً إذا أعاد المسار مهمة موجودة بدلاً من إنشاء retry جديد. أما retry المنشأ فعلياً فيبقى محمياً حتى ينتهي worker وينفذ cleanup المعتاد.
+- بقي الأصل بحالته `Failed` الطبيعية حتى نجاح retry فعلي؛ لذلك لا يُحوَّل إلى `Retried` لمجرد guard أو coalescing، وتظل إعادة المحاولة لاحقاً ممكنة بعد انتهاء المهمة النشطة.
+- أضيف الاختبار الحتمي `retryDedupReleasesGuardAndAllowsLaterRetryAfterActiveTaskCompletes`: يستخدم `CountDownLatch` لحجز المهمة المطابقة، يثبت إعادة ID المهمة النشطة، حالة الأصل، ثم نجاح retry لاحق بعد تحرير المهمة الأولى.
+- الملفات المسموح بها فقط: `OperationQueue.kt` و`OperationQueueTest.kt` وهذا التقرير. لا DB/schema أو UI أو ملفات أخرى.
+- الاختبارات المحلية: `BLOCKED`؛ لا يوجد `gradle` أو `gradlew` في Sandbox. اختبارات الجهاز وOpenList/SAF الحي تبقى `NOT_RUN` ومؤجلة إلى Prompt 17.
