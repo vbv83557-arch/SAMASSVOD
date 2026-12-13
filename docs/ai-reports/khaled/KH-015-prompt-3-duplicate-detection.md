@@ -73,3 +73,7 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - لا توجد تغييرات تطبيقية جديدة في هذا الملحق؛ لا device/OpenList/SAF live tests، وهي NOT_RUN حتى Prompt 17.
 
 إضافة هذا الملحق تنشئ رأس تقرير جديداً؛ يلزم Android CI وCodeQL على الرأس الناتج قبل اعتبار metadata النهائي متحققاً.
+
+## [VERIFIED] Metadata correction CI result — 2026-12-13
+
+على exact report-bearing HEAD `090134f9bfe42c336460003da215029d8a268e91` نجح Android CI [#49088037791](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088037791) وCodeQL [#49088033060](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088033060). مرّت scope guard وLint وUnit/Robolectric وDebug APK وartifact upload وتحليلات CodeQL. Artifact: `16664982634`، `samavod-debug-18b9e5a6df260f559508b9ca8ba66256c9071acb`، `3,977,706` bytes.
