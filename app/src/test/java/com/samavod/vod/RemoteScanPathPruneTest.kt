@@ -1,6 +1,8 @@
 package com.samavod.vod
 
 import android.content.Context
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -208,6 +210,7 @@ class RemoteScanPathPruneTest {
     fun pauseThatLandsAfterPublishBeforeScanIsNotErasedByTheStateReset() {
         val db = ScanDatabase(context).also { database = it }
         var pageRequests = 0
+        val pauseWaitEntered = CountDownLatch(1)
         lateinit var subject: RemoteLibraryScanner
         subject = scanner(db) { path, _ ->
             pageRequests++
@@ -215,6 +218,7 @@ class RemoteScanPathPruneTest {
         }
         subject.beginRun()
         subject.pause(true) // pause lands in the window after publish and before scan()
+        subject.onPauseWait = { pauseWaitEntered.countDown() }
 
         val worker = Thread {
             try {
@@ -223,47 +227,13 @@ class RemoteScanPathPruneTest {
             }
         }
         worker.start()
-        Thread.sleep(400)
 
+        assertTrue("paused run reached the wait", pauseWaitEntered.await(10, TimeUnit.SECONDS))
         assertEquals("a paused run must not request pages", 0, pageRequests)
-        assertTrue("worker is still held by the pause", worker.isAlive)
 
         subject.pause(false)
         worker.join(10_000)
         assertEquals("resumed worker finishes", false, worker.isAlive)
         assertTrue("resumed run reaches the network", pageRequests > 0)
-    }
-
-    @Test
-    fun cancelReleasesAWorkerThatIsPausedMidRun() {
-        val db = ScanDatabase(context).also { database = it }
-        lateinit var subject: RemoteLibraryScanner
-        val pausedLatch = java.util.concurrent.CountDownLatch(1)
-        subject = scanner(db) { path, _ ->
-            // The user pauses while the first page is being processed.
-            subject.pause(true)
-            pausedLatch.countDown()
-            ApiResult.Success(DirectoryPage(path, emptyList(), 0, false))
-        }
-
-        var cancelled = false
-        val worker = Thread {
-            try {
-                subject.scan(root = "/Movies", mode = "FULL", runId = 10L) { _, _ -> }
-            } catch (_: InterruptedException) {
-                cancelled = true
-            } catch (_: IllegalStateException) {
-            }
-        }
-        worker.start()
-        assertTrue("worker reached the paused state", pausedLatch.await(10, java.util.concurrent.TimeUnit.SECONDS))
-        Thread.sleep(150)
-        assertTrue("worker still holds the paused run", worker.isAlive)
-
-        subject.cancel()
-        worker.join(10_000)
-
-        assertEquals("cancel must release a paused worker", false, worker.isAlive)
-        assertEquals("paused-then-cancelled run reports cancellation", true, cancelled)
     }
 }

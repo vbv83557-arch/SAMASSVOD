@@ -110,3 +110,26 @@ publication, the 30,000-item safety limit, stale-cache refusal, and SMART finger
 - `pauseThatLandsAfterPublishBeforeScanIsNotErasedByTheStateReset` — `beginRun()` ثم `pause(true)` ثم `scan()` في عامل: صفر طلبات صفحات والعامل محتفظ بالـrun، وبعد `pause(false)` يكتمل ويصل للشبكة.
 
 **حدود:** لا JDK ولا Gradle في الـSandbox ⇒ لا بناء محلي ولا أدّعي نتيجة. Android CI وCodeQL على exact final HEAD يُسجَّلان في وصف PR #201 وتعليق التسليم. جهاز/SAF/OpenList حي: NOT_RUN حتى Prompt 17.
+
+---
+
+## ملحق 2 — إغلاق finding سالم (CHANGES_REQUIRED: اختبارات مسارات الخدمة وتحكّم pause الحتمي)
+
+- **التعليق المرجعي:** 7679413197 — «pendingCancel/pendingPause service paths تحتاج اختبارات حتمية، واختبار pause الحالي يعتمد sleep/isAlive».
+- **التشخيص:** كان منطق `pendingCancel`/`pendingPause`/`scannerLock` مكتوباً **داخل** `RemoteScanService.onStartCommand` و`runScan`، فلا يمكن اختباره إلا بتشغيل خدمة Android وانتظار خيوط. والاختباران اللذان يغطيان pause كانا يستخدمان `Thread.sleep(400)` و`Thread.sleep(150)` قبل قراءة `isAlive`، وهذا يعتمد على الزمن لا على حالة يمكن ملاحظتها.
+- **الإصلاح (استخراج آلة الحالة):**
+  1. ملف إنتاجي جديد `ScanControlGate.kt`: المالك الوحيد لـ`pendingCancel`، `pendingPause`، والقفل. واجهته `pause()` / `resume()` / `cancel()` / `attach(scanner)` / `detach()`، كلها متزامنة وتعيد ما إذا كان الطلب وصل إلى تشغيل حي.
+  2. `RemoteScanService` صار يفوّض كل قرار إلى الـgate: `ACTION_PAUSE/RESUME/CANCEL` تنادي `control.pause()/resume()/cancel()`، و`runScan` ينادي `control.attach(scanner)` بعد `beginRun()`، و`finally` ينادي `control.detach()`. لا نسخة ثانية من الحالة داخل الخدمة.
+  3. `RemoteLibraryScanner` أضاف خطّاف اختبار `onPauseWait` (نمط `afterRunStateReset` الموجود) يُطلَق مرة واحدة عند دخول `checkpoint()` في الانتظار، و`isPaused` للقراءة فقط.
+- **الاختبارات الحتمية الجديدة** (`RemoteScanServiceControlTest`، 7 اختبارات، بلا خيوط ولا sleep في مسارات التحكم):
+  - `pauseThatLandsBeforeTheRunIsPublishedIsAppliedToIt`
+  - `cancelThatLandsBeforeTheRunIsPublishedCancelsItOnAttach`
+  - `resumeBeforePublishClearsTheQueuedPause`
+  - `requestsAfterAttachReachTheLiveScanner`
+  - `detachDropsRequestsThatBelongedToTheFinishedRun`
+  - `controlBeforeAnyRunIsPreparedKeepsOnlyTheLastPauseDecision`
+  - `cancelReleasesAWorkerParkedInThePausedWait` (بديل الاختبار المعتمد على sleep، الإشارة الآن `onPauseWait` + `CountDownLatch`)
+- **تنظيف الاختبار القديم:** `RemoteScanPathPruneTest` صار **بلا أي `Thread.sleep`**؛ اختبار pause بعد النشر يستخدم `onPauseWait` + `CountDownLatch.await(10s)` بدل `Thread.sleep(400)`، واختبار cancel-while-paused المكرر أُزيل لأنه انتقل إلى الملف الجديد بصيغة حتمية.
+- **لم يتغيّر:** سلوك المستخدم النهائي للخدمة، ونصوص الحالة في قاعدة البيانات، وترتيب `beginRun()` قبل النشر، وحارس `cancelRequests`، والـprune داخل الجذر.
+- **الحالة:** SUBMITTED — لا قبول ولا دمج مني؛ القرار لسالم.
+- **NOT_RUN:** لا JDK/Gradle محلياً؛ التحقق عبر CI على exact final HEAD. جهاز، SAF حي، OpenList حي، playback، install/upgrade/restore: NOT_RUN حتى Prompt 17.

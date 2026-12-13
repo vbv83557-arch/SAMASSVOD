@@ -22,6 +22,8 @@ class RemoteLibraryScanner(
     private val stateLock=Any()
     /** Test hook: runs right after a new run resets its state, inside the reset boundary. */
     @Volatile internal var afterRunStateReset:(()->Unit)?=null
+    /** Test hook: runs the first time a checkpoint starts waiting because the run is paused. */
+    @Volatile internal var onPauseWait:(()->Unit)?=null
     // Set by beginRun(), which the service calls before it publishes this scanner to external
     // control. scan() then inherits that generation instead of taking a snapshot after a cancel
     // may already have arrived.
@@ -34,6 +36,8 @@ class RemoteLibraryScanner(
     @Volatile private var retryCount=0
     @Volatile var lastDiff:InventoryDiff=InventoryDiff();private set
     val isCancelled get()=cancelled.get()
+    /** True while the run is parked in the paused checkpoint. */
+    internal val isPaused get()=paused.get()
     fun cancel(){
         // Count first: a scan that starts after this point must observe the request.
         cancelRequests.incrementAndGet()
@@ -57,7 +61,13 @@ class RemoteLibraryScanner(
         preparedGeneration=generation
         generation
     }
-    private fun checkpoint(){while(paused.get()&&!cancelled.get()){Thread.sleep(150)};if(cancelled.get()||Thread.currentThread().isInterrupted)throw InterruptedException("Scan cancelled")}
+    private fun checkpoint(){
+        // The hook fires once per checkpoint, before the wait, so a test can observe the paused
+        // state deterministically instead of sleeping and hoping.
+        if(paused.get()&&!cancelled.get())onPauseWait?.invoke()
+        while(paused.get()&&!cancelled.get()){Thread.sleep(150)}
+        if(cancelled.get()||Thread.currentThread().isInterrupted)throw InterruptedException("Scan cancelled")
+    }
 
     private fun getPage(path:String,page:Int):DirectoryPage{
         var attempt=0

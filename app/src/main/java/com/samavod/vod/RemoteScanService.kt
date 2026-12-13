@@ -16,11 +16,9 @@ class RemoteScanService : Service() {
     private val worker=Executors.newSingleThreadExecutor()
     private var database:ScanDatabase?=null
     private var activeScanner:RemoteLibraryScanner?=null
-    // Control can arrive while the worker is still preparing the scanner. Requests observed in
-    // that window are remembered here and applied to the run that is about to be published.
-    private val scannerLock=Any()
-    private var pendingCancel=false
-    private var pendingPause:Boolean?=null
+    // Control can arrive while the worker is still preparing the scanner. The gate remembers those
+    // requests and applies them to the run that is about to be published (see ScanControlGate).
+    private val control=ScanControlGate()
     private val running=AtomicBoolean(false)
     private var currentRunId=0L
     private var currentMode="FULL"
@@ -35,9 +33,9 @@ class RemoteScanService : Service() {
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         val action=intent?.action
         when(action){
-            ACTION_PAUSE->{synchronized(scannerLock){pendingPause=true;activeScanner?.pause(true)};if(currentRunId>0)database?.setScanStatus(currentRunId,"Paused");publish();if(!running.get())stopSelf();return START_STICKY}
-            ACTION_RESUME->{synchronized(scannerLock){pendingPause=false;activeScanner?.pause(false)};if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish();if(!running.get())stopSelf();return START_STICKY}
-            ACTION_CANCEL->{synchronized(scannerLock){pendingCancel=true;activeScanner?.cancel()};if(!running.get()){database().resumableScan()?.let{database().finishScan(it.id,it.count,"Cancelled","Cancelled by user")};stopSelf()};return START_STICKY}
+            ACTION_PAUSE->{control.pause();if(currentRunId>0)database?.setScanStatus(currentRunId,"Paused");publish();if(!running.get())stopSelf();return START_STICKY}
+            ACTION_RESUME->{control.resume();if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish();if(!running.get())stopSelf();return START_STICKY}
+            ACTION_CANCEL->{control.cancel();if(!running.get()){database().resumableScan()?.let{database().finishScan(it.id,it.count,"Cancelled","Cancelled by user")};stopSelf()};return START_STICKY}
         }
         startForeground(NOTIFICATION_ID,notification("Preparing scan…"))
         if(action==ACTION_START){val id=intent.getLongExtra(EXTRA_RUN_ID,0L);val account=intent.getStringExtra(EXTRA_ACCOUNT).orEmpty();val mode=intent.getStringExtra(EXTRA_MODE).orEmpty();val root=intent.getStringExtra(EXTRA_ROOT).orEmpty();val taskId=intent.getLongExtra(EXTRA_TASK_ID,0L);worker.submit{runScan(id,account,mode,root,taskId)}}
@@ -65,11 +63,8 @@ class RemoteScanService : Service() {
             // Prepare the run generation while the scanner is still private: a cancel/pause that
             // lands after publishing must be observed by scan() instead of being reset away.
             scanner.beginRun()
-            synchronized(scannerLock){
-                activeScanner=scanner
-                if(pendingCancel){pendingCancel=false;scanner.cancel()}
-                pendingPause?.let{scanner.pause(it);pendingPause=null}
-            }
+            activeScanner=scanner
+            control.attach(scanner)
             val result=scanner.scan(root,mode,runId){count,path->currentCount=count;currentPath=path;db.updateScanProgress(runId,count,path);publish()}
             db.finishScan(runId,result.size,"Completed",diff=scanner.lastDiff);if(taskId>0)db.updateTask(taskId,"Completed",1)
             done=true
@@ -82,7 +77,7 @@ class RemoteScanService : Service() {
         }finally{
             activeScanner=null;running.set(false)
             // A request that arrived for the run that just ended must not leak into the next one.
-            synchronized(scannerLock){activeScanner=null;pendingCancel=false;pendingPause=null}
+            control.detach()
             if(done||activeScanner==null&&database().resumableScan()==null)finishService()else publish()
         }
     }
