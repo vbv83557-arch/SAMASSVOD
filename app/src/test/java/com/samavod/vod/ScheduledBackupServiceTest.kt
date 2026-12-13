@@ -13,7 +13,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -252,6 +251,7 @@ class ScheduledBackupServiceTest {
         val workRuns = AtomicInteger(0)
         val startedLatch = CountDownLatch(1)
         val releaseLatch = CountDownLatch(1)
+        val closingLatch = CountDownLatch(1)
         try {
             val accepted = coordinator.start(
                 taskFactory = { token ->
@@ -260,10 +260,23 @@ class ScheduledBackupServiceTest {
                         try {
                             workRuns.incrementAndGet()
                             startedLatch.countDown()
-                            // Interruptible wait: onStopJob's cancel(true) interrupts it.
                             try {
                                 releaseLatch.await(10, TimeUnit.SECONDS)
                             } catch (interrupted: InterruptedException) {
+                                // onStopJob interrupted the work. Hold the closing
+                                // phase on a second latch so the test can prove the
+                                // guard is not released before this finally runs;
+                                // further interrupts are absorbed until released.
+                                closingLatch.countDown()
+                                var released = false
+                                while (!released) {
+                                    try {
+                                        released = closingLatch.await(50, TimeUnit.MILLISECONDS) &&
+                                            releaseLatch.count == 0L
+                                    } catch (_: InterruptedException) {
+                                        // Keep waiting for the deterministic release.
+                                    }
+                                }
                                 Thread.currentThread().interrupt()
                             }
                         } finally {
@@ -280,6 +293,10 @@ class ScheduledBackupServiceTest {
             // Stop during execution: interrupt only; the worker's finally must
             // remain the sole completion path so the guard cannot be released early.
             assertTrue(coordinator.stop())
+            assertTrue(
+                "worker reached closing phase after interrupt",
+                closingLatch.await(10, TimeUnit.SECONDS)
+            )
             assertEquals("no finish while worker still closing", 0, finishes.get())
             assertTrue("guard still held while worker closing", coordinator.isBusy)
 
@@ -291,6 +308,8 @@ class ScheduledBackupServiceTest {
             assertFalse("overlapping run rejected", rejected)
 
             releaseLatch.countDown()
+            // The closing wait also needs its latch open; count it down via release.
+            closingLatch.countDown()
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
             while (finishes.get() == 0 && System.nanoTime() < deadline) {
                 Thread.sleep(10)
@@ -300,6 +319,7 @@ class ScheduledBackupServiceTest {
             assertFalse("guard released by worker finally", coordinator.isBusy)
         } finally {
             releaseLatch.countDown()
+            closingLatch.countDown()
             executor.shutdownNow()
         }
     }
