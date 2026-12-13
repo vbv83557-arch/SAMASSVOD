@@ -155,3 +155,11 @@ SUBMITTED
 - أضيف اختبار regression حتمي `OpenListRepositoryTest.failedDeleteWithStaleCacheMissingNameRemainsFailure`: يملأ cache بقائمة لا تحتوي الاسم، يجعل `/api/fs/remove` يفشل، ثم يعيد `/api/fs/list` stale cache؛ النتيجة المؤكدة `ApiResult.Failure`.
 - التحقق المحلي: `Blocked` — لا يوجد `gradlew` أو Gradle executable في Sandbox، ومحاولة `./gradlew :app:testDebugUnitTest --tests com.samavod.vod.OpenListRepositoryTest --tests com.samavod.vod.OpenListRepositoryDeleteRetryTest` انتهت قبل بدء الاختبارات بـ `No such file or directory`.
 - النطاق محصور في `OpenListRepository.kt` والاختبار المقابل وهذا التقرير؛ لا live OpenList أو device test.
+
+## [VERIFIED] Functional-fix CI evidence — 2026-12-13
+
+- Exact source HEAD: `36123b852ecb834a44c0a5455e9cabef3d6b962c`.
+- Android CI [#49099893404](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099893404): SUCCESS; Lint, Unit/Robolectric, Debug APK, and artifact upload passed.
+- Debug artifact: [#16669608770](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099893404/artifacts/16669608770), `samavod-debug-d9d17f1d64a8cb392ccdaf36c879acae759da5d2`, 3,969,674 bytes.
+- CodeQL [#49099888737](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099888737): SUCCESS on the same HEAD. Signed Release: SKIPPED by pull-request policy.
+- هذا الملحق يثبت CI للرأس الوظيفي؛ سيُتحقق مرة أخيرة من الرأس الناتج عن هذا الملحق نفسه.
