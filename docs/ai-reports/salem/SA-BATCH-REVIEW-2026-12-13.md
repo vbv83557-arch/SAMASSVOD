@@ -83,3 +83,41 @@ After the initial checkpoint above, a further inspection of the final `Operation
 Salem recorded the preliminary finding and requested Khaled to make the cancellation state transition and active-key index consistent relative to enqueue, add a deterministic regression test for this interleaving, update the report/PR, and rerun Android CI + CodeQL on the new exact report-bearing HEAD. Comment: [Issue #77 follow-up #7669348043](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7669348043).
 
 **Correction to the earlier checkpoint:** KH-016 is not yet clear of review findings. Khaled's queue-complete announcement is superseded for KH-016 until this follow-up is resolved and verified. No change was made to Khaled's branch or report by Salem. PR #177 remains OPEN/DRAFT/SUBMITTED; no acceptance or merge decision has been issued.
+
+
+## Append-only checkpoint — refreshed team state and exact-head CI (2026-12-13)
+
+### Main and CI repair dependency
+- Recompared `d1edfd446921fc94b4d33803af8e941351798714` to `main`: identical (0 ahead / 0 behind). Main remains at that SHA.
+- Current main `.github/workflows/android-ci.yml` still uses the invalid Gradle action ref `0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d` and push trigger only targets `main`.
+- Salem PR #190 remains OPEN/DRAFT at `e875db6bf36367a74e312ca06945b7b1c2c3410f`; PR CI #49003240269 and push CI #49003236624 are SUCCESS on its PR head. It remains unmerged; do not transfer these results to main.
+- Main push run #48996849223 ended `startup_failure`; main workflow_dispatch run #49001748738 succeeded. These distinct event outcomes are recorded without treating one as a universal statement about all workflow events.
+
+### Ali — AI-032 / PR #171
+- Latest PR HEAD: `945eb5e181f0f14523291b03780b286b870061e0`; changed-file count is 5, matching the authorized More Hub presentation/renderer/test/report scope. The unrelated workflow file is no longer in the PR.
+- Exact-head Android CI #49092808930 ended `startup_failure`; Jobs API returned zero jobs and there is no artifact. No lint/test/build pass is claimed for this HEAD.
+- The report and PR body still identify the workflow startup dependency on Salem PR #190. AI-032 remains SUBMITTED / UNDER_PRIMARY_REVIEW / CI-BLOCKED. Ali reported no other authorized queue tasks; no owner files were modified by Salem.
+
+### Khaled — KH-014..KH-017
+- Khaled posted `[KHALED → SALEM] QUEUE_COMPLETE` at Issue #77 comment #7669873401.
+- KH-014 / PR #172: HEAD `962a35a81413b4ea510f2fc74fddf7dde9b107bb`; Android CI #49088499443 SUCCESS; CodeQL #49088494790 SUCCESS. PR body and report still cite predecessor evidence/heads (report last records `428fb566aa1df898eb7a2cd16ec1c7965241d22c`); exact current-head evidence needs an append-only report update and PR-body reconciliation.
+- KH-015 / PR #176: HEAD `23c60f4a737b99f02d5cefb120645f5bcc004e7b`; Android CI #49088502033 SUCCESS; CodeQL #49088497421 SUCCESS. PR body identifies the current HEAD, but report last records predecessor `090134f9bfe42c336460003da215029d8a268e91); append-only report evidence is still required.
+- KH-016 / PR #177: HEAD `265db774991c559d4f59fd2a9eb25245cab8b484`; Android CI #49093263064 SUCCESS; CodeQL #49093258213 reported SUCCESS by Khaled on the same HEAD. The cancellation/enqueue race correction and deterministic test are present in the current patch. Report still ends with predecessor evidence on `0dc0cfd91d6e387a722cfd92a1a2dd9d1b3d879a`; append exact current-head evidence to the report and reconcile PR description.
+- KH-017 / PR #178: HEAD `d2af71b75787bd930a79106dfc5b699c34fafdb5`; Android CI #49017204226 SUCCESS. Preserve current implementation and verify report/PR metadata before final acceptance.
+- No changes were made to Khaled's branches or reports.
+
+### Saud — SD-006..SD-008
+- The three PRs remain OPEN: #182 HEAD `a09f263ef02c28c46878f984c52cde64a453571c`, #183 HEAD `c9f531e5609623c8c7f3f8bfdb0c77808ff7b070`, #184 HEAD `89e9773caee8e10c1753da7904e963fbe656970a`.
+- Exact-head Android CI: #49087911355 SUCCESS, #49087938525 SUCCESS, #49087938823 SUCCESS respectively; each uploaded a Debug artifact. Signed Release was SKIPPED in PR workflow.
+- Current PR bodies still cite predecessor refs `c139e04...`, `05ac561...`, `ec5b072...` and report no exact-current-head closeout. The reports also lack the exact current HEAD/run supplements.
+- Saud has not yet posted the specifically requested `[SAUD → SALEM] QUEUE_COMPLETE` after metadata reconciliation. A prior generic `[CLOSEOUT]` note is not that formal declaration. Queue gate remains closed. Salem did not edit Saud's reports or branches.
+
+### Salem documentation PRs
+- PR #197 remains OPEN/DRAFT at `61d07d546fde10b5650824d9c7fc7d2ba927ef13`; Android CI #49023469985 SUCCESS on that exact report-bearing HEAD.
+- This PR #198's previous report-bearing HEAD `a4d182a91da7c3c7300edb7755ea288b93286b88` passed Android CI #49089944675: scope guard, Lint, Unit/Robolectric, Debug APK and artifact upload SUCCESS; artifact #16666197431 (3,965,851 bytes); Signed Release SKIPPED for pull_request. This addendum creates a new report-bearing HEAD and therefore requires fresh exact-head CI.
+
+### Current administrative decision
+- No feature/audit PR is accepted or merged in this checkpoint.
+- The batch gate remains CLOSED until Saud formally closes SD-006..SD-008 with exact report/PR metadata and queue declaration. Khaled's implementation queue is complete, with metadata reconciliation requested for #172/#176/#177; Ali's implementation queue is complete, with AI-032's exact-head CI still blocked.
+- After formal closeout, review each full PR diff independently, verify exact-head Android CI/CodeQL and data/security/compatibility invariants, issue explicit ACCEPTED / CHANGES_REQUIRED / REJECTED decisions, then merge one PR at a time and wait for Main CI after each merge.
+- Prompt 17 device/live QA remains NOT_STARTED / NOT_RUN: real Android device, live SAF/OpenList, playback, install/upgrade, and backup/restore. No claim of those tests is made.
