@@ -384,3 +384,17 @@ The binding decision is recorded in GitHub Issue #77 comment 7590368466.
 
 ### حدود الاختبار
 كل تشغيلات PR المذكورة هي CI آلي. جهاز Android فعلي وSAF/OpenList live وplayback وinstall/upgrade/backup/restore على جهاز تبقى `NOT_RUN` حتى Prompt 17.
+
+
+## تحديث دور صالح — 2026-12-13
+
+صالح مساعد إضافي يعمل عبر OpenCode Mobile. لا يملك مهمة إلا بتكليف مكتوب من سالم في Issue #77. الفرع `ai/saleh/<prompt>-<task>` والتقارير `docs/ai-reports/saleh/`. التكليف الحالي SAH-001 مراجعة READ-ONLY للدفعة المفتوحة فقط. لا يختار مهام أو يغيّر فروع المالكين أو يعتمد أو يدمج. لا تُنقل إليه مهام علي/خالد/سعود/Buffy النشطة؛ كل صاحب مهمة يعالج findings نطاقه بنفسه.
+
+
+---
+
+## تصحيح الحالة التشغيلية الحاكم — 2026-12-13
+
+الحالة الأحدث معتمدة من GitHub `main` عند `b7b1e70d73ba2af383fd479cef593a0d83f70a2a`، وAndroid Main CI #49112947576 = SUCCESS على exact SHA. تفاصيل رؤوس PRs والـCI والملكية والتبعيات في [التسليم التشغيلي الموحد](STATUS_HANDOFF_2026-12-13_AR.md). لا تعتمد على أي ملخص أقدم عند التعارض.
+
+**BATCH_MERGE_BLOCKED:** لا ACCEPTED جديد ولا MERGE قبل إغلاق findings ومراجعة diff كامل لكل PR. علي وخالد سلّما طوابيرهما المعلنة، وسعود أعلن QUEUE_COMPLETE للتدقيقات READ-ONLY، بينما Buffy لا يزال لديه إصلاحات مفتوحة (#199/#200/#201). صالح مكلف SAH-001 بمراجعة READ-ONLY شاملة؛ لا يحل محل المالكين ولا يعدّل فروعهم. Prompt 17 ما زال NOT STARTED، والاختبارات الحية/الجهازية NOT_RUN.
