@@ -209,3 +209,14 @@ Signed Release بقي `SKIPPED` وفق سياسة CI. هذا الملحق توث
 التحقق المحلي: `Blocked` — لا `gradlew` ولا Gradle ولا JDK في Sandbox. الاختبارات وCI تُتحقق على GitHub فقط. لا اختبار جهاز أو SAF أو OpenList حي؛ يبقى NOT_RUN حتى Prompt 17.
 
 هذا الملحق يغيّر رأس التقرير؛ ستُسجل نتيجة Android CI وCodeQL على exact report-bearing HEAD الناتج في وصف PR #177. الحالة `SUBMITTED`، ولا قبول أو دمج ذاتي.
+
+---
+
+## ملحق reconciliation — 2026-12-13 (exact-head)
+
+- المهمة: KH-016
+- الرأس المرجعي الذي راجعه سالم: `5e79254712d32d329d85513975c9f5f6e214fe6a`
+- `enqueueInternal` يرجع `EnqueueResult` متزامناً و`retry()` لا يقرأ الخريطة بعد الإرسال؛ اختبار العامل السريع موجود.
+- هذا الملحق لا يغيّر أي كود؛ يثبّت مطابقة التقرير مع الرأس الحالي append-only ويحفظ السجل السابق كما هو.
+- نتيجة Android CI وCodeQL على **الرأس النهائي الناتج عن هذا الملحق** تُسجَّل في وصف PR وتعليق التسليم، ولا تُنسب إلى رأس سابق.
+- جهاز Android فعلي، SAF حي، OpenList حي، playback، install/upgrade/restore: NOT_RUN حتى Prompt 17.
