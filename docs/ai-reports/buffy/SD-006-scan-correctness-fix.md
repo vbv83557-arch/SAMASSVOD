@@ -133,3 +133,14 @@ publication, the 30,000-item safety limit, stale-cache refusal, and SMART finger
 - **لم يتغيّر:** سلوك المستخدم النهائي للخدمة، ونصوص الحالة في قاعدة البيانات، وترتيب `beginRun()` قبل النشر، وحارس `cancelRequests`، والـprune داخل الجذر.
 - **الحالة:** SUBMITTED — لا قبول ولا دمج مني؛ القرار لسالم.
 - **NOT_RUN:** لا JDK/Gradle محلياً؛ التحقق عبر CI على exact final HEAD. جهاز، SAF حي، OpenList حي، playback، install/upgrade/restore: NOT_RUN حتى Prompt 17.
+
+
+---
+
+## ملحق مزامنة main ومطابقة الرأس — SD-006 / 2026-12-14
+
+- Production main عند المزامنة: `668ec83928a0dcf7e522b9e0d98eae6942281d70`.
+- تمت مزامنة main بدمج عادي إلى فرع المهمة؛ لم يتغير كود SD-006 أو الاختبارات الوظيفية. فحوص CI السابقة تسبق هذا الرأس ولا تُعد دليلاً للرأس الجديد.
+- Merge/sync commit: `258b626b44f3fa84abc61f2e96a9a1ada6b6ea58`.
+- CI على report-bearing HEAD الناتج: PENDING وقت كتابة هذا الملحق؛ لا PASS مدعى.
+- لا rebase أو force-push أو حذف لفروع/تقارير تاريخية. الحالة تبقى SUBMITTED/UNDER_PRIMARY_REVIEW بحسب قرار سالم السابق.
