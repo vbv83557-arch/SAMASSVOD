@@ -327,3 +327,13 @@ This checkpoint supersedes earlier pending-status statements where newer GitHub 
 - Prompt 17 remains NOT STARTED. Physical-device, live SAF provider, live OpenList, playback, install/upgrade, backup/restore and real data-preservation tests remain NOT_RUN; CI/Robolectric is not a substitute.
 - No application source/tests, applicationId/namespace, signing identity, versioning, DB/schema/migrations, OpenList/auth/session behavior, or user data were changed by this Salem report update.
 - No branches or historical reports were deleted. No PR other than #190 was merged; main remains unchanged at the SHA above.
+
+
+### Exact report-head CI completion — 2026-12-13 (append-only)
+- Latest report branch HEAD: `6f3e09a2c162c8d58bc3645f2b2ca64e9323c055`.
+- Android PR CI #49110638045: **SUCCESS** on exact HEAD.
+- Dynamic/CodeQL #49110633807: **SUCCESS** on exact HEAD.
+- This closes the report-only CI gate for the current #198 content. It does not transfer to any other PR and does not change main.
+- PR #190 remains ACCEPTED, open, unmerged, and waiting for an independent GitHub approval. Review list is currently empty; requested reviewer remains `SACM871`.
+- Current main remains `d1edfd446921fc94b4d33803af8e941351798714`; its latest push CI #48996849223 is `startup_failure`.
+- No branch protection setting was changed, no bypass used, and no application code/owner branch was modified by this checkpoint.
