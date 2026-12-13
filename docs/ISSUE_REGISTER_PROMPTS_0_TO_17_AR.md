@@ -767,3 +767,19 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 | SAH-004 / PR #203 | CHANGES_REQUIRED | منع shell fallback من إخفاء فشل Lint/assemble؛ retry يقتصر على Unit/Robolectric. |
 
 تظل اختبارات Prompt 17 الواقعية (Android device، SAF، OpenList، playback، install/upgrade، backup/restore) NOT_RUN. لا تُحوّل نتائج CI إلى ادعاء باكتمال الاختبار الواقعي.
+
+
+## ملحق سجل المشاكل — مراجعة Salem بتاريخ 2026-12-14 (append-only)
+
+| المرجع | الحالة الحالية | الدليل / الإجراء التالي |
+|---|---|---|
+| #171 / AI-032 | ACCEPTED — presentation component only | exact CI ناجح على eb522392؛ يلزم normal sync إلى main وCI جديد قبل الدمج |
+| #176 / KH-015 | ACCEPTED | الكود ثابت منذ القبول؛ report-only addendum؛ يلزم sync وCI |
+| #177 / KH-016 | ACCEPTED | الكود ثابت منذ القبول؛ report-only addendum؛ يلزم sync وCI |
+| #178 / KH-017 | CHANGES_REQUIRED | alias CLEANUP/DUPLICATES مغلق؛ تكامل renderer مع AI-032 بعد دمج #171 ما زال مطلوباً |
+| #200 / SD-008 | UNDER_PRIMARY_REVIEW | AtomicBackupFileWriter integration والاختبارات راجعتها إيجابياً؛ PR/report metadata قديمة وتحتاج تحديثاً وCI على الرأس الناتج |
+| #201 / SD-006 | UNDER_PRIMARY_REVIEW | beginRun + ScanControlGate واختبارات pending controls مراجعة إيجابياً؛ sync main وCI جديد مطلوبان |
+| #203 / SAH-004 | CHANGES_REQUIRED | retry يجب أن يقتصر على MavenArtifactFetcher + IOException/dependency-fetch؛ لا retry لأي assertion/test failure آخر |
+| #202 / SAH-003 | REPORT UPDATE | التقرير append-only عند HEAD 47dad13…؛ Android push #49168289899 وDynamic #49168289695 كانا QUEUED عند تسجيل هذا الملحق |
+
+ملاحظة الحوكمة: لا تعتبر CI الأخضر قبولاً؛ ولا تنقل نتيجة predecessor إلى report-bearing HEAD أحدث. لا merge قبل exact-head CI ومراجعة diff/البيانات/الأمان/التوافق. جميع الفروع والتقارير التاريخية تبقى محفوظة.
