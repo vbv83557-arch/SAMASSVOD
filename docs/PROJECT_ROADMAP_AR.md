@@ -596,3 +596,21 @@ P1: KH-013 Dashboard data + AI-029 Dashboard UI. P2: KH-014 File Manager core + 
 لا دمج تالياً قبل اكتمال التسليمات والمراجعة المستقلة ونجاح CI على exact HEAD. بعد كل دمج، انتظر Main CI على SHA الناتج قبل الدمج التالي.
 
 Prompt 17: اختبارات جهاز Android الفعلي وSAF/OpenList الحي وPlayback وinstall/upgrade/restore ما زالت NOT_RUN.
+
+
+## ملحق خارطة الطريق — نقطة مراجعة 2026-12-14 (append-only)
+
+خط الأساس الإنتاجي الحالي `668ec83928a0dcf7e522b9e0d98eae6942281d70` بعد دمج SD-007/#199؛ Main Android CI #49157585166 وDynamic/CodeQL #49157583962 نجحا على exact SHA.
+
+### بوابة مراجعة Prompts 3–6 والـCI
+
+- KH-015/#176 وKH-016/#177 مقبولان ضمن النطاق، لكنهما يحتاجان normal sync مع main الحالي وCI على exact synchronized HEAD.
+- AI-032/#171 مقبول كمكوّن presentation فقط؛ تكامل Prompt 5 الإنتاجي لم يكتمل.
+- KH-017/#178 أزال alias CLEANUP/DUPLICATES واختبار renderer-level أصبح موجوداً؛ يبقى توحيد renderer الإنتاجي مع AI-032 بعد دمج #171، ثم sync وCI.
+- SD-008/#200 يعتمد الآن على writer guard المدمج من #199، وقد زامن main ونجحت Android/CodeQL على رأسه؛ تحديث وصف PR والتقرير ما زال مطلوباً قبل قرار القبول.
+- SD-006/#201 اجتاز Android/CodeQL على exact HEAD، ولا blocker وظيفي إضافي ظهر في المراجعة الحالية؛ يلزم normal sync مع main وتحديث التقرير وCI جديد.
+- SAH-004/#203 فصل Lint وassembleDebug عن Unit/Robolectric، لكن retry الشامل لأي test failure غير مقبول؛ يجب قصره على توقيع MavenArtifactFetcher/IOException المعروف، ثم sync وCI جديد.
+
+لا merge حتى مراجعة كل PR مستقلاً وإغلاق findings وتطابق وصف PR والتقرير مع exact final HEAD. بعد ذلك الدمج متتابع، Main CI بعد كل merge.
+
+Prompt 17: NOT STARTED. لا اختبار جهاز فعلي أو SAF/OpenList حي أو playback أو install/upgrade/restore مدعى في هذه المرحلة.
