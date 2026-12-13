@@ -75,3 +75,8 @@ CI على main بعد دمج PR #44: [47641945758](https://github.com/SACM871/SA
 - AI-030 / PR #159 دُمج كطبقة presentation/renderer مستقلة للبحث والفرز والتحديد والإجراءات والحالات؛ لا ينفذ الشبكة أو قاعدة البيانات أو تنقل Activity بنفسه.
 - KH-014 / PR #172 سُلّم مفتوحاً؛ exact-head Android CI #49005247987 SUCCESS على `f7045beda5ae5aade89cf6352be771b37b07b3f0`. النطاق يشمل refresh/stale-cache/pagination/cancellation/stale-request safety.
 - Prompt 2 ما زال بحاجة إلى مراجعة سالم لتكامل core مع UI renderer وعقد OpenList، وإثبات عدم وجود actions شكلية. OpenList/SAF على جهاز فعلي NOT_RUN حتى Prompt 17.
+
+
+## حالة التحقق والتسليم — 2026-12-13
+
+راجع [التسليم التشغيلي الموحد](STATUS_HANDOFF_2026-12-13_AR.md) لمراجع PR/CI الدقيقة. الدفعة ما زالت BATCH_MERGE_BLOCKED ولا يعني نجاح Android CI اكتمال Prompt أو قبول PR. لا تُعلن اختبارات جهاز/SAF/OpenList/playback/install-upgrade/restore؛ كلها NOT_RUN حتى Prompt 17.
