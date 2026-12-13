@@ -519,3 +519,22 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 - Salem-owned PR #190 is the separate owner for Android CI workflow repair. AI-032 will not edit or copy changes to that workflow. The current CI startup blocker must be resolved through the workflow owner's PR before a meaningful exact-head Android CI result can be obtained.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — CI BLOCKED BY EXTERNAL WORKFLOW STARTUP**. لا تعديل على Workflow سالم، ولا self-approval أو merge. بعد توفر workflow صالح من مالكه، يجب تشغيل Android CI على أحدث report-bearing HEAD exact ومطابقة النتيجة والـArtifact قبل اعتبار بوابة CI مغلقة.
+
+
+## Exact-head CI recheck and historical artifact reconciliation — 2026-12-13
+
+[VERIFIED] تمت إعادة مطابقة سجل CI التاريخي واختبار UNAVAILABLE مع GitHub Actions:
+
+- Android CI run **#48784339355** (run #1346) — **SUCCESS** على exact source/report HEAD `27c91545e06645a45cfa4f970393e5410642b597`.
+- يحتوي ذلك الرأس على اختبار `unavailableCardIsSingleAccessibilityNodeWithFullReasonAndNoAction`.
+- Artifact المسجل في بيانات التسليم المعاصرة: **#16522369307**، الاسم `samavod-debug-5388a3f023b13f3cbb8d374c2953de75ac72f3f6`، الحجم **3,981,892 bytes**، SHA-256 `ccb9d4082eebeee8abe2e7a79a6fa031cf89c0a03d1a28be018c820a9d1f1275`.
+- **ملاحظة الاحتفاظ:** فحص GitHub الحالي لقائمة artifacts الخاصة بالتشغيل #48784339355 أعاد قائمة فارغة، ومحاولة تنزيل artifact #16522369307 أعادت HTTP 404. لذلك نحفظ ID والاسم والحجم والبصمة كبيانات تاريخية سبق تسجيلها، لكن لا نزعم أن ملف ZIP ما زال متاحاً للتنزيل أو أن metadata أعيد التحقق منها من artifact حي في هذا الفحص.
+- Signed Release APK: **SKIPPED** في pull_request؛ ليس PASS.
+
+[VERIFIED] آخر تشغيل Android CI ظاهر على report-bearing HEAD السابق `e4c83aa700fbe661ea6368c1ac09762402b2cd94` هو **#49092367948**، وانتهى `startup_failure` قبل إنشاء أي Job (`jobs=[]`). لا توجد نتائج Lint/Unit/Debug ولا Artifact لهذا التشغيل. هذا عطل بدء workflow وليس فشل assertion في التطبيق.
+
+[BLOCKED] سبب استمرار العائق خارجي عن نطاق AI-032: إصلاح Workflow مملوك لسالم في PR #190، وما زال PR غير مدمج وفق آخر تحقق. CI #49003240269 ناجح على HEAD الخاص بذلك PR، لكنه لا يثبت إصلاح `main` ما دام التغيير غير مدمج. لا أعدل Workflow سالم ولا أكرر عمله.
+
+هذا الملحق ينشئ report-bearing HEAD جديداً. لذلك **لا يوجد حتى الآن CI ناجح على exact final report-bearing HEAD الناتج عن هذا الملحق**؛ يجب إعادة تشغيل Android CI بعد حل عائق Workflow ودمج إصلاحه، ثم مطابقة SHA والـArtifact حرفياً.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED BY SALEM-OWNED WORKFLOW REPAIR**. لا self-approval ولا merge. اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى **NOT_RUN** حتى Prompt 17.
