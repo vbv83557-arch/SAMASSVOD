@@ -644,3 +644,16 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED BY REPOSITORY-WIDE ROBOLE
 This addendum records the verified successful CI/artifact for predecessor HEAD `60da14a839a51d522a8b9154fc28ab2ccf34f902`; it changes the report and creates a new report-bearing HEAD. Therefore run #49100785925 is **not** claimed for the new HEAD. A fresh Android CI run and artifact verification on the resulting exact report-bearing HEAD are required. PR #171 metadata will be updated to that final SHA/run/artifact after verification, without another report mutation.
 
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
+
+
+
+## Final exact report-bearing HEAD CI — 2026-12-13
+
+[VERIFIED] Android CI #49101246579 completed **SUCCESS** on exact report-bearing HEAD `c4d099e0f42d0ade891409f19c9acafe218d3846` (event `pull_request`, branch `ai/ali/prompt-5-more-hub-ui`).
+
+- `Unit tests and debug APK`: SUCCESS. Scope guard, JDK 21, Android platform/build tools, Gradle, Android Lint, unit tests/Robolectric, Debug APK build, and artifact/test-report upload all passed.
+- Correct exact-HEAD Debug artifact **#16670712377**: `samavod-debug-681ee6d2400c903c4f370274f0ceb550c98a3f6a`; **3,982,107 bytes**; SHA-256 `3975a4e560c27f50672522329637634bbd2c61e406498f268cb75a21004d3de1`. GitHub artifact metadata explicitly binds run #49101246579, branch `ai/ali/prompt-5-more-hub-ui`, and exact SHA `c4d099e0f42d0ade891409f19c9acafe218d3846`. Artifact was not expired at verification; expires 2027-01-12.
+- Signed Release APK job: **SKIPPED** for pull_request; not a PASS.
+- This is the final exact report-bearing HEAD verification; no report/source mutation follows this CI evidence. PR metadata-only description is updated to this exact SHA/run/artifact.
+
+Status: **SUBMITTED / UNDER_PRIMARY_REVIEW**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
