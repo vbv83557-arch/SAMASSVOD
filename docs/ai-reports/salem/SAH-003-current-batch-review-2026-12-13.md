@@ -318,3 +318,14 @@ All run IDs below were retrieved for the exact full HEAD shown, using the reposi
 ### 12.5 Deferred verification
 
 No local Gradle build or real-device test was performed by Salem. The evidence in this report is from GitHub diffs, compare results, and Actions runs only. Android physical-device UI, live SAF provider, live OpenList, playback, install/upgrade, and real backup/restore remain NOT_RUN until Prompt 17.
+
+
+---
+
+## ملحق مزامنة main ومطابقة الرأس — SAH-003 / 2026-12-14
+
+- Production main عند المزامنة: `668ec83928a0dcf7e522b9e0d98eae6942281d70`.
+- تمت مزامنة main الحالي بدمج عادي إلى فرع التقرير. هذا ملحق توثيقي؛ لا يغير قرارات القبول أو حالة أي PR، وتُسجل فحوص CI فقط عند ظهورها على exact report-bearing HEAD.
+- Merge/sync commit: `a6e18261bd3a230f4b7a625e1b008cdccd708df5`.
+- CI على report-bearing HEAD الناتج: PENDING وقت كتابة هذا الملحق؛ لا PASS مدعى.
+- لا rebase أو force-push أو حذف لفروع/تقارير تاريخية. الحالة تبقى SUBMITTED/UNDER_PRIMARY_REVIEW بحسب قرار سالم السابق.
