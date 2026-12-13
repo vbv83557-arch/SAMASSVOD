@@ -118,3 +118,13 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 الملفات المتغيرة محصورة في allowlist: `OperationQueue.kt`، `OperationQueueTest.kt`، وهذا التقرير. لم تتغير قاعدة البيانات أو schema أو OpenList/Connection/Account/Cache أو واجهات المستخدم أو ملفات المالكين الآخرين. `git diff --check` نجح. الاختبارات المحلية Gradle: `BLOCKED` لعدم توفر wrapper أو executable في Sandbox؛ لا ادعاء بنجاح Unit/Robolectric أو APK محلياً. يلزم Android CI وCodeQL على exact final HEAD. اختبارات الجهاز الفعلي وOpenList/SAF الحي: `NOT_RUN` ومؤجلة إلى Prompt 17.
 
 الحالة: `SUBMITTED`؛ لا قبول ذاتي ولا دمج. قرار المراجعة والقبول والدمج لسالم.
+
+## [VERIFIED] Waiting-cancellation correction exact-head CI — 2026-12-13
+
+- exact code/report-bearing HEAD before this evidence addendum: `0dc0cfd91d6e387a722cfd92a1a2dd9d1b3d879a`.
+- Android CI [#49092845245](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49092845245): `SUCCESS`; Unit/Robolectric and Debug APK passed.
+- CodeQL [#49092840534](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49092840534): `SUCCESS`; Actions and Java/Kotlin analysis passed.
+- Debug artifact: `16667182192`, `samavod-debug-85d80829949c52ee9dcf30ad77186b2807567df5`, 3,970,771 bytes.
+- Signed Release APK: `SKIPPED` for pull_request. Device/OpenList/SAF live tests remain `NOT_RUN` and deferred to Prompt 17.
+
+إضافة هذا الملحق توثيقية فقط؛ لا تغييرات تطبيقية جديدة. الحالة تبقى `SUBMITTED`، ولا قبول ذاتي أو دمج.
