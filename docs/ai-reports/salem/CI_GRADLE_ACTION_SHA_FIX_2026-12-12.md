@@ -120,3 +120,17 @@ This addendum itself creates a new report-bearing HEAD. Therefore the above CI e
 
 ### القرار
 لا أزعم أن تغيير Gradle SHA هو السبب الجذري. السبب المحدد لفشل AI-032 الحالي هو استخدام Tags `@v4` في workflow فرع علي. PR #190 يعالج workflow المشترك ويتيح CI على فروع الفريق. لا تغييرات تطبيقية أو DB أو توقيع أو بيانات مستخدم في هذا الإصلاح.
+
+
+---
+
+## Exact current report-bearing HEAD verification — 2026-12-13 (append-only)
+
+- **Exact HEAD immediately before this supplement:** `6ba647e91ef3cec9752ab58d2ddcc17b92410647`.
+- **Android PR CI:** [#49108733093](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49108733093) — SUCCESS on this exact SHA. Lint, Unit/Robolectric, Debug APK and artifact upload succeeded; Signed Release was SKIPPED as expected for pull_request.
+- **Android Push CI:** [#49108729109](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49108729109), attempt 2 — SUCCESS on the same exact SHA. Attempt 1 failed during Gradle dependency resolution with many unresolved artifacts; the log did not establish an HTTP status, so it is not attributed to 429. Attempt 2 passed without source/test changes.
+- **Push Debug artifact:** #16674292170, `samavod-debug-6ba647e91ef3cec9752ab58d2ddcc17b92410647`, 3,964,016 bytes, SHA-256 `8f5555a0b86f7d598a8ebaba635449e7bce0909be137eabb3aa8a3a77d3aaf98`.
+- **Dynamic / CodeQL:** [#49108728807](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49108728807) — SUCCESS; Analyze(actions) and Analyze(java-kotlin) both succeeded on the same SHA. The CodeQL summary check also reports SUCCESS on this SHA.
+- **Causal correction remains binding:** the old main Gradle SHA `0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d` was downloaded and Gradle setup completed in Runner #49099111686. Do not call it invalid. AI-032's verified policy violation is its four floating `@v4` action refs; PR #190 provides the shared SHA-pinned workflow for team branches.
+- **Scope:** the PR still changes only `.github/workflows/android-ci.yml` and this Salem report. Push `ai/**` plus PR triggers cause both workflows to run for commits on an open PR branch; this is a deliberate additional pre-PR branch-validation path but doubles CI for open PR updates. Revisit only if the owner chooses to remove redundant push validation; no app behavior is affected.
+- **This supplement creates a new report-bearing HEAD.** The CI above is for predecessor `6ba647e...` only. Fresh Android CI and CodeQL are required on the resulting HEAD. PR #190 remains Draft/Open/unmerged pending that exact-head run and full batch review.
