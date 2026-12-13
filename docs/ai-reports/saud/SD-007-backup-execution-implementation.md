@@ -36,9 +36,9 @@
 
 ## CI status
 
-- CI migration (per Salem comment 7649479581 on PR #181, referencing the full CI decision in Issue #77 comment 7649476052): validation now runs exclusively in `vbv83557-arch/SAMASSVOD_CI`, workflow `.github/workflows/private-source-android-ci.yml`, dispatched via the Cloudflare push webhook (scheduled branch poller / `workflow_dispatch` as fallback) with `inputs.source_ref` = exact source SHA and `inputs.source_branch` = branch name. The old in-repository workflow is no longer used, waited on, or re-run.
+- CI migration (per Salem comment 7649479581 on PR #181, referencing the full CI decision in Issue #77 comment 7649476052): validation now runs exclusively in `vbv83557-arch/SAMASSVOD_CI`, workflow `.github/workflows/private-source-android-ci.yml`, dispatched via Cloudflare push webhook (scheduled branch poller / `workflow_dispatch` fallback) with `inputs.source_ref` = exact source SHA and `inputs.source_branch` = branch name. The old in-repository workflow is no longer used, waited on, or re-run.
 - That workflow checks out the exact private source revision, verifies the checked-out SHA equals `source_ref`, then runs Android Lint (`lintDebug`), unit/Robolectric tests (`testDebugUnitTest`), and Debug APK assembly (`assembleDebug`), uploading artifact `samavod-debug-<exact SHA>`. An HTTP 429 from Maven Central, if encountered, is classified as a dependencies/infrastructure failure (not a code failure), recorded, and retried moderately.
-- Predecessor HEAD `dd035186f9709f8c21f29ed7f40a02b9304c50a5`: Salem relayed run `#48865059214` SUCCESS, artifact `#16563134575` (PR #181 comment 7633997081). Historical only; **not** transferred to the exact final HEAD.
+- Predecessor HEAD `dd035186f9709f8c21f29ed7f40a50a5`: Salem relayed run `#48865059214` SUCCESS, artifact `#16563134575` (PR #181 comment 7633997081). Historical only; **not** transferred to the exact final HEAD.
 - Exact final HEAD: the commit containing this report (docs-only CI-status update on top of `bcdc3bcc`; production code and tests unchanged from implementation HEAD `2e59b69894a7c55d7a59de774a3b98b4d5b18691` / guard-leak fix `42f9ff7404b997f8198ab5be35703f9db822391f`). Its exact SHA is recorded in PR #181. The SAMASSVOD_CI run link and result for this exact SHA are recorded in the superseding comment on PR #181, because embedding them in this file would create a newer HEAD and invalidate them. No PASS is claimed here until that run is verified at the exact SHA.
 - [BLOCKED] Saud's GitHub integration read of the old check-runs/combined status returns `403 Resource not accessible by integration`. Salem: please verify the SAMASSVOD_CI run at the exact final HEAD above in the GitHub UI before deciding.
 - Previous exact HEAD `21fe117f8b72b95a857534cd510992273efe3a66` (docs-only CI-status update on top of `bcdc3bcc`; production code and tests unchanged from implementation HEAD `2e59b69894a7c55d7a59de774a3b98b4d5b18691` / guard-leak fix `42f9ff7404b997f8198ab5be35703f9db822391f`): Salem verified in `vbv83557-arch/SAMASSVOD_CI` (workflow `private-source-android-ci.yml`) run `#48960951802` SUCCESS at the matching source SHA — Android Lint + Unit/Robolectric + Debug APK upload PASS; artifact `#16611541782`, `samavod-debug-21fe117f8b72b95a857534cd510992273efe3a66`, 3,625,911 bytes (PR #181 comment 7649790684). Appended per Salem's reconciliation instruction; this `[VERIFIED]` evidence is attached to predecessor `21fe117f` only and is **not** transferred to the new exact final HEAD (the report-update commit containing this file, docs-only; production code and tests unchanged). That new exact HEAD receives its own SAMASSVOD_CI run on push; its verbatim run URL/artifact will be recorded in the superseding comment on PR #181, and Salem's verification remains requested since Saud's integration cannot list/read Actions runs (`403 Resource not accessible by integration` on check-runs / Issue #77).
@@ -70,3 +70,32 @@
 - Exact final HEAD: the commit containing this appendix. The original Android CI (`.github/workflows/android-ci.yml`, `pull_request` to `main`) must pass and be verified on this exact HEAD before any QUEUE_COMPLETE declaration; no PASS is claimed here until verified.
 - Salem checkpoint (Issue #77 comment 7656410237 §4) requires: reports/PR descriptions matching code and current HEAD, normal main sync, then original Android CI on exact final HEAD per PR. History is preserved append-only; allowlist is not expanded.
 - Status remains: **SUBMITTED / UNDER_PRIMARY_REVIEW**. NOT_RUN: real device JobScheduler/SAF destination backup (Prompt 17). No self-merge, no self-acceptance.
+
+---
+
+## Append-only continuation — 2026-12-13 (stop-before-start lifecycle fix)
+
+Addresses Salem's preliminary review finding (PR #181 comment 7657780108): the previous `AtomicBoolean` guard could leak. `running` was set before `executor.submit`; if `onStopJob` cancelled the `Future` before the Runnable began, the worker's `finally` (which released the guard and called `jobFinished`) never executed, so the guard stayed stuck and every later job was rejected. The existing tests covered persist/write/history but not stop-before-worker-start or restart after cancel.
+
+Fix (within the SD-007 allowlist only — `ScheduledBackupService.kt` + `ScheduledBackupServiceTest.kt` + this report):
+
+- New internal `ScheduledBackupRunCoordinator` owns the single-run guard with a per-run token:
+  - `start()` claims the run under a lock, submits the task and attaches the future atomically under the same lock, so a stop cannot slip between queueing and attachment. Submission failure releases the guard and returns `false` (no `jobFinished` owed).
+  - The worker calls `markStarted(token)` first; if `onStopJob` already claimed the run, it returns without doing work and without finishing again.
+  - `stop()` before worker start completes the run exactly once (cancel future → release guard → invoke finish/`jobFinished`) — the worker never starts, so nothing else could.
+  - `stop()` while running only interrupts the future; the guard stays held until the worker's own `finally` (after DB close) calls `finish(token)`, which invokes `jobFinished` exactly once. No early release, no overlap.
+  - `finish`/`stop` are idempotent per token; the finish action runs exactly once outside the lock.
+- `ScheduledBackupService` now delegates start/stop to the coordinator; `onStartJob` returns the coordinator's accept/reject, `onStopJob` delegates to `coordinator.stop()` and still returns `true`.
+
+New deterministic tests in `ScheduledBackupServiceTest` (now 6 tests):
+
+- `stopBeforeWorkerStartReleasesGuardAndLaterRunIsAccepted`: queued-but-not-started task is stopped → finished exactly once, guard released, future cancelled; draining it runs no work and no second finish; a later run is accepted and completes.
+- `stopWhileRunningDoesNotReleaseGuardEarlyOrAllowOverlap`: real single-thread executor; stop during execution interrupts but does not finish or release the guard, an overlapping start is rejected, and the worker's finally finishes exactly once after cleanup.
+- `duplicateStartIsRejectedAndFirstRunFinishesExactlyOnce`: second start while queued is rejected; only one task queued; first run finishes exactly once.
+
+Unchanged from prior sections: silent-short-write rejection, promoted-file verification before history, duplicate-run rejection semantics, and negative scope (no `BackupManager`/restore, scan-engine, DB/schema, OpenList or UI files touched).
+
+- Previous exact HEAD `49ab435057bba37383dbfa5e4d1df4f976a71e51`: original Android CI run `49009363879` SUCCESS (Unit tests and debug APK), CodeQL run `49009359566` SUCCESS. That PASS is attached to `49ab4350` only and is **not** transferred to this new report-bearing HEAD.
+- Exact final HEAD: the commit containing this appendix (plus the two preceding code/test commits `43091a33`, `9659a11d`/`a7b50c13`, `65a8b92d` on this branch). The original Android CI (`.github/workflows/android-ci.yml`) must pass on this exact HEAD; no PASS is claimed here until verified. Its verbatim run will be recorded in a comment on PR #181 (comments do not change HEAD).
+- NOT_RUN: real device JobScheduler/SAF destination backup (Prompt 17).
+- Status remains: **SUBMITTED / UNDER_PRIMARY_REVIEW**. No self-merge, no self-acceptance. No secrets included.
