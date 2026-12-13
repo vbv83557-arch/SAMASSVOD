@@ -744,3 +744,8 @@ Exact-head evidence at this checkpoint:
 علي وخالد أكدا QUEUE_COMPLETE في Issue #77 comments 7647411679 و7647487867. إغلاق طابور سعود مسجل في comment 7670610251 من حساب مالك المستودع؛ لا يُنسب كتأكيد شخصي موثق من حساب سعود دون تأكيد مستقل. لا merge حتى إغلاق findings ومراجعة كل diff وmetadata وexact-head CI. بعد فتح البوابة: PR واحد في كل مرة، Main CI على كل SHA ناتج قبل التالي.
 
 Prompt 17 لا يزال NOT STARTED؛ Android device وSAF/OpenList live وplayback وinstall/upgrade وbackup/restore الواقعي NOT_RUN.
+
+
+### SAH-005 report reference — 2026-12-14 (append-only)
+
+تقرير سالم التفصيلي لهذه المراجعة: `docs/ai-reports/salem/SAH-005-post-sd007-doc-sync-2026-12-14.md`، على فرع `ai/salem/SAH-005-post-sd007-doc-sync` وضمن PR #204. لا تُنسب نتائج CI على predecessor إلى report-bearing HEAD أحدث.
