@@ -28,3 +28,18 @@
 - لا JDK ولا Gradle في بيئة التنفيذ على الهاتف ⇒ لا بناء محلي ولا أدّعي نجاحاً.
 - التحقق الوحيد المسموح: Android CI على هذا الفرع ونتیجه على الرأس نفسه.
 - جهاز فعلي، SAF حي، OpenList حي، playback، install/upgrade/restore: NOT_RUN حتى Prompt 17.
+
+---
+
+## ملحق 1 — إغلاق finding سالم (CHANGES_REQUIRED: shell fallback يخفي الفشل)
+
+- **التعليق المرجعي:** 7679413197 و7679433959 (`CHANGES_REQUIRED`) — «fallback في shell قد يخفي فشل Lint/assembleDebug».
+- **التشخيص:** كان الأمر `gradle lintDebug testDebugUnitTest assembleDebug --continue --stacktrace || { gradle testDebugUnitTest ... }`. إذا فشل `lintDebug` أو `assembleDebug` فقط، يرجع الأمر الأول غير صفري، فتُنفَّذ إعادة محاولة **الاختبارات وحدها**؛ ولو نجحت لصارت الخطوة خضراء مع إخفاء فشل Lint/assembleDebug. الملاحظة صحيحة وظاهرة.
+- **الإصلاح:** فُصلت المراحل إلى ثلاث خطوات مستقلة:
+  1. `Run Android Lint` → `gradle lintDebug --stacktrace` (بلا retry).
+  2. `Build debug APK` → `gradle assembleDebug --stacktrace` (بلا retry).
+  3. `Run unit tests (Robolectric mirror)` → `gradle testDebugUnitTest` مع إعادة محاولة واحدة لمسار الاختبارات فقط.
+- **الأثر على السلوك:** فشل Lint أو assembleDebug يُفشل خطوته مباشرة ولا يمكن أن يُبتلع بإعادة محاولة. فشل الاختبارات الحقيقي يبقى أحمر بعد المحاولة الثانية. أُزيل `--continue` من الاستدعاء المشترك لأن الدمج كان هو ما يسمح بالالتقاط الخاطئ؛ كل مرحلة تُبلّغ عن نتيجتها بنفسها.
+- **لم يتغيّر:** cache المثبّت على SHA، وscope guard، ورفع الـartifacts، وsigned release job.
+- **الحالة:** SUBMITTED — لا قبول ولا دمج مني؛ القرار لسالم.
+- **NOT_RUN:** لا JDK/Gradle محلياً؛ التحقق عبر CI على exact final HEAD فقط. جهاز/SAF/OpenList حي/playback/install: NOT_RUN حتى Prompt 17.

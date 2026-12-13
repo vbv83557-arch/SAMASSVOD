@@ -63,12 +63,20 @@ jobs:
           restore-keys: |
             robolectric-${{ runner.os }}-
 
-      - name: Run Android Lint, unit tests, and build debug APK (Robolectric mirror)
+      # Each verification runs in its own step so a retry can never absorb a Lint or
+      # assembleDebug failure: only the unit test step retries, and it fails if the
+      # retry fails too.
+      - name: Run Android Lint
+        run: gradle lintDebug --stacktrace
+
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Run unit tests (Robolectric mirror)
         run: |
-          gradle lintDebug testDebugUnitTest assembleDebug --continue --stacktrace || {
-            echo "::warning::First attempt failed. Retrying unit tests once: MavenArtifactFetcher network flake is the known cause of mass Robolectric failures."
-            gradle testDebugUnitTest --stacktrace
-          }
+          gradle testDebugUnitTest --stacktrace && exit 0
+          echo "::warning::Unit tests failed on the first attempt. Retrying once: MavenArtifactFetcher network flake is the known cause of mass Robolectric failures. A real failure fails this step below."
+          gradle testDebugUnitTest --stacktrace
 
       - name: Upload debug APK and test reports
         if: always()
