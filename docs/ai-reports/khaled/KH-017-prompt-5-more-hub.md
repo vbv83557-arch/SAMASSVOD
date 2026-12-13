@@ -144,3 +144,12 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - `MainActivity.kt` بقي ضمن allowlist KH-017، ولم تُعدّل ملفات `SideDrawer.kt` أو `SideDrawerNavigation.kt` أو أي ملف AI-032.
 - التنفيذ يعرض فقط `MoreHubProductionRoutes.available()`، ويربط كل بطاقة بقيمة `Sections` حقيقية عبر `renderSection()`، مع الحفاظ على وجهات drawer الأصلية.
 - الحالة: `SUBMITTED / IMPLEMENTED_UNVERIFIED` إلى أن ينجح CI الجديد على رأس هذا التصحيح؛ سالم وحده يقرر المراجعة والقبول والدمج.
+
+## [VERIFIED] Final exact-head metadata reconciliation — 2026-12-13
+
+- Current report-bearing/source HEAD before this append-only supplement: `d2af71b75787bd930a79106dfc5b699c34fafdb5` on `ai/khaled/prompt-5-more-hub`.
+- Android CI [#49017204226](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49017204226): `SUCCESS` on that exact HEAD.
+- CodeQL [#49011384938](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49011384938): `SUCCESS` on that exact HEAD.
+- No application code or tests changed in this supplement; local Gradle remains `BLOCKED`, and device/OpenList/SAF live tests are `NOT_RUN` until Prompt 17. Signed Release is `SKIPPED` for pull_request.
+
+إضافة هذا الملحق توثيقية append-only، وتحتاج CI جديداً على رأس التقرير الناتج قبل قرار Salem النهائي.
