@@ -551,3 +551,23 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 [BLOCKED] This is the latest observed exact-head CI attempt, but this report append itself creates a newer report-bearing HEAD. Since Salem-owned workflow repair PR #190 remains unmerged and main's Android workflow is still unable to start, no successful exact-head CI can currently be obtained. Do not transfer #49092780900 to the new HEAD. After the workflow is repaired on main, trigger and verify Android CI on the then-current report-bearing HEAD and record its artifact.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED BY EXTERNAL WORKFLOW STARTUP**. لا self-approval ولا merge.
+
+
+## تصحيح نطاق PR والتحقق من أحدث report-bearing HEAD — 2026-12-13
+
+[VERIFIED] بعد إعادة المقارنة مع base الحالي لـPR #171 (`main` عند `d1edfd446921fc94b4d33803af8e941351798714`)، ظهر أن ملف `.github/workflows/android-ci.yml` ما زال ضمن diff رغم التصحيح السابق؛ كانت نسخة الفرع `fed0a50bc12aefc4d2cd5de127c5aca424782841` أقدم من نسخة base الحالية. تمت معالجة ذلك حصراً بإرجاع الملف في فرع AI-032 إلى محتوى base الحالي حرفياً، دون تعديل سلوك Workflow أو إصلاحه:
+- تصحيح الاستعادة: commit `ee5b5f7818675564254953ce74ceef7eeadf3b3c`.
+- Blob الفرع أصبح مطابقاً لـmain: `6712dea41c2a3202011ed7579383b334993fb333`.
+- Compare بعد التصحيح: 47 ahead / 0 behind، والملفات المتغيرة بالضبط خمسة ضمن allowlist AI-032؛ `.github/workflows/android-ci.yml` غير موجود في diff.
+- لم تتغير ملفات Salem/Khaled/Saud أو MainActivity أو backend أو database.
+
+[VERIFIED] إعادة التحقق من التشغيل النهائي السابق:
+- Report-bearing HEAD السابق: `945eb5e181f0f14523291b03780b286b870061e0`.
+- Android CI #49092808930 مرتبط بهذا الرأس exact، لكنه انتهى `startup_failure` مع 0 jobs و0 artifacts؛ لم يبدأ Lint أو Unit/Robolectric أو Debug build. هذا عطل بدء Workflow وليس فشل اختبار تطبيق.
+- لا تُنقل نتيجة أي تشغيل سابق إلى الرأس الناتج عن تصحيح النطاق أعلاه أو إلى أي report-bearing HEAD لاحق.
+
+[VERIFIED] يظل الدليل التاريخي المطلوب لـUNAVAILABLE كما يلي: Android CI #48784339355 نجح على exact source HEAD `27c91545e06645a45cfa4f970393e5410642b597`، متضمناً الاختبار `unavailableCardIsSingleAccessibilityNodeWithFullReasonAndNoAction`. Artifact المسجل تاريخياً هو #16522369307، `samavod-debug-5388a3f023b13f3cbb8d374c2953de75ac72f3f6`، 3,981,892 bytes، SHA-256 `ccb9d4082eebeee8abe2e7a79a6fa031cf89c0a03d1a28be018c820a9d1f1275`. فحص GitHub الحالي لا يعيد هذا الـartifact (القائمة فارغة/HTTP 404 عند التنزيل)، لذلك يبقى مرجعاً تاريخياً ولا نزعم توفر ZIP للتنزيل. Signed Release كان SKIPPED في pull_request.
+
+[BLOCKED] ما زال exact-head CI النهائي مطلوباً بعد هذا الملحق. main الحالي يحتفظ بمرجع setup-gradle غير الصالح؛ إصلاحه مملوك لسالم في PR #190، وهو OPEN/DRAFT وغير مدمج. CI الناجح على PR #190 لا يصلح main قبل الدمج، ولا أعدل Workflow أو PR سالم. بعد معالجة سالم للاعتماد، يجب تشغيل Android CI على أحدث report-bearing HEAD ومطابقة SHA والـArtifact حرفياً.
+
+الحالة: SUBMITTED / UNDER_PRIMARY_REVIEW — scope diff مصحح إلى الملفات الخمسة المسموحة؛ exact-head CI ما زال BLOCKED باعتماد Workflow خارج ملكية AI-032. لا self-approval ولا merge.
