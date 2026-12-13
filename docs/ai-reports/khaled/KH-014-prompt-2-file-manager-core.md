@@ -114,3 +114,15 @@ SUBMITTED
 
 - الحالة: SUBMITTED / BLOCKED_BY_CI_ENVIRONMENT pending Salem's CI workflow fix and exact-head rerun.
 - المالك النهائي للمراجعة والدمج: Salem.
+
+## [VERIFIED] Current-head metadata correction — 2026-12-13
+
+استجابة لملاحظة سالم في PR #172 comment `6315291867`، هذا ملحق توثيقي append-only يثبت البيانات الحالية دون تغيير كود KH-014:
+
+- Current exact HEAD: `f7045beda5ae5aade89cf6352be771b37b07b3f0` على `ai/khaled/prompt-2-file-manager-core`.
+- Base: `d1edfd446921fc94b4d33803af8e941351798714`.
+- Android CI [#49005247987](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49005247987): SUCCESS على exact HEAD؛ Lint وUnit/Robolectric وDebug APK/artifact PASS.
+- CodeQL [#49005241926](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49005241926): SUCCESS على exact HEAD.
+- لا توجد تغييرات تطبيقية جديدة في هذا الملحق؛ لا device/OpenList/SAF live tests، وهي NOT_RUN حتى Prompt 17.
+
+إضافة هذا الملحق تنشئ رأس تقرير جديداً؛ يلزم Android CI وCodeQL على الرأس الناتج قبل اعتبار metadata النهائي متحققاً.
