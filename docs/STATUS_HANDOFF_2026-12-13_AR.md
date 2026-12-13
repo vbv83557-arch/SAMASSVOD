@@ -56,3 +56,24 @@ Real Android-device QA, live SAF provider flows, live OpenList, playback, instal
 ## 7. Immediate next action
 
 Wait for Buffy to synchronize PR #200 with main and deliver the exact final SHA plus fresh CI. Review its complete diff independently. Continue tracking #178, #201, and #203 without modifying their owners' branches.
+
+
+## Salem handoff update — 2026-12-14
+
+**Current main:** `668ec83928a0dcf7e522b9e0d98eae6942281d70`  
+**Main CI:** Android #49157585166 SUCCESS; Dynamic/CodeQL #49157583962 SUCCESS on the exact merge SHA.
+
+### Current PR gate
+- #171 AI-032: ACCEPTED for presentation component only; normal-sync and exact-head CI still required.
+- #176 KH-015 / #177 KH-016: ACCEPTED; only report addenda followed the accepted code, but both branches need normal-sync and fresh exact-head CI.
+- #178 KH-017: alias fix and CI verified; hold until #171 is merged and the host consumes the accepted presentation contract/renderer, or a concrete architecture decision resolves the orphaned component.
+- #200 SD-008: code review positive; current-main sync and exact-head CI verified. PR body/report metadata still stale; update and rerun CI on the resulting report-bearing HEAD.
+- #201 SD-006: code review positive; exact-head CI verified. Normal-sync main and rerun CI after report/body reconciliation.
+- #203 SAH-004: CHANGES_REQUIRED; retry only the known MavenArtifactFetcher + IOException dependency-fetch failure. Sync main and rerun checks after fix.
+- #202 SAH-003: Salem report updated at HEAD `47dad13ca41dbce1fd5a161fd9c336cfeca16bf4`; Android push #49168289899 and Dynamic #49168289695 were QUEUED at last check.
+
+### Team completion and merge authority
+Ali and Khaled have explicit QUEUE_COMPLETE comments 7647411679 and 7647487867. Saud's closure is recorded in comment 7670610251 by the repository-owner account; do not claim personal authorship by Saud absent separate confirmation. Salem retains final acceptance and merge authority. No merge in this checkpoint. Once all findings and exact-head gates close, merge one PR at a time and wait for Main CI on each resulting SHA.
+
+### Deferred QA
+Prompt 17 remains NOT STARTED. Physical Android device, live SAF provider, live OpenList, playback, install/upgrade, and real backup/restore remain NOT_RUN.
