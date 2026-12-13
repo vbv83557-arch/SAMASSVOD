@@ -7,6 +7,7 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.Future
 import java.util.concurrent.Executors
 import org.json.JSONObject
@@ -59,6 +60,11 @@ internal fun persistScheduledBackup(
     val bytes = raw.toByteArray(Charsets.UTF_8)
     val json = JSONObject(raw)
     val savedFile = write(destination, bytes)
+    // Never announce/record success for a truncated destination, even if a custom
+    // writer returned without throwing.
+    if (!savedFile.isFile || savedFile.length() != bytes.size.toLong()) {
+        throw IOException("Backup file verification failed after write")
+    }
     record(
         ScheduledBackupRecord(
             id = json.optString("backupId"),
@@ -71,44 +77,154 @@ internal fun persistScheduledBackup(
     return savedFile
 }
 
+/**
+ * Single-run guard for scheduled backups. Each accepted run ends exactly once: by
+ * [stop] when the worker never started, or by the worker's [finish] after cleanup.
+ *
+ * [stop] is onStopJob. JobScheduler already owns a job it stopped, so a stopped run
+ * never calls jobFinished: Android forbids it after onStopJob. [finish] therefore reports
+ * to [onFinish] only when the run ended on its own.
+ */
+internal class ScheduledBackupRunCoordinator {
+    private val lock = Any()
+    private var activeToken = 0L
+    private var nextToken = 0L
+    private var started = false
+    private var stopped = false
+    private var future: Future<*>? = null
+    private var finishAction: (() -> Unit)? = null
+
+    val isBusy: Boolean
+        get() = synchronized(lock) { activeToken != 0L }
+
+    fun start(
+        taskFactory: (Long) -> Runnable,
+        submit: (Runnable) -> Future<*>,
+        onFinish: () -> Unit
+    ): Boolean {
+        synchronized(lock) {
+            if (activeToken != 0L) return false
+            val token = ++nextToken
+            activeToken = token
+            started = false
+            stopped = false
+            future = null
+            finishAction = onFinish
+            future = try {
+                submit(taskFactory(token))
+            } catch (error: Exception) {
+                // Not accepted: release the guard without calling onFinish, because
+                // the caller returns false and owes no jobFinished call.
+                activeToken = 0L
+                started = false
+                finishAction = null
+                AppLog.error("scheduled backup", error)
+                return false
+            }
+            return true
+        }
+    }
+
+    fun markStarted(token: Long): Boolean = synchronized(lock) {
+        if (token != activeToken || started) {
+            false
+        } else {
+            started = true
+            true
+        }
+    }
+
+    fun finish(token: Long) {
+        var action: (() -> Unit)? = null
+        synchronized(lock) {
+            if (token != activeToken) return
+            activeToken = 0L
+            started = false
+            future = null
+            // A stopped run owes no jobFinished; JobScheduler already recorded the stop.
+            action = if (stopped) null else finishAction
+            finishAction = null
+            stopped = false
+        }
+        action?.invoke()
+    }
+
+    fun stop(): Boolean {
+        var toCancel: Future<*>? = null
+        synchronized(lock) {
+            if (activeToken == 0L) return false
+            stopped = true
+            toCancel = future
+            if (!started) {
+                // The worker never began, so nothing else will release the guard.
+                // The stopped job is already complete from JobScheduler's point of view.
+                activeToken = 0L
+                future = null
+                finishAction = null
+            }
+            // Started: leave completion to the worker's finally in finish().
+        }
+        toCancel?.cancel(true)
+        return true
+    }
+}
+
 class ScheduledBackupService : JobService() {
     private val executor = Executors.newSingleThreadExecutor()
-    @Volatile private var current: Future<*>? = null
+    private val coordinator = ScheduledBackupRunCoordinator()
 
     override fun onStartJob(params: JobParameters): Boolean {
         val interval = getSharedPreferences("samavod_settings", 0).getLong(BackupScheduler.PREF_INTERVAL, 0L)
         if (interval <= 0L) return false
-        current = executor.submit {
-            val database = ScanDatabase(this)
-            try {
-                val manager = BackupManager(database, applicationContext)
-                val raw = manager.export()
-                val file = File(filesDir, "samavod-Scheduled-${System.currentTimeMillis()}.json")
-                val saved = persistScheduledBackup(
-                    raw = raw,
-                    destination = file,
-                    validate = manager::preview,
-                    write = { target, bytes -> AtomicBackupFileWriter.write(target, bytes) }
-                ) { record ->
-                    database.recordBackup(
-                        record.id, record.createdAt, record.size, record.sha256,
-                        record.destination, "Scheduled"
-                    )
+        // A second onStartJob must not queue a duplicate backup behind the first.
+        // Returning false completes this job immediately (no jobFinished owed);
+        // the first run keeps ownership of its own params inside the coordinator.
+        return coordinator.start(
+            taskFactory = { token ->
+                Runnable {
+                    // If onStopJob claimed this run before the worker began, the
+                    // coordinator already finished it exactly once: never start the
+                    // backup (and never finish it a second time).
+                    if (!coordinator.markStarted(token)) return@Runnable
+                    try {
+                        val db = ScanDatabase(this)
+                        try {
+                            val manager = BackupManager(db, applicationContext)
+                            val raw = manager.export()
+                            val file = File(filesDir, "samavod-Scheduled-${System.currentTimeMillis()}.json")
+                            val saved = persistScheduledBackup(
+                                raw = raw,
+                                destination = file,
+                                validate = manager::preview,
+                                write = { target, bytes -> AtomicBackupFileWriter.write(target, bytes) }
+                            ) { record ->
+                                db.recordBackup(
+                                    record.id, record.createdAt, record.size, record.sha256,
+                                    record.destination, "Scheduled"
+                                )
+                            }
+                            AppLog.info("scheduled backup", "Saved verified snapshot (${saved.length()} bytes)")
+                        } finally {
+                            db.close()
+                        }
+                    } catch (error: Exception) {
+                        AppLog.error("scheduled backup", error)
+                    } finally {
+                        // Release the guard only after cleanup; finish() calls jobFinished once.
+                        coordinator.finish(token)
+                    }
                 }
-                AppLog.info("scheduled backup", "Saved verified snapshot (${saved.length()} bytes)")
-            } catch (error: Exception) {
-                AppLog.error("scheduled backup", error)
-            } finally {
-                database.close()
-                jobFinished(params, false)
-            }
-        }
-        return true
+            },
+            submit = { runnable -> executor.submit(runnable) },
+            onFinish = { jobFinished(params, false) }
+        )
     }
 
     override fun onStopJob(params: JobParameters): Boolean {
-        current?.cancel(true)
-        current = null
+        // Before worker start: releases the guard here. While running: only interrupts; the
+        // worker's finally releases the guard. Neither path calls jobFinished, because Android
+        // forbids jobFinished after onStopJob. Returning true asks for a reschedule.
+        coordinator.stop()
         return true
     }
 

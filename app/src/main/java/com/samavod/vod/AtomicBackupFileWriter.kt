@@ -42,6 +42,14 @@ internal object AtomicBackupFileWriter {
                 output.write(bytes)
                 output.sync()
             }
+            // A silent short write (e.g. partial ENOSPC) must never be promoted as a
+            // complete backup: verify the temp file holds the full payload first.
+            val writtenBytes = temporary.length()
+            if (writtenBytes != bytes.size.toLong()) {
+                throw IOException(
+                    "Incomplete backup write: expected ${bytes.size} bytes but wrote $writtenBytes"
+                )
+            }
             if (!promote(temporary, destination)) {
                 throw IOException("Unable to atomically promote completed backup")
             }
