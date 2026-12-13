@@ -190,3 +190,54 @@
 لا يوجد PR تنفيذي جديد مقبول للدمج في هذه المراجعة. أعيدت الملاحظات إلى أصحاب النطاقات عبر PR comments، دون تعديل فروع أو تقارير علي أو خالد أو Buffy. #200 يبقى تابعاً لـ#199. لا merge في هذه الدورة.
 
 لم ينفذ سالم build أو unit tests محلياً. الأدلة المذكورة GitHub Actions فقط. تبقى اختبارات Android device وSAF provider وOpenList live وplayback وinstall/upgrade وbackup/restore الواقعية NOT_RUN حتى Prompt 17.
+
+
+## 8. إعادة مراجعة تسليمات الفريق بعد إصلاحات 2026-12-13 (append-only)
+
+### 8.1 الرؤوس النهائية وCI
+
+تم التحقق من GitHub commit/check-runs API على SHA الكامل لكل رأس، وليس من نصوص التسليم فقط. كل صف أدناه يثبت Android PR + Android push + CodeQL على نفس exact HEAD؛ Signed Release بقي SKIPPED وفق سياسة PR.
+
+| PR | HEAD النهائي | Android PR | Push | CodeQL | الحالة الفنية |
+|---|---|---:|---:|---:|---|
+| #171 AI-032 | `eb522392d3abf73ce6a4d70415d7eb85e7368ca2` | #49151928576 SUCCESS | #49151922726 SUCCESS | #151200677813 SUCCESS | report-only addendum بعد مراجعة مكوّن العرض |
+| #176 KH-015 | `347ec5a98d222495ab81da9cc14f45dceb13bb11` | #49151903699 SUCCESS | #49151898631 SUCCESS | #151200635473 SUCCESS | report-only addendum بعد مراجعة محرك التكرار |
+| #177 KH-016 | `0e0f635e5190d945c8469da25905e9f3c6e06b4d` | #49151917875 SUCCESS | #49151911408 SUCCESS | #151200684726 SUCCESS | report-only addendum بعد مراجعة طابور العمليات |
+| #178 KH-017 | `ee38468dba6df0e0e93fe244f7a3b2adc109aaf2` | #49151841103 SUCCESS | #49151834562 SUCCESS | #151200428083 SUCCESS | تعديل وظيفي + اختبارات؛ finding جديد أدناه |
+| #199 SD-007 | `a519e84d79681193f9f5b1c07d882f3ac42de025` | #49151944177 SUCCESS | #49151938739 SUCCESS | #151200808597 SUCCESS | report-only addendum؛ مقبول فنياً |
+| #200 SD-008 | `2bc921e0d42b1ecb5b64824d05c20ffd9300446f` | #49151957175 SUCCESS | #49151952415 SUCCESS | #151200894747 SUCCESS | report-only addendum؛ BLOCKED BY #199 |
+| #201 SD-006 | `f90c3b2e31a54ca0f299a4f04b74af5969be539f` | #49151585498 SUCCESS | #49151580143 SUCCESS | #151199578819 SUCCESS | تعديل وظيفي + اختبارات؛ تغطية service pending controls ناقصة |
+
+PR #202 / هذا التقرير: exact HEAD السابق `cbce1f195a3107efb1bb343a9f6de58295e8ec3d` اجتاز Android PR #49149028505 وPush #49149023348 وCodeQL #151191514232، وكلها SUCCESS على SHA نفسه. Signed Release SKIPPED.
+
+### 8.2 قرارات سالم الحالية
+
+- **#171 / AI-032 — ACCEPTED ضمن نطاق presentation component فقط.** راجعت presentation model/renderer والاختبارات والملحق الإداري. هذا لا يعني اكتمال Prompt 5 الإنتاجي؛ التكامل بالـhost يبقى تابعاً لـ#178. القرار موثق في PR comment #7679383714.
+- **#176 / KH-015 — ACCEPTED.** مراجعة هوية account+baseUrl+path وربط المالك واختبارات الحسابات المتعددة لم تكشف blocker إضافياً. القرار في #7679384157.
+- **#177 / KH-016 — ACCEPTED.** مراجعة active-key dedup وretry association والتنظيف النهائي واختبار العامل السريع لم تكشف blocker إضافياً. القرار في #7679384626.
+- **#199 / SD-007 — ACCEPTED.** مراجعة atomic short-write guard وpromotion وscheduled-run lifecycle لم تكشف blocker إضافياً. القرار في #7679385251. هو المرشح الأول لترتيب الدمج، لكن لم يُدمج.
+- **#178 / KH-017 — CHANGES_REQUIRED.** الإصلاح الجديد أزال التكرار الظاهر لمعظم أقسام SideDrawer، لكنه نشر `Sections.CLEANUP` بينما `MainActivity.renderSection()` يوجه كلاً من `CLEANUP` و`DUPLICATES` إلى نفس `duplicates()` screen، وSideDrawer تعرض `DUPLICATES`. اختبار التقاطع يقارن enum values فقط ويفوته هذا alias الدلالي. المطلوب إزالة CLEANUP حتى توجد وجهة مستقلة أو إنشاء شاشة مختلفة، وإضافة اختبار يقارن mapping الفعلي إلى renderer. القرار في #7679385702.
+- **#200 / SD-008 — BLOCKED BY #199.** تحققت أن `AtomicBackupFileWriter.kt` موجود على main لكن نسخته الحالية لا تقارن `temporary.length()` مع `bytes.size`; هذا السلوك موجود في #199 فقط. بعد دمج #199 ونجاح Main CI، يلزم normal sync لـ#200 ثم CI جديد على exact HEAD. القرار في #7679386573.
+- **#201 / SD-006 — CHANGES_REQUIRED.** beginRun/pending control implementation يعالج نافذة reset، لكن اختبارات PR لا تختبر فرعي `pendingCancel` و`pendingPause` في RemoteScanService قبل نشر scanner. اختبار pause يعتمد `Thread.sleep(400)` و`isAlive` دون latch يثبت وصول العامل إلى checkpoint. المطلوب اختبار coordinator/service حتمي للـpending cancel/pause وعدم تسربها إلى run لاحق، واستخدام latch/barrier. القرار في #7679386123.
+
+### 8.3 SAH-004 / PR #203 — CI workflow review
+
+- PR #203 exact HEAD عند الفحص: `9e14801a58b3777e54dda9bcf972b057269bc1f8`, base `bcfbe7d64b9d48583dc9bccc3fd0f42d23463959`.
+- تعديل cache لـRobolectric معقول كفكرة، لكن command الحالي يلف `gradle lintDebug testDebugUnitTest assembleDebug ...` كله بـ`|| { gradle testDebugUnitTest ...; }`. نجاح إعادة unit tests يمكن أن يخفي فشل Lint أو assembleDebug في المحاولة الأولى. يجب فصل المهام وجعل retry مقتصراً على testDebugUnitTest (ويفضل ربطه بعلامة MavenArtifactFetcher المعروفة) مع إبقاء Lint وassemble failures قاتلة.
+- Android PR/push ما زالا IN_PROGRESS عند القراءة، وCodeQL check نتيجته NEUTRAL، لا SUCCESS. CHANGES_REQUIRED موثق في #7679387083. لا merge.
+
+### 8.4 PRs الإدارية/التاريخية والبوابة
+
+- main لم يتغير: `bcfbe7d64b9d48583dc9bccc3fd0f42d23463959`; Main Android CI #49145079815 SUCCESS. لا merge حدث في هذه الدورة.
+- PR #197 handoff/status refresh ما زال مبنياً على لقطة أقدم من أحدث إصلاحات #171/#176/#177/#178/#199/#200/#201؛ لا يدمج كمرجع حالي قبل تحديثه بعد القرارات أعلاه.
+- PR #198 تقرير متابعة إداري فقط؛ لا يقبل أي كود تنفيذي.
+- PR #187 مقبول سابقاً ضمن .gitignore preventive scope فقط؛ لا يثبت خلو Git history من الأسرار ولا يفعّل branch protection، وما زال NOT MERGED.
+- PR #188 / Prompt 18 يبقى NOT READY؛ لا تغيير لخصوصية المستودع ولا ادعاء إغلاق متطلبات الجاهزية العامة.
+- PR #203 CI workflow change جديد ومشترك؛ لا يدمج قبل إصلاح masking failure وإثبات exact-head CI.
+- PRs القديمة #179/#180/#181 و#160/#175/#174/#158/#153/#134/#135/#140/#83/#113/#122/#71 تبقى محفوظة للتاريخ/التسوية؛ لا حذف لفروع أو تقارير ولا دمج snapshots قديمة دون مراجعة مستقلة.
+
+### 8.5 قرار الدمج النهائي لهذه الدورة
+
+لا merge في هذه الدورة. #171/#176/#177/#199 مقبولة ضمن النطاق الموضح؛ #178/#201/#203 تحتاج تغييرات؛ #200 تابع لـ#199. رغم اكتمال exact-head CI للسبعة، لا يُفتح الدمج قبل إغلاق findings ومراجعة كل PR المتبقي في الدفعة. بعد ذلك يكون الترتيب المقترح: #199 ثم Main CI؛ ثم إعادة مزامنة/اختبار #200؛ ثم #176/#177؛ ثم #171؛ ثم #178 بعد إزالة alias وتوحيد تكامله؛ ثم #201 بعد اختبارات pending controls؛ و#203 كمسار CI مستقل بعد إصلاحه. كل دمج منفرد مع انتظار Main CI بعد كل واحد.
+
+الاختبارات الواقعية لجهاز Android وSAF provider وOpenList live وplayback وinstall/upgrade وbackup/restore تبقى NOT_RUN حتى Prompt 17. لم ينفذ سالم بناءً محلياً في هذه الجولة؛ الأدلة هنا GitHub Actions فقط.
