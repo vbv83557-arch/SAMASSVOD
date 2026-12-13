@@ -144,3 +144,49 @@
 - فحص release signing وrelease artifact النهائي.
 
 لا تُعتبر Android CI أو Robolectric بديلاً عن Prompt 17.
+
+
+## 7. تصحيح حي بعد استكمال مراجعة exact-head — 2026-12-13
+
+هذا الملحق append-only ويصحح نقاط الحالة التي تغيرت بعد إصدار التقرير الأول. لا يحتوي تغييرات تطبيقية أو اختبارات، ولا يغير أي قرار قبول سابق.
+
+### 7.1 إثبات CI على الرؤوس النهائية
+
+تحققت من بيانات GitHub Actions لكل تشغيل، بما فيها `head_sha`، ولم أكتفِ بحالة التشغيل أو رابط PR:
+
+| PR | Exact final HEAD | Android PR | Android push | Dynamic / CodeQL | النتيجة |
+|---|---|---:|---:|---:|---|
+| #171 | `eb0aee58fb865def6e0c68a911da95e3a19eb8cb` | #49145430263 | #49145422927 | #49145423239 | الثلاثة SUCCESS على exact SHA |
+| #176 | `7d48f4cff5ec23e379479a0a65acbf30a488f116` | #49145413418 | #49145407587 | #49145407183 | الثلاثة SUCCESS على exact SHA |
+| #177 | `5e79254712d32d329d85513975c9f5f6e214fe6a` | #49145420835 | #49145415674 | #49145415561 | الثلاثة SUCCESS على exact SHA |
+| #178 | `cc20a5fa08820ff9e127ecb5320442357080c58f` | #49145435727 | #49145431232 | #49145431051 | الثلاثة SUCCESS على exact SHA |
+| #199 | `42ae7d2dd824109b609e5b59463e8f09483dc8cb` | #49146922412 | #49146917885 | #49146918183 | الثلاثة SUCCESS على exact SHA |
+| #200 | `96474246738de07ca18db962812816fb3b639532` | #49146937457 | #49146933793 | #49146933778 | الثلاثة SUCCESS على exact SHA |
+| #201 | `792aba5264e4166df9235e0bf2f0f0447b852a38` | #49146930359 | #49146926016 | #49146926340 | الثلاثة SUCCESS على exact SHA |
+
+ملاحظة: Signed Release APK في PR/push workflows بقي SKIPPED وفق سياسة المشروع؛ لا أدعي Release PASS لأي من هذه PRs.
+
+### 7.2 تحديث القرارات بعد مراجعة المصدر
+
+- **#176 / KH-015:** مراجعة diff لا تظهر blocker وظيفياً إضافياً؛ هوية account+path والاختبارات موجودة. يبقى التقرير ووصف PR بحاجة إلى ملحق يطابق exact final HEAD أعلاه قبل القرار النهائي. أرسلت الطلب في PR comment #7678107067.
+- **#177 / KH-016:** مراجعة diff لا تظهر blocker وظيفياً إضافياً؛ نتيجة retry المتزامنة واختبار العامل السريع موجودان. يبقى reconciliation التقرير والوصف مطلوباً. أرسلت الطلب في #7678107474.
+- **#171 / AI-032:** طبقة العرض مستقلة وسليمة مبدئياً، لكن تقرير علي لا يزال يثبت الرأس السابق `f875089...`، ولا يوجد host production caller. طلبت reconciliation على exact final HEAD أعلاه في #7678106566. التكامل مع #178 لم يُحسم.
+- **#178 / KH-017 — CHANGES_REQUIRED:** نص Prompt 5 يطلب مركزاً للوظائف الإضافية غير الظاهرة في التنقل الرئيسي. التنفيذ الحالي يضيف hub أسفل SideDrawer ويعيد نشر معظم الأقسام الموجودة أصلاً في `SideDrawerNavigation.groups()` (File Manager, Sources, Favorites, Recent, Operations, Duplicates, Series, Movies, Analytics, Scan, Offline Index, Logs, Settings, Help). هذا تكرار فعلي للوجهات وليس More hub للوظائف الإضافية. كما أن renderer الإنتاجي لا يستهلك عقد AI-032. طلب الإصلاح والاختبار في PR comment #7678105604.
+- **#199 / SD-007:** لا blocker وظيفياً إضافياً ظهر في مراجعة diff الحالي. CI الثلاثي ناجح على exact HEAD أعلاه. وصف PR والتقرير ما زالا يحملان معلومات predecessor/حالة قديمة؛ طلبت reconciliation في #7678107896.
+- **#200 / SD-008 — BLOCKED BY #199:** جميع تشغيلات Android PR/push وDynamic الآن SUCCESS على exact HEAD أعلاه، خلافاً لحالة IN_PROGRESS القديمة في القسم السابق. لكن التبعية لم تتغير: فحص طول الملف في `AtomicBackupFileWriter` مصدره #199. لا merge قبل #199 وMain CI على SHA الدمج، ثم normal sync لـ#200 وإعادة CI/CodeQL على exact final HEAD. سجلت ذلك في #7678108435.
+- **#201 / SD-006 — CHANGES_REQUIRED:** مراجعة كود المصدر تثبت أن `RemoteScanService` ينشر `activeScanner` قبل `scan()`، بينما `scan()` يأخذ `entryCancelCount` قبل reset. إذا وصل ACTION_CANCEL بعد النشر وقبل snapshot، تُقرأ الزيادة قبل reset ثم تُمحى حالة الإلغاء بلا تغير لاحق في العداد. الاختبار الحالي يحقن cancel بعد snapshot فقط ولا يغطي هذه النافذة. أضفت ملاحظة تفصيلية في #7678106083؛ CI الأخضر لا يغلق finding التزامن.
+
+### 7.3 حالة تقرير هذه المراجعة والوثائق المرجعية
+
+- PR #202 / هذا التقرير: exact report-bearing HEAD قبل هذا الملحق `7a336aa4ef9290add70a4fbc2b652431f3400176`. Android PR #49147720244 وPush #49147704212 وDynamic #49147717351 SUCCESS، وقد تحققت أن الثلاثة تشير إلى هذا SHA حرفياً.
+- أحدث Status Handoff الموجود على `main` لا يزال `docs/STATUS_HANDOFF_2026-12-10_AR.md`. ملف `docs/STATUS_HANDOFF_2026-12-13_AR.md` موجود في فرع PR #197 المفتوح، وليس على main. لذلك لا أصف وثائق main بأنها محدثة حتى يتم قبول وتسوية تحديث التوثيق على رأس main حديث.
+- PR #187: ACCEPTED سابقاً ضمن نطاق .gitignore الوقائي فقط، NOT MERGED.
+- PR #188 / Prompt 18: NOT READY حسب checkpoint السابق؛ لا يثبت CI المتعذر قبل runner allocation نجاح بناء أو اختبار، وتبقى مخاطر الجاهزية العامة مفتوحة.
+- PR #198: ACCEPTED كتقرير إداري فقط، لا كقبول لأي PR تنفيذي. PR #197 تحديث توثيقي أقدم يحتاج مراجعة/تسوية مع الحالة الحالية قبل الدمج.
+- PRs #179/#180/#181 تبقى تاريخية وغير مرشحة للدمج؛ لا حذف للفروع أو التقارير.
+
+### 7.4 القرار والحدود
+
+لا يوجد PR تنفيذي جديد مقبول للدمج في هذه المراجعة. أعيدت الملاحظات إلى أصحاب النطاقات عبر PR comments، دون تعديل فروع أو تقارير علي أو خالد أو Buffy. #200 يبقى تابعاً لـ#199. لا merge في هذه الدورة.
+
+لم ينفذ سالم build أو unit tests محلياً. الأدلة المذكورة GitHub Actions فقط. تبقى اختبارات Android device وSAF provider وOpenList live وplayback وinstall/upgrade وbackup/restore الواقعية NOT_RUN حتى Prompt 17.
