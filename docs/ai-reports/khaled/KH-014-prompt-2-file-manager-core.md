@@ -126,3 +126,7 @@ SUBMITTED
 - لا توجد تغييرات تطبيقية جديدة في هذا الملحق؛ لا device/OpenList/SAF live tests، وهي NOT_RUN حتى Prompt 17.
 
 إضافة هذا الملحق تنشئ رأس تقرير جديداً؛ يلزم Android CI وCodeQL على الرأس الناتج قبل اعتبار metadata النهائي متحققاً.
+
+## [VERIFIED] Metadata correction CI result — 2026-12-13
+
+على exact report-bearing HEAD `428fb566aa1df898eb7a2cd16ec1c7965241d22c` نجح Android CI [#49088035595](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088035595) وCodeQL [#49088030372](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088030372). مرّت scope guard وLint وUnit/Robolectric وDebug APK وartifact upload وتحليلات CodeQL. Artifact: `16665690171`، `samavod-debug-9f34b1fc651d18b4143f44659ddead7e7383d997`، `3,971,960` bytes.
