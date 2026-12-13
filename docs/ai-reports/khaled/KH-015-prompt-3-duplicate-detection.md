@@ -95,3 +95,10 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - This supplement is append-only documentation; no application code or tests changed. Duplicate cleanup safety remains governed by SA-002 and is not reimplemented here.
 
 حالة التسليم: `[KHALED → SALEM] [VERIFIED]`؛ PR remains OPEN/DRAFT/SUBMITTED pending Salem review and merge decision.
+
+## [SUBMITTED] Report-bearing metadata reconciliation after review — 2026-12-13
+
+- الرأس المصدر السابق قبل هذا الملحق: `fcfb9c3147ca4ba56a83249ed7d216e8d1ea9245` على `ai/khaled/prompt-3-duplicate-detection`.
+- Android CI [#49096318965](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49096318965) وCodeQL [#49096314411](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49096314411) نجحا على ذلك الرأس السابق، ولا تُنقل النتيجة تلقائياً إلى رأس التقرير الجديد.
+- هذا الملحق توثيقي فقط؛ لا يغيّر محرك الاكتشاف أو الاختبارات، وتبقى حماية الحذف الآمن ضمن SA-002.
+- بعد دفع هذا الملحق سيُتحقق من Android CI وCodeQL على exact final HEAD الناتج، مع إبقاء الحالة `SUBMITTED` وPR مفتوحاً/Draft ودون merge أو self-approval.
