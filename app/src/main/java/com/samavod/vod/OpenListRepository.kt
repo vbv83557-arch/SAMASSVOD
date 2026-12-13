@@ -6,7 +6,7 @@ import org.json.JSONObject
 class OpenListRepository(private val api:OpenListApi,private val cache:CacheManager,private val accountKey:String){
     fun list(path:String="/",page:Int=1,limit:Int=100,refresh:Boolean=false,cancellation:RequestCancellation?=null):ApiResult<DirectoryPage> = result {
         val key="$accountKey|$path|$page|$limit";var stale=false
-        cancellation?.throwIfCancelled();val raw=if(refresh)api.listDirectory(path,page,limit,true,cancellation).also{cache.put(key,it)} else cache.get(key)?:try{api.listDirectory(path,page,limit,false,cancellation).also{cache.put(key,it)}}catch(error:Exception){if(cancellation?.isCancelled==true)throw InterruptedException("Scan cancelled");cache.getStale(key)?.also{stale=true}?:throw error}
+        cancellation?.throwIfCancelled();val raw=if(refresh)try{api.listDirectory(path,page,limit,true,cancellation).also{cache.put(key,it)}}catch(error:Exception){if(cancellation?.isCancelled==true)throw InterruptedException("Scan cancelled");cache.getStale(key)?.also{stale=true}?:throw error}else cache.get(key)?:try{api.listDirectory(path,page,limit,false,cancellation).also{cache.put(key,it)}}catch(error:Exception){if(cancellation?.isCancelled==true)throw InterruptedException("Scan cancelled");cache.getStale(key)?.also{stale=true}?:throw error}
         val root=JSONObject(raw);val data=root.optJSONObject("data")?:throw IllegalStateException(root.optString("message","Invalid directory response"));val array=data.optJSONArray("content")?:JSONArray()
         val items=(0 until array.length()).mapNotNull{i->array.optJSONObject(i)?.let{f->val name=f.optString("name");FileItem(name,path.trimEnd('/')+"/"+name,f.optBoolean("is_dir"),f.optLong("size"),f.optString("modified"),f.optInt("type"),f.optJSONObject("hash_info")?.toString(),f.optString("raw_url").takeIf{it.isNotBlank()},f.optString("thumb").takeIf{it.isNotBlank()})}}.sortedWith(compareByDescending<FileItem>{it.isDirectory}.thenBy{it.name.lowercase()})
         DirectoryPage(path,items,data.optInt("total",items.size),data.optBoolean("write",false),stale)
@@ -37,6 +37,7 @@ class OpenListRepository(private val api:OpenListApi,private val cache:CacheMana
                 ApiResult.Cancelled->throw InterruptedException("Delete verification cancelled")
                 ApiResult.Loading->throw IllegalStateException("Directory listing did not finish")
             }
+            if(listing.fromStaleCache)throw IllegalStateException("Delete verification requires a fresh directory listing")
             if(listing.items.any{it.name==name})return@result true
             total=listing.total
             page++
