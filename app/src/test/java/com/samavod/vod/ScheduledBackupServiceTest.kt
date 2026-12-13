@@ -250,8 +250,8 @@ class ScheduledBackupServiceTest {
         val finishes = AtomicInteger(0)
         val workRuns = AtomicInteger(0)
         val startedLatch = CountDownLatch(1)
-        val releaseLatch = CountDownLatch(1)
         val closingLatch = CountDownLatch(1)
+        val allowCloseLatch = CountDownLatch(1)
         try {
             val accepted = coordinator.start(
                 taskFactory = { token ->
@@ -261,23 +261,21 @@ class ScheduledBackupServiceTest {
                             workRuns.incrementAndGet()
                             startedLatch.countDown()
                             try {
-                                releaseLatch.await(10, TimeUnit.SECONDS)
+                                allowCloseLatch.await(10, TimeUnit.SECONDS)
                             } catch (interrupted: InterruptedException) {
-                                // onStopJob interrupted the work. Hold the closing
-                                // phase on a second latch so the test can prove the
-                                // guard is not released before this finally runs;
-                                // further interrupts are absorbed until released.
+                                // onStopJob interrupted the work. Signal the closing
+                                // phase, then hold here (absorbing any repeats) until
+                                // the test releases us, so the guard assertions below
+                                // cannot race the worker's finally.
                                 closingLatch.countDown()
                                 var released = false
                                 while (!released) {
                                     try {
-                                        released = closingLatch.await(50, TimeUnit.MILLISECONDS) &&
-                                            releaseLatch.count == 0L
+                                        released = allowCloseLatch.await(50, TimeUnit.MILLISECONDS)
                                     } catch (_: InterruptedException) {
                                         // Keep waiting for the deterministic release.
                                     }
                                 }
-                                Thread.currentThread().interrupt()
                             }
                         } finally {
                             coordinator.finish(token)
@@ -307,9 +305,7 @@ class ScheduledBackupServiceTest {
             )
             assertFalse("overlapping run rejected", rejected)
 
-            releaseLatch.countDown()
-            // The closing wait also needs its latch open; count it down via release.
-            closingLatch.countDown()
+            allowCloseLatch.countDown()
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
             while (finishes.get() == 0 && System.nanoTime() < deadline) {
                 Thread.sleep(10)
@@ -318,7 +314,7 @@ class ScheduledBackupServiceTest {
             assertEquals(1, workRuns.get())
             assertFalse("guard released by worker finally", coordinator.isBusy)
         } finally {
-            releaseLatch.countDown()
+            allowCloseLatch.countDown()
             closingLatch.countDown()
             executor.shutdownNow()
         }
