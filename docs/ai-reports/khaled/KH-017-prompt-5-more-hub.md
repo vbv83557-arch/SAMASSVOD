@@ -238,3 +238,22 @@ docs/ai-reports/khaled/KH-017-prompt-5-more-hub.md               (هذا الم�
 4. **قرار معماري موثّق (بديل توحيد renderer):** `MoreHubProductionRenderer` هو **الـrenderer الإنتاجي الوحيد**؛ لا يوجد renderer ثانٍ مستخدم في الإنتاج. عقد `MoreHubProductionRoute` يحمل نفس الحقول التي تحملها طبقة AI-032 (`id`, `section`, `category`, `title`/`description` بالعربية والإنجليزية)، فيصبح استهلاك `MoreHubUiPresentation`/`MoreHubUiRenderer` بعد دمج #171 تغييراً في ملف واحد داخل `MoreHubProductionRenderer` دون تعديل ملفات علي ودون ازدواج منطق تصنيف/لغة/وصولية. لا أعدّل فرع AI-032 ولا أكرر ملفاته هنا.
 
 **حدود:** لا JDK/Gradle في الـSandbox ⇒ لا بناء محلي. Android CI وCodeQL على exact final HEAD يُسجَّلان في وصف PR #178 وتعليق التسليم. جهاز/SAF/OpenList حي: NOT_RUN حتى Prompt 17.
+
+---
+
+## ملحق 2 — إغلاق finding سالم (CHANGES_REQUIRED: CLEANUP وDUPLICATES يفتحان نفس الشاشة)
+
+- **التعليق المرجعي:** 7679413197 — «`Sections.CLEANUP` و`Sections.DUPLICATES` يفتحان نفس `duplicates()` screen، واختبار enum-only لم يلتقط alias».
+- **التشخيص:** الملاحظة صحيحة. في `MainActivity.renderSection` كان الفرع `Sections.DUPLICATES,Sections.CLEANUP->duplicates()`، بينما الاختبار كان يقارن **أسماء enum** فقط: `CLEANUP` ليست في `SideDrawerNavigation` فنجح الاختبار، مع أن الشاشة المعروضة هي نفسها شاشة `DUPLICATES` الموجودة في الـdrawer. أي أن الـhub كان يعيد تسمية وجهة موجودة.
+- **الإصلاح (مصدر حقيقة واحد):**
+  1. ملف إنتاجي جديد `SectionScreens.kt` يعرّف `Screens` و`SectionScreens.screenOf(section)` — الخريطة الوحيدة بين مدخل التنقّل والشاشة الفعلية، و`CLEANUP → Screens.DUPLICATES` موثّقة صراحة.
+  2. `MainActivity.renderSection` صار يوزّع على `SectionScreens.screenOf(section)` بدل `section`، فلم يبقَ فرع مزدوج يمكن أن يخفي alias جديداً في المستقبل.
+  3. أُزيل مسار `cleanup` من `MoreHubProductionRoutes.available()`: بطاقة "التنظيف" كانت تفتح شاشة الـdrawer نفسها. الـhub ينشر الآن `SEARCH` و`LIBRARY` فقط، وكلاهما شاشة لا يصلها الـdrawer.
+- **الاختبارات (تحلّ محل اختبار enum-only):**
+  - `hubPublishesOnlyScreensTheMainNavigationDoesNotReach` — يقارن **الشاشات المعروضة** لا الأسماء، بالعربية والإنجليزية؛ مع `CLEANUP` منشوراً كان سيفشل بـ`aliased = [DUPLICATES]`.
+  - `cleanupIsDocumentedAsAnAliasOfTheDuplicatesScreen` — يثبّت أن `CLEANUP` غير موجودة في الـdrawer لكن شاشتها موجودة، أي الحالة التي فاتت الاختبار القديم.
+  - `everySectionMapsToExactlyOneScreen` — يضمن أن كل `Sections` لها شاشة، وأن الحالة الوحيدة المشتركة هي زوج DUPLICATES/CLEANUP.
+  - تحديث `everyPublishedRouteTargetsAnImplementedSection` إلى `{SEARCH, LIBRARY}` و`byId("cleanup") == null`.
+- **لم يتغيّر:** `SideDrawerNavigation`، ولا التصميم، ولا أي شاشة إنتاجية أخرى؛ سلوك `CLEANUP` عند استدعائه برمجياً يبقى `duplicates()` عبر الخريطة الجديدة.
+- **الحالة:** SUBMITTED — لا قبول ولا دمج مني؛ القرار لسالم.
+- **NOT_RUN:** لا JDK/Gradle محلياً؛ التحقق عبر CI على exact final HEAD. جهاز/SAF/OpenList حي/playback: NOT_RUN حتى Prompt 17.

@@ -24,12 +24,13 @@ internal enum class MoreHubProductionCategory {
 
 internal object MoreHubProductionRoutes {
     /**
-     * Only destinations that SideDrawerNavigation does not publish. These three have real
-     * renderers in MainActivity, so the hub adds reachability instead of repeating the drawer.
+     * Only destinations the main navigation does not already reach, judged by rendered screen
+     * ([SectionScreens]), not by enum name. `Sections.CLEANUP` is deliberately absent: it renders
+     * [Screens.DUPLICATES], which SideDrawerNavigation already opens, so a "Cleanup" card here
+     * would only rename a drawer destination.
      */
     fun available(): List<MoreHubProductionRoute> = listOf(
         route("search", Sections.SEARCH, MoreHubProductionCategory.FILE_TOOLS, "Search", "البحث", "Search the connected library by name", "ابحث في المكتبة المتصلة بالاسم"),
-        route("cleanup", Sections.CLEANUP, MoreHubProductionCategory.FILE_TOOLS, "Cleanup", "التنظيف", "Review duplicate candidates and clean up safely", "راجع الملفات المكررة ونظّفها بأمان"),
         route("library", Sections.LIBRARY, MoreHubProductionCategory.ORGANIZATION, "Library", "المكتبة", "Browse every indexed video and file", "تصفح كل الفيديوهات والملفات المفهرسة")
     )
 
