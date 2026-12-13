@@ -680,3 +680,16 @@ No claim of final exact-HEAD CI is made in this correction. Signed Release remai
 [BLOCKED / PENDING] The workflow restoration creates a new source HEAD, and this report addendum creates another report-bearing HEAD. A fresh Android CI run (and matching Debug artifact) must complete successfully on the final report-bearing HEAD before exact-head validation can be claimed. No predecessor CI result is carried forward.
 
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact-head CI pending after scope remediation**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
+
+
+## Exact report-bearing HEAD CI after workflow-scope remediation — 2026-12-13
+
+[VERIFIED] After restoring `.github/workflows/android-ci.yml` to the PR-base blob and confirming the effective diff contains only the five AI-032 files, Android CI run #49102415342 was created for exact report-bearing HEAD `01cc4204c885613de0d9fe3d9dc993599c57f739` (event `pull_request`, branch `ai/ali/prompt-5-more-hub-ui`, PR #171).
+
+[BLOCKED] Run #49102415342 concluded `startup_failure`. GitHub returned zero workflow jobs and zero artifacts for this run. Therefore no scope-guard, lint, unit/Robolectric, Debug APK build, or artifact-upload step executed, and this run is not a test PASS. The failure occurred before job creation; available run metadata does not establish a code or workflow-step root cause. Do not infer a More Hub regression or claim the Android gate passed.
+
+[VERIFIED] At the time of this run, the workflow file on the branch was byte-identical to PR base (blob SHA `fed0a50bc12aefc4d2cd5de127c5aca424782841`), and PR compare showed exactly five authorized AI-032 files. CI #49101743417 remains predecessor-only evidence because its source SHA contained the unrelated workflow edits. No predecessor CI or artifact is attributed to `01cc4204c885613de0d9fe3d9dc993599c57f739`.
+
+This report addendum creates a new report-bearing HEAD; Android CI must be observed on that resulting exact HEAD. If the next run also fails before job creation, the exact-head gate remains blocked pending GitHub Actions startup/infrastructure recovery. No unrelated workflow or other-owner files will be modified from AI-032.
+
+Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by exact-head GitHub Actions startup_failure**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
