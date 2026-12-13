@@ -61,3 +61,15 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - الاختبارات المحلية BLOCKED لعدم توفر Gradle executable في Sandbox؛ لا ادعاء باختبار جهاز أو OpenList حي.
 
 الحالة: SUBMITTED / BLOCKED_BY_CI_ENVIRONMENT pending Salem's workflow fix and exact-head CI.
+
+## [VERIFIED] Current-head metadata correction — 2026-12-13
+
+استجابة لملاحظة سالم في PR #176 comment `6315292002`، هذا ملحق توثيقي append-only يثبت البيانات الحالية دون تغيير كود KH-015:
+
+- Current exact HEAD: `e1b2bf17e061afb65e5923fb91f5776c4c619d42` على `ai/khaled/prompt-3-duplicate-detection`.
+- Base: `d1edfd446921fc94b4d33803af8e941351798714`.
+- Android CI [#49005265424](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49005265424): SUCCESS على exact HEAD؛ Lint وUnit/Robolectric وDebug APK/artifact PASS.
+- CodeQL [#49005258709](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49005258709): SUCCESS على exact HEAD.
+- لا توجد تغييرات تطبيقية جديدة في هذا الملحق؛ لا device/OpenList/SAF live tests، وهي NOT_RUN حتى Prompt 17.
+
+إضافة هذا الملحق تنشئ رأس تقرير جديداً؛ يلزم Android CI وCodeQL على الرأس الناتج قبل اعتبار metadata النهائي متحققاً.
