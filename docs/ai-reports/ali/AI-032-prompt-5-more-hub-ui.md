@@ -810,3 +810,20 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — predecessor exact-head PR CI veri
 [VERIFIED] The previous addendum's pending statement is superseded: final report-bearing HEAD CI and matching Debug artifact are now reconciled. Earlier CI #49114787508 / artifact #16677080775 remain correctly classified as predecessor evidence only. Historical UNAVAILABLE CI #48784339355 / artifact #16522369307 remain historical evidence only.
 
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact report-bearing HEAD CI SUCCESS; awaiting Salem's independent review and acceptance.** No self-approval, merge, or claim of Prompt 17 completion. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
+
+
+## توثيق تسوية UNAVAILABLE ونتيجة CI على الرأس السابق — 2026-12-13
+
+[VERIFIED] كان report-bearing/source HEAD قبل هذا الملحق هو `983f243de681c81afe7bee3bf5f4753f2a4084d0` على الفرع `ai/ali/prompt-5-more-hub-ui`. تم فحص تشغيلَي Android CI وبيانات Jobs وArtifacts مباشرة من GitHub:
+
+- Push Android CI #49116204089 — SUCCESS على exact head `983f243de681c81afe7bee3bf5f4753f2a4084d0`.
+- Pull Request Android CI #49116210025 — SUCCESS على exact head نفسه.
+- نجحت في التشغيلين: scope guard، إعداد JDK/Android SDK/Gradle، Android Lint، Unit/Robolectric، بناء Debug APK، ورفع artifact.
+- Push Debug artifact #16676513728: `samavod-debug-983f243de681c81afe7bee3bf5f4753f2a4084d0`، الحجم 3,981,905 bytes، SHA-256 `9a6e9df7c4c38f322beff8d396d613d37a89f3fafbeca911758f2a890bb0b74e`. GitHub metadata يربطه مباشرةً بـrun #49116204089 والفرع والـhead SHA المذكور.
+- PR Debug artifact #16677102721: `samavod-debug-34fbae89b72c5bfac833ad2b297d8820636031f6`، الحجم 3,978,555 bytes، SHA-256 `0e82a85ced0af3f4a602a75a56d72674161877e276be0a95c0e6f382a4f8ec8d`. GitHub metadata يؤكد أن `head_sha` هو `983f243de681c81afe7bee3bf5f4753f2a4084d0`؛ اسم artifact يعكس PR merge ref.
+- Signed Release APK: SKIPPED في حدثي push/PR؛ لا أسجل Release PASS.
+- نتيجة UNAVAILABLE التاريخية تبقى موثقة أعلاه: CI #48784339355 SUCCESS على SHA `27c91545e06645a45cfa4f970393e5410642b597`، وDebug artifact الصحيح #16522369307 بالاسم والحجم وSHA-256 المسجلين في قسم التصحيح أعلاه. هذا artifact تاريخي ولا يُنسب إلى HEAD الحالي.
+
+[BLOCKED / PENDING] هذا الملحق ينشئ report-bearing HEAD جديداً؛ لذلك لا تُنقل نتائج #49116204089 أو #49116210025 أو artifacts المرتبطة بهما إلى الرأس الناتج. يلزم تشغيل Android CI جديد والتحقق من Debug artifact المطابق على exact report-bearing HEAD الناتج. بعد ذلك يُحدّث وصف PR #171 إلى ذلك الـSHA ونتيجة CI النهائية دون أي commit إضافي.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact-head CI للـreport-bearing HEAD الناتج قيد الانتظار**. لا self-approval ولا merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks تبقى **NOT_RUN**.
