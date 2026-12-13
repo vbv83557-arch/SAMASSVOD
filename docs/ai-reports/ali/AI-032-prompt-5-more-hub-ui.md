@@ -865,3 +865,14 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact report-bearing HEAD CI SUCC
 [PENDING] هذا الملحق ينشئ report-bearing HEAD جديداً. لإنهاء دورة الملاحق، تُسجل نتيجة CI على الرأس الناتج في وصف PR #171 وتعليقه فقط، دون commit تقرير إضافي. لا تعديل على `MoreHubUiPresentation` أو `MoreHubUiRenderer` أو اختباراتهما (9 JVM + 13 Robolectric = 22).
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. لا self-approval ولا merge؛ سالم يملك المراجعة والقبول والدمج. اختبارات Prompt 17 (جهاز فعلي، SAF/OpenList حي، playback، تثبيت/ترقية/استعادة) تبقى **NOT_RUN**.
+
+---
+
+## ملحق reconciliation — 2026-12-13 (exact-head)
+
+- المهمة: AI-032
+- الرأس المرجعي الذي راجعه سالم: `eb0aee58fb865def6e0c68a911da95e3a19eb8cb`
+- آخر ملحق في هذا التقرير كان ينتهي بأدلة SHA سابقة؛ هذا الملحق يثبّت المرجع الحالي. طبقة العرض غير مستهلكة بعد، والتكامل الإنتاجي محسوم في #178 بقرار renderer إنتاجي واحد ونقطة adapter في ملف واحد.
+- هذا الملحق لا يغيّر أي كود؛ يثبّت مطابقة التقرير مع الرأس الحالي append-only ويحفظ السجل السابق كما هو.
+- نتيجة Android CI وCodeQL على **الرأس النهائي الناتج عن هذا الملحق** تُسجَّل في وصف PR وتعليق التسليم، ولا تُنسب إلى رأس سابق.
+- جهاز Android فعلي، SAF حي، OpenList حي، playback، install/upgrade/restore: NOT_RUN حتى Prompt 17.
