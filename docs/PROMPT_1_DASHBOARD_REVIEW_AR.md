@@ -69,3 +69,8 @@
 - AI-029 / PR #156: قُبل ودُمج كطبقة presentation/renderer مستقلة؛ لا يملك MainActivity أو adapter الإنتاجي.
 - تبقى Dashboard غير مكتملة كتكامل إنتاجي شامل: يلزم ربط renderer بالعقد والـhost مع الحفاظ على header/status/account، آخر الملفات، تقدم التنزيلات، Bottom Navigation، وحالات partial-data والتنقل. لا تعرض نسبة تنزيل أو سرعة غير متاحة من طبقة النقل.
 - لا يُعلن Prompt 1 مكتملاً لمجرد دمج العقد والrenderer؛ يلزم تكليف تكامل مستقل ومراجعة وCI exact-head، ثم QA الجهاز في Prompt 17.
+
+
+## حالة التحقق والتسليم — 2026-12-13
+
+راجع [التسليم التشغيلي الموحد](STATUS_HANDOFF_2026-12-13_AR.md) لمراجع PR/CI الدقيقة. الدفعة ما زالت BATCH_MERGE_BLOCKED ولا يعني نجاح Android CI اكتمال Prompt أو قبول PR. لا تُعلن اختبارات جهاز/SAF/OpenList/playback/install-upgrade/restore؛ كلها NOT_RUN حتى Prompt 17.
