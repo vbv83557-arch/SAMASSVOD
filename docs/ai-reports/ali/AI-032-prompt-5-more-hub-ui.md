@@ -765,3 +765,25 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED pending Salem-owned PR #1
 تصحيح تاريخي حاكم: نتائج startup_failure القديمة كانت على رؤوس سابقة قبل مزامنة إصلاح workflow. لم تعد تمثل الحالة الحالية. كذلك لا تُنسب نتائج PR #190 أو Main CI إلى AI-032. المرجع الحالي هو workflow المدمج من main، والبوابة الوحيدة المتبقية هي exact-head CI على report-bearing HEAD النهائي ومراجعة سالم.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact-head CI بعد مزامنة main قيد الانتظار**. لا self-approval ولا merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks تبقى **NOT_RUN**.
+
+
+## Exact report-bearing HEAD validation after main sync — 2026-12-13
+
+[VERIFIED] The current report-bearing HEAD before this addendum was `07fd22f8e5ac2814ded7ebea10f653d0c9b03b8e`, with PR base/main merge SHA `b7b1e70d73ba2af383fd479cef593a0d83f70a2a`. The effective PR diff contains exactly the five AI-032 allowlisted files; the shared Android workflow is inherited from main and is not an AI-032 change.
+
+[VERIFIED] Android Pull Request CI run [#49114787508](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49114787508) completed SUCCESS on the exact source SHA `07fd22f8e5ac2814ded7ebea10f653d0c9b03b8e` (PR #171, branch `ai/ali/prompt-5-more-hub-ui`). The scope guard, JDK/SDK/Gradle setup, Android Lint, Unit/Robolectric tests, Debug APK build, and artifact upload all completed successfully. Signed Release APK was SKIPPED for the pull_request event and is not claimed as PASS.
+
+[VERIFIED] Matching Debug artifact metadata:
+- Artifact ID: `16677080775`.
+- Name: `samavod-debug-e205b44f3e7e24e416bb34d6a22e81f16d5249e9`.
+- Size: 3,982,891 bytes.
+- SHA-256: `cd7b3fcffd97bec6b690c6d4172c3ef95965e5fb0fd0b99cad2e3bece6bf7660`.
+- GitHub artifact metadata binds it to run #49114787508, branch `ai/ali/prompt-5-more-hub-ui`, and exact head SHA `07fd22f8e5ac2814ded7ebea10f653d0c9b03b8e`.
+
+[VERIFIED] The separate Android Push run #49114780751 on the same exact SHA concluded FAILURE in the combined Android Lint/unit-test/Debug build step. The Pull Request run above independently completed SUCCESS on that same SHA. The Push failure is retained as a distinct event and is not hidden or relabeled; the exact-head PR validation and matching artifact are the successful evidence for this PR check.
+
+[VERIFIED] The historical UNAVAILABLE accessibility regression remains covered by `unavailableCardIsSingleAccessibilityNodeWithFullReasonAndNoAction`. Historical Android CI #48784339355 succeeded on its exact historical source SHA `27c91545e06645a45cfa4f970393e5410642b597`; its historically recorded artifact is #16522369307, `samavod-debug-5388a3f023b13f3cbb8d374c2953de75ac72f3f6`, 3,981,892 bytes, SHA-256 `ccb9d4082eebeee8abe2e7a79a6fa031cf89c0a03d1a28be018c820a9d1f1275`. The artifact is retained as historical evidence only; GitHub's current artifact listing does not expose a downloadable copy. It is not attributed to the current HEAD.
+
+[BLOCKED / PENDING] This append-only report update creates a new report-bearing HEAD. Android CI must run and be checked against that resulting exact SHA; run #49114787508 and artifact #16677080775 remain evidence for predecessor SHA `07fd22f8e5ac2814ded7ebea10f653d0c9b03b8e` only. The PR description must be synchronized to the resulting HEAD and its matching CI/artifact before this submission can be considered fully reconciled.
+
+Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — predecessor exact-head PR CI verified; final report-bearing HEAD CI pending**. No self-approval or merge. Salem retains independent review, acceptance and merge authority. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
