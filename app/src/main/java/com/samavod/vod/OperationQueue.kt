@@ -21,18 +21,22 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
     private val retryOriginByTask=ConcurrentHashMap<Long,Long>()
     private val activeKeys=ConcurrentHashMap<String,Long>()
     @Volatile private var recoveryResolver:((FileOperation)->OperationWork?)?=null
+    /** Result of one synchronous enqueue attempt: the task id and whether it was linked as a retry. */
+    private data class EnqueueResult(val id:Long,val retryLinked:Boolean)
+    /** Test seam: runs after a retry is enqueued, before retry() decides its result. */
+    @Volatile internal var afterRetryEnqueueForTest:((Long)->Unit)?=null
     init { db.markInterruptedTasks() }
 
     fun setRecoveryResolver(resolver:(FileOperation)->OperationWork?){recoveryResolver=resolver}
 
     fun enqueue(type:String,source:String,target:String,total:Int,retrySafeAfterProgress:Boolean=false,resumePayload:String="",accountUrls:Set<String> = emptySet(),accountScopeKnown:Boolean=accountUrls.isNotEmpty(),work:OperationWork):Long =
-        enqueueInternal(type,source,target,total,retrySafeAfterProgress,resumePayload,accountUrls,accountScopeKnown,null,work)
+        enqueueInternal(type,source,target,total,retrySafeAfterProgress,resumePayload,accountUrls,accountScopeKnown,null,work).id
 
-    @Synchronized private fun enqueueInternal(type:String,source:String,target:String,total:Int,retrySafeAfterProgress:Boolean,resumePayload:String,accountUrls:Set<String>,accountScopeKnown:Boolean,retryOriginId:Long?,work:OperationWork):Long{
+    @Synchronized private fun enqueueInternal(type:String,source:String,target:String,total:Int,retrySafeAfterProgress:Boolean,resumePayload:String,accountUrls:Set<String>,accountScopeKnown:Boolean,retryOriginId:Long?,work:OperationWork):EnqueueResult{
         val key=operationKey(type,source,target,resumePayload,accountUrls)
         activeKeys[key]?.let { activeId ->
             val status=db.tasks().firstOrNull { it.id==activeId }?.status
-            if (activeId != retryOriginId && status in activeStatuses) return activeId
+            if (activeId != retryOriginId && status in activeStatuses) return EnqueueResult(activeId,false)
             activeKeys.remove(key,activeId)
         }
         db.tasks().firstOrNull { task ->
@@ -40,7 +44,7 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
                 operationKey(task.type,task.source,task.target,task.resumePayload,db.operationAccounts(task.id).toSet())==key
         }?.let { existing ->
             activeKeys.putIfAbsent(key,existing.id)
-            return existing.id
+            return EnqueueResult(existing.id,false)
         }
         val id=db.newTask(type,source,target,total,resumePayload,accountUrls,accountScopeKnown)
         activeKeys[key]=id
@@ -61,7 +65,7 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
         }, Unit)
         running[id]=future
         executor.execute(future)
-        return id
+        return EnqueueResult(id,retryOriginId!=null)
     }
     fun pause(id:Long):Boolean{val flag=paused[id]?:return false;if(db.tasks().find{it.id==id}?.status!="Running")return false;flag.set(true);db.updateTask(id,"Paused");onUpdate(id);return true}
     fun resume(id:Long):Boolean{val flag=paused[id]?:return false;if(db.tasks().find{it.id==id}?.status!="Paused")return false;flag.set(false);db.updateTask(id,"Running");onUpdate(id);return true}
@@ -75,12 +79,15 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
         if(!retryInFlight.add(id))return null
         return try{
             val work=workFor(task) ?: run { retryInFlight.remove(id); return null }
-            val retryId=enqueueInternal(task.type,task.source,task.target,task.total,id in safeRetryAfterProgress||persistedRetryIsSafe(task),task.resumePayload,db.operationAccounts(task.id).toSet(),db.operationScopeKnown(task.id),id,work)
-            if (retryOriginByTask[retryId] != id) {
+            // The association comes from the synchronous enqueue result. Reading the worker-owned
+            // retryOriginByTask map here would race with a retry that finishes before this check.
+            val enqueued=enqueueInternal(task.type,task.source,task.target,task.total,id in safeRetryAfterProgress||persistedRetryIsSafe(task),task.resumePayload,db.operationAccounts(task.id).toSet(),db.operationScopeKnown(task.id),id,work)
+            afterRetryEnqueueForTest?.invoke(enqueued.id)
+            if (!enqueued.retryLinked) {
                 retryInFlight.remove(id)
                 return null
             }
-            retryId
+            enqueued.id
         }catch(error:Throwable){
             retryInFlight.remove(id)
             throw error

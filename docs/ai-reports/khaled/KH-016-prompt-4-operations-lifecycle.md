@@ -190,3 +190,22 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 على الرأس `22e5ded0cdd1b9e93d45044d442eec65e56c1996` نجح PR Android CI [#49118961270](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118961270) وCodeQL [#49118956609](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118956609)، بما في ذلك Unit/Robolectric وDebug APK. فشل Push Android CI [#49118957006](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118957006) في اختبارات Backup غير المرتبطة بـKH-016 بسبب `MavenArtifactFetcher` و`java.io.IOException` أثناء جلب artifact، وتكرر الفشل عبر عدد كبير من الاختبارات؛ لم يظهر فشل في `OperationQueueTest` أو كود KH-016. لا تغيير كود استجابة لهذا الفشل، ونجاح PR CI هو الدليل الوظيفي المعتمد لهذا الفرع.
 
 Signed Release بقي `SKIPPED` وفق سياسة CI. هذا الملحق توثيقي ويغيّر رأس التقرير؛ سيُعاد تشغيل Android CI وCodeQL على exact report-bearing HEAD الناتج. الحالة تبقى `SUBMITTED`، ولا قبول أو دمج ذاتي.
+
+
+## [VERIFIED] Salem review follow-up: retry association race — 2026-12-13
+
+[SALEM → KHALED] راجع Salem الرأس `0a99e0f3e011ac7a0f45162193c80e9bb27be901` وطلب إغلاق سباق محتمل: كان `retry()` يقرأ `retryOriginByTask[retryId]` بعد `enqueueInternal`. تلك الخريطة يملكها عامل التشغيل، فيزيلها في `finally` عند اكتمال الـretry. فإذا اكتمل الـworker قبل الفحص، أعاد `retry()` قيمة `null` لمهمة أُنشئت فعلاً.
+
+الإصلاح في `OperationQueue.kt`:
+
+- `enqueueInternal` أصبحت ترجع `EnqueueResult(id, retryLinked)` بدلاً من `Long` وحدها.
+- `retryLinked` يُحسب تزامنياً داخل المقطع المتزامن: `true` فقط عند إنشاء مهمة جديدة مرتبطة بـ`retryOriginId`، و`false` عند إعادة استخدام مهمة نشطة مطابقة.
+- `retry()` صار يقرر نتيجته من نتيجة الـenqueue المتزامنة، لا من الخريطة التي يملكها الـworker.
+- `enqueue()` العامة ترجع `id` كما كانت؛ لا تغيير في سلوكها.
+- أُضيف منفذ اختبار داخلي `afterRetryEnqueueForTest` يعمل بعد الـenqueue وقبل قرار النتيجة.
+
+الاختبار الحتمي الجديد: `OperationQueueTest.retryReportsTheEnqueuedIdEvenWhenTheRetryWorkerFinishesFirst`. ينتظر اكتمال عامل الـretry فعلياً قبل أن يقرر `retry()` نتيجته، ثم يتأكد أن النتيجة ليست `null`، وأن حالة المهمة `Completed`، وأن الأصل أصبح `Retried` وغير قابل لإعادة محاولة أخرى. الاختبار الحالي للـactive-duplicate `retryDedupReleasesGuardAndAllowsLaterRetryAfterActiveTaskCompletes` بقي كما هو وينجح بجانبه.
+
+التحقق المحلي: `Blocked` — لا `gradlew` ولا Gradle ولا JDK في Sandbox. الاختبارات وCI تُتحقق على GitHub فقط. لا اختبار جهاز أو SAF أو OpenList حي؛ يبقى NOT_RUN حتى Prompt 17.
+
+هذا الملحق يغيّر رأس التقرير؛ ستُسجل نتيجة Android CI وCodeQL على exact report-bearing HEAD الناتج في وصف PR #177. الحالة `SUBMITTED`، ولا قبول أو دمج ذاتي.

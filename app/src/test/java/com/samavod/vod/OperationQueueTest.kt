@@ -210,6 +210,44 @@ class OperationQueueTest {
     }
 
     @Test
+    fun retryReportsTheEnqueuedIdEvenWhenTheRetryWorkerFinishesFirst() {
+        val originalFailed = CountDownLatch(1)
+        val retryCompleted = CountDownLatch(1)
+        val attempts = AtomicInteger()
+        val dbQueue = newQueue {
+            if (it.status == "Failed" && attempts.get() == 1) originalFailed.countDown()
+            if (it.status == "Completed") retryCompleted.countDown()
+        }
+
+        val originalId = dbQueue.enqueue(
+            type = "Download",
+            source = "/remote/fast-retry",
+            target = "content://fast-retry",
+            total = 1,
+            retrySafeAfterProgress = true
+        ) {
+            if (attempts.incrementAndGet() == 1) throw IllegalStateException("temporary failure")
+            it.progress(1)
+        }
+        assertTrue("Original attempt should fail", originalFailed.await(5, TimeUnit.SECONDS))
+
+        dbQueue.afterRetryEnqueueForTest = { retryId ->
+            assertTrue(
+                "The retry worker must finish before retry() decides its result",
+                retryCompleted.await(5, TimeUnit.SECONDS)
+            )
+            assertTrue("The finished retry must exist", database!!.tasks().any { it.id == retryId })
+            Thread.sleep(200)
+        }
+
+        val retryId = dbQueue.retry(originalId)
+        assertTrue("Retry must return the id it enqueued even if that worker already finished", retryId != null)
+        assertEquals("Completed", database!!.tasks().first { it.id == retryId }.status)
+        assertEquals("Retried", database!!.tasks().first { it.id == originalId }.status)
+        assertTrue("A finished retry must not be retryable again", !dbQueue.canRetry(originalId))
+    }
+
+    @Test
     fun retryDedupReleasesGuardAndAllowsLaterRetryAfterActiveTaskCompletes() {
         val originalFailed = CountDownLatch(1)
         val activeStarted = CountDownLatch(1)
