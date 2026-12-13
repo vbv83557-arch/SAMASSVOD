@@ -110,7 +110,7 @@ class DuplicateDetectionEngine {
         val prefixed = Regex("^$algorithm\\s*[:=]\\s*$digest$", RegexOption.IGNORE_CASE).find(text)
         if (prefixed != null) return "${prefixed.groupValues[1].lowercase()}:${prefixed.groupValues[2].lowercase()}"
         val rawDigest = text.lowercase().takeIf { it.matches(Regex("[a-f0-9]{32,128}")) }
-        return rawDigest?.let { "raw:$it" }
+        return rawDigest?.let { "sha256:$it" }
     }
 
     private fun nameAndSizeKey(item: FileItem): String = "${canonicalName(item.name)}|${item.size}"

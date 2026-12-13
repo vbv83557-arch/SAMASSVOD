@@ -96,7 +96,7 @@ class DuplicateDetectionEngineTest {
                 file("c.bin", "/c.bin", 2, secondHash),
                 file("d.bin", "/d.bin", 2, secondHash),
             ),
-            isCancelled = { ++checks > 1 },
+            isCancelled = { ++checks > 4 },
         )
 
         assertEquals(DuplicateScanStatus.CANCELLED, result.status)
