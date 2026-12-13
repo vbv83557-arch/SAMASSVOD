@@ -606,3 +606,24 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 [VERIFIED] Current-main comparison remains the scope authority: the effective net diff contains the five authorized AI-032 files (two More Hub UI files, two tests, and this report). The workflow file is byte-identical between current `main` and the AI-032 branch; it is not an effective changed file in the current-main comparison. No workflow, MainActivity, backend, database, or other-owner files are changed by this report update.
 
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW**. No self-approval or merge. Prompt 17 real-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
+
+
+## Exact report-bearing HEAD Android CI failure and bounded retry — 2026-12-13
+
+[VERIFIED] Android CI [run #49100061355](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49100061355) was triggered on exact report-bearing/source HEAD `507c4c76df19291b725814cdb9a5e17c8b52f1cb`, branch `ai/ali/prompt-5-more-hub-ui`. The initial attempt and the bounded job-only retry both ended **FAILURE** in `:app:testDebugUnitTest`.
+
+- Initial attempt: Unit tests and debug APK job #151035887013.
+- Retry: job #151036811416; retry was executed on the same exact source SHA, without source changes.
+- Both logs show multiple unrelated repository-wide Robolectric tests failing while Robolectric's `MavenArtifactFetcher` fetches its runtime dependency: `AssertionError at MavenArtifactFetcher.java:129`, caused by `ExecutionException`, then `FileNotFoundException` / `IOException` in `HttpURLConnection`. The available logs do not expose a reliable HTTP status or original transport response. The underlying cause is therefore **NOT ESTABLISHED**; this is not evidence of a More Hub assertion failure.
+- Android Lint and Debug APK packaging completed before the test task's failure. The run is nevertheless **NOT PASS** because `:app:testDebugUnitTest` failed.
+- Diagnostic artifact from the initial attempt: #16670237461, `samavod-debug-aa7e028d55c0063441f6a2e7a3e807594a43567c`, 4,545,647 bytes, SHA-256 `2f6d9b17def39f696793c3ab621d73038b9870e7ba9289f3f941b745add7a706`.
+- Diagnostic artifact from the retry: #16669853495, `samavod-debug-aa7e028d55c0063441f6a2e7a3e807594a43567c`, 4,549,418 bytes, SHA-256 `2ee7bf2700d6d6760edcebe59e5ba39cdd830a55ddeed4c37744f90a17625039`.
+- Both artifacts are associated with run #49100061355 and exact source SHA above. They are diagnostic outputs uploaded after test failure, **not passing CI artifacts**.
+- CodeQL [run #49100057421](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49100057421) completed **SUCCESS** on the same exact SHA; Java/Kotlin and Actions analyses both passed.
+- Signed Release APK was **SKIPPED** for the `pull_request` event, not PASS.
+
+[BLOCKED] The report-bearing HEAD `507c4c76df19291b725814cdb9a5e17c8b52f1cb` has no successful exact-head Android CI because both attempts failed in the repository-wide Robolectric dependency-fetch stage. The retry was bounded to one job-only rerun; no further retries or unrelated infrastructure/test changes are made from AI-032 ownership. Salem-owned workflow/infrastructure work remains outside this task's allowlist. After the owner resolves the CI environment/dependency-fetch issue, Android CI must be rerun on the then-current report-bearing HEAD and the matching artifact verified before the CI gate can be marked PASS.
+
+The addendum records the failed exact-head verification transparently; it does not change production code or tests. This report update itself creates a new report-bearing HEAD, so neither attempt above may be attributed to the new HEAD.
+
+Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED BY REPOSITORY-WIDE ROBOLECTRIC DEPENDENCY FETCH**. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
