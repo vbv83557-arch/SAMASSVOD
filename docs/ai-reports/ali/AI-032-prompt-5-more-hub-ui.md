@@ -737,3 +737,31 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by repeated GitHub Action
 [BLOCKED] AI-032 must not modify `.github/workflows/android-ci.yml`. Wait for Salem's shared workflow change to enter main through the normal review/merge process. After that, merge the updated main into `ai/ali/prompt-5-more-hub-ui` without force-push, verify the workflow's full-SHA references and five-file AI-032 ownership scope, then run Android CI on the exact resulting report-bearing HEAD and capture its matching Debug APK artifact. Until then, startup_failure runs #49102415342, #49102479351, #49102531877, #49102614373, and #49102651407 remain pre-job failures and no exact-current-head CI PASS is claimed.
 
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED pending Salem-owned PR #190 workflow correction entering main and subsequent exact-head CI**. No workflow or other-owner files changed in AI-032. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
+
+
+## مزامنة main بعد دمج إصلاح Android CI — 2026-12-13
+
+[VERIFIED] PR #190 الخاص بإصلاح workflow المشترك دُمج رسمياً في `main` عند merge commit:
+`b7b1e70d73ba2af383fd479cef593a0d83f70a2a`.
+
+[VERIFIED] Main Android CI run #49112947576 اكتمل SUCCESS على exact merge SHA `b7b1e70d73ba2af383fd479cef593a0d83f70a2a`. نجحت وظيفتا Unit tests and debug APK وSigned release APK. Artifacts المطابقة:
+- Debug #16675259127 — `samavod-debug-b7b1e70d73ba2af383fd479cef593a0d83f70a2a` — 3,962,684 bytes.
+- Release #16675318507 — `samavod-release-b7b1e70d73ba2af383fd479cef593a0d83f70a2a` — 2,722,127 bytes.
+
+[VERIFIED] تمت مزامنة `main` إلى فرع AI-032 بدمج Git عادي دون force-push. Merge commit:
+`e5120418f610ca39b9729ba2299cac48a37fbda5`
+والأب الأول هو AI-032 السابق `db4e88ebb7d2ef7268a0ff8a7f06d249f1d6ffa9`، والأب الثاني هو main `b7b1e70d73ba2af383fd479cef593a0d83f70a2a`.
+
+[VERIFIED] مراجعة الدمج بعده:
+- Compare من main `b7b1e70...` إلى فرع AI-032: **62 ahead / 0 behind**.
+- الملفات المتغيرة في PR ما زالت الخمسة المصرح بها فقط: MoreHubUiPresentation.kt، MoreHubUiRenderer.kt، MoreHubUiPresentationTest.kt، MoreHubUiRendererTest.kt، وهذا التقرير.
+- `.github/workflows/android-ci.yml` لم يعد ضمن diff الخاص بـAI-032؛ أصبح مطابقاً لنسخة main المدمجة (blob `a647447d33981ca074c4340e5fea2d4bf2b02d70`). يحتوي على full commit SHA pins لكل action مباشر، ويشمل push لفروع `ai/**`.
+- أُضيف تقرير سالم الخاص بإصلاح CI إلى فرع AI-032 عبر دمج main، وليس كتغيير مملوك لعلي.
+
+[VERIFIED] بدأت تشغيلات Android CI تلقائياً على merge commit `e5120418f610ca39b9729ba2299cac48a37fbda5`: Push #49114687095 وPull Request #49114690999. كانا IN_PROGRESS عند كتابة هذا الملحق. هذه التشغيلات تخص merge commit السابق لهذا الملحق ولا تُنقل إلى الرأس الناتج عن تحديث التقرير.
+
+[BLOCKED / PENDING] هذا الملحق نفسه ينشئ report-bearing HEAD جديداً؛ يجب انتظار التشغيلات التي ستنشأ على exact final HEAD بعده، والتحقق من Android PR + push CI وDebug artifact المطابق. لا تُسجل نتائج predecessor على الرأس النهائي.
+
+تصحيح تاريخي حاكم: نتائج startup_failure القديمة كانت على رؤوس سابقة قبل مزامنة إصلاح workflow. لم تعد تمثل الحالة الحالية. كذلك لا تُنسب نتائج PR #190 أو Main CI إلى AI-032. المرجع الحالي هو workflow المدمج من main، والبوابة الوحيدة المتبقية هي exact-head CI على report-bearing HEAD النهائي ومراجعة سالم.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact-head CI بعد مزامنة main قيد الانتظار**. لا self-approval ولا merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks تبقى **NOT_RUN**.
