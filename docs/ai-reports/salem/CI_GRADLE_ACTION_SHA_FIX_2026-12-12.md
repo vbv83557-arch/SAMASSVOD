@@ -68,3 +68,22 @@ This addendum refines the earlier root-cause wording without deleting historical
 - **Causality correction:** the old Gradle SHA `0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d` currently fails upstream commit lookup, but the successful workflow_dispatch and dynamic runs on the same main SHA mean the push-event `startup_failure` is **not proven** to have been caused by that reference. No runner/job evidence establishes that causal link. The defensible finding is that the old action pin is currently unresolvable by the upstream commit API and should be replaced; the root cause of run #48996849223 remains unconfirmed.
 - **Trigger-scope clarification:** PR #190 changes two things: (1) the setup-gradle action pin, and (2) the push trigger to include `ai/**`. The second change may produce a push CI run as well as the pull_request CI run for the same commit once a team branch has an open PR. This is intentional only if pre-PR branch validation is required; otherwise it is duplicate pipeline work and should be evaluated separately. No app code, Gradle version, signing condition, or secrets were changed.
 - **Decision:** PR #190 remains OPEN/DRAFT and unmerged. Its exact-head CI is green, but that is not acceptance. The team batch gate remains closed until all owner queues and review findings are closed; after that, review the full workflow diff and verify Main CI after any eventual merge.
+
+
+---
+
+## Exact report-bearing HEAD verification — 2026-12-13 (append-only)
+
+The following evidence supersedes the earlier PR-head references above; historical entries are retained.
+
+- **Exact source / report-bearing HEAD:** `83a95747a0ac4ea73a208875da77b8dd9aa7f432` on `ai/salem/android-ci-team-branches-2026-12-12`.
+- **Android PR CI:** [run #49098494392](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49098494392) — SUCCESS on this exact SHA. Checkout, standalone-scope guard, JDK 21, Android SDK, Gradle setup, Android Lint, Unit/Robolectric tests, Debug APK build and artifact upload all succeeded.
+- **Android push CI:** [run #49098490127](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49098490127) — SUCCESS on the same exact SHA.
+- **Android dynamic CI:** [run #49098490118](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49098490118) — SUCCESS on the same exact SHA.
+- **CodeQL:** both Analyze (actions) and Analyze (java-kotlin) succeeded on the same exact SHA (associated with run #49098490118 / PR checks).
+- **Debug artifact:** #16669761165, `samavod-debug-58a54137086d3adf8a459ec98e4c98adcd736f6e`, 3,968,015 bytes; not expired at verification time.
+- **Signed Release:** SKIPPED for pull_request and team-branch push events by design. This is not recorded as PASS.
+- **Scope:** the PR diff remains limited to `.github/workflows/android-ci.yml` and this Salem report. No application source, tests, database/migrations, signing identity/configuration, OpenList, authentication, sessions, or user data changed.
+- **Main baseline:** `d1edfd446921fc94b4d33803af8e941351798714`. Its push run #48996849223 remains `startup_failure`; successful workflow_dispatch evidence on the same SHA does not establish the cause of that push startup failure.
+
+This addendum itself creates a new report-bearing HEAD. Therefore the above CI evidence is for the predecessor source HEAD `83a95747...` only; fresh Android CI and CodeQL on the new report-bearing HEAD are required before this PR can be marked ready or accepted. PR #190 remains Draft/Open/unmerged pending that exact-head verification and the project batch review gate.
