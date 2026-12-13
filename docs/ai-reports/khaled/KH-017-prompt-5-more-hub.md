@@ -169,3 +169,11 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - Android CI [#49096333260](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49096333260) وCodeQL [#49096329544](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49096329544) نجحا على ذلك الرأس السابق، ولا تُنقل النتيجة تلقائياً إلى رأس التقرير الجديد.
 - هذا الملحق توثيقي فقط؛ لا يغيّر More Hub أو route catalog أو اختبارات المسارات.
 - بعد دفع هذا الملحق سيُتحقق من Android CI وCodeQL على exact final HEAD الناتج، مع إبقاء الحالة `SUBMITTED` وPR مفتوحاً/Draft ودون merge أو self-approval.
+
+## [VERIFIED] Metadata-fix CI evidence — 2026-12-13
+
+- Exact source HEAD: `f38135b55e86259934cd55a75623566e96a0d311`.
+- Android CI [#49099976334](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099976334): SUCCESS; Lint, Unit/Robolectric, Debug APK, and artifact upload passed.
+- Debug artifact: [#16669989207](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099976334/artifacts/16669989207), `samavod-debug-48a7b89166d709ebe880b9470a2caffc6d2e26d3`, 3,970,845 bytes.
+- CodeQL [#49099973046](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099973046): SUCCESS on the same HEAD. Signed Release: SKIPPED by pull-request policy.
+- هذا الملحق توثيقي فقط؛ سيُتحقق مرة أخيرة من الرأس الناتج عن هذا الملحق نفسه.
