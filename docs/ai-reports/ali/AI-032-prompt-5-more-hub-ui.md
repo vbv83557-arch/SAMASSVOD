@@ -787,3 +787,26 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED pending Salem-owned PR #1
 [BLOCKED / PENDING] This append-only report update creates a new report-bearing HEAD. Android CI must run and be checked against that resulting exact SHA; run #49114787508 and artifact #16677080775 remain evidence for predecessor SHA `07fd22f8e5ac2814ded7ebea10f653d0c9b03b8e` only. The PR description must be synchronized to the resulting HEAD and its matching CI/artifact before this submission can be considered fully reconciled.
 
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — predecessor exact-head PR CI verified; final report-bearing HEAD CI pending**. No self-approval or merge. Salem retains independent review, acceptance and merge authority. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
+
+
+## Final report-bearing HEAD CI reconciliation — 2026-12-13
+
+[VERIFIED] The report-bearing HEAD is `fe5ed3b1e127c07cace99dace20a3048c83a1661` (branch `ai/ali/prompt-5-more-hub-ui`, PR #171), based on main `b7b1e70d73ba2af383fd479cef593a0d83f70a2a`. Compare reports **64 ahead / 0 behind**. The PR diff is exactly the five AI-032 allowlisted files; no workflow, MainActivity, or other-owner file is changed.
+
+[VERIFIED] Both Android CI events completed SUCCESS on exact report-bearing HEAD `fe5ed3b1e127c07cace99dace20a3048c83a1661`:
+- Push run [#49115512876](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49115512876): SUCCESS.
+- Pull Request run [#49115517895](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49115517895): SUCCESS.
+- In both runs, the scope guard, JDK/SDK/Gradle setup, Android Lint + Unit/Robolectric + Debug APK build, and artifact upload steps completed SUCCESS.
+- Signed Release APK job was SKIPPED for both events, as expected; no Release PASS is claimed.
+
+[VERIFIED] Exact-HEAD Debug artifact from the Push run:
+- Artifact ID: `16676852301`.
+- Name: `samavod-debug-fe5ed3b1e127c07cace99dace20a3048c83a1661`.
+- Size: 3,980,450 bytes.
+- SHA-256: `fdb8e8c608150bfa9fb74e6e4d6bc0872afefa25798c05ae501bca1a257220f2`.
+- GitHub artifact metadata confirms run #49115512876, branch `ai/ali/prompt-5-more-hub-ui`, and exact head SHA `fe5ed3b1e127c07cace99dace20a3048c83a1661`.
+- PR run artifact #16675969897 is also associated with exact head SHA by GitHub metadata; Push artifact #16676852301 is selected as the canonical exact-branch-head artifact.
+
+[VERIFIED] The previous addendum's pending statement is superseded: final report-bearing HEAD CI and matching Debug artifact are now reconciled. Earlier CI #49114787508 / artifact #16677080775 remain correctly classified as predecessor evidence only. Historical UNAVAILABLE CI #48784339355 / artifact #16522369307 remain historical evidence only.
+
+Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact report-bearing HEAD CI SUCCESS; awaiting Salem's independent review and acceptance.** No self-approval, merge, or claim of Prompt 17 completion. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
