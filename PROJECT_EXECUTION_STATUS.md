@@ -713,3 +713,34 @@
 - PR #203 SAH-004: CHANGES_REQUIRED — separate Lint, Unit/Robolectric and assembleDebug; retry only unit tests, never mask Lint/build failures.
 - PR #202 SAH-003 report HEAD `8685eee3d920d46be93dd41017a383a65e5d7da1`: Android PR #49158436965, push #49158432325, Dynamic/CodeQL #49158432365 SUCCESS.
 - Physical-device Android, live SAF, live OpenList, playback, install/upgrade and real restore remain NOT_RUN pending Prompt 17. No local Gradle build is claimed.
+
+
+## ملحق الحالة التشغيلية — 2026-12-14 (append-only)
+
+**Production main:** `668ec83928a0dcf7e522b9e0d98eae6942281d70`. Main Android CI #49157585166 وDynamic/CodeQL #49157583962 SUCCESS على exact SHA. لم يحدث دمج جديد بعد #199 في هذه الدورة.
+
+### حالة الدفعة بعد إعادة مراجعة Salem
+
+| PR | المهمة | الحالة | المطلوب قبل الدمج |
+|---|---|---|---|
+| #171 | AI-032 | ACCEPTED — presentation component only | normal sync مع main ثم Android PR/Push/CodeQL على exact HEAD |
+| #176 | KH-015 | ACCEPTED | الكود لم يتغير بعد القبول؛ normal sync ثم exact-head CI |
+| #177 | KH-016 | ACCEPTED | الكود لم يتغير بعد القبول؛ normal sync ثم exact-head CI |
+| #178 | KH-017 | CHANGES_REQUIRED | بعد دمج #171، توحيد استهلاك MoreHubUiPresentation/MoreHubUiRenderer مع التكامل الإنتاجي؛ ثم sync وCI |
+| #200 | SD-008 | UNDER_PRIMARY_REVIEW | الكود مراجع إيجابياً، لكن وصف PR/التقرير ما زالا يعرضان PENDING/base قديم؛ تحديث metadata وCI جديد |
+| #201 | SD-006 | UNDER_PRIMARY_REVIEW | مراجعة الكود والاختبارات إيجابية؛ normal sync إلى main ثم تحديث التقرير وCI |
+| #203 | SAH-004 | CHANGES_REQUIRED | قصر retry على MavenArtifactFetcher + IOException/dependency-fetch فقط؛ normal sync ثم CI |
+| #202 | SAH-003 | Salem report | تقرير المراجعة append-only؛ CI الجديد قيد التنفيذ على HEAD 47dad13… |
+
+Exact-head evidence at this checkpoint:
+- #171: PR #49151928576 / Push #49151922726 / Dynamic #49151922811 — SUCCESS على `eb522392d3abf73ce6a4d70415d7eb85e7368ca2`.
+- #176: PR #49151903699 / Push #49151898631 / Dynamic #49151898805 — SUCCESS على `347ec5a98d222495ab81da9cc14f45dceb13bb11`.
+- #177: PR #49151917875 / Push #49151911408 / Dynamic #49151911689 — SUCCESS على `0e0f635e5190d945c8469da25905e9f3c6e06b4d`.
+- #178: PR #49166292685 / Push #49166286013 / Dynamic #49166286397 — SUCCESS على `b0ada755e9d39cd51885c50a1f9034993984220b`.
+- #200: PR #49166132855 / Push #49166128701 / Dynamic #49166128668 — SUCCESS على `ddaaac808f97449183eca5b4d887f6b51692c163`.
+- #201: PR #49166520528 / Push #49166513402 / Dynamic #49166514171 — SUCCESS على `bdf23974fc684a5231b1e789f1a654d58c480750`.
+- #203: PR #49166081643 / Push #49166076826 / Dynamic #49166076758 — SUCCESS على `a553915da61512a7e21d8c58b1e08b2c045e7281`; لا يزيل ذلك finding retry semantics.
+
+علي وخالد أكدا QUEUE_COMPLETE في Issue #77 comments 7647411679 و7647487867. إغلاق طابور سعود مسجل في comment 7670610251 من حساب مالك المستودع؛ لا يُنسب كتأكيد شخصي موثق من حساب سعود دون تأكيد مستقل. لا merge حتى إغلاق findings ومراجعة كل diff وmetadata وexact-head CI. بعد فتح البوابة: PR واحد في كل مرة، Main CI على كل SHA ناتج قبل التالي.
+
+Prompt 17 لا يزال NOT STARTED؛ Android device وSAF/OpenList live وplayback وinstall/upgrade وbackup/restore الواقعي NOT_RUN.
