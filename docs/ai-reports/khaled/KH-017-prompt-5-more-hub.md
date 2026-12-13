@@ -153,3 +153,12 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - No application code or tests changed in this supplement; local Gradle remains `BLOCKED`, and device/OpenList/SAF live tests are `NOT_RUN` until Prompt 17. Signed Release is `SKIPPED` for pull_request.
 
 إضافة هذا الملحق توثيقية append-only، وتحتاج CI جديداً على رأس التقرير الناتج قبل قرار Salem النهائي.
+
+## [VERIFIED] Final exact-HEAD CI closure — 2026-12-13
+
+- Final report-bearing HEAD before this evidence append: `704a1fbfe6a4248323ed0fdb194462284828829f`.
+- Android CI [#49095864695](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49095864695): `SUCCESS` on exact HEAD; lint, unit/Robolectric tests, and Debug APK completed successfully. Signed Release was skipped by pull-request policy.
+- CodeQL [#49095861981](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49095861981): `SUCCESS` on exact HEAD.
+- This supplement is append-only documentation; no application code or tests changed.
+
+حالة التسليم: `[KHALED → SALEM] [VERIFIED]`؛ PR remains OPEN/DRAFT/SUBMITTED pending Salem review and merge decision.
