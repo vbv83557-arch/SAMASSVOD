@@ -162,3 +162,10 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - This supplement is append-only documentation; no application code or tests changed.
 
 حالة التسليم: `[KHALED → SALEM] [VERIFIED]`؛ PR remains OPEN/DRAFT/SUBMITTED pending Salem review and merge decision.
+
+## [SUBMITTED] Report-bearing metadata reconciliation after review — 2026-12-13
+
+- الرأس المصدر السابق قبل هذا الملحق: `a79dfed9f33f519c9a6e6c865f5d2dd9b7d295db` على `ai/khaled/prompt-5-more-hub`.
+- Android CI [#49096333260](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49096333260) وCodeQL [#49096329544](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49096329544) نجحا على ذلك الرأس السابق، ولا تُنقل النتيجة تلقائياً إلى رأس التقرير الجديد.
+- هذا الملحق توثيقي فقط؛ لا يغيّر More Hub أو route catalog أو اختبارات المسارات.
+- بعد دفع هذا الملحق سيُتحقق من Android CI وCodeQL على exact final HEAD الناتج، مع إبقاء الحالة `SUBMITTED` وPR مفتوحاً/Draft ودون merge أو self-approval.
