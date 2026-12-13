@@ -40,4 +40,17 @@ class RemotePaginationTest {
             assertEquals(first.size + second.size, (first + second).distinctBy { it.path }.size)
         }
     }
+
+    @Test
+    fun repeatedOrEmptyPageHasNoProgressWhileMixedPageAddsOnlyNewPaths() {
+        val first = RemoteEntry("one.mp4", "/one.mp4", false, 1, "")
+        val second = RemoteEntry("two.mp4", "/two.mp4", false, 2, "")
+
+        assertEquals(0, RemotePagination.appendDistinct(listOf(first), listOf(first)).size - 1)
+        assertEquals(0, RemotePagination.appendDistinct(listOf(first), emptyList()).size - 1)
+        assertEquals(
+            listOf(first, second),
+            RemotePagination.appendDistinct(listOf(first), listOf(first, second))
+        )
+    }
 }
