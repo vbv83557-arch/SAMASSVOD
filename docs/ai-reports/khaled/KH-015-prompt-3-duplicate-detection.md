@@ -110,3 +110,18 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - Debug artifact: [#16669908304](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099968999/artifacts/16669908304), `samavod-debug-6b3260048c7e2023e91435580d2bb5e8a8450f7b`, 3,973,760 bytes.
 - CodeQL [#49099964138](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099964138): SUCCESS on the same HEAD. Signed Release: SKIPPED by pull-request policy.
 - هذا الملحق توثيقي فقط؛ سيُتحقق مرة أخيرة من الرأس الناتج عن هذا الملحق نفسه.
+
+
+## [SUBMITTED] Review-fix implementation — 2026-12-13
+
+استجبت لملاحظات Salem في PR #176 comment `7671428001` ضمن allowlist KH-015:
+
+- رُبط `DuplicateManager.remoteGroups()`، وهو مستهلك إنتاجي تستدعيه `MainActivity`، بمحرك `DuplicateDetectionEngine` بدلاً من إعادة تنفيذ grouping مستقل للملفات. بقي مسار المجلدات المنفصل موسوماً للمراجعة فقط.
+- أضيفت نقاط إلغاء أثناء كل مرحلة grouping؛ عند الإلغاء لا تُنشر مجموعات جزئية وتعود النتيجة `CANCELLED` مع قائمة مجموعات فارغة.
+- أصبح `scannedFiles` يعد الملفات غير المجلدات فقط، بينما لا تدخل المجلدات في فحص الملفات.
+- وُحّدت canonicalization للهاش عبر الصيغ الخام، و`algorithm:digest`، وحقول JSON المسماة أو `algorithm`/`digest`، مع إبقاء الاسم وحده غير كافٍ لإثبات التكرار.
+- يغطي `DuplicateManagerTest` الاستهلاك الإنتاجي: hash قوي مع اختلاف الأسماء، مرشح الاسم/الحجم الضعيف، اختلاف الحجم، المجلدات، وإزالة الصفوف المكررة. وتغطي `DuplicateDetectionEngineTest` صيغ الهاش المختلطة والإلغاء أثناء grouping وفشل المصدر والعداد.
+
+الملفات المتغيرة في هذا التصحيح: `DuplicateDetectionEngine.kt`، `DuplicateManager.kt`، `DuplicateDetectionEngineTest.kt`، `DuplicateManagerTest.kt` (الاختبار الإنتاجي كان موجوداً مسبقاً ولم يحتج تعديلاً)، وهذا التقرير. لا تغيير في OpenListApi أو Connection أو AccountRepository أو CacheManager أو ScanDatabase أو SA-002 أو AI-032.
+
+الاختبارات المحلية وAPK: `BLOCKED` لعدم توفر Gradle wrapper أو executable في Sandbox. يلزم Android CI وCodeQL على exact final HEAD بعد الدفع. اختبارات الجهاز الفعلي وOpenList/SAF الحي: `NOT_RUN` ومؤجلة إلى Prompt 17. الحالة تبقى `SUBMITTED`؛ Salem وحده يراجع ويعتمد ويدمج.

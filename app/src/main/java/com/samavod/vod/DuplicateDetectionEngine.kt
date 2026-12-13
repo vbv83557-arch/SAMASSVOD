@@ -41,8 +41,10 @@ class DuplicateDetectionEngine {
             while (iterator.hasNext()) {
                 if (isCancelled()) return DuplicateScanResult(scanned, emptyList(), DuplicateScanStatus.CANCELLED)
                 val item = iterator.next()
-                scanned++
-                if (!item.isDirectory) files += item
+                if (!item.isDirectory) {
+                    scanned++
+                    files += item
+                }
             }
         } catch (error: DuplicateScanCancelled) {
             return DuplicateScanResult(scanned, emptyList(), DuplicateScanStatus.CANCELLED)
@@ -52,9 +54,13 @@ class DuplicateDetectionEngine {
 
         val groups = mutableListOf<DuplicateDetectionGroup>()
         val used = mutableSetOf<String>()
-        appendGroups(files, used, groups, ::canonicalHash, DuplicateMatchLevel.HASH) { hash -> "hash:$hash" }
-        appendGroups(files, used, groups, ::nameAndSizeKey, DuplicateMatchLevel.NAME_AND_SIZE) { "name + size: $it" }
-        appendGroups(files, used, groups, ::sizeKey, DuplicateMatchLevel.SIZE_ONLY) { "size: $it bytes" }
+        try {
+            appendGroups(files, used, groups, ::canonicalHash, DuplicateMatchLevel.HASH, isCancelled) { hash -> "hash:$hash" }
+            appendGroups(files, used, groups, ::nameAndSizeKey, DuplicateMatchLevel.NAME_AND_SIZE, isCancelled) { "name + size: $it" }
+            appendGroups(files, used, groups, ::sizeKey, DuplicateMatchLevel.SIZE_ONLY, isCancelled) { "size: $it bytes" }
+        } catch (_: DuplicateScanCancelled) {
+            return DuplicateScanResult(scanned, emptyList(), DuplicateScanStatus.CANCELLED)
+        }
         return DuplicateScanResult(scanned, groups, DuplicateScanStatus.COMPLETED)
     }
 
@@ -67,6 +73,7 @@ class DuplicateDetectionEngine {
         output: MutableList<DuplicateDetectionGroup>,
         keyOf: (FileItem) -> String?,
         level: DuplicateMatchLevel,
+        isCancelled: () -> Boolean,
         label: (String) -> String,
     ) {
         files.asSequence()
@@ -75,6 +82,7 @@ class DuplicateDetectionEngine {
             .groupBy({ it.first }, { it.second })
             .filterValues { it.size > 1 }
             .forEach { (key, grouped) ->
+                if (isCancelled()) throw DuplicateScanCancelled()
                 val distinct = grouped.distinctBy { it.path }
                 if (distinct.size > 1) {
                     output += DuplicateDetectionGroup(distinct, level, label(key))
@@ -86,10 +94,23 @@ class DuplicateDetectionEngine {
     private fun canonicalHash(raw: FileItem): String? {
         val text = raw.hash?.trim().orEmpty()
         if (text.isBlank() || text == "null" || text == "{}") return null
-        val structured = Regex("\\\"(sha256|sha1|md5|hash)\\\"\\s*:\\s*\\\"([a-fA-F0-9]{32,128})\\\"", RegexOption.IGNORE_CASE)
-            .find(text)
-        return structured?.let { "${it.groupValues[1].lowercase()}:${it.groupValues[2].lowercase()}" }
-            ?: text.lowercase().takeIf { it.matches(Regex("[a-f0-9]{32,128}")) }
+        val digest = "([a-fA-F0-9]{32,128})"
+        val algorithm = "(sha256|sha1|md5|hash)"
+        val jsonAlgorithmDigest = Regex(
+            "\\\"algorithm\\\"\\s*:\\s*\\\"$algorithm\\\".*?\\\"(?:digest|value)\\\"\\s*:\\s*\\\"$digest\\\"",
+            RegexOption.IGNORE_CASE,
+        ).find(text)
+        if (jsonAlgorithmDigest != null) {
+            return "${jsonAlgorithmDigest.groupValues[1].lowercase()}:${jsonAlgorithmDigest.groupValues[2].lowercase()}"
+        }
+        val jsonNamedDigest = Regex("\\\"$algorithm\\\"\\s*:\\s*\\\"$digest\\\"", RegexOption.IGNORE_CASE).find(text)
+        if (jsonNamedDigest != null) {
+            return "${jsonNamedDigest.groupValues[1].lowercase()}:${jsonNamedDigest.groupValues[2].lowercase()}"
+        }
+        val prefixed = Regex("^$algorithm\\s*[:=]\\s*$digest$", RegexOption.IGNORE_CASE).find(text)
+        if (prefixed != null) return "${prefixed.groupValues[1].lowercase()}:${prefixed.groupValues[2].lowercase()}"
+        val rawDigest = text.lowercase().takeIf { it.matches(Regex("[a-f0-9]{32,128}")) }
+        return rawDigest?.let { "raw:$it" }
     }
 
     private fun nameAndSizeKey(item: FileItem): String = "${canonicalName(item.name)}|${item.size}"

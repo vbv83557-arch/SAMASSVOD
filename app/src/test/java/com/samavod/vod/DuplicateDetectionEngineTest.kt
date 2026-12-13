@@ -22,6 +22,20 @@ class DuplicateDetectionEngineTest {
     }
 
     @Test
+    fun equivalentRawAndStructuredHashesUseOneCanonicalHashGroup() {
+        val digest = "b".repeat(64)
+        val result = DuplicateDetectionEngine().scan(listOf(
+            file("one.bin", "/one.bin", 100, digest.uppercase()),
+            file("two.bin", "/two.bin", 101, "{\"algorithm\":\"SHA256\",\"digest\":\"$digest\"}"),
+            file("three.bin", "/three.bin", 102, "sha256:$digest"),
+        ))
+
+        assertEquals(1, result.groups.size)
+        assertEquals(DuplicateMatchLevel.HASH, result.groups.single().level)
+        assertEquals(3, result.groups.single().items.size)
+    }
+
+    @Test
     fun nameAndSizeIsOnlyAWeakCandidateAndNameAloneDoesNotMatch() {
         val result = DuplicateDetectionEngine().scan(listOf(
             file("Movie.mkv", "/a/Movie.mkv", 100),
@@ -54,7 +68,7 @@ class DuplicateDetectionEngineTest {
         ))
 
         assertEquals(0, result.groups.size)
-        assertEquals(2, result.scannedFiles)
+        assertEquals(0, result.scannedFiles)
     }
 
     @Test
@@ -68,6 +82,26 @@ class DuplicateDetectionEngineTest {
         assertEquals(DuplicateScanStatus.CANCELLED, result.status)
         assertTrue(result.groups.isEmpty())
         assertEquals(1, result.scannedFiles)
+    }
+
+    @Test
+    fun cancellationDuringGroupingReturnsCancelledWithoutPartialGroups() {
+        val firstHash = "c".repeat(64)
+        val secondHash = "d".repeat(64)
+        var checks = 0
+        val result = DuplicateDetectionEngine().scan(
+            listOf(
+                file("a.bin", "/a.bin", 1, firstHash),
+                file("b.bin", "/b.bin", 1, firstHash),
+                file("c.bin", "/c.bin", 2, secondHash),
+                file("d.bin", "/d.bin", 2, secondHash),
+            ),
+            isCancelled = { ++checks > 1 },
+        )
+
+        assertEquals(DuplicateScanStatus.CANCELLED, result.status)
+        assertTrue(result.groups.isEmpty())
+        assertEquals(4, result.scannedFiles)
     }
 
     @Test
