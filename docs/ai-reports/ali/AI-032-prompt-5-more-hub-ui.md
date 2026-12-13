@@ -571,3 +571,22 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 [BLOCKED] ما زال exact-head CI النهائي مطلوباً بعد هذا الملحق. main الحالي يحتفظ بمرجع setup-gradle غير الصالح؛ إصلاحه مملوك لسالم في PR #190، وهو OPEN/DRAFT وغير مدمج. CI الناجح على PR #190 لا يصلح main قبل الدمج، ولا أعدل Workflow أو PR سالم. بعد معالجة سالم للاعتماد، يجب تشغيل Android CI على أحدث report-bearing HEAD ومطابقة SHA والـArtifact حرفياً.
 
 الحالة: SUBMITTED / UNDER_PRIMARY_REVIEW — scope diff مصحح إلى الملفات الخمسة المسموحة؛ exact-head CI ما زال BLOCKED باعتماد Workflow خارج ملكية AI-032. لا self-approval ولا merge.
+
+
+
+## Salem review follow-up — exact current report HEAD reconciliation (2026-12-13)
+
+[VERIFIED] استجابةً لملاحظة سالم في Issue #77 comment بتاريخ 2026-12-13، تمت مطابقة سجل التقرير مع حالة PR وGitHub Actions الحالية:
+
+- HEAD الذي اجتاز Android CI قبل هذا الملحق: `2b95d970889502320e7ed9caefb768741a9bc3b7` على الفرع `ai/ali/prompt-5-more-hub-ui`.
+- Android CI run [#49096323527](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49096323527): **SUCCESS** على exact SHA أعلاه، event `pull_request`.
+- Scope guard، إعداد JDK 21 وAndroid SDK وGradle، Android Lint، `testDebugUnitTest` (Unit/Robolectric)، `assembleDebug`، ورفع Debug APK وتقارير الاختبارات: **PASS**.
+- Signed Release APK: **SKIPPED** في workflow الخاص بحدث pull_request؛ لا أسجلها PASS.
+- Debug artifact **#16668907210**: `samavod-debug-c96b7af02bfedb1d743ecccd555a3da32d31690c`، الحجم **3,982,654 bytes**، SHA-256 `1ec15eaa1b6b44f5b256ce4466195de9d267b060fef3e3936e4fd3f70a0f33ab`. تؤكد metadata أن artifact تابع إلى run #49096323527 والفرع والرأس exact أعلاه؛ كان artifact غير منتهي الصلاحية عند الفحص (ينتهي 2027-01-12).
+- هذا التشغيل هو الدليل الحالي الذي حل محل حالة startup_failure السابقة في الملحقات التاريخية. تبقى runs #49092808930 وما قبلها محفوظة كسجل تاريخي ولا تُنسب إلى HEAD الحالي.
+- فحص compare من main الحالي `d1edfd446921fc94b4d33803af8e941351798714` إلى `2b95d970889502320e7ed9caefb768741a9bc3b7` أظهر **48 ahead / 0 behind** وخمسة ملفات فقط ضمن allowlist AI-032؛ لا يظهر `.github/workflows/android-ci.yml` في قائمة الملفات المقارنة. لا توجد تغييرات على MainActivity أو ملفات backend/database أو ملكية خالد/سعود/سالم.
+- اختبار UNAVAILABLE accessibility `unavailableCardIsSingleAccessibilityNodeWithFullReasonAndNoAction` موجود ضمن تغطية Renderer (13 Robolectric tests)، مع 9 Presentation JVM tests؛ الإجمالي المستهدف 22 اختباراً.
+
+هذا الملحق يحدّث التقرير فقط ولا يغيّر كود الإنتاج أو الاختبارات. ينشئ commit/report-bearing HEAD جديداً؛ لذلك CI #49096323527 **لا** يثبت هذا الرأس الجديد. يجب التحقق من Android CI على exact report-bearing HEAD الناتج بعد هذا التحديث، ثم تسجيل run/artifact الجديدين في وصف PR #171. لا يُستخدم CI تاريخي لإغلاق بوابة الرأس الجديد.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. سالم وحده يملك قرار القبول والدمج؛ لا self-approval ولا merge. اختبارات الهاتف الفعلي وSAF/OpenList الحي وplayback وinstall/upgrade/restore تبقى **NOT_RUN** حتى Prompt 17.
