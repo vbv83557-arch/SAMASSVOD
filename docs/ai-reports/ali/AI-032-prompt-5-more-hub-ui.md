@@ -827,3 +827,22 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact report-bearing HEAD CI SUCC
 [BLOCKED / PENDING] هذا الملحق ينشئ report-bearing HEAD جديداً؛ لذلك لا تُنقل نتائج #49116204089 أو #49116210025 أو artifacts المرتبطة بهما إلى الرأس الناتج. يلزم تشغيل Android CI جديد والتحقق من Debug artifact المطابق على exact report-bearing HEAD الناتج. بعد ذلك يُحدّث وصف PR #171 إلى ذلك الـSHA ونتيجة CI النهائية دون أي commit إضافي.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact-head CI للـreport-bearing HEAD الناتج قيد الانتظار**. لا self-approval ولا merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks تبقى **NOT_RUN**.
+
+
+## ملحق إغلاق دورة الأدلة — 2026-12-13
+
+[VERIFIED] report-bearing HEAD قبل هذا الملحق: `aed33a2ced304d142ab0caea0ee7806ee44d8299`، على main `b7b1e70d73ba2af383fd479cef593a0d83f70a2a`، بمقارنة 66 ahead / 0 behind. ملفات الـdiff الفعلية هي ملفات AI-032 الخمسة فقط؛ لا workflow ولا MainActivity ولا ملفات مالك آخر.
+
+[VERIFIED] اكتمل Android CI على ذلك الـSHA نفسه:
+- Push run #49117409093: SUCCESS.
+- Pull Request run #49117414900: SUCCESS.
+- نجحت في التشغيلين: scope guard، إعداد JDK/Android SDK/Gradle، Android Lint، Unit/Robolectric، بناء Debug APK، ورفع artifact.
+- Push Debug artifact #16676869604: `samavod-debug-aed33a2ced304d142ab0caea0ee7806ee44d8299`، 3,980,484 bytes، SHA-256 `99c3a114275acfd9af61c9684f9bc0a7291e07a069b2977bfd3a5f5e0f6b3bd8`، وmetadata يربطه بالـrun والفرع والـhead SHA.
+- PR Debug artifact #16677184207، 3,984,202 bytes، SHA-256 `201741142d13b0a58a586cdc3ce401219b78d1dd3361b64856dfe450882b9a09`؛ `head_sha` في metadata هو الـSHA نفسه، والاسم يعكس merge ref.
+- Signed Release APK: SKIPPED لحدثي push/PR؛ لا يُدّعى Release PASS.
+
+[VERIFIED] سبب startup_failure السابق كان نسخة workflow قديمة على الفرع. main الحالي `b7b1e70d` يحمل إصلاح workflow من #190، وملف `.github/workflows/android-ci.yml` على هذا الفرع مطابق تماماً لـmain، ولا يحتوي أي مرجع `@v` عائم. لا تغيير في workflow داخل AI-032.
+
+[PENDING] هذا الملحق ينشئ report-bearing HEAD جديداً. لإنهاء دورة الملاحق، تُسجل نتيجة CI على الرأس الناتج في تعليق PR #171 فقط، دون commit تقرير إضافي. لا تعديل على كود العرض.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — كود العرض والاختبارات ثابتة، وexact-head CI موثق للرأس السابق؛ نتيجة الرأس الناتج تُعلن في PR**. لا self-approval ولا merge. سالم يملك المراجعة والقبول والدمج. اختبارات Prompt 17 تبقى **NOT_RUN**.
