@@ -627,3 +627,20 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW**. No self-approval or merge. Prompt 
 The addendum records the failed exact-head verification transparently; it does not change production code or tests. This report update itself creates a new report-bearing HEAD, so neither attempt above may be attributed to the new HEAD.
 
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED BY REPOSITORY-WIDE ROBOLECTRIC DEPENDENCY FETCH**. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
+
+
+
+## Exact report-bearing HEAD CI reconciliation — 2026-12-13
+
+[VERIFIED] The report-bearing predecessor HEAD `60da14a839a51d522a8b9154fc28ab2ccf34f902` completed Android CI successfully:
+
+- Android CI [run #49100785925](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49100785925): **SUCCESS**, event `pull_request`, exact `head_sha=60da14a839a51d522a8b9154fc28ab2ccf34f902`.
+- Job `Unit tests and debug APK`: **SUCCESS**. Standalone SAMAVOD scope guard, JDK 21/Android SDK/Gradle setup, Android Lint, unit tests/Robolectric, Debug APK build, and artifact/test-report upload all completed successfully.
+- Job `Signed release APK`: **SKIPPED** for the pull_request event; it is not a PASS.
+- Correct Debug artifact **#16670203177**: `samavod-debug-3d87e56d9292dac0de2211de9436719602dde29a`, **3,983,162 bytes**, SHA-256 `c80eb285588828c9da78d4f06e80718fe99646c508a571b816560afd6ead70b0`. GitHub artifact metadata binds it to run #49100785925, branch `ai/ali/prompt-5-more-hub-ui`, and the exact SHA above; it was not expired at verification (expires 2027-01-12).
+- The historical UNAVAILABLE accessibility regression `unavailableCardIsSingleAccessibilityNodeWithFullReasonAndNoAction` remains explicitly covered by the targeted Renderer Robolectric tests. Historical Android CI [#48784339355](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48784339355) remains correctly recorded against its exact source SHA `27c91545e06645a45cfa4f970393e5410642b597`, with the verified artifact #16522369307, name `samavod-debug-5388a3f023b13f3cbb8d374c2953de75ac72f3f6`, 3,981,892 bytes, SHA-256 `ccb9d4082eebeee8abe2e7a79a6fa031cf89c0a03d1a28be018c820a9d1f1275`. That artifact belongs to the historical run/SHA only and is not attributed to this newer HEAD.
+- The failed predecessor run #49100061355 and its diagnostic-only artifacts remain historical and are not overwritten by this later successful run.
+
+This addendum records the verified successful CI/artifact for predecessor HEAD `60da14a839a51d522a8b9154fc28ab2ccf34f902`; it changes the report and creates a new report-bearing HEAD. Therefore run #49100785925 is **not** claimed for the new HEAD. A fresh Android CI run and artifact verification on the resulting exact report-bearing HEAD are required. PR #171 metadata will be updated to that final SHA/run/artifact after verification, without another report mutation.
+
+Status: **SUBMITTED / UNDER_PRIMARY_REVIEW**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
