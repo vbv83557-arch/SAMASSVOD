@@ -102,3 +102,9 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - الملفات المعدلة بقيت ضمن allowlist KH-016: `OperationQueue.kt` و`OperationQueueTest.kt` وهذا التقرير. لا DB/schema أو ملفات مالكين آخرين.
 
 `git diff --check`: PASS. الاختبار المحلي Gradle: BLOCKED لعدم وجود wrapper أو executable في Sandbox. يلزم Android CI على رأس التقرير الجديد قبل إغلاق الملاحظة.
+
+## [VERIFIED] Review-fix exact-head CI result — 2026-12-13
+
+على exact report-bearing HEAD `f7c3a379f1b490e94583a9eaf11f39f39aaf97a8` نجح Android CI [#49087739425](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49087739425) وCodeQL [#49087735773](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49087735773). مرّت scope guard وLint وUnit/Robolectric وDebug APK وartifact upload وتحليلات CodeQL. Artifact: `16664824052`، `samavod-debug-d6815280b4ec05fc9e759680600ae5aff3c06f4d`، `3,965,647` bytes.
+
+هذه النتيجة تغطي إصلاح سباق terminal `activeKeys` والاختبار deterministic المضاف في هذا الإصدار.
