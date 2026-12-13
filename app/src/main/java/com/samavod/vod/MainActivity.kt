@@ -373,7 +373,10 @@ class MainActivity:Activity(){
         val list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;tag="remote_items"}
         if(gridView){var row:LinearLayout?=null;remote.forEachIndexed{index,item->if(index%2==0){row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL};list.addView(row)};row?.addView(remoteCard(item),LinearLayout.LayoutParams(0,dp(112),1f).apply{marginEnd=dp(7);bottomMargin=dp(7)})}}else remote.forEach{list.addView(remoteCard(it),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(8)})}
         if(remote.isEmpty()&&connectionState==ConnectionState.CONNECTED)list.addView(UiKit.text(this,if(LanguageManager.rtl(this))"هذا المجلد فارغ." else "This folder is empty.",15f,Ds.muted()))
-        p.addView(list);if(remoteTotal>remote.size)p.addView(UiKit.button(this,if(LanguageManager.rtl(this))"تحميل المزيد" else "Load more"){loadNextPage()});scroll(p)
+        p.addView(list)
+        if(remoteError!=null&&connectionState==ConnectionState.CONNECTED)addCard(p,UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,remoteError!!,12f,Ds.BRAND,true))})
+        if(remoteTotal>remote.size&&!remotePageLoadGate.isPaginationBlocked())p.addView(UiKit.button(this,if(LanguageManager.rtl(this))"تحميل المزيد" else "Load more"){loadNextPage()})
+        scroll(p)
     }
     private fun remoteCard(item:RemoteEntry):View{val c=UiKit.card(this).apply{setPadding(dp(12),dp(9),dp(12),dp(9))};val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL};if(remoteSelected.isNotEmpty()||item.path in remoteSelected){row.addView(CheckBox(this).apply{buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);isChecked=item.path in remoteSelected;setOnCheckedChangeListener{_,checked->if(checked)remoteSelected.add(item.path)else remoteSelected.remove(item.path);renderSection()}})};row.addView(UiKit.text(this,remoteIcon(item),20f*UiKit.iconScale,if(item.isDir)Ds.teal() else Ds.BRAND,true),LinearLayout.LayoutParams(dp(34),dp(40)));val detail=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};detail.addView(UiKit.text(this@MainActivity,item.name,14f,Ds.ink(),true).apply{maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END});val metadata=mutableListOf<String>();if(item.isDir){metadata+=if(LanguageManager.rtl(this@MainActivity))"مجلد" else "Folder"}else{if(showFileSize)metadata+=insights.readable(item.size);if(showFileModified&&item.modified.isNotBlank())metadata+=item.modified};if(metadata.isNotEmpty())detail.addView(UiKit.text(this@MainActivity,metadata.joinToString("  •  "),11f,Ds.muted()).apply{maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END});row.addView(detail,LinearLayout.LayoutParams(0,-2,1f));val dots=UiKit.button(this,"⋮",false){remoteItemMenu(item)}.apply{minHeight=dp(38);minWidth=dp(38);setPadding(dp(5),dp(2),dp(5),dp(2));textSize=18f};row.addView(dots,LinearLayout.LayoutParams(dp(40),dp(42)));c.addView(row);c.setOnClickListener{if(remoteSelected.isNotEmpty()){if(!remoteSelected.add(item.path))remoteSelected.remove(item.path);renderSection()}else if(item.isDir){remotePath=item.path;remoteSelected.clear();remoteQuery="";loadRemote(activeUrl,activeToken)}else{playRemote(item)}};c.setOnLongClickListener{remoteSelected.add(item.path);renderSection();true};return c}
     private fun showBrowserOptions(anchor:View){val ar=LanguageManager.rtl(this);val actions=listOf(
@@ -567,11 +570,15 @@ class MainActivity:Activity(){
                         val parsed=parseSearchPage(result.value,spec,if(globalSearch)"/" else remotePath)
                         runOnUiThread{
                             if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                            val before=remote.size
                             remote=RemotePagination.appendDistinct(remote,parsed.first)
                             remoteTotal=maxOf(remoteTotal,parsed.second)
                             remoteSearchPage=page
                             remoteListingCancellation=null
-                            remotePageLoadGate.complete()
+                            if(remote.size==before){
+                                remotePageLoadGate.blockPagination()
+                                remoteError=if(LanguageManager.rtl(this))"توقّف التحميل: الصفحة التالية لم تضف عناصر جديدة." else "Loading stopped: the next page added no new items."
+                            }else remotePageLoadGate.complete()
                             renderSection()
                         }
                     }catch(error:Exception){
@@ -607,11 +614,15 @@ class MainActivity:Activity(){
             when(val result=repo.list(remotePath,page,UiKit.pageSize,true,cancellation)){
                 is ApiResult.Success->runOnUiThread{
                     if(!remoteRequestEpoch.isCurrent(generation))return@runOnUiThread
+                    val before=remote.size
                     remote=RemotePagination.appendDistinct(remote,result.value.items.map{RemoteEntry(it.name,it.path,it.isDirectory,it.size,it.modified,it.rawUrl.orEmpty(),it.type,it.hash)})
                     remoteListingPage=page
                     remoteListingCancellation=null
-                    remotePageLoadGate.complete()
                     remoteTotal=maxOf(remoteTotal,result.value.total)
+                    if(remote.size==before){
+                        remotePageLoadGate.blockPagination()
+                        remoteError=if(LanguageManager.rtl(this))"توقّف التحميل: الصفحة التالية لم تضف عناصر جديدة." else "Loading stopped: the next page added no new items."
+                    }else remotePageLoadGate.complete()
                     renderSection()
                 }
                 is ApiResult.Failure->runOnUiThread{
@@ -649,11 +660,14 @@ class MainActivity:Activity(){
             renderSection()
             return
         }
-        remoteListingAvailable=false
+        val preserveCurrentListing=refresh&&remoteListingAvailable
+        if(!preserveCurrentListing)remoteListingAvailable=false
         remoteStale=false
         remoteError=null
-        remote.clear()
-        remoteTotal=0
+        if(!preserveCurrentListing){
+            remote.clear()
+            remoteTotal=0
+        }
         connectionState=ConnectionState.CONNECTING
         renderSection()
         val requestedPath=remotePath
@@ -686,7 +700,10 @@ class MainActivity:Activity(){
                     val failure=result.cause?:IllegalStateException(result.message)
                     val presentation=RemoteListingFailurePresentationMapper.resolve(failure,LanguageManager.rtl(this))
                     connectionState=presentation.state
-                    remoteError=presentation.message
+                    remoteError=if(preserveCurrentListing){
+                        if(LanguageManager.rtl(this))"تعذر تحديث القائمة؛ ما زالت القائمة السابقة معروضة. ${presentation.message}" else "Refresh failed; the previous listing remains visible. ${presentation.message}"
+                    }else presentation.message
+                    remoteStale=preserveCurrentListing
                     AppLog.error("listDirectory",failure)
                     renderSection()
                 }
