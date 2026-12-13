@@ -128,3 +128,12 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - Signed Release APK: `SKIPPED` for pull_request. Device/OpenList/SAF live tests remain `NOT_RUN` and deferred to Prompt 17.
 
 إضافة هذا الملحق توثيقية فقط؛ لا تغييرات تطبيقية جديدة. الحالة تبقى `SUBMITTED`، ولا قبول ذاتي أو دمج.
+
+## [VERIFIED] Final exact-head metadata reconciliation — 2026-12-13
+
+- Current report-bearing/source HEAD before this append-only supplement: `265db774991c559d4f59fd2a9eb25245cab8b484` on `ai/khaled/prompt-4-operations-lifecycle`.
+- Android CI [#49093263064](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49093263064): `SUCCESS` on that exact HEAD.
+- CodeQL [#49093258213](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49093258213): `SUCCESS` on that exact HEAD.
+- No application code or tests changed in this supplement; local Gradle remains `BLOCKED`, and device/OpenList/SAF live tests are `NOT_RUN` until Prompt 17. Signed Release is `SKIPPED` for pull_request.
+
+إضافة هذا الملحق توثيقية append-only، وتحتاج CI جديداً على رأس التقرير الناتج قبل قرار Salem النهائي.
