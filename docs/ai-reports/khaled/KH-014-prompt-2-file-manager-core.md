@@ -130,3 +130,12 @@ SUBMITTED
 ## [VERIFIED] Metadata correction CI result — 2026-12-13
 
 على exact report-bearing HEAD `428fb566aa1df898eb7a2cd16ec1c7965241d22c` نجح Android CI [#49088035595](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088035595) وCodeQL [#49088030372](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088030372). مرّت scope guard وLint وUnit/Robolectric وDebug APK وartifact upload وتحليلات CodeQL. Artifact: `16665690171`، `samavod-debug-9f34b1fc651d18b4143f44659ddead7e7383d997`، `3,971,960` bytes.
+
+## [VERIFIED] Final exact-head metadata reconciliation — 2026-12-13
+
+- Current report-bearing/source HEAD before this append-only supplement: `962a35a81413b4ea510f2fc74fddf7dde9b107bb` on `ai/khaled/prompt-2-file-manager-core`.
+- Android CI [#49088499443](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088499443): `SUCCESS` on that exact HEAD.
+- CodeQL [#49088494790](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088494790): `SUCCESS` on that exact HEAD.
+- No application code or tests changed in this supplement; local Gradle remains `BLOCKED`, and device/OpenList/SAF live tests are `NOT_RUN` until Prompt 17. Signed Release is `SKIPPED` for pull_request.
+
+إضافة هذا الملحق توثيقية append-only، وتحتاج CI جديداً على رأس التقرير الناتج قبل قرار Salem النهائي.
