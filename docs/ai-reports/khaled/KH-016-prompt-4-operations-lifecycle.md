@@ -171,3 +171,8 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 حُدّث الاختبار الحتمي `retryDedupReleasesGuardAndAllowsLaterRetryAfterActiveTaskCompletes` ليثبت رفض retry أثناء النشاط، بقاء الأصل `Failed`، ثم قبول retry لاحق بعد إكمال العملية النشطة وتحول الأصل إلى `Retried`. الملفات المسموحة المتغيرة هي `OperationQueue.kt` و`OperationQueueTest.kt` وهذا التقرير فقط؛ لا تغيير في ScanDatabase أو schema أو UI أو ملفات مالكين آخرين.
 
 `git diff --check` مطلوب/مراجع قبل الدفع. الاختبارات المحلية وAPK: `BLOCKED` لعدم توفر Gradle wrapper أو executable في Sandbox. يلزم Android CI وCodeQL على exact final HEAD بعد الدفع. اختبارات الجهاز الفعلي وOpenList/SAF الحي: `NOT_RUN` ومؤجلة إلى Prompt 17. الحالة تبقى `SUBMITTED`؛ لا قبول ذاتي ولا دمج، والقرار لسالم.
+
+
+## [SUBMITTED] Normal main synchronization — 2026-12-13
+
+تحرك `main` إلى `b7b1e70d73ba2af383fd479cef593a0d83f70a2a` بعد إصلاح workflow في PR #190. تمت مزامنة فرع KH-016 بدمج عادي دون rebase أو force-push؛ رأس الفرع الناتج هو `82e772b85cd123271caf6c3b936060605da59f8b`. الدمج أضاف فقط تغييرات main الخاصة بـworkflow وتقرير سالم، ولم يغير ملفات تنفيذ KH-016. ستُعاد فحوص Android CI وCodeQL على exact report-bearing HEAD التالي. الحالة تبقى `SUBMITTED`، والقبول والدمج من صلاحية سالم فقط.
