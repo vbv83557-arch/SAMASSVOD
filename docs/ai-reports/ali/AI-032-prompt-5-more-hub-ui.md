@@ -475,3 +475,23 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 [VERIFIED] This run and artifact match the same source/report HEAD `ce2f6b724d521b5036fc16a2e357ed32ebdfa721`. This paragraph itself changes the report and creates a new report-bearing HEAD; therefore run **49091219173** is evidence for the immediately preceding HEAD only. A fresh Android CI run must pass on the new exact HEAD before the final report-bearing HEAD can be marked CI-verified. Do not transfer this result to the new commit.
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. PR #171 remains Draft/Open. No self-approval or merge; independent review and merge authority remain with Salem. Physical-device, live SAF/OpenList, playback, install/upgrade/restore remain **NOT_RUN**; Signed Release remains **SKIPPED** for this workflow.
+
+## Independent review scope correction — 2026-12-13
+
+[VERIFIED] تم تنفيذ ملاحظة سالم على PR #171 بإزالة تغيير Workflow غير المصرح به بالكامل من فرق PR:
+
+- Finding: `.github/workflows/android-ci.yml` كان يظهر ضمن changed files، ويحتوي فرع المهمة على pin غير صالح لـ`gradle/actions/setup-gradle`.
+- الإجراء: استُعيد الملف حرفياً إلى محتوى base commit الخاص بـPR #171 `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`، دون تعديل Workflow أو محاولة إصلاحه داخل ملكية AI-032.
+- Commit إزالة التغيير: `4a21432ec25f9dfb467c60f66774fdffb8d8bcb7`.
+- إعادة فحص GitHub PR changed-files بعد التصحيح تؤكد بقاء الملفات الخمسة المصرح بها فقط:
+  1. `app/src/main/java/com/samavod/vod/MoreHubUiPresentation.kt`
+  2. `app/src/main/java/com/samavod/vod/MoreHubUiRenderer.kt`
+  3. `app/src/test/java/com/samavod/vod/MoreHubUiPresentationTest.kt`
+  4. `app/src/test/java/com/samavod/vod/MoreHubUiRendererTest.kt`
+  5. `docs/ai-reports/ali/AI-032-prompt-5-more-hub-ui.md`
+- `.github/workflows/android-ci.yml` لم يعد ضمن PR changed files. لا تغيير في ملفات سالم أو خالد أو سعود.
+- تشغيل CI #49092091583 بدأ قبل إزالة الملف؛ لا يُستخدم كدليل تحقق للتصحيح الجديد ولا يُنقل إلى HEAD أحدث.
+
+هذا الملحق يغير التقرير ويولد report-bearing HEAD جديداً؛ يجب انتظار Android CI على exact HEAD الناتج والتحقق من run/artifact قبل إغلاق بوابة CI النهائية.
+
+الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ finding النطاق عولج في الفرع، وقرار المراجعة النهائي لسالم. PR #171 يبقى Draft/Open؛ لا self-approval ولا merge.
