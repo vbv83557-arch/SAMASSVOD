@@ -337,3 +337,59 @@ This checkpoint supersedes earlier pending-status statements where newer GitHub 
 - PR #190 remains ACCEPTED, open, unmerged, and waiting for an independent GitHub approval. Review list is currently empty; requested reviewer remains `SACM871`.
 - Current main remains `d1edfd446921fc94b4d33803af8e941351798714`; its latest push CI #48996849223 is `startup_failure`.
 - No branch protection setting was changed, no bypass used, and no application code/owner branch was modified by this checkpoint.
+
+
+
+## إعادة تحقق سالم بعد إصلاح CI ومراجعة الدفعة — 2026-12-13 (append-only)
+
+### Main الحالي وCI
+- [VERIFIED] `main` = `b7b1e70d73ba2af383fd479cef593a0d83f70a2a`، بعد دمج PR #190.
+- [VERIFIED] Android CI [#49112947576](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49112947576) = **SUCCESS** على exact main SHA أعلاه. لم تُنقل نتيجة Main CI إلى أي PR head.
+- PR #190 لم يعد blocker لمزامنة الفروع؛ لا يزال يلزم من أصحاب الفروع دمج main بدمج عادي عند الحاجة، لا rebase ولا force-push.
+
+### رؤوس PRs الحالية ونتائج CI الدقيقة
+| PR | المهمة | Exact current HEAD | Android CI exact HEAD | CodeQL |
+|---|---|---|---|---|
+| #171 | AI-032 | `f8750890c4c7ee32628f17dd2b3a64bcde5aa7c5` | #49118730615 SUCCESS | #49118724894 SUCCESS |
+| #172 | KH-014 | `9d14ef7ee467c98d6bae8bbdd569636a03bd68c8` | #49100403912 SUCCESS | يحتاج تحقق/تحديث على الرأس النهائي بعد sync |
+| #176 | KH-015 | `c55e668b5204530740ad7ed944de2b43d92ff0d8` | #49120612397 SUCCESS | #49120606901 SUCCESS |
+| #177 | KH-016 | `0a99e0f3e011ac7a0f45162193c80e9bb27be901` | #49119445304 SUCCESS | #49119440853 SUCCESS |
+| #178 | KH-017 | `bfceda81d864c63b820f267b4a8b8b8de7238ede` | #49100426110 SUCCESS | يحتاج تحقق/تحديث على الرأس النهائي بعد sync |
+| #182 | SD-006 audit | `36b6a1856724063bc8659c48b3e92c753013b6c9` | #49098062706 SUCCESS (مسجل في تقرير التدقيق) | SUCCESS (مسجل في تقرير التدقيق) |
+| #183 | SD-007 audit | `38620302c670c921579e6352517ecee8a3cf6d2a` | #49098062233 SUCCESS (مسجل في تقرير التدقيق) | SUCCESS (مسجل في تقرير التدقيق) |
+| #184 | SD-008 audit | `55840fe3bfcf52f31fcf95ae396a61d3e02421fd` | #49098062248 SUCCESS (مسجل في تقرير التدقيق) | SUCCESS (مسجل في تقرير التدقيق) |
+| #199 | SD-007 fix | `4c0220cb2275ac083920c87cdf4402e5d9fe4ca1` | #49117533518 SUCCESS | لم يُسجل CodeQL |
+| #200 | SD-008 fix | `211df7a8e107396d9a5ac7c816fb572f846c7416` | #49117534523 SUCCESS | لم يُسجل CodeQL |
+| #201 | SD-006 fix | `c833656599d8a4304af57ac23aa5e1c44c8fd541` | #49117534982 SUCCESS | لم يُسجل CodeQL |
+
+- PR workflows تخطّت Signed Release؛ SKIPPED ليس PASS. لا اختبار جهاز أو OpenList/SAF حي ثبت بهذه النتائج.
+- PR descriptions/reports لبعض الفروع لا تزال تشير إلى predecessor SHAs رغم أن branch head الحالي أحدث؛ يجب reconciliation append-only قبل قرار القبول.
+
+### Findings جديدة من مراجعة diff على الرؤوس الحالية
+1. **KH-015 / PR #176 — CHANGES_REQUIRED:** `DuplicateManager.remoteGroups()` يحافظ أولاً على هوية `(baseUrl, path)` ثم يمرر `FileItem` وحده إلى المحرك الذي يستخدم `path` وحده في `distinctBy` و`used`. كما أن `byPath` يعيد إسقاط الهوية إلى path وحده. عناصر من حسابين مختلفين على المسار نفسه قد تختفي/تُربط بالحساب الخطأ. طلب اختبار cross-account على path متطابق وhash/size متطابق. التعليق: [#7674164261](https://github.com/vbv83557-arch/SAMASSVOD/pull/176#issuecomment-7674164261).
+2. **KH-016 / PR #177 — CHANGES_REQUIRED:** `retry()` يفحص `retryOriginByTask[retryId]` بعد أن يرسل `enqueueInternal()` المهمة إلى executor. إذا انتهى worker بسرعة، فإن `finally` يحذف الربط قبل فحص المستدعي، فيُرجع `retry()` قيمة null رغم إنشاء retry فعلياً. طلب enqueue result متزامن واختبار deterministic. التعليق: [#7674104101](https://github.com/vbv83557-arch/SAMASSVOD/pull/177#issuecomment-7674104101).
+3. **SD-006 fix / PR #201 — CHANGES_REQUIRED:** `RemoteScanService` ينشر `activeScanner` قبل استدعاء `scan()`؛ ويمكن لـACTION_CANCEL/ACTION_PAUSE أن يصل بينهما ثم يمحو reset بداية `scan()` الحالة/token. كما أن اختبار `pathScanPublishRemovesOnlyStalePathsUnderRoot` يستدعي helper وعمليات DB يدوياً ولا يشغّل `RemoteLibraryScanner.scan()`، فلا يثبت سلوك النشر أو عدم pruning عند cancellation/failure. طلب حسم lifecycle واختبارات deterministic لمسار scan الفعلي. التعليق: [#7674151619](https://github.com/vbv83557-arch/SAMASSVOD/pull/201#issuecomment-7674151619).
+4. **SD-007 fix / PR #199 — REVIEW_REQUIRED:** `onStopJob()` يرجع `true` بينما مسار `coordinator.stop()/finish()` يستدعي `jobFinished(params, false)`. طلب توحيد دلالة reschedule/finish وفق عقد JobService واختبار قبل بدء worker وأثناءه. التعليق: [#7674180525](https://github.com/vbv83557-arch/SAMASSVOD/pull/199#issuecomment-7674180525).
+5. **SD-008 fix / PR #200 — DEPENDENCY:** diff #200 يستدعي `AtomicBackupFileWriter` الموجود على main، لكن فحص silent short-write length لا يدخل main إلا عبر #199. ترتيب الدمج بعد فتح البوابة: #199 أولاً ثم Main CI، بعدها مزامنة #200 وCI جديد. لا تنسب length check إلى #200 منفرداً. التعليق: [#7674153842](https://github.com/vbv83557-arch/SAMASSVOD/pull/200#issuecomment-7674153842).
+6. **KH-017 / PR #178 — INTEGRATION_REVIEW:** #178 يبني renderer يدوياً داخل MainActivity، بينما AI-032/#171 يضيف presentation/renderer host-driven منفصلاً. يلزم قرار تكامل واحد لتجنب renderer مزدوج أو مكون غير مستخدم؛ لا تعديل لفرع علي. كما أن #178 متأخر commit واحداً عن main الحالي، ويجب normal-sync ثم exact CI. التعليق: [#7674167792](https://github.com/vbv83557-arch/SAMASSVOD/pull/178#issuecomment-7674167792).
+7. **KH-014 / PR #172 وKH-017 / PR #178:** المقارنة مع main الحالي تُظهر #172 = 17 ahead / 1 behind و#178 = 19 ahead / 1 behind؛ المطلوب normal merge لـmain إلى كل فرع من مالكه ثم exact-head CI.
+8. **AI-032 / PR #171:** diff ما زال خمسة ملفات ضمن allowlist وAndroid/CodeQL ناجحان على exact head، لكن تقرير AI-032 ينتهي بعبارة pending على predecessor `aed33a2...`; مطلوب ملحق يثبت `f875089...` والنتائج/artifact ويطابق وصف PR.
+9. **KH-015/#176 وKH-016/#177:** وصفا PR لا يطابقان GitHub branch heads الحاليين (`c55e668...` و`0a99e0f...` على الترتيب)، والتقارير لا تسجل أحدث commit/evidence. يلزم reconciliation؛ نجاح CI الحالي لا ينتقل تلقائياً إلى report-bearing head جديد.
+10. **SD-006..SD-008 audits / #182–#184:** تظل READ-ONLY. رؤوس PR الحالية أحدث من SHA في أوصاف PR؛ حدّث الأوصاف والتقارير لتطابق exact heads وCI، مع الحفاظ على تقارير التدقيق التاريخية. PRs التنفيذية القديمة #179/#180/#181 ليست merge candidates.
+
+### التعليقات الإدارية المنشورة
+- Issue #77: [#7674130685](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7674130685) — ملخص رؤوس الفريق والـCI ومتطلبات الإغلاق.
+- PR #176: [#7674164261](https://github.com/vbv83557-arch/SAMASSVOD/pull/176#issuecomment-7674164261).
+- PR #177: [#7674104101](https://github.com/vbv83557-arch/SAMASSVOD/pull/177#issuecomment-7674104101).
+- PR #178: [#7674167792](https://github.com/vbv83557-arch/SAMASSVOD/pull/178#issuecomment-7674167792).
+- PR #199: [#7674180525](https://github.com/vbv83557-arch/SAMASSVOD/pull/199#issuecomment-7674180525).
+- PR #200: [#7674153842](https://github.com/vbv83557-arch/SAMASSVOD/pull/200#issuecomment-7674153842).
+- PR #201: [#7674151619](https://github.com/vbv83557-arch/SAMASSVOD/pull/201#issuecomment-7674151619).
+
+### قرار سالم الحالي
+- **BATCH_MERGE_BLOCKED — لا ACCEPTED ولا MERGE في هذه الجولة.**
+- يبقى علي/Khaled/Saud مسؤولين عن إصلاح نطاقاتهم وتقاريرهم وفروعهم؛ سالم لم يكتب في أي فرع/تقرير يخصهم.
+- بعد وصول التصحيحات وتحديث metadata: مراجعة diff كامل لكل PR، exact-head Android CI/CodeQL بحسب workflow، data/security/compatibility invariants، ثم دمج PR واحد فقط وانتظار Main CI على SHA الناتج قبل التالي.
+- #199 و#200 و#201 لم تُقبل؛ #199/#200/#201 تحتاج مراجعة مستقلة كاملة بعد إغلاق findings/dependency.
+- Prompt 17 ما زال NOT STARTED؛ Android device / live SAF / live OpenList / playback / install-upgrade / backup-restore كلها NOT_RUN.
+- لم تتغير main في هذه المراجعة؛ آخر SHA يبقى `b7b1e70d73ba2af383fd479cef593a0d83f70a2a`.
