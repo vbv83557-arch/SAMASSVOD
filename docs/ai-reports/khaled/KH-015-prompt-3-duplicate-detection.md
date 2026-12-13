@@ -132,3 +132,13 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 كشف Android CI [#49111016072](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49111016072) على الرأس `fc0ef33f43a82a9c63d1db32299d2a5dc96efbf3` فشل اختبارين في `DuplicateDetectionEngineTest`: كان الهاش الخام ذو 64 محرفاً يستخدم namespace `raw` فلا يتساوى مع `sha256` المهيكل، كما كان اختبار الإلغاء أثناء grouping يلغي أثناء مرحلة القراءة بدلاً من مرحلة التجميع.
 
 تم التصحيح على الفرع نفسه: canonicalization للهاش الخام ذي الشكل hex تستخدم `sha256:<digest>`، واختبار grouping يرفع حد الإلغاء إلى ما بعد قراءة الملفات الأربعة، مع إبقاء اختبار إلغاء القراءة الأساسي كما هو. لم تتغير حدود المهمة أو حماية SA-002. يلزم تشغيل Android CI وCodeQL جديد على exact final HEAD؛ الحالة تبقى `SUBMITTED` ولا قبول أو دمج ذاتي.
+
+
+## [VERIFIED] Review-fix CI result — 2026-12-13
+
+- exact source HEAD المصحح: `3593b2c569ab8c19053c2a3f3d8d3025813d3811`.
+- Android CI [#49111570987](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49111570987): `SUCCESS`؛ نجحت Lint وUnit/Robolectric وDebug APK ورفع artifact.
+- CodeQL [#49111567384](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49111567384): `SUCCESS` في تحليلي Actions وJava/Kotlin. Signed Release `SKIPPED` وفق سياسة pull request.
+- Debug artifact: [#16675097019](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49111570987/artifacts/16675097019)، `samavod-debug-2ab1cbe111132f7003cfa303153345ac8d9c8663`، الحجم `3,974,879` bytes.
+
+إضافة هذا الدليل تغيّر رأس التقرير؛ سيُعاد تشغيل Android CI وCodeQL على exact report-bearing HEAD الناتج. الحالة تبقى `SUBMITTED`، ولا merge أو self-approval. Device/OpenList/SAF live tests تبقى `NOT_RUN` حتى Prompt 17.
