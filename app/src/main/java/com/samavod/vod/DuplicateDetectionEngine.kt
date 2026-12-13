@@ -28,7 +28,16 @@ data class DuplicateScanResult(
  * of this class and remain owned by the cleanup safety layer.
  */
 class DuplicateDetectionEngine {
-    fun scan(items: Iterable<FileItem>, isCancelled: () -> Boolean = { false }): DuplicateScanResult {
+    /**
+     * [identity] is the only definition of "the same entry" used for overlap and de-duplication.
+     * Local scans identify an entry by path. Remote scans must pass account + path, otherwise two
+     * accounts that hold the same path collapse into one entry and their real duplicate disappears.
+     */
+    fun scan(
+        items: Iterable<FileItem>,
+        isCancelled: () -> Boolean = { false },
+        identity: (FileItem) -> String = { it.path },
+    ): DuplicateScanResult {
         val files = mutableListOf<FileItem>()
         var scanned = 0
         val iterator = try {
@@ -55,9 +64,9 @@ class DuplicateDetectionEngine {
         val groups = mutableListOf<DuplicateDetectionGroup>()
         val used = mutableSetOf<String>()
         try {
-            appendGroups(files, used, groups, ::canonicalHash, DuplicateMatchLevel.HASH, isCancelled) { hash -> "hash:$hash" }
-            appendGroups(files, used, groups, ::nameAndSizeKey, DuplicateMatchLevel.NAME_AND_SIZE, isCancelled) { "name + size: $it" }
-            appendGroups(files, used, groups, ::sizeKey, DuplicateMatchLevel.SIZE_ONLY, isCancelled) { "size: $it bytes" }
+            appendGroups(files, used, groups, ::canonicalHash, DuplicateMatchLevel.HASH, isCancelled, identity) { hash -> "hash:$hash" }
+            appendGroups(files, used, groups, ::nameAndSizeKey, DuplicateMatchLevel.NAME_AND_SIZE, isCancelled, identity) { "name + size: $it" }
+            appendGroups(files, used, groups, ::sizeKey, DuplicateMatchLevel.SIZE_ONLY, isCancelled, identity) { "size: $it bytes" }
         } catch (_: DuplicateScanCancelled) {
             return DuplicateScanResult(scanned, emptyList(), DuplicateScanStatus.CANCELLED)
         }
@@ -74,19 +83,20 @@ class DuplicateDetectionEngine {
         keyOf: (FileItem) -> String?,
         level: DuplicateMatchLevel,
         isCancelled: () -> Boolean,
+        identity: (FileItem) -> String,
         label: (String) -> String,
     ) {
         files.asSequence()
-            .filter { it.path !in used }
+            .filter { identity(it) !in used }
             .mapNotNull { item -> keyOf(item)?.let { it to item } }
             .groupBy({ it.first }, { it.second })
             .filterValues { it.size > 1 }
             .forEach { (key, grouped) ->
                 if (isCancelled()) throw DuplicateScanCancelled()
-                val distinct = grouped.distinctBy { it.path }
+                val distinct = grouped.distinctBy { identity(it) }
                 if (distinct.size > 1) {
                     output += DuplicateDetectionGroup(distinct, level, label(key))
-                    used += distinct.map { it.path }
+                    used += distinct.map { identity(it) }
                 }
             }
     }

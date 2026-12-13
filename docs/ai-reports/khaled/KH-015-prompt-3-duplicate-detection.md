@@ -182,3 +182,29 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 حدود المهمة لم تتغير: المحرك discovery-only، ولا يعيد تنفيذ حماية الحذف SA-002، ولا تغيير في DB/schema أو OpenList أو RTL. لا اختبار جهاز أو SAF أو OpenList حي؛ يبقى NOT_RUN حتى Prompt 17.
 
 هذا الملحق يغيّر رأس التقرير؛ لذلك تُسجل نتيجة Android CI وCodeQL على exact report-bearing HEAD الناتج في وصف PR #176. الحالة `SUBMITTED`، ولا قبول أو دمج ذاتي.
+
+
+## [SUBMITTED] Salem review follow-up: composite account + path identity — 2026-12-13
+
+[SALEM → KHALED] طلب Salem في #77 (تعليق 7674607594) إصلاح هوية الحساب المركبة (account + path) وإضافة اختبار cross-account قبل أي إعلان QUEUE_COMPLETE.
+
+الفجوة كانت في `DuplicateManager.remoteGroups`، وهو المسار الإنتاجي الذي تستدعيه `MainActivity`:
+
+- `byPath = filePairs.associateBy { it.second.path }` كان يخزّن الحساب المالك بمفتاح المسار وحده. فمسار واحد موجود في حسابين كان يفقد أحد الحسابين.
+- محرك `DuplicateDetectionEngine` كان يستخدم `path` كهوية وحيدة في `used` و`distinctBy`. فالمسار نفسه في حسابين كان يُدمج كإدخال واحد، ويضيع التكرار الحقيقي بين الحسابين.
+
+الإصلاح:
+
+1. المحرك صار يقبل `identity: (FileItem) -> String = { it.path }` ويستخدمه في فحص التداخل وفي إزالة التكرار. القيمة الافتراضية تُبقي سلوك الفحص المحلي كما هو حرفياً.
+2. `DuplicateManager` يمرر هوية مركبة `remoteIdentity(account, file)` = `account.id` + `account.baseUrl` + `path`.
+3. ربط كل إدخال بحسابه يتم عبر `IdentityHashMap<FileItem, Pair<AccountProfile, FileItem>>` على نفس النسخ التي يعيدها المحرك، حتى لا تُدمج إدخالات متطابقة القيم من حسابين مختلفين.
+
+الاختبارات المضافة في `DuplicateManagerTest`:
+
+- `samePathInTwoAccountsIsOneCrossAccountGroup` — مسار واحد في حسابين ينتج مجموعة واحدة بعنصرين وحسابين.
+- `identicalMetadataInTwoAccountsKeepsBothOwners` — تطابق المسار والاسم والحجم والتاريخ لا يُسقط الحساب المالك.
+- `repeatedEntryOfOneAccountIsCountedOncePerAccount` — التكرار داخل الحساب نفسه يُحسب مرة.
+- `oneAccountKeepsItsOwnGroupAcrossItsFolders` — تكرار داخل حساب واحد عبر مجلداته يبقى مجموعة صحيحة.
+- `localEngineDefaultIdentityStaysPathBased` — الفحص المحلي يحتفظ بهوية المسار الافتراضية.
+
+حدود المهمة لم تتغير: discovery فقط، بلا حذف، وبلا تغيير في DB/schema أو OpenList أو RTL أو ملفات مالك آخر. لا بناء محلي (لا JDK/Gradle)؛ Android CI وCodeQL على exact HEAD يُسجلان في وصف PR #176. لا اختبار جهاز أو SAF أو OpenList حي؛ NOT_RUN حتى Prompt 17. الحالة `SUBMITTED`، ولا قبول أو دمج ذاتي.
