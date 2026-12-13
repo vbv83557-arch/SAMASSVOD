@@ -121,3 +121,48 @@ Salem recorded the preliminary finding and requested Khaled to make the cancella
 - The batch gate remains CLOSED until Saud formally closes SD-006..SD-008 with exact report/PR metadata and queue declaration. Khaled's implementation queue is complete, with metadata reconciliation requested for #172/#176/#177; Ali's implementation queue is complete, with AI-032's exact-head CI still blocked.
 - After formal closeout, review each full PR diff independently, verify exact-head Android CI/CodeQL and data/security/compatibility invariants, issue explicit ACCEPTED / CHANGES_REQUIRED / REJECTED decisions, then merge one PR at a time and wait for Main CI after each merge.
 - Prompt 17 device/live QA remains NOT_STARTED / NOT_RUN: real Android device, live SAF/OpenList, playback, install/upgrade, and backup/restore. No claim of those tests is made.
+
+
+## Append-only correction — current exact-head re-review (2026-12-13)
+
+### Correction to the prior KH-016 cancellation-race note
+The earlier paragraph in this report that claimed `cancel()` was not synchronized is withdrawn. Re-reading the current `OperationQueue.kt` shows both `enqueueInternal()` and `cancel()` are annotated `@Synchronized` on the same `OperationQueue` instance. Therefore the specific interleaving previously described (enqueue between key removal and persisted Cancelled status) cannot occur under this implementation. Do not ask Khaled to fix that withdrawn finding.
+
+A different KH-016 retry-path issue remains valid: `retry(id)` sets `retryInFlight` before calling `enqueueInternal()`; if the matching-key fast path returns another active task ID, it neither attaches the retry origin nor clears the guard. The failed origin remains failed and subsequent retries can be blocked. Salem sent the precise regression-test request in PR #177 comment 7670501787.
+
+### Current exact PR heads and Android CI verification
+
+The following PR heads were re-read from GitHub. Each listed Android run's `head_sha` was checked against the current PR head.
+
+| PR | Current HEAD | Android CI |
+|---|---|---|
+| #171 AI-032 | `2b95d970889502320e7ed9caefb768741a9bc3b7` | #49096323527 SUCCESS — exact SHA; artifact #16668907210 |
+| #172 KH-014 | `782ff869beb95fdd93f10875ad16b9b2db3b5709` | #49096311468 SUCCESS — exact SHA |
+| #176 KH-015 | `fcfb9c3147ca4ba56a83249ed7d216e8d1ea9245` | #49096318965 SUCCESS — exact SHA |
+| #177 KH-016 | `aeeb7885ef0af2400275a7301b12e46406d03ac4` | #49096327461 SUCCESS — exact SHA |
+| #178 KH-017 | `a79dfed9f33f519c9a6e6c865f5d2dd9b7d295db` | #49096333260 SUCCESS — exact SHA |
+| #182 SD-006 audit | `a09f263ef02c28c46878f984c52cde64a453571c` | #49087911355 SUCCESS — exact SHA |
+| #183 SD-007 audit | `c9f531e5609623c8c7f3f8bfdb0c77808ff7b070` | #49087938525 SUCCESS — exact SHA |
+| #184 SD-008 audit | `89e9773caee8e10c1753da7904e963fbe656970a` | #49087938823 SUCCESS — exact SHA |
+
+PR workflows skip Signed Release APK; this is not reported as PASS. Exact-head Android CI success does not establish acceptance or device/live QA.
+
+### Review findings issued to owners
+
+- **#171:** Current-main compare is 48 ahead / 0 behind and contains exactly the five authorized AI-032 files. The earlier workflow-file scope concern is resolved in the current compare. The report is stale and still ends with predecessor `945eb5e...` / startup_failure; Ali was asked to append current exact-head CI/artifact evidence and rerun CI on the resulting report HEAD.
+- **#172:** CHANGES_REQUIRED. `containsEntry()` uses `list(... refresh=true)`, but `list()` may fall back to stale cache. If the stale cache omits the deleted name, `deleteIfPresent()` can report success without a fresh server confirmation. Khaled was asked to reject stale results in this verification path and add a regression test. Report metadata is also behind current HEAD.
+- **#176:** No additional functional blocker identified in this review. Report metadata is behind current HEAD; Khaled was asked to append current exact-head Android CI/CodeQL/artifact evidence and rerun checks on the new report HEAD.
+- **#177:** CHANGES_REQUIRED. The retry fast path can leave `retryInFlight[originId]` stuck when an already-active matching task is returned without associating the origin. Khaled was asked for a deterministic regression test and consistent guard/origin semantics. Report metadata is behind current HEAD.
+- **#178:** No additional functional blocker identified. The `MainActivity.kt` integration is explicitly within KH-017's allowlist (Issue #77 comment 7657682842). Report metadata is behind current HEAD; Khaled was asked to append exact-head Android CI/CodeQL evidence and rerun checks on the new report HEAD.
+- **#182/#183/#184:** All three PR diffs are report-only READ-ONLY audits. Their current Android CI runs are successful on exact PR heads, but the report tails still cite predecessor heads and require fresh runs. Saud was asked to append current exact-head/run/artifact metadata, update PR descriptions, and post a formal queue closeout. No implementation PR is to be modified.
+
+### Saud implementation PR boundary
+
+The owner directive in Issue #77 requires SD-006/SD-007/SD-008 audit submissions to remain READ-ONLY and explicitly preserves implementation PRs #179/#180/#181 as historical evidence, not merge candidates. Keep those implementation branches/PRs preserved and make no further production-code or test changes there. The newer SD-007 implementation commits do not override that READ-ONLY boundary. The three audit PRs #182/#183/#184 remain the authorized deliverables.
+
+### Current gate
+
+- Ali and Khaled have posted QUEUE_COMPLETE, but their report metadata corrections and the two functional findings (#172 and #177) remain open.
+- Saud's latest audit PR heads/reports still need exact-head reconciliation; no current formal audit closeout after those heads was found.
+- **No feature, audit, or CI PR is accepted or merged in this review cycle.** The team batch gate remains closed until all owner reports/PR descriptions and required fixes are reconciled. After that, complete the independent review of every PR, then merge one at a time with successful Main CI after each merge.
+- Prompt 17 real-device Android, SAF/OpenList live, playback, install/upgrade, and backup/restore tests remain `NOT_RUN`.
