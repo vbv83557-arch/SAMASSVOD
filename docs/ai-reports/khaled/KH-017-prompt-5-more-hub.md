@@ -177,3 +177,16 @@ SUBMITTED / IMPLEMENTED_UNVERIFIED / [BLOCKED]
 - Debug artifact: [#16669989207](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099976334/artifacts/16669989207), `samavod-debug-48a7b89166d709ebe880b9470a2caffc6d2e26d3`, 3,970,845 bytes.
 - CodeQL [#49099973046](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099973046): SUCCESS on the same HEAD. Signed Release: SKIPPED by pull-request policy.
 - هذا الملحق توثيقي فقط؛ سيُتحقق مرة أخيرة من الرأس الناتج عن هذا الملحق نفسه.
+
+
+## [VERIFIED] Salem review follow-up: main synchronization — 2026-12-13
+
+[SALEM → KHALED] طلب Salem دمج `main` بدمج عادي في فرع KH-017، لأن الفرع كان متأخراً commit واحداً (19 ahead / 1 behind). تم الدمج بلا rebase وبلا force-push.
+
+- رأس الفرع قبل الدمج: `bfceda81d864c63b820f267b4a8b8b8de7238ede`.
+- `main` المدموج: `b7b1e70d73ba2af383fd479cef593a0d83f70a2a` (إصلاح workflow من PR #190).
+- Commit الدمج: `635a8c1f3010536e4ddce4f50d72ce260aca522c` بوالدين.
+- التغيير الوحيد القادم من main: `.github/workflows/android-ci.yml` وتقرير سالم `docs/ai-reports/salem/CI_GRADLE_ACTION_SHA_FIX_2026-12-12.md`. لا تغيير في route catalog أو MainActivity أو اختبارات المسارات.
+- لم يُعدّل أي ملف مالك آخر، ولم تُضف مسارات أو أزرار غير حقيقية.
+
+التحقق المحلي: `Blocked` — لا `gradlew` ولا Gradle ولا JDK في Sandbox. هذا الملحق يغيّر رأس التقرير؛ لذلك تُسجل نتيجة Android CI وCodeQL على exact final HEAD الناتج في وصف PR #178. الاختبارات الحية للجهاز وSAF وOpenList تبقى NOT_RUN حتى Prompt 17. الحالة `SUBMITTED`، ولا قبول أو دمج ذاتي.
