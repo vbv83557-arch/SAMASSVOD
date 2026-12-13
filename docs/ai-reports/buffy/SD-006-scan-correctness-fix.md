@@ -68,3 +68,27 @@ publication, the 30,000-item safety limit, stale-cache refusal, and SMART finger
 - `cancelReleasesAWorkerThatIsPausedMidRun` — عامل متوقف مؤقتاً يتحرر بالإلغاء ويبلّغ الإلغاء.
 
 حدود المهمة لم تتغير: لا تغيير في DB/schema أو OpenList/auth أو الواجهة. لا بناء محلي (لا JDK/Gradle)؛ Android CI وCodeQL على exact HEAD في وصف PR #201. اختبار OpenList حي وSAF وscan على جهاز يبقى NOT_RUN حتى Prompt 17.
+
+## [SUBMITTED] Salem review follow-up: cancel race and real publish-path coverage — 2026-12-13
+
+[SALEM → BUFFY] في PR #201 (تعليق `7674151619`) طلب Salem نقطتين: إغلاق سباق إلغاء يقع بين نشر `activeScanner` وبدء `scan()`، وإثبات أن مسار النشر الفعلي يزيل الصفوف الزائلة ولا يحذف عند الإلغاء أو الفشل، لا مجرد حساب helper ثم استدعاء الحذف يدوياً في الاختبار.
+
+### 1) سباق الإلغاء
+- `cancel()` يزيد عدّاداً رتيباً `cancelRequests` قبل ضبط `cancelled` وإلغاء الرمز.
+- بداية كل تشغيل تأخذ `entryCancelCount`، ثم تعيد ضبط الحالة داخل `stateLock`.
+- إن تحرك العدّاد أثناء الإعادة، تُستعاد الحالة `cancelled` ويُلغى الرمز الجديد، ثم يُرمى `InterruptedException` قبل فتح أي checkpoint أو كتابة أي صف، فلا يبدأ تشغيل أُلغي ثم ينشر.
+- `afterRunStateReset` خطاف اختبار فقط يعمل داخل حدود الإعادة لتحديد لحظة الوصول بدقة.
+
+### 2) اختبار مسار النشر الفعلي
+`RemoteScanPathPruneTest` أصبح يستدعي `RemoteLibraryScanner.scan()` الحقيقي فوق `ScanDatabase` حقيقي (Robolectric)، مع `listPage` محقون بدل الشبكة:
+
+- `pathScanPublishesTheTraversalAndPrunesOnlyInsideRoot` — الفحص الكامل ينشر الصفوف ويحذف الزائل داخل الجذر فقط، ويترك `/Other` سليماً.
+- `cancelledTraversalDoesNotPublishOrPrune` — الإلغاء أثناء الجلب لا ينشر ولا يحذف، والفهرس يبقى كما هو.
+- `cancelThatLandsAtRunStartIsNotSwallowedByTheStateReset` — إلغاء يصل عند بداية التشغيل لا يُمحى، ولا تقرير تقدّم ولا صفوف جديدة.
+- `cancelReleasesAWorkerThatIsPausedMidRun` — الإلغاء يحرر عاملاً متوقفاً في المنتصف.
+- اختبارات `staleInventoryPaths` النقية تبقى كما هي (بادئة بشرطة، صف الجذر، sibling).
+
+### 3) الحدود
+- `listPage` وسيط اختياري رابع بقيمة افتراضية `repository::list`، فبقي `RemoteLibraryScanner(accountUrl, repository, db)` في `MainActivity` و`RemoteScanService` بلا تغيير.
+- لا تغيير في المخطط أو الواجهة أو التوقيع أو RTL/اللغتين.
+- Android CI وCodeQL على exact final HEAD في وصف PR #201. فحص OpenList حي وجهاز فعلي يبقى NOT_RUN حتى Prompt 17.
