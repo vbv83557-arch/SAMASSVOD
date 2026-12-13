@@ -50,3 +50,15 @@ Full/Incremental rollback order, encryption, and legacy v1 compatibility.
 - هذا الملحق لا يغيّر أي كود؛ يثبّت مطابقة التقرير مع الرأس الحالي append-only ويحفظ السجل السابق كما هو.
 - نتيجة Android CI وCodeQL على **الرأس النهائي الناتج عن هذا الملحق** تُسجَّل في وصف PR وتعليق التسليم، ولا تُنسب إلى رأس سابق.
 - جهاز Android فعلي، SAF حي، OpenList حي، playback، install/upgrade/restore: NOT_RUN حتى Prompt 17.
+
+---
+
+## ملحق 1 — رفع حجب #199 (مزامنة main والتحقق من short-write guard)
+
+- **التعليقات المرجعية:** 7679413197 (`BLOCKED BY #199`)، ثم تعليق سالم بعد Main CI الأخضر على `668ec839` بطلب normal merge لـmain الجديد والتحقق من short-write length guard وتحديث التقرير والوصف وإعادة الفحوص.
+- **المزامنة:** دُمج `origin/main` = `668ec83928a0dcf7e522b9e0d98eae6942281d70` إلى الفرع بدمج عادي (`--no-ff`)، بلا rebase وبلا force-push، وبلا تعارضات. الرأس بعد المزامنة: `0e8f771849dd0c029d8733f4ac5e25e6ac9a4f2b`.
+- **التحقق من الحارس:** `AtomicBackupFileWriter.write` في main الجديد يتضمّن الآن فحص الطول الفعلي للملف المؤقت قبل الترقية:
+  `if (writtenBytes != bytes.size.toLong()) throw IOException("Incomplete backup write: …")`، ثم `temporary.delete()` في مسار الفشل. المسار الذي يستخدمه SD-008 (`BackupManager.restore` → `AtomicBackupFileWriter.write`) يمرّ عبر هذا الحارس، فلا يمكن ترقية كتابة ناقصة إلى لقطة rollback.
+- **تغطية الاختبارات:** `PreRestoreAtomicTest` (اختباران) يتحقق من أن الملف المكتوب كامل ومطابق للحجم المسجّل في `lastBackup()`، بما فيها مسار الفشل المحقون؛ و`AtomicBackupFileWriterTest` القادم من main يغطي الحارس نفسه.
+- **الحالة:** SUBMITTED — لا قبول ولا دمج مني؛ القرار لسالم.
+- **NOT_RUN:** لا JDK/Gradle محلياً؛ التحقق عبر CI على exact final HEAD. جهاز/SAF/OpenList حي/playback/install/restore: NOT_RUN حتى Prompt 17.
