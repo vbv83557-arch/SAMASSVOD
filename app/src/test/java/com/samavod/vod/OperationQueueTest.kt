@@ -310,6 +310,45 @@ class OperationQueueTest {
     }
 
     @Test
+    fun cancellingWaitingWorkDoesNotReturnCancelledIdDuringStatusCallback() {
+        val firstStarted = CountDownLatch(1)
+        val releaseFirst = CountDownLatch(1)
+        val replacementCompleted = CountDownLatch(1)
+        val waitingId = AtomicReference<Long?>()
+        val replacementId = AtomicReference<Long?>()
+        val queueReference = AtomicReference<OperationQueue>()
+        val dbQueue = newQueue { task ->
+            if (task.status == "Cancelled" && task.id == waitingId.get()) {
+                replacementId.set(queueReference.get().enqueue(
+                    "Download", "/remote/waiting-race", "content://waiting-race", 1
+                ) { it.progress(1) })
+            } else if (task.status == "Completed" && task.id == replacementId.get()) {
+                replacementCompleted.countDown()
+            }
+        }
+        queueReference.set(dbQueue)
+
+        dbQueue.enqueue("Download", "/remote/first", "content://first", 1) {
+            firstStarted.countDown()
+            releaseFirst.await(5, TimeUnit.SECONDS)
+            it.progress(1)
+        }
+        assertTrue("The first operation should start", firstStarted.await(5, TimeUnit.SECONDS))
+        val queuedId = dbQueue.enqueue(
+            "Download", "/remote/waiting-race", "content://waiting-race", 1
+        ) { it.progress(1) }
+        waitingId.set(queuedId)
+
+        assertTrue("The waiting operation should be cancelled", dbQueue.cancel(queuedId))
+        assertTrue("The status callback should enqueue a replacement", replacementId.get() != null)
+        assertTrue("The replacement must not reuse the cancelled task ID", replacementId.get() != queuedId)
+
+        releaseFirst.countDown()
+        assertTrue("The replacement operation should complete", replacementCompleted.await(5, TimeUnit.SECONDS))
+        assertEquals("Cancelled", database!!.tasks().first { it.id == queuedId }.status)
+    }
+
+    @Test
     fun identicalActiveOperationsReuseExistingTaskButDifferentTargetIsQueued() {
         val firstStarted = CountDownLatch(1)
         val releaseFirst = CountDownLatch(1)

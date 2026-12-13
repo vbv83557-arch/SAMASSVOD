@@ -108,3 +108,13 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 على exact report-bearing HEAD `f7c3a379f1b490e94583a9eaf11f39f39aaf97a8` نجح Android CI [#49087739425](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49087739425) وCodeQL [#49087735773](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49087735773). مرّت scope guard وLint وUnit/Robolectric وDebug APK وartifact upload وتحليلات CodeQL. Artifact: `16664824052`، `samavod-debug-d6815280b4ec05fc9e759680600ae5aff3c06f4d`، `3,965,647` bytes.
 
 هذه النتيجة تغطي إصلاح سباق terminal `activeKeys` والاختبار deterministic المضاف في هذا الإصدار.
+
+## [VERIFIED] Waiting-cancellation active-key race correction — 2026-12-13
+
+استجبت لملاحظة Salem في Issue #77 comment `7669742766`: كان `cancel()` غير محمي بالقفل نفسه المستخدم في `enqueueInternal`، ويزيل `activeKeys` قبل تثبيت حالة المهمة `Cancelled`. كان ذلك يتيح لـenqueue متزامن أن يرى المهمة القديمة في حالة `Waiting` أو يحصل على ID مهمة ستصبح ملغاة.
+
+أصبح مسار `cancel()` محمياً بـ`@Synchronized`، ويثبت الحالة `Cancelled` قبل إزالة المفتاح والتنظيف؛ بذلك تصبح قراءة حالة المهمة وإدارة `activeKeys` ذرية بالنسبة إلى `enqueueInternal`. أضيف الاختبار الحتمي `cancellingWaitingWorkDoesNotReturnCancelledIdDuringStatusCallback`: يحجز عاملاً أولاً، يلغي مهمة Waiting، ويطلق enqueue لنفس المفتاح من callback الحالة، ثم يثبت أن الاستبدال يحصل بمعرف جديد وتكتمل العملية الجديدة.
+
+الملفات المتغيرة محصورة في allowlist: `OperationQueue.kt`، `OperationQueueTest.kt`، وهذا التقرير. لم تتغير قاعدة البيانات أو schema أو OpenList/Connection/Account/Cache أو واجهات المستخدم أو ملفات المالكين الآخرين. `git diff --check` نجح. الاختبارات المحلية Gradle: `BLOCKED` لعدم توفر wrapper أو executable في Sandbox؛ لا ادعاء بنجاح Unit/Robolectric أو APK محلياً. يلزم Android CI وCodeQL على exact final HEAD. اختبارات الجهاز الفعلي وOpenList/SAF الحي: `NOT_RUN` ومؤجلة إلى Prompt 17.
+
+الحالة: `SUBMITTED`؛ لا قبول ذاتي ولا دمج. قرار المراجعة والقبول والدمج لسالم.
