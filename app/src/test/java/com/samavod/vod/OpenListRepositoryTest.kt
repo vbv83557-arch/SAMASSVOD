@@ -68,4 +68,34 @@ class OpenListRepositoryTest {
 
         assertEquals(ApiResult.Cancelled, result)
     }
+
+    @Test
+    fun failedDeleteWithStaleCacheMissingNameRemainsFailure() {
+        val listCalls = AtomicBoolean(false)
+        val body = """{"code":200,"data":{"content":[],"total":0,"write":false}}"""
+        server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).also { http ->
+            http.createContext("/api/fs/list") { exchange ->
+                val response = if (listCalls.get()) "server unavailable" else body
+                exchange.sendResponseHeaders(if (listCalls.get()) 503 else 200, response.toByteArray().size.toLong())
+                exchange.responseBody.use { it.write(response.toByteArray()) }
+            }
+            http.createContext("/api/fs/remove") { exchange ->
+                listCalls.set(true)
+                val response = "server unavailable".toByteArray()
+                exchange.sendResponseHeaders(503, response.size.toLong())
+                exchange.responseBody.use { it.write(response) }
+            }
+            http.start()
+        }
+        val context: Context = RuntimeEnvironment.getApplication()
+        database = ScanDatabase(context)
+        val cache = CacheManager(context, database!!)
+        val url = "http://127.0.0.1:${server!!.address.port}"
+        val repo = OpenListRepository(OpenListApi(ConnectionConfig(url)), cache, "account-delete")
+
+        assertTrue(repo.list("/", refresh = false) is ApiResult.Success)
+        val result = repo.deleteIfPresent("/", "missing.txt")
+
+        assertTrue(result is ApiResult.Failure)
+    }
 }

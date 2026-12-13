@@ -37,6 +37,7 @@ class OpenListRepository(private val api:OpenListApi,private val cache:CacheMana
                 ApiResult.Cancelled->throw InterruptedException("Delete verification cancelled")
                 ApiResult.Loading->throw IllegalStateException("Directory listing did not finish")
             }
+            if(listing.fromStaleCache)throw IllegalStateException("Delete verification requires a fresh directory listing")
             if(listing.items.any{it.name==name})return@result true
             total=listing.total
             page++

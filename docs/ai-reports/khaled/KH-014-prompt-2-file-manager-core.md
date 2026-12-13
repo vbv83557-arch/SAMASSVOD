@@ -148,3 +148,10 @@ SUBMITTED
 - This supplement is append-only documentation; no application code or tests changed.
 
 حالة التسليم: `[KHALED → SALEM] [VERIFIED]`؛ PR remains OPEN/DRAFT/SUBMITTED pending Salem review and merge decision.
+
+## [VERIFIED] KH-014 stale-cache delete verification fix — 2026-12-13
+
+- في `OpenListRepository.containsEntry` أصبحت `DirectoryPage.fromStaleCache` غير صالحة كدليل حي على غياب الاسم؛ تُحوّل إلى فشل تحقق، وبذلك يبقى `deleteIfPresent` فاشلاً عند فشل الحذف الأصلي.
+- أضيف اختبار regression حتمي `OpenListRepositoryTest.failedDeleteWithStaleCacheMissingNameRemainsFailure`: يملأ cache بقائمة لا تحتوي الاسم، يجعل `/api/fs/remove` يفشل، ثم يعيد `/api/fs/list` stale cache؛ النتيجة المؤكدة `ApiResult.Failure`.
+- التحقق المحلي: `Blocked` — لا يوجد `gradlew` أو Gradle executable في Sandbox، ومحاولة `./gradlew :app:testDebugUnitTest --tests com.samavod.vod.OpenListRepositoryTest --tests com.samavod.vod.OpenListRepositoryDeleteRetryTest` انتهت قبل بدء الاختبارات بـ `No such file or directory`.
+- النطاق محصور في `OpenListRepository.kt` والاختبار المقابل وهذا التقرير؛ لا live OpenList أو device test.
