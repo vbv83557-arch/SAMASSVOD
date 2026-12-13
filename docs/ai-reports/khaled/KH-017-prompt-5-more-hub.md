@@ -224,3 +224,17 @@ docs/ai-reports/khaled/KH-017-prompt-5-more-hub.md               (هذا الم�
 - التحقق المحلي: `Blocked` — لا JDK ولا Gradle في الـSandbox، فلا بناء أو اختبار محلي ولا أدّعي نجاحاً.
 - نتيجة Android CI وCodeQL على exact final HEAD تُسجل في وصف PR #178 وتعليق التسليم.
 - جهاز فعلي، SAF حي، OpenList حي: `NOT_RUN` حتى Prompt 17. لا self-approval ولا merge؛ الحالة `SUBMITTED`.
+
+---
+
+## ملحق — إغلاق finding سالم على Prompt 5 (2026-12-13)
+
+**الملاحظة (تعليق سالم 7678105604):** `addMoreHubProductionSection()` يضيف المركز أسفل Drawer، لكن `available()` كان ينشر 14 وجهة موجودة أصلاً في `SideDrawerNavigation.groups()`؛ وPrompt 5 يطلب وظائف **لا تظهر في التنقل الرئيسي**. كذلك ازدواج renderer مع AI-032.
+
+**ما تغيّر:**
+1. `MoreHubProductionRoutes.available()` صار ينشر فقط الوجهات الحقيقية غير الموجودة في التنقل الرئيسي: `SEARCH`، `CLEANUP`، `LIBRARY`. الثلاث لها renderer فعلي في `MainActivity` (`searchScreen()`، `duplicates()`، `library()`)، ولم تُنشأ وجهات وهمية.
+2. اختبار جديد `hubPublishesOnlyDestinationsMissingFromTheMainNavigation` يقارن أقسام المركز بأقسام `SideDrawerNavigation.groups()` (العربية والإنجليزية) ويثبت أن التقاطع فارغ، مع تثبيت المجموعة المتوقعة.
+3. اختبار `everyPublishedRouteRendersOneCardThatOpensItsOwnSection` يبقى يثبت أن كل بطاقة تفتح وجهة حقيقية عبر callback الـhost.
+4. **قرار معماري موثّق (بديل توحيد renderer):** `MoreHubProductionRenderer` هو **الـrenderer الإنتاجي الوحيد**؛ لا يوجد renderer ثانٍ مستخدم في الإنتاج. عقد `MoreHubProductionRoute` يحمل نفس الحقول التي تحملها طبقة AI-032 (`id`, `section`, `category`, `title`/`description` بالعربية والإنجليزية)، فيصبح استهلاك `MoreHubUiPresentation`/`MoreHubUiRenderer` بعد دمج #171 تغييراً في ملف واحد داخل `MoreHubProductionRenderer` دون تعديل ملفات علي ودون ازدواج منطق تصنيف/لغة/وصولية. لا أعدّل فرع AI-032 ولا أكرر ملفاته هنا.
+
+**حدود:** لا JDK/Gradle في الـSandbox ⇒ لا بناء محلي. Android CI وCodeQL على exact final HEAD يُسجَّلان في وصف PR #178 وتعليق التسليم. جهاز/SAF/OpenList حي: NOT_RUN حتى Prompt 17.

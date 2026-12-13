@@ -55,7 +55,7 @@ class MoreHubProductionRendererTest {
     @Test
     fun onlyCategoriesWithRoutesGetAHeading() {
         val context = activity()
-        val routes = listOf(MoreHubProductionRoutes.byId("operations")!!)
+        val routes = listOf(MoreHubProductionRoutes.byId("search")!!)
 
         val hub = MoreHubProductionRenderer.render(context, routes, false) {}
 
@@ -70,16 +70,16 @@ class MoreHubProductionRendererTest {
     @Test
     fun languageAndDirectionReachTheHubAndItsCards() {
         val context = activity()
-        val routes = listOf(MoreHubProductionRoutes.byId("settings")!!)
+        val routes = listOf(MoreHubProductionRoutes.byId("library")!!)
 
         val ltr = MoreHubProductionRenderer.render(context, routes, false) {}
         val rtl = MoreHubProductionRenderer.render(context, routes, true) {}
 
         assertEquals(View.LAYOUT_DIRECTION_LTR, ltr.layoutDirection)
         assertEquals(View.LAYOUT_DIRECTION_RTL, rtl.layoutDirection)
-        val ltrCard = findByTag(ltr, MoreHubProductionRenderer.CARD_TAG_PREFIX + "settings")!!
-        val rtlCard = findByTag(rtl, MoreHubProductionRenderer.CARD_TAG_PREFIX + "settings")!!
-        assertTrue(ltrCard.contentDescription.contains("Settings"))
-        assertTrue(rtlCard.contentDescription.contains("الإعدادات"))
+        val ltrCard = findByTag(ltr, MoreHubProductionRenderer.CARD_TAG_PREFIX + "library")!!
+        val rtlCard = findByTag(rtl, MoreHubProductionRenderer.CARD_TAG_PREFIX + "library")!!
+        assertTrue(ltrCard.contentDescription.contains("Library"))
+        assertTrue(rtlCard.contentDescription.contains("المكتبة"))
     }
 }
