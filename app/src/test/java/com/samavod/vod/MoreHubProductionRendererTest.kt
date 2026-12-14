@@ -3,6 +3,7 @@ package com.samavod.vod
 import android.app.Activity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -46,7 +47,11 @@ class MoreHubProductionRendererTest {
         routes.forEach { route ->
             val card = findByTag(hub, MoreHubProductionRenderer.CARD_TAG_PREFIX + route.id)
             assertNotNull("Missing card for ${route.id}", card)
-            card!!.performClick()
+            assertTrue("Production card must expose the shared availability state",
+                card!!.contentDescription.contains("Available"))
+            val status = findByTag(hub, "more-hub-feature-status-" + route.id) as? TextView
+            assertEquals("Available", status?.text?.toString())
+            card.performClick()
         }
         assertEquals(routes.map { it.section }, opened)
         assertEquals(routes.size, taggedViews(hub, MoreHubProductionRenderer.CARD_TAG_PREFIX).size)
@@ -82,4 +87,12 @@ class MoreHubProductionRendererTest {
         assertTrue(ltrCard.contentDescription.contains("Library"))
         assertTrue(rtlCard.contentDescription.contains("المكتبة"))
     }
+    @Test
+    fun emptyProductionRoutesUseTheSharedRendererEmptyState() {
+        val hub = MoreHubProductionRenderer.render(activity(), emptyList(), true)
+        val empty = findByTag(hub, "more-hub-empty") as? TextView
+        assertNotNull(empty)
+        assertEquals("لا توجد وظائف إضافية متاحة حالياً", empty?.text?.toString())
+    }
+
 }
