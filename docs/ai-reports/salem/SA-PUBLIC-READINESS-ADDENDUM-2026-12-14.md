@@ -54,3 +54,20 @@ These results apply only to the exact HEAD above. The report update that records
 [VERIFIED] The repository owner explicitly confirmed that changing SAMASSVOD to **Public** was intentional. GitHub's repository API reports `private=false` / `visibility=public`; this matches the owner's decision. Any earlier statement in this document saying the repository remains PRIVATE is superseded by this correction.
 
 This visibility decision does **not** mean public-release readiness is complete. Full-history/all-refs secret scanning remains NOT RUN; LICENSE ownership/selection, verified SECURITY.md reporting contact, CODEOWNERS mapping, and external CircleCI disconnect verification remain open or not verified. Prompt 17 physical-device and live-service QA remains NOT_RUN. Do not claim these gates passed based only on repository visibility or CI.
+
+
+---
+
+## Superseding operational correction — current main and owner-confirmed visibility (2026-12-14)
+
+**This section supersedes the earlier operational statements in this report that the repository remains PRIVATE or that it should be kept PRIVATE.** Those statements were historical and are not current instructions.
+
+- The repository owner explicitly confirmed that Public visibility is intentional. GitHub repository metadata confirms `private=false` and `visibility=public`.
+- Production `main` is `4625926cd33ad3d0b1f60d31ffbc06297e418539`, the squash merge of PR #215. Android CI #49316914454 and Dynamic/CodeQL #49316911308 both completed SUCCESS on that exact merge SHA.
+- PR #216 branch `ai/salem/prompt-18-current-main-reconcile` was synchronized with that exact main using a normal two-parent merge commit `a29e302d6878bdb43d40fd0d63920cb89159e1df`. The merge preserved the Prompt 18 workflow and this report while incorporating current-main documentation. No rebase, force-push, or direct write to main was used.
+- The workflow hardening remains a candidate only. Fresh Android pull_request, Android push, and Dynamic/CodeQL checks are required on the final report-bearing HEAD after this correction; no result is claimed here until observed.
+- Public repository visibility is distinct from public-release readiness. Public-release readiness remains **NOT READY** pending: full-history/all-refs secret scanning; owner decisions for LICENSE and CODEOWNERS; a verified SECURITY.md reporting contact; and verification that external CircleCI projects/webhooks are disconnected.
+- Prompt 17 remains NOT_STARTED. Physical-device Android, live SAF provider, live OpenList/auth/session, real playback, install/upgrade, and real backup/restore remain NOT_RUN. CI/Robolectric does not substitute for those checks.
+- The old PR #188 snapshot remains a historical, non-current candidate; preserve its branch and records. PR #216 is the current Prompt 18 workflow-hardening candidate and must receive fresh independent approval on its final HEAD.
+
+No application identity, namespace, signing configuration, version, database schema/migrations, user data, OpenList/auth/session contract, or localization behavior was changed by this documentation correction or the merge synchronization.
