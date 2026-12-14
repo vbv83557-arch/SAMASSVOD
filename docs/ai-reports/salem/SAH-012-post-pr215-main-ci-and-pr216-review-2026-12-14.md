@@ -87,3 +87,14 @@ No direct write to main. No changes to Ali/Khaled/Saud branches. No changes to a
 - Prompt 17: NOT_STARTED. اختبارات جهاز Android وSAF/OpenList/auth/session الحية والتشغيل والترقية والنسخ الاحتياطي/الاستعادة الواقعية: NOT_RUN.
 - Public-release readiness: NOT READY رغم أن المستودع Public بقرار المالك؛ secret scan كامل التاريخ، LICENSE، SECURITY contact، CODEOWNERS، وفصل CircleCI الخارجي لم تُغلق بعد.
 - هذه الإضافة توثيقية فقط، ولا تغيّر التطبيق أو فروع الفريق أو ثوابت الهوية والتوقيع والبيانات.
+
+
+## Final verification correction — PR #217 exact-head CI and base metadata (2026-12-14)
+
+- GitHub now confirms PR #217 base ref `main` and base SHA `31853b99fcb6006dcf5512f49d7fb46b60edd727`, exactly matching current production main. The earlier note that PR metadata still pointed to `4625926...` is historical and superseded.
+- Direct compare from current main `31853b99...` to the then-current report-bearing HEAD `43f41feae2bf5eec38e13c325e461d7e3180805e`: 22 commits ahead / 0 behind; seven documentation-only files changed; no application or workflow changes in the current diff.
+- Exact-head CI on `43f41feae2bf5eec38e13c325e461d7e3180805e`: Android PR #49328988370 SUCCESS (Lint, Robolectric, Debug APK; Signed Release skipped by PR policy); Android Push #49328979334 SUCCESS (Lint, Robolectric, Debug APK; Signed Release skipped by event policy); Dynamic/CodeQL #49328978467 SUCCESS (Actions and Java/Kotlin analysis).
+- These runs validate only that exact HEAD. Any subsequent documentation commit requires new exact-head CI.
+- PR #217 remains OPEN and UNMERGED. SACM871 is still the requested independent reviewer, but the two recorded reviews are DISMISSED and there is no active APPROVED review. Review threads are empty.
+- Salem disposition: UNDER_PRIMARY_REVIEW / NOT MERGEABLE pending fresh independent approval on the latest report-bearing HEAD and Salem's final full-diff review. No merge is authorized now.
+- Prompt 17 remains NOT_STARTED; physical-device and live SAF/OpenList/auth/session/playback/install/upgrade/backup/restore QA remains NOT_RUN. Public-release readiness remains NOT READY pending the documented security/legal/operational gates.
