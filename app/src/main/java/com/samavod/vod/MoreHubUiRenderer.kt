@@ -47,7 +47,7 @@ internal object MoreHubUiRenderer {
                 })
                 group.features.forEach { feature ->
                     val card = UiKit.card(context).apply {
-                        tag = "more-hub-feature-" + feature.id
+                        tag = CARD_TAG_PREFIX + feature.id
                         layoutDirection = direction
                         textDirection = View.TEXT_DIRECTION_FIRST_STRONG
                         minimumHeight = UiKit.dp(context, 76)
