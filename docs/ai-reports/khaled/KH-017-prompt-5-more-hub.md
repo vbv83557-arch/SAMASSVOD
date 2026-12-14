@@ -287,3 +287,11 @@ docs/ai-reports/khaled/KH-017-prompt-5-more-hub.md               (هذا الم�
 - تم إصلاح الاختبار بإضافة callback فارغ؛ لم يتغير production code أو route behavior.
 - Correction commit: 77440f2c10792d40e20219ba3cb83e592e64e3e2.
 - يلزم Android PR/Push وDynamic/CodeQL جديد على exact report-bearing HEAD بعد هذا التصحيح؛ لا PASS مدعى.
+
+## Salem temporary-takeover repair — 2026-12-14
+
+- Fixed the drawer integration crash: `MoreHubProductionRenderer.render` now detaches the shared renderer's content LinearLayout from its ScrollView before returning it for embedding in the SideDrawer's own scroll container.
+- Gave feature cards a dedicated `more-hub-card-` tag prefix. Child title/description/status tags retain their own `more-hub-feature-*` namespace, so card counting no longer counts descendants.
+- Added a regression assertion that the returned production hub root has no existing parent. Existing DashboardMoreUiTest exercises the actual More drawer integration.
+- Exact report-bearing HEAD: pending CI-triggered commit result below. Android PR/Push and CodeQL have not yet been re-run on this report-bearing HEAD.
+- Local Gradle was not run; no local test success is claimed. Prompt 17 device/live QA remains NOT_RUN.
