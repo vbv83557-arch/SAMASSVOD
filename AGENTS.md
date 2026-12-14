@@ -185,3 +185,17 @@ The repository owner explicitly delegated Salem to repair PR #209 and PR #201 in
 - No local Gradle result or live/device result is claimed by this documentation reconciliation.
 
 Salem remains the sole ACCEPTED / CHANGES_REQUIRED / REJECTED and merge decision authority. After any later merge, wait for Main CI on its exact merge SHA before the next merge.
+
+
+## Current operational correction — 2026-12-14 (supersedes earlier stale main pointers)
+
+[VERIFIED] Production `main` is `31853b99fcb6006dcf5512f49d7fb46b60edd727`. Android Main CI #49324600572 and Dynamic/CodeQL #49324598897 both completed SUCCESS on that exact SHA. Earlier references in this file to main `1838ab97...` and CI #492837... are historical and must not be used as the current baseline.
+
+- PR #216 / Prompt 18 was ACCEPTED and squash-merged at `31853b99...` after independent approval, full diff review and exact-head CI.
+- PR #217 / SAH-012 remains OPEN and UNMERGED. Its current Salem-owned branch is `ai/salem/sah-012-post-pr215-main-ci-status`; the latest report-bearing HEAD is being validated independently. Do not merge until Android PR + Push + Dynamic/CodeQL pass on the exact latest HEAD, SACM871 supplies an active approval on that latest push, review threads are resolved, and Salem completes final review.
+- Ali and Khaled are QUEUE_COMPLETE. Saud SD-006..SD-008 was closed under Salem's explicit owner delegation, not a personal completion declaration by Saud. Do not restart historical queues without a new owner assignment.
+- Prompt 17 remains NOT_STARTED. Physical-device Android, live SAF/OpenList/auth/session, playback, install/upgrade and real backup/restore remain NOT_RUN.
+- Repository visibility is Public by owner decision; public-release readiness remains NOT READY pending full-history/all-refs secret scan, LICENSE, verified SECURITY.md reporting contact, CODEOWNERS and external CircleCI disconnect verification.
+- Preserve historical branches and reports. No teammate branch is to be modified without explicit owner delegation.
+
+Use `docs/STATUS_HANDOFF_2026-12-14_AR.md` and Issue #77 for the newest operational state. Where an older dated paragraph conflicts with a newer verified correction, retain the historical paragraph but follow the latest correction.
