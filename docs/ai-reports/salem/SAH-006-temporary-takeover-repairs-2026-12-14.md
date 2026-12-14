@@ -79,3 +79,30 @@ Previous implementation/report HEAD `956b32c191264352fd8516c1ffdc1ab15e3cc323` p
 - Ali and Khaled queue-complete declarations are recorded. Saud's personal QUEUE_COMPLETE is still unverified; the earlier closure comment was authored under the repository owner's account. The merge gate therefore remains closed.
 - No merge was performed; production main remains `668ec83928a0dcf7e522b9e0d98eae6942281d70`.
 - Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/backup-restore remains NOT_RUN. No local Gradle run is claimed.
+
+
+---
+
+## Final reconciliation — 2026-12-14 (append-only)
+
+### Current production and delegated queue closure
+- Production `main` remains `668ec83928a0dcf7e522b9e0d98eae6942281d70`; no merge was performed by this report update.
+- Ali QUEUE_COMPLETE: Issue #77 comment 7647411679.
+- Khaled QUEUE_COMPLETE: Issue #77 comment 7647487867.
+- Saud's scope was closed through the repository owner's explicit delegation to Salem in Issue #77 comment 7693720973. Record this as `SAUD_SCOPE_TAKEOVER_COMPLETE`; do not attribute a personal queue-complete statement to Saud. Historical branches #179/#180/#181 remain preserved.
+
+### Final accepted repair heads
+- KH-017 / PR #178: ACCEPTED on `232561f3255b1713b0862ea15b5d99277b8678a5`; Android PR #49250419777 SUCCESS, Push #49250411513 SUCCESS, Dynamic/CodeQL #49250411801 SUCCESS. Salem's review: PR comment 7693469313.
+- SD-006 / PR #201: ACCEPTED on `664b7ae1503d34c1fd21bf053eba49dc5785a2dc`; Android PR #49250575271 SUCCESS, Push #49250566080 SUCCESS, Dynamic/CodeQL #49250566337 SUCCESS. Salem's review: PR comment 7693470053.
+
+### Other batch decisions
+- #171 AI-032: ACCEPTED for presentation component only; #176 KH-015: ACCEPTED; #177 KH-016: ACCEPTED; #200 SD-008: ACCEPTED; #203 SAH-004: ACCEPTED. #202 SAH-003 remains a Salem report-only PR.
+- SAH-005 / PR #204 latest pre-reconciliation HEAD `972f64f3687186a3df83de40d8b2262eace2f6de`: Android PR #49236592914 SUCCESS, Push #49236589399 SUCCESS, Dynamic/CodeQL #49236590311 SUCCESS. This supersedes the earlier note that the push retry was still running.
+
+### This report's current exact-head verification
+- Current report-bearing HEAD before this appendix: `c4007c913e2963b90e02f3c7214ac679719e2129`.
+- Android PR #49252315873 SUCCESS and Android Push #49252304244 SUCCESS on that exact HEAD.
+- Dynamic/CodeQL result for this exact HEAD was not available in the verification snapshot; no PASS is claimed for it. Any new report commit requires fresh exact-head Android PR/Push/Dynamic verification.
+
+### Merge gate
+No merge is authorized by this report alone. Review the complete diffs and exact-head checks for every PR; merge one PR at a time and wait for Main CI success after each merge. Respect the dependency #171 before #178. Prompt 17 real-device/live SAF/OpenList/playback/install-upgrade/backup-restore remains NOT_RUN.
