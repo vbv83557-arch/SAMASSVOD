@@ -694,3 +694,29 @@ Prompt 17: NOT STARTED. لا اختبار جهاز فعلي أو SAF/OpenList ح
 لا دمج حتى مراجعة كل diff نهائياً والتحقق من CI على exact HEAD لكل PR، مع مراعاة اعتماد #178 على #171. بعد فتح البوابة: PR واحد في كل مرة، ثم انتظار Main CI SUCCESS على SHA الناتج قبل التالي. #205 يبقى خارج قرارات القبول/الدمج حتى توثيق Dynamic/CodeQL ومراجعة التقرير المحدّث.
 
 Prompt 17 لم يبدأ: Android device، SAF provider حي، OpenList live، playback، install/upgrade، backup/restore الواقعي = NOT_RUN. لا اختبار محلي Gradle أو جهاز فعلي مدعى. لا تغيير على applicationId أو namespace أو signing أو version أو schema/migrations أو بيانات المستخدم أو OpenList/auth/session أو RTL/اللغتين.
+
+
+---
+
+## Current exact-head CI reconciliation — 2026-12-14 (append-only; supersedes older SAH-005 / SAH-006 rows)
+
+**Production main remains** `668ec83928a0dcf7e522b9e0d98eae6942281d70`. No merge or direct main edit occurred.
+
+### SAH-005 / PR #204
+- Current report-bearing HEAD: `ab05e2b093b3c52ccec4bb052a7b45bd02fb9bac`.
+- Android PR #49265965231: SUCCESS.
+- Android Push #49265959904: SUCCESS.
+- Signed Release: SKIPPED by PR workflow policy.
+- Dynamic/CodeQL on this exact SHA: NOT_VERIFIED; do not carry predecessor evidence forward.
+
+### SAH-006 / PR #205
+- Current report-bearing HEAD: `b5f4280f6b2adb3902a1e0a43583c020c7918167`.
+- Android PR #49270289219 and Push #49270280388: IN_PROGRESS at this update.
+- The immediately preceding HEAD `e01b68a7e7be39c0041f36652391b3953183848a` had PR/Push runs #49270030684/#49270023901 cancelled after the report was updated; these are not PASS results.
+- Dynamic/CodeQL on the current exact SHA: NOT_VERIFIED.
+
+### CodeQL evidence boundary
+The production repository's `.github/workflows` directory currently contains only `android-ci.yml`; no separate CodeQL workflow file was found. No exact-head CodeQL analysis for #204 or #205 could be confirmed from the connected GitHub run data. This is recorded as NOT_VERIFIED, not SUCCESS.
+
+### Merge gate and deferred QA
+No merge is authorized by this update. Complete exact-head CI and final independent diff review remain required; after the gate opens, merge one PR at a time and wait for Main CI SUCCESS after each resulting main SHA. Respect #171 before #178. Prompt 17 physical-device, live SAF/OpenList, playback, install/upgrade, and real backup/restore remain NOT_RUN.
