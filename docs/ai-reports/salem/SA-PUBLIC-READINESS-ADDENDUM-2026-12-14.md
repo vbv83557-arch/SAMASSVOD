@@ -71,3 +71,22 @@ This visibility decision does **not** mean public-release readiness is complete.
 - The old PR #188 snapshot remains a historical, non-current candidate; preserve its branch and records. PR #216 is the current Prompt 18 workflow-hardening candidate and must receive fresh independent approval on its final HEAD.
 
 No application identity, namespace, signing configuration, version, database schema/migrations, user data, OpenList/auth/session contract, or localization behavior was changed by this documentation correction or the merge synchronization.
+
+
+---
+
+## Exact-head automated validation and independent-review gate — 2026-12-14
+
+The report-bearing candidate HEAD `33fe3fbb4ce01b9931ecc1ddcf041b5813a610a4` completed the following checks successfully:
+
+- Android pull_request run [#49321376945](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49321376945): SUCCESS. Scope guard, JDK/SDK/Gradle setup, Robolectric Maven cache, Android Lint, Debug APK, Robolectric unit tests, and same-repository debug/test artifact upload passed.
+- Android push run [#49321357033](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49321357033): SUCCESS. Lint, Debug APK, and Robolectric unit tests passed.
+- Dynamic/CodeQL run [#49321359857](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49321359857): SUCCESS. Both Actions and Java/Kotlin analysis jobs passed.
+- Signed Release was SKIPPED on both non-main events by workflow policy; no signed-release build is claimed.
+- GitHub compare confirms the branch is 6 commits ahead and 0 behind production main `4625926cd33ad3d0b1f60d31ffbc06297e418539`.
+
+These results apply only to HEAD `33fe3fbb4ce01b9931ecc1ddcf041b5813a610a4`. This report update itself creates a new commit, so all required exact-head checks must run again on the resulting final HEAD.
+
+SACM871's earlier APPROVED review was attached to the superseded HEAD `619b916a945892d950fb530cc2bcc084df81b141` and is now DISMISSED for the updated candidate. A fresh independent approval is still required on the final report-bearing HEAD. Review threads are currently empty. Salem's final acceptance decision and main-ruleset checks remain mandatory.
+
+No physical-device, live SAF/OpenList/auth/session, playback, install/upgrade, or real backup/restore test is represented by these CI results. Public-release readiness remains NOT READY pending full-history/all-refs secret scanning, owner decisions for LICENSE and CODEOWNERS, a verified SECURITY.md reporting contact, and external CircleCI disconnect verification.
