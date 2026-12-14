@@ -751,3 +751,23 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 ## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
 
 [VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.
+
+
+## إغلاق الطابور وتحديث مراجعة SD-006 — 2026-12-14
+
+### الطابور
+- Ali: QUEUE_COMPLETE (Issue #77 comment 7647411679).
+- Khaled: QUEUE_COMPLETE (Issue #77 comment 7647487867).
+- Saud: SAUD_SCOPE_TAKEOVER_COMPLETE بقرار سالم المفوض (Issue #77 comment 7693720973)، وليس تصريحاً شخصياً من سعود.
+- PRs المنفذة المدمجة: #155/#156/#157/#159/#161/#162/#171/#172/#176/#199/#200/#203/#206/#208. #177 و#178 مغلقتان دون دمج واستُبدلتا بـ#208 و#206. #179/#180/#181 محفوظة تاريخياً.
+
+### SD-006 / PR #201
+- الحالة: CHANGES_REQUIRED؛ لا merge.
+- exact HEAD الحالي `664b7ae1503d34c1fd21bf053eba49dc5785a2dc`; Android PR #49250575271 وPush #49250566080 وDynamic/CodeQL #49250566337 SUCCESS على هذا الرأس.
+- تقرير التسليم ووصف PR لا يعكسان بعد exact report-bearing HEAD ونتائج CI/مزامنة main الأحدث. current main `1838ab97a7ad5a0697141c353175529a6195f0e4`، والمقارنة قبل المزامنة 13 ahead / 6 behind.
+- على المالك مزامنة main بدمج عادي، تحديث التقرير والوصف append-only، ثم CI جديد على exact final HEAD. لا rebase/force-push.
+
+### الحالة العامة
+- Main CI #49283797063 وDynamic/CodeQL #49283795596 SUCCESS على exact main.
+- PRs التوثيق #202/#204/#205 سجلات قديمة على base `668ec839...`؛ CI عليها ناجح للرؤوس المسجلة، لكنها لا تُدمج كـsnapshots قديمة.
+- Prompt 17 NOT_STARTED؛ physical-device/SAF/OpenList/playback/install-upgrade/backup-restore NOT_RUN.
