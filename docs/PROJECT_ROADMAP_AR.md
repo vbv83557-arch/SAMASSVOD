@@ -614,3 +614,13 @@ Prompt 17: اختبارات جهاز Android الفعلي وSAF/OpenList الح�
 لا merge حتى مراجعة كل PR مستقلاً وإغلاق findings وتطابق وصف PR والتقرير مع exact final HEAD. بعد ذلك الدمج متتابع، Main CI بعد كل merge.
 
 Prompt 17: NOT STARTED. لا اختبار جهاز فعلي أو SAF/OpenList حي أو playback أو install/upgrade/restore مدعى في هذه المرحلة.
+
+ 
+## تحديث مسار التنفيذ — 2026-12-14 (append-only)
+
+- #171/#176/#177 تمت مزامنتها بدمج main الحالي إلى فروعها؛ exact-head CI بدأ بعد تحديث التقارير. لا دمج بعد.
+- #200 SD-008: report/PR metadata reconciliation تمت؛ لا يُغلق القبول قبل exact report-head CI.
+- #201 SD-006: normal main sync وappend-only report update اكتمل؛ exact-head CI مطلوب.
+- #202 SAH-003: التقرير مزامن مع main؛ فحوص الرأس الجديد مطلوبة.
+- #203 SAH-004: retry أصبح محصوراً في signature يجمع `MavenArtifactFetcher.java:129` و`java.io.IOException`; الفشل غير المطابق لا يعاد تشغيله. exact-head CI مطلوب.
+- #178 KH-017 يبقى معتمداً على تكامل AI-032 الإنتاجي؛ لا يسبق دمج #171. لا دمج إلى main قبل اكتمال الدفعة ومراجعة كل diff.
