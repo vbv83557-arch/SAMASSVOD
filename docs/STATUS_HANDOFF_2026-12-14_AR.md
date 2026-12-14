@@ -115,3 +115,115 @@
 - No local Gradle result or live/device result is claimed by this documentation reconciliation.
 
 Salem remains the sole ACCEPTED / CHANGES_REQUIRED / REJECTED and merge decision authority. After any later merge, wait for Main CI on its exact merge SHA before the next merge.
+
+
+## تصحيح تشغيلي حاكم بعد دمج PR #215 ومراجعة PR #216 — 2026-12-14
+
+### main ونتائج ما بعد الدمج
+- Production `main` الحالي عند `4625926cd33ad3d0b1f60d31ffbc06297e418539`، وهو Squash merge لـPR #215.
+- Android CI على exact merge SHA: [run #49316914454](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49316914454) — SUCCESS.
+- Dynamic/CodeQL على exact merge SHA: [run #49316911308](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49316911308) — SUCCESS.
+- تم التحقق أن ref `main` يشير إلى SHA نفسه بعد اكتمال التشغيلين. هذه نتائج CI آلية فقط وليست اختبارات جهاز أو خدمات حية.
+
+### PR #215
+- ACCEPTED / MERGED بطريقة Squash عند `4625926cd33ad3d0b1f60d31ffbc06297e418539`.
+- النطاق توثيقي فقط؛ لم تُحذف فروع أو تقارير تاريخية.
+
+### PR #216 — Prompt 18 workflow hardening
+- HEAD الذي تمت مراجعته: `619b916a945892d950fb530cc2bcc084df81b141`.
+- موافقة SACM871 الرسمية مسجلة على هذا الرأس، ولا توجد review threads مفتوحة.
+- Android PR [#49312287195](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49312287195)، Android Push [#49312275653](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49312275653)، وDynamic/CodeQL [#49312276237](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49312276237) كلها SUCCESS على exact HEAD أعلاه.
+- قرار سالم: CHANGES_REQUIRED، ولا دمج. مقارنة الفرع مع main الحالي تُظهر DIVERGED: 4 ahead / 1 behind، وPR base ما زال يشير إلى `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`.
+- تقرير Public Readiness في PR #216 ما زال يحتوي عبارات متقادمة مثل `Keep repository PRIVATE` وادعاء PRIVATE، رغم أن GitHub يؤكد `visibility=public` وقرار المالك يجعل ذلك مقصوداً. توجد فقرة تصحيح لاحقة، لكن يجب إزالة الالتباس بسجل تصحيحي واضح دون حذف التاريخ.
+- سُجلت ملاحظات سالم في محادثة PR #216 وIssue #77 comment 7703720541. لا يمكن لصاحب PR إرسال REQUEST_CHANGES على PR نفسه عبر GitHub؛ التعليق يسجل قرار CHANGES_REQUIRED. المطلوب: مزامنة الفرع مع main الحالي، تحديث التقرير ووصف PR، تشغيل Android PR + Push + Dynamic/CodeQL على exact HEAD الجديد، ثم إعادة طلب موافقة SACM871 على الرأس الجديد.
+
+### الفريق والاختبارات والجاهزية العامة
+- Ali: QUEUE_COMPLETE. Khaled: QUEUE_COMPLETE. نطاق Saud SD-006..SD-008 مغلق بتفويض سالم، وليس إعلاناً شخصياً من سعود.
+- Prompt 17: NOT_STARTED. Physical-device Android، live SAF، live OpenList/auth/session، real playback، install/upgrade، وreal backup/restore: NOT_RUN.
+- المستودع Public بقرار المالك؛ Public-release readiness ما زالت NOT READY. Full-history/all-refs secret scan NOT RUN؛ LICENSE ownership/selection، SECURITY.md reporting contact، CODEOWNERS mapping، وexternal CircleCI disconnect verification ما زالت مفتوحة/غير متحققة.
+- PRs #202/#204/#205 وPRs الأقدم المبنية على قواعد main قديمة محفوظة كسجلات تاريخية، ولا تُدمج كـsnapshots قديمة. فروع #179/#180/#181 التاريخية محفوظة. لا حذف لفروع أو تقارير.
+
+هذه الإضافة أحدث من أي وصف سابق في هذا الملف يتعارض معها، وتُستخدم كمرجع الحالة التشغيلية بعد دمج #215. لا دمج لـ#216 قبل إغلاق CHANGES_REQUIRED والمراجعة المستقلة وCI على exact final HEAD.
+
+
+## تصحيح تشغيلي أحدث — دمج PR #216 وتحقق main بعد الدمج (2026-12-14)
+
+[VERIFIED] أحدث production main هو `31853b99fcb6006dcf5512f49d7fb46b60edd727`، ناتج دمج PR #216 بطريقة Squash.
+- PR #216 / Prompt 18: ACCEPTED وMERGED بعد مراجعة diff كاملة، موافقة مستقلة SACM871 على الرأس النهائي، فحص review threads وقواعد الحماية، ونجاح exact-head CI.
+- PR #216 exact HEAD: `96307d5fe368a79e201c015578185a0534b87281`; Android PR #49323034970 SUCCESS، Android Push #49323009672 SUCCESS، Dynamic/CodeQL #49323009712 SUCCESS. Signed Release كان SKIPPED وفق سياسة أحداث PR/non-main.
+- Post-merge main CI على exact merge SHA `31853b99fcb6006dcf5512f49d7fb46b60edd727`: Android CI #49324600572 SUCCESS وDynamic/CodeQL #49324598897 SUCCESS. لا يُستنتج من ذلك نجاح اختبارات الجهاز أو الخدمات الحية.
+- تصحيح الرؤية: المستودع Public بقرار المالك الصريح. هذا لا يعني اكتمال Public-release readiness.
+
+### PR #217 / SAH-012 — الحالة بعد المزامنة
+- تمت مزامنة فرع سالم `ai/salem/sah-012-post-pr215-main-ci-status` مع main الحالي بدمج عادي ثنائي الوالدين، commit `33b3351b29dbfdc64bb5a4ce95f01f05769c6e96`، دون rebase أو force-push.
+- PR #217 ما زال مفتوحاً وغير مدمج. محتواه توثيقي فقط؛ لا تغييرات تطبيقية أو اختبارات إنتاجية.
+- تحديث هذه الوثائق والتقرير سيولد HEAD جديداً؛ لذلك لا تُنسب إليه نتائج CI السابقة. يلزم Android PR + Push + Dynamic/CodeQL على exact final HEAD، ثم موافقة مستقلة من SACM871 على آخر push ومراجعة سالم النهائية. لا دمج قبل ذلك.
+
+### الطوابير والبوابات المتبقية
+- Ali: QUEUE_COMPLETE. Khaled: QUEUE_COMPLETE. نطاق Saud SD-006..SD-008 مغلق بتفويض المالك عبر سالم، وليس تصريح إكمال شخصياً من سعود.
+- Prompt 17: NOT_STARTED. Physical-device Android، live SAF، live OpenList/auth/session، real playback، install/upgrade، وreal backup/restore: NOT_RUN.
+- Public-release readiness: NOT READY. Full-history/all-refs secret scan NOT RUN؛ اختيار/اعتماد LICENSE، جهة اتصال SECURITY.md، تعيين CODEOWNERS، والتحقق من فصل CircleCI الخارجي ما زالت مفتوحة أو غير متحققة.
+- حافظ على كل الفروع والتقارير التاريخية. لا تغييرات على فروع الفريق أو ثوابت التطبيق/البيانات/التوقيع.
+
+
+## تصحيح نتائج exact-head ومراجعة PR #217 — 2026-12-14
+
+[VERIFIED] على report-bearing HEAD السابق `fbff5f12f0dbaf10f00f623548f9f14e6594bbda`:
+- Android pull_request #49326365007: SUCCESS؛ Android Lint وRobolectric Unit Tests وDebug APK نجحت. Signed Release SKIPPED وفق سياسة PR.
+- Android push #49326354401: SUCCESS؛ Lint وRobolectric وDebug APK نجحت. Signed Release SKIPPED وفق سياسة الحدث.
+- Dynamic/CodeQL #49326354469: SUCCESS؛ Analyze (actions) وAnalyze (java-kotlin) نجحا.
+- Main CI ما زال SUCCESS على exact main SHA `31853b99fcb6006dcf5512f49d7fb46b60edd727`: Android #49324600572 وDynamic/CodeQL #49324598897.
+
+### مراجعة مستقلة وحالة PR
+- فحص GitHub REST الخام للمراجعات يُظهر أن مراجعتَي SACM871 على HEAD السابق حالتهما DISMISSED؛ لا توجد موافقة APPROVED فعالة حالياً. قائمة review threads فارغة. لا يُعامل أي status normalized متعارض على أنه موافقة فعالة.
+- يلزم طلب موافقة مستقلة جديدة على آخر HEAD بعد هذا التحديث.
+- يوجد عدم اتساق في metadata الخاصة بـPR #217: base ref هو `main` لكن `base.sha` المعروض ما زال `4625926cd33ad3d0b1f60d31ffbc06297e418539`، بينما ref `main` الحالي هو `31853b99fcb6006dcf5512f49d7fb46b60edd727`.
+- المقارنة المباشرة الموثوقة بين current main `31853b99...` وHEAD `fbff5f12...` تُظهر 15 commits ahead / 0 behind و7 ملفات توثيق فقط. ملف workflow `.github/workflows/android-ci.yml` وملف SA-PUBLIC-READINESS-ADDENDUM موجودان بالفعل على main وبـblob SHA مطابق لفرع PR؛ ظهورهما ضمن قائمة ملفات PR القديمة مرتبط بقاعدة المقارنة القديمة ولا يمثل اختلافاً حالياً عن main.
+- لا دمج قبل تحديث هذا السجل، CI على الرأس الجديد، تحديث/تأكيد قاعدة PR على current main، وموافقة مستقلة فعالة على الرأس النهائي، ثم مراجعة سالم الكاملة.
+
+### حدود الاختبارات والجاهزية
+- Prompt 17: NOT_STARTED. اختبارات جهاز Android وSAF/OpenList/auth/session الحية والتشغيل والترقية والنسخ الاحتياطي/الاستعادة الواقعية: NOT_RUN.
+- Public-release readiness: NOT READY رغم أن المستودع Public بقرار المالك؛ secret scan كامل التاريخ، LICENSE، SECURITY contact، CODEOWNERS، وفصل CircleCI الخارجي لم تُغلق بعد.
+- هذه الإضافة توثيقية فقط، ولا تغيّر التطبيق أو فروع الفريق أو ثوابت الهوية والتوقيع والبيانات.
+
+
+## تصحيح نهائي للحالة بعد اكتمال CI والتحقق من PR metadata — 2026-12-14
+
+[VERIFIED] تم تحديث التحقق على GitHub بعد الفقرة السابقة، وكانت النتائج كما يلي:
+
+### قاعدة PR والمقارنة المباشرة
+- ref `main` الحالي: `31853b99fcb6006dcf5512f49d7fb46b60edd727`، وهو نفسه `base.sha` الذي يعيده GitHub حالياً لـPR #217. لذلك لم يعد هناك اختلاف فعلي في base metadata؛ الإشارة السابقة إلى `4625926...` أصبحت تاريخية/متقادمة وتم تصحيحها هنا.
+- المقارنة المباشرة من current main `31853b99...` إلى HEAD السابق `43f41feae2bf5eec38e13c325e461d7e3180805e`: 22 commits ahead / 0 behind، و7 ملفات توثيق فقط. لا ملفات تطبيق أو workflow ضمن الفرق الحالي.
+
+### exact-head CI — كل الفحوص المطلوبة ناجحة
+على HEAD السابق `43f41feae2bf5eec38e13c325e461d7e3180805e`:
+- Android pull_request #49328988370: SUCCESS — Android Lint، Debug APK، وRobolectric unit tests نجحت. Signed Release SKIPPED وفق سياسة PR.
+- Android push #49328979334: SUCCESS — Android Lint، Debug APK، وRobolectric unit tests نجحت. Signed Release SKIPPED وفق سياسة الحدث.
+- Dynamic/CodeQL #49328978467: SUCCESS — Analyze (actions) وAnalyze (java-kotlin) نجحا.
+- هذه النتائج تخص هذا الرأس السابق فقط؛ أي تعديل توثيقي لاحق ينشئ HEAD جديداً ويتطلب CI جديداً عليه.
+
+### المراجعة والقرار
+- PR #217 ما زال OPEN وغير مدمج.
+- طلب المراجعة المستقلة إلى SACM871 قائم. سجل GitHub الحالي لا يحتوي APPROVED فعالة؛ المراجعتان المسجلتان سابقاً DISMISSED. Review threads فارغة.
+- لا يوجد blocker فني أو CI ظاهر في فرق التوثيق الحالي، لكن شرط المراجعة المستقلة لم يتحقق. قرار سالم: **UNDER_PRIMARY_REVIEW — NOT MERGEABLE** حتى وصول موافقة مستقلة فعالة على آخر HEAD، ثم إتمام مراجعة سالم النهائية.
+- لا دمج الآن، ولا تغيير على main أو فروع الفريق.
+
+### الحدود
+- PR #217 توثيقي فقط؛ لا يثبت اختبارات هاتف حقيقي أو SAF/OpenList/auth/session الحية أو playback أو install/upgrade أو backup/restore الواقعية.
+- Prompt 17 يبقى NOT_STARTED والاختبارات الميدانية المذكورة NOT_RUN.
+- Public-release readiness يبقى NOT READY رغم أن visibility=public بقرار المالك؛ full-history/all-refs secret scan وLICENSE وSECURITY contact وCODEOWNERS والتحقق من CircleCI الخارجي ما زالت بوابات مفتوحة/غير متحققة.
+
+
+## تصحيح نهائي لنتائج exact-head — PR #217 / SAH-012 (2026-12-14)
+
+[VERIFIED] على report-bearing HEAD السابق `671f69c7a475cd9029a6147b597fe63905e7d879`، اكتملت الفحوص الثلاثة بنجاح:
+- Android pull_request #49330218047: SUCCESS — Lint وRobolectric unit tests وDebug APK؛ Signed Release SKIPPED وفق سياسة PR.
+- Android Push #49330200042: SUCCESS — Lint وRobolectric unit tests وDebug APK؛ Signed Release SKIPPED وفق سياسة push event.
+- Dynamic/CodeQL #49330200613: SUCCESS — Analyze (actions) وAnalyze (java-kotlin).
+- Production main `31853b99fcb6006dcf5512f49d7fb46b60edd727` ما زال على Android CI #49324600572 SUCCESS وDynamic/CodeQL #49324598897 SUCCESS.
+
+هذه النتائج تخص HEAD `671f69c7...` فقط. هذا التحديث append-only ينشئ HEAD جديداً؛ لذلك لا تُنقل إليه نتائج CI السابقة، ويجب تشغيل Android PR + Push + Dynamic/CodeQL على exact final HEAD الجديد قبل أي قرار دمج.
+
+PR #217 يبقى OPEN وغير مدمج. SACM871 ما زال المراجع المستقل المطلوب، والمراجعتان السابقتان DISMISSED ولا توجد موافقة APPROVED فعالة؛ review threads فارغة. لا دمج قبل CI على الرأس النهائي وموافقة مستقلة فعالة على آخر push ومراجعة سالم النهائية.
+
+Prompt 17 يبقى NOT_STARTED؛ اختبارات الجهاز الفعلي وSAF/OpenList/auth/session والتشغيل والترقية والنسخ الاحتياطي/الاستعادة الواقعية تبقى NOT_RUN. Public-release readiness يبقى NOT READY حتى إغلاق full-history/all-refs secret scan وLICENSE وSECURITY.md contact وCODEOWNERS والتحقق من فصل CircleCI الخارجي.
