@@ -108,4 +108,36 @@ class AtomicBackupFileWriterTest {
             directory.deleteRecursively()
         }
     }
+
+    @Test
+    fun silentShortWriteIsRejectedBeforePromotion() {
+        val directory = Files.createTempDirectory("samavod-backup-short-write").toFile()
+        try {
+            val destination = File(directory, "scheduled.json")
+            destination.writeText("previous-valid-backup")
+            val failure = assertThrows(IOException::class.java) {
+                AtomicBackupFileWriter.write(
+                    destination,
+                    "complete-payload-that-must-not-be-truncated".toByteArray(Charsets.UTF_8),
+                    openOutput = { temporary ->
+                        object : BackupOutput {
+                            private val output = java.io.FileOutputStream(temporary)
+                            override fun write(bytes: ByteArray) {
+                                // Simulates a partial ENOSPC flush that returns without throwing.
+                                output.write(bytes, 0, 4)
+                            }
+                            override fun sync() = output.fd.sync()
+                            override fun close() = output.close()
+                        }
+                    }
+                )
+            }
+
+            assertTrue(failure.message.orEmpty().contains("Incomplete backup write"))
+            assertEquals("previous-valid-backup", destination.readText())
+            assertTrue(directory.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
 }
