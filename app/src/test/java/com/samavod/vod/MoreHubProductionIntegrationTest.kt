@@ -25,10 +25,12 @@ import org.robolectric.annotation.Config
 class MoreHubProductionIntegrationTest {
     private var controller: org.robolectric.android.controller.ActivityController<MainActivity>? = null
     private lateinit var activity: MainActivity
+    private var originalApplicationFlags = 0
 
     @Before
     fun launch() {
         val app = RuntimeEnvironment.getApplication()
+        originalApplicationFlags = app.applicationInfo.flags
         app.deleteDatabase("samavod.db")
         app.getSharedPreferences("samavod_settings", 0).edit().clear()
             .putString("language", "en").commit()
@@ -51,6 +53,7 @@ class MoreHubProductionIntegrationTest {
         RuntimeEnvironment.getApplication().deleteDatabase("samavod.db")
         RuntimeEnvironment.getApplication().getSharedPreferences("samavod_settings", 0)
             .edit().clear().commit()
+        RuntimeEnvironment.getApplication().applicationInfo.flags = originalApplicationFlags
     }
 
     private fun field(name: String): Any? =
