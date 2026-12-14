@@ -647,3 +647,15 @@ Prompt 17: NOT STARTED. لا اختبار جهاز فعلي أو SAF/OpenList ح
 - Latest KH-017 report-bearing HEAD: `6afd35306961da34036f1cb2da1bf0ccb41cdce0`. Android PR #49182882229 وPush #49182877013 وDynamic #49182877289 كانت IN_PROGRESS/QUEUED عند آخر قراءة؛ لا PASS مدعى.
 - SAH-005 docs predecessor HEAD `d60d73d6dda5b8d3277d85ad7132f1429dc004a9`: Android PR #49182691094 SUCCESS، Push #49182688876 SUCCESS، Dynamic #49182688959 IN_PROGRESS. هذا لا يثبت أي commit وثائقي لاحق.
 - لا merge إلى main. جميع تقارير وفروع التاريخ محفوظة، وPrompt 17 live/device checks تبقى NOT_RUN.
+
+
+## تحديث خارطة الطريق — مراجعة 2026-12-14
+
+- **Prompt 5 / More Hub:** مكوّن العرض AI-032 مقبول مستقلاً (#171)، لكن ربط الإنتاج في #178 غير مقبول حالياً بسبب 6 Unit test failures؛ يلزم إصلاح detached child/tag assertion وإعادة CI.
+- **Prompt 3 / Duplicate detection:** #176 مقبول على exact HEAD الحالي مع Android/CodeQL ناجحين.
+- **Prompt 4 / Operations lifecycle:** #177 مقبول على exact HEAD الحالي مع Android/CodeQL ناجحين.
+- **SD-008 / Pre-Restore:** #200 مقبول بعد التحقق من AtomicBackupFileWriter والاختبارات وCI.
+- **SD-006 / Path Scan:** #201 CHANGES_REQUIRED بسبب fingerprints غير المتزامنة مع inventory؛ يلزم اختبار إعادة إنشاء مجلد ومحتوى nested ثم SMART scan.
+- **SAH-004 / Android CI:** #203 مقبول؛ retry محدود إلى MavenArtifactFetcher + IOException مع فصل Lint وassembleDebug. يجب تفعيله عبر الدمج وفق بوابة الدفعة.
+- **SAH-005 / الوثائق:** #204 ينتظر Android CI أخضر على exact report-bearing HEAD؛ التشغيل الحالي فشل بسبب HTTP 429 من Maven Central، وDynamic نجح.
+- لا انتقال إلى دمج الدفعة حتى تأكيد سعود الشخصي وإغلاق #178/#201 ونجاح #204 CI. Prompt 17 يبقى QA-only وغير مبدوء؛ كل اختبارات الجهاز والأنظمة الحية NOT_RUN.
