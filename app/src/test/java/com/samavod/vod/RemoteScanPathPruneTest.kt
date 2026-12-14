@@ -27,6 +27,88 @@ class RemoteScanPathPruneTest {
     }
 
     @Test
+    fun pathScanPublishesCurrentFolderFingerprintsAndSmartScanReusesTheUpdatedSubtree() {
+        val db = ScanDatabase(context).also { database = it }
+        val account = "https://scan.example"
+        val series = FileItem("Series", "/Movies/Series", true, 0, "2026-12-13T00:00:00Z")
+        val oldEpisode = FileItem("old.mp4", "/Movies/Series/old.mp4", false, 10, "2026-12-12")
+        val newEpisode = FileItem("new.mp4", "/Movies/Series/new.mp4", false, 20, "2026-12-13")
+        var episodeListing = listOf(oldEpisode)
+
+        fun listingScanner(): RemoteLibraryScanner = scanner(db) { path, _ ->
+            when (path) {
+                "/Movies" -> ApiResult.Success(DirectoryPage(path, listOf(series), 1, false))
+                "/Movies/Series" -> ApiResult.Success(
+                    DirectoryPage(path, episodeListing, episodeListing.size, false)
+                )
+                else -> ApiResult.Failure("unexpected path $path")
+            }
+        }
+
+        listingScanner().scan(root = "/Movies", mode = "FULL", runId = 40L) { _, _ -> }
+        val previousSeriesFingerprint = db.folderFingerprint(account, "/Movies/Series")
+        assertTrue("initial full scan must persist the folder fingerprint",
+            !previousSeriesFingerprint.isNullOrBlank())
+
+        // The direct folder row is unchanged, but the nested listing has changed.
+        episodeListing = listOf(newEpisode)
+        listingScanner().scan(root = "/Movies", mode = "FULL", runId = 41L) { _, _ -> }
+        val currentSeriesFingerprint = db.folderFingerprint(account, "/Movies/Series")
+
+        assertTrue("Path Scan must replace the old nested folder fingerprint",
+            previousSeriesFingerprint != currentSeriesFingerprint)
+        assertEquals(listOf("/Movies/Series/new.mp4"),
+            db.remoteInventory(account).filter { it.path.startsWith("/Movies/Series/") }.map { it.path })
+
+        val smartRequests = mutableListOf<String>()
+        val smartScanner = scanner(db) { path, _ ->
+            smartRequests += path
+            if (path == "/Movies") {
+                ApiResult.Success(DirectoryPage(path, listOf(series), 1, false))
+            } else {
+                ApiResult.Failure("SMART should reuse the atomically published subtree: $path")
+            }
+        }
+        val smartResult = smartScanner.scan(root = "/Movies", mode = "SMART", runId = 42L) { _, _ -> }
+
+        assertEquals("unchanged root should reuse its cached subtree", listOf("/Movies"), smartRequests)
+        assertTrue(smartResult.any { it.path == "/Movies/Series/new.mp4" })
+        assertTrue(smartResult.none { it.path == "/Movies/Series/old.mp4" })
+    }
+
+    @Test
+    fun pathScanRemovesOrphanedFingerprintsOnlyInsideItsRoot() {
+        val db = ScanDatabase(context).also { database = it }
+        val account = "https://scan.example"
+        val existing = listOf(
+            FileItem("old.mp4", "/Movies/Old/old.mp4", false, 10, "2026-12-12"),
+            FileItem("other.mp4", "/Other/other.mp4", false, 10, "2026-12-12")
+        )
+        db.commitRemoteScan(
+            account, existing, replace = true,
+            folderFingerprints = mapOf(
+                "/Movies" to "movies-before",
+                "/Movies/Old" to "orphaned-old-folder",
+                "/Other" to "outside-root"
+            )
+        )
+
+        db.commitRemotePathScan(
+            account,
+            "/Movies",
+            listOf(FileItem("new.mp4", "/Movies/New/new.mp4", false, 20, "2026-12-13")),
+            mapOf("/Movies" to "movies-after", "/Movies/New" to "new-folder")
+        )
+
+        assertEquals("movies-after", db.folderFingerprint(account, "/Movies"))
+        assertEquals("new-folder", db.folderFingerprint(account, "/Movies/New"))
+        assertEquals(null, db.folderFingerprint(account, "/Movies/Old"))
+        assertEquals("outside-root", db.folderFingerprint(account, "/Other"))
+        assertEquals(listOf("/Other/other.mp4", "/Movies/New/new.mp4").sorted(),
+            db.remoteInventory(account).map { it.path }.sorted())
+    }
+
+    @Test
     fun stalePathsUnderScannedRootAreReturned() {
         val existing = listOf(
             FileItem("keep.mp4", "/Movies/keep.mp4", false, 100, "2026-12-01"),
