@@ -89,7 +89,7 @@ class MoreHubProductionRendererTest {
     }
     @Test
     fun emptyProductionRoutesUseTheSharedRendererEmptyState() {
-        val hub = MoreHubProductionRenderer.render(activity(), emptyList(), true)
+        val hub = MoreHubProductionRenderer.render(activity(), emptyList(), true) {}
         val empty = findByTag(hub, "more-hub-empty") as? TextView
         assertNotNull(empty)
         assertEquals("لا توجد وظائف إضافية متاحة حالياً", empty?.text?.toString())
