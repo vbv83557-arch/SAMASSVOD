@@ -898,3 +898,30 @@ This visibility decision does **not** mean public-release readiness is complete.
 - Prompt 17: NOT_STARTED. اختبارات جهاز Android وSAF/OpenList/auth/session الحية والتشغيل والترقية والنسخ الاحتياطي/الاستعادة الواقعية: NOT_RUN.
 - Public-release readiness: NOT READY رغم أن المستودع Public بقرار المالك؛ secret scan كامل التاريخ، LICENSE، SECURITY contact، CODEOWNERS، وفصل CircleCI الخارجي لم تُغلق بعد.
 - هذه الإضافة توثيقية فقط، ولا تغيّر التطبيق أو فروع الفريق أو ثوابت الهوية والتوقيع والبيانات.
+
+
+## تصحيح نهائي للحالة بعد اكتمال CI والتحقق من PR metadata — 2026-12-14
+
+[VERIFIED] تم تحديث التحقق على GitHub بعد الفقرة السابقة، وكانت النتائج كما يلي:
+
+### قاعدة PR والمقارنة المباشرة
+- ref `main` الحالي: `31853b99fcb6006dcf5512f49d7fb46b60edd727`، وهو نفسه `base.sha` الذي يعيده GitHub حالياً لـPR #217. لذلك لم يعد هناك اختلاف فعلي في base metadata؛ الإشارة السابقة إلى `4625926...` أصبحت تاريخية/متقادمة وتم تصحيحها هنا.
+- المقارنة المباشرة من current main `31853b99...` إلى HEAD السابق `43f41feae2bf5eec38e13c325e461d7e3180805e`: 22 commits ahead / 0 behind، و7 ملفات توثيق فقط. لا ملفات تطبيق أو workflow ضمن الفرق الحالي.
+
+### exact-head CI — كل الفحوص المطلوبة ناجحة
+على HEAD السابق `43f41feae2bf5eec38e13c325e461d7e3180805e`:
+- Android pull_request #49328988370: SUCCESS — Android Lint، Debug APK، وRobolectric unit tests نجحت. Signed Release SKIPPED وفق سياسة PR.
+- Android push #49328979334: SUCCESS — Android Lint، Debug APK، وRobolectric unit tests نجحت. Signed Release SKIPPED وفق سياسة الحدث.
+- Dynamic/CodeQL #49328978467: SUCCESS — Analyze (actions) وAnalyze (java-kotlin) نجحا.
+- هذه النتائج تخص هذا الرأس السابق فقط؛ أي تعديل توثيقي لاحق ينشئ HEAD جديداً ويتطلب CI جديداً عليه.
+
+### المراجعة والقرار
+- PR #217 ما زال OPEN وغير مدمج.
+- طلب المراجعة المستقلة إلى SACM871 قائم. سجل GitHub الحالي لا يحتوي APPROVED فعالة؛ المراجعتان المسجلتان سابقاً DISMISSED. Review threads فارغة.
+- لا يوجد blocker فني أو CI ظاهر في فرق التوثيق الحالي، لكن شرط المراجعة المستقلة لم يتحقق. قرار سالم: **UNDER_PRIMARY_REVIEW — NOT MERGEABLE** حتى وصول موافقة مستقلة فعالة على آخر HEAD، ثم إتمام مراجعة سالم النهائية.
+- لا دمج الآن، ولا تغيير على main أو فروع الفريق.
+
+### الحدود
+- PR #217 توثيقي فقط؛ لا يثبت اختبارات هاتف حقيقي أو SAF/OpenList/auth/session الحية أو playback أو install/upgrade أو backup/restore الواقعية.
+- Prompt 17 يبقى NOT_STARTED والاختبارات الميدانية المذكورة NOT_RUN.
+- Public-release readiness يبقى NOT READY رغم أن visibility=public بقرار المالك؛ full-history/all-refs secret scan وLICENSE وSECURITY contact وCODEOWNERS والتحقق من CircleCI الخارجي ما زالت بوابات مفتوحة/غير متحققة.
