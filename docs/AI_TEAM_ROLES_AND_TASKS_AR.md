@@ -265,3 +265,17 @@ Prompt 17: NOT STARTED. اختبارات الجهاز الحقيقي وSAF/OpenL
 ## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
 
 [VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.
+
+
+## تحديث إغلاق طوابير الفريق — 2026-12-14
+
+- علي: `QUEUE_COMPLETE` وفق Issue #77 comment 7647411679؛ لا مهمة لاحقة مصرح بها حالياً.
+- خالد: `QUEUE_COMPLETE` وفق Issue #77 comment 7647487867؛ تسليم KH-013..KH-017 موثق. #177 و#178 محفوظتان مغلقتين دون دمج واستُبدلتا بـ#208 و#206.
+- سعود: `SAUD_SCOPE_TAKEOVER_COMPLETE` أعلنه سالم بتفويض المالك في comment 7693720973؛ لا يُنسب الإعلان إلى سعود شخصياً. #182–184 audits مدمجة، و#179–181 فروع تنفيذ تاريخية محفوظة.
+- سالم يحتفظ بقرار ACCEPTED / CHANGES_REQUIRED / REJECTED والدمج النهائي. لا كتابة على فروع المنفذين.
+
+آخر main `1838ab97a7ad5a0697141c353175529a6195f0e4`؛ Android CI #49283797063 وDynamic/CodeQL #49283795596 SUCCESS. الحالة التشغيلية الحالية في STATUS_HANDOFF_2026-12-14_AR.md.
+
+## Owner-delegated remediation authority — 2026-12-14
+
+The owner explicitly delegated Salem to repair PRs #209 and #201. This narrow exception applies only to those two branches and directly related reports/metadata. It does not authorize changes to any other agent branch. Use normal merge commits only; no rebase, force-push, or direct main writes. Full review, exact-head CI, and post-merge Main CI remain required.
