@@ -175,10 +175,11 @@ class SettingsRepositoryTest {
             .putInt(SettingsRepository.KEY_SCHEDULED_BACKUP_INTERVAL,
                 SettingsPolicy.DAILY_BACKUP_INTERVAL_MILLIS.toInt())
             .commit()
-        // Int cannot hold the daily interval, so only page-size coercion is
-        // asserted here; the truncated interval must safely disable itself.
+        // The daily interval (86,400,000 ms) fits in an Int, so numeric
+        // coercion must recover it exactly rather than disabling it.
         val settings = SettingsRepository(context).read()
         assertEquals(150, settings.pageSize)
-        assertEquals(0L, settings.scheduledBackupIntervalMillis)
+        assertEquals(SettingsPolicy.DAILY_BACKUP_INTERVAL_MILLIS,
+            settings.scheduledBackupIntervalMillis)
     }
 }
