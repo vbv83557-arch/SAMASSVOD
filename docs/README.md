@@ -175,3 +175,8 @@
 ## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
 
 [VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.
+
+
+## Latest operational handoff — 2026-12-13
+
+For current team ownership, exact PR heads, CI/CodeQL evidence, review findings, merge dependencies and Prompt 17 boundaries, see [`STATUS_HANDOFF_2026-12-13_AR.md`](STATUS_HANDOFF_2026-12-13_AR.md). This handoff is the current operational pointer and supersedes older dated status summaries where they conflict; historical records remain preserved.

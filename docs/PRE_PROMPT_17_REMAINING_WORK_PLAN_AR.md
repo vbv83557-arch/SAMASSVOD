@@ -173,3 +173,22 @@
 تُستكمل Prompts 1–5 أولاً بالتوزيع KH-013..017 / AI-029..031 / SA-001..002 وبالترتيب العام P1 ثم P2 ثم P3 ثم P4 ثم P5. تستمر المهام التي بدأت KH-003/#136 وKH-005/#146 وAI-023/#149 حتى التسليم. لا تبدأ الطوابير القديمة غير المبدوءة KH-006..012 وAI-024..026.
 
 Prompt 17 ليس مرحلة تطوير ميزات أو دمج كود جديد. هو QA/verification فقط: instrumentation/UI، هاتف فعلي، SAF/OpenList live، playback، install/upgrade، backup/restore/data preservation، signing/release artifacts. CI الآلي يظل مطلوباً في كل PR قبل ذلك. أي عيب يعاد إلى مالك المهمة الأصلية في PR مستقل.
+
+
+## تحديث الحالة التنفيذية لبوابة Prompt 17 — 2026-12-12
+
+- Prompts 0–5 ليست كلها مكتملة إنتاجياً؛ Prompt 0 مكتمل ضمن التأسيس والاختبارات الآلية، أما P1–P5 فتوجد شرائح منفذة ومقبولة/مدمجة وتسليمات مستقلة لا تزال تحت المراجعة.
+- التسليمات المفتوحة المصرح بها: AI-032/#171، KH-014/#172، KH-015/#176، KH-016/#177، KH-017/#178، وتقارير سعود READ-ONLY #182/#183/#184.
+- علي أعلن QUEUE_COMPLETE، وخالد أعلن QUEUE_COMPLETE. سعود مطالب بتحديث التقارير الثلاثة وأوصاف PR بنتائج exact-head CI الحالية ثم إعلان QUEUE_COMPLETE.
+- لا دمج قبل إغلاق طوابير الثلاثة ومراجعة سالم المستقلة. PRs التنفيذية #179/#180/#181 محفوظة تاريخياً ولا تُدمج لأنها خارج التفويض READ-ONLY.
+- Prompt 17 لم يبدأ: الجهاز الفعلي وSAF/OpenList live وplayback/install-upgrade/backup-restore/data-preservation NOT_RUN.
+
+
+## حالة التحقق والتسليم — 2026-12-13
+
+راجع [التسليم التشغيلي الموحد](STATUS_HANDOFF_2026-12-13_AR.md) لمراجع PR/CI الدقيقة. الدفعة ما زالت BATCH_MERGE_BLOCKED ولا يعني نجاح Android CI اكتمال Prompt أو قبول PR. لا تُعلن اختبارات جهاز/SAF/OpenList/playback/install-upgrade/restore؛ كلها NOT_RUN حتى Prompt 17.
+
+
+## حالة التحقق والتسليم — 2026-12-13
+
+راجع [التسليم التشغيلي الموحد](STATUS_HANDOFF_2026-12-13_AR.md) لمراجع PR/CI الدقيقة. الدفعة ما زالت BATCH_MERGE_BLOCKED ولا يعني نجاح Android CI اكتمال Prompt أو قبول PR. لا تُعلن اختبارات جهاز/SAF/OpenList/playback/install-upgrade/restore؛ كلها NOT_RUN حتى Prompt 17.
