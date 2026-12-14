@@ -340,3 +340,8 @@ This dated owner decision supersedes any older sentence in this file that makes 
 - This decision does not reactivate paused/superseded task IDs or change report/branch ownership.
 
 The binding decision is recorded in GitHub Issue #77 comment 7590368466.
+
+
+## Latest operational handoff — 2026-12-14
+
+The current handoff is `docs/STATUS_HANDOFF_2026-12-14_AR.md`. The latest main SHA is `1838ab97a7ad5a0697141c353175529a6195f0e4`; Android CI #49283797063 and Dynamic/CodeQL #49283795596 are SUCCESS on that exact SHA. Team queue closure and current PR dispositions are recorded in the handoff and Issue #77. Do not use the 2026-12-10 handoff as live state.
