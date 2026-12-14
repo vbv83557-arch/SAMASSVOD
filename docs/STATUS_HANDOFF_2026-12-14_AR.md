@@ -284,7 +284,7 @@ This is a documentation/report-only reconciliation. No production code, tests, w
 
 ### جرد PRs المفتوحة بعد الدمج
 
-- العدد الحالي: 21 PR مفتوحة. #222 مدمج ومغلق؛ #221 مغلق دون دمج. لا يوجد مرشح دمج حالي.
+- العدد الحالي بعد فتح PR #223: 22 PR مفتوحة (21 PR سابقة + PR #223 التوثيقي). #222 مدمج ومغلق؛ #221 مغلق دون دمج. لا يوجد مرشح دمج حالي.
 - #204 / SAH-005: CHANGES_REQUIRED، 43 ahead / 17 behind.
 - #205 / SAH-006: CHANGES_REQUIRED، 6 ahead / 17 behind.
 - #202 / SAH-003: HISTORICAL، 10 ahead / 17 behind.
