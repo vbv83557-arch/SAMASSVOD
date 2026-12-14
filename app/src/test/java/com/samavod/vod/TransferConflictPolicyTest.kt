@@ -70,3 +70,36 @@ class TransferConflictPolicyTest {
         }
     }
 }
+
+class TransferRenamePlannerTest {
+    @Test
+    fun suggestsSequentialNamePreservingExtension() {
+        assertEquals("movie (1).mkv",
+            TransferRenamePlanner.suggestAvailableName("movie.mkv", setOf("movie.mkv")))
+        assertEquals("movie (3).mkv",
+            TransferRenamePlanner.suggestAvailableName("movie.mkv",
+                setOf("movie.mkv", "movie (1).mkv", "MOVIE (2).MKV")))
+    }
+
+    @Test
+    fun freeNameIsReturnedUnchanged() {
+        assertEquals("new.mkv", TransferRenamePlanner.suggestAvailableName("new.mkv", setOf("old.mkv")))
+    }
+
+    @Test
+    fun handlesNoExtensionAndHiddenAndMultiDotNames() {
+        assertEquals("folder (1)", TransferRenamePlanner.suggestAvailableName("folder", setOf("folder")))
+        assertEquals(".hidden (1)", TransferRenamePlanner.suggestAvailableName(".hidden", setOf(".hidden")))
+        assertEquals("archive.tar (1).gz",
+            TransferRenamePlanner.suggestAvailableName("archive.tar.gz", setOf("archive.tar.gz")))
+    }
+
+    @Test
+    fun batchPlanningReservesEachPlannedName() {
+        assertEquals(
+            listOf("a (1).txt", "a (2).txt", "b.txt"),
+            TransferRenamePlanner.planBatchNames(
+                listOf("a.txt", "a.txt", "b.txt"), setOf("a.txt"))
+        )
+    }
+}
