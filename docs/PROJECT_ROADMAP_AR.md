@@ -765,3 +765,12 @@ Prompt 17 يبقى NOT_STARTED؛ اختبارات الجهاز الفعلي وSA
 - Repository visibility is Public by owner decision; public-release readiness remains `NOT_READY` pending full-history/all-refs secret scan, LICENSE, verified SECURITY.md contact, CODEOWNERS and external CircleCI disconnect verification.
 
 This is a documentation/report-only reconciliation. No production code, tests, workflows, teammate-owned branches or historical records were changed. Preserve all historical PRs and branches. No subsequent merge is authorized by this status update.
+
+
+## تحديث خارطة الطريق — SAH-016 / 2026-12-14 (append-only)
+
+[VERIFIED] PR #220 / SAH-015 مدمج عند `ea6a10e893b4514c9ae724e8237986323fe31925`. Android Main CI #49349453147 وDynamic/CodeQL #49349448527 نجحا على SHA نفسه. بوابة ما بعد الدمج مغلقة.
+
+لا يوجد PR مفتوح مؤهل حالياً للدمج. تُعاد #204/#205 إلى مالكها لتسوية التقارير على main الحالي وفحوص exact-head؛ #188 يبقى CHANGES_REQUIRED/متجاوزاً بعد إغلاق Prompt 18 عبر #216؛ #202 وبقية snapshots القديمة محفوظة تاريخياً. لا تستأنف فروع #179/#180/#181.
+
+المعالم غير المكتملة لم تتغير: Prompt 17 NOT_STARTED؛ اختبارات جهاز Android وSAF/OpenList/auth/session الحية وplayback وinstall/upgrade وbackup/restore الواقعية NOT_RUN؛ Public-release readiness NOT_READY إلى حين إغلاق متطلبات secret scan كامل التاريخ وLICENSE وSECURITY contact وCODEOWNERS وCircleCI disconnect. راجع تقرير SAH-016 للتصنيف الكامل.
