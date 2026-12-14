@@ -29,7 +29,7 @@ internal data class HelpGuide(
 }
 
 internal object HelpCenterCatalog {
-    const val VERSION = "2026-12-06"
+    const val VERSION = "2026-12-15"
 
     val guides = listOf(
         HelpGuide(
@@ -193,6 +193,111 @@ internal object HelpCenterCatalog {
             "لا ترسل رمز الدخول أو بيانات حساسة عند طلب الدعم.",
             "Never send an access token or sensitive data when requesting support."
         ),
+
+        HelpGuide(
+            "dashboard", "لوحة التحكم", "Dashboard",
+            "ملخص الحسابات والملفات والعمليات والتنزيلات وآخر فحص.",
+            "A summary of accounts, files, operations, downloads and the last scan.",
+            "عند فتح التطبيق لمعرفة حالة المكتبة بسرعة.",
+            "When opening the app to check library status quickly.",
+            listOf("راجع حالة اتصال الحسابات.", "تحقق من مؤشرات الملفات والعمليات.", "حدّث اللوحة بعد تغيير الحساب أو إكمال فحص."),
+            listOf("Review account connection status.", "Check file and operation indicators.", "Refresh after switching accounts or completing a scan."),
+            "حالة Offline أو Partial تعني أن البيانات المعروضة قد تكون غير كاملة.",
+            "Offline or Partial status means the shown data may be incomplete.",
+            "لا تعتبر آخر بيانات محفوظة دليلاً على اتصال الخادم الآن.",
+            "Last saved data does not prove the server is currently connected."
+        ),
+        HelpGuide(
+            "upload-manage", "الرفع وإدارة الملفات", "Upload and manage files",
+            "رفع الملفات وإعادة تسميتها ونسخها ونقلها وحذفها من مدير الملفات.",
+            "Upload, rename, copy, move and delete files from File Manager.",
+            "عند تنظيم ملفات الحساب المتصل.",
+            "When organizing files on the connected account.",
+            listOf("اتصل بالحساب وافتح المجلد الهدف.", "اختر الإجراء للملف أو العناصر المحددة.", "عند التعارض اختر الاستبدال أو التخطي أو إعادة التسمية.", "تابع النتيجة في مركز العمليات."),
+            listOf("Connect and open the target folder.", "Choose an action for the selected items.", "On conflict, choose replace, skip or rename.", "Follow the result in Operations Center."),
+            "راجع الوجهة قبل النقل بين حسابين.",
+            "Review the destination before cross-account transfers.",
+            "الحذف والاستبدال قد لا يمكن التراجع عنهما؛ تحقق من العناصر أولاً.",
+            "Delete and replace may be irreversible; verify items first."
+        ),
+        HelpGuide(
+            "scan", "فحص المكتبة", "Scan the library",
+            "بناء الفهرس المحلي أو تحديثه من بيانات ملفات الخادم الوصفية.",
+            "Build or update the local index from server file metadata.",
+            "بعد إضافة حساب أو تغيير ملفات المكتبة.",
+            "After adding an account or changing library files.",
+            listOf("اتصل بالحساب المطلوب.", "اختر فحصاً كاملاً أو تزايدياً حسب الحاجة.", "انتظر اكتمال الفحص قبل الاعتماد على النتائج."),
+            listOf("Connect to the required account.", "Choose a full or incremental scan as needed.", "Wait for completion before relying on results."),
+            "الفحص الكامل يعيد بناء الفهرس، والتزايدي يحدّث التغييرات.",
+            "A full scan rebuilds the index; incremental updates changes.",
+            "إلغاء الفحص أو فشله قد يترك الفهرس غير مكتمل.",
+            "Cancelling or failing a scan may leave the index incomplete."
+        ),
+        HelpGuide(
+            "movies", "الأفلام والمسلسلات", "Movies and series",
+            "تصفح مكتبة الفيديو المصنفة إلى أفلام ومسلسلات وحلقات.",
+            "Browse the video library classified into movies, series and episodes.",
+            "للعثور على فيلم أو حلقة من الملفات المفهرسة.",
+            "To find a movie or episode among indexed files.",
+            listOf("شغّل فحص المكتبة أولاً.", "افتح الأفلام والمسلسلات وابحث بالاسم.", "افتح المسلسل لعرض مواسمه وحلقاته."),
+            listOf("Scan the library first.", "Open Movies & Series and search by name.", "Open a series to view its seasons and episodes."),
+            "تعتمد جودة التصنيف على أسماء الملفات والمجلدات.",
+            "Classification quality depends on file and folder names.",
+            "الملفات غير المفهرسة أو ذات الأسماء الغامضة قد لا تظهر مصنفة.",
+            "Unindexed or ambiguously named files may not appear classified."
+        ),
+        HelpGuide(
+            "analytics", "التحليلات", "Analytics",
+            "مؤشرات حجم المكتبة وتوزيع الأنواع وأكبر الملفات ونشاط العمليات.",
+            "Library size, type distribution, largest files and operation activity.",
+            "لفهم استهلاك المساحة وتوزيع المحتوى.",
+            "To understand storage use and content distribution.",
+            listOf("افتح التحليلات بعد اكتمال فحص حديث.", "استخدم الفلاتر لتضييق النطاق.", "راجع وقت آخر تحديث قبل مقارنة الأرقام."),
+            listOf("Open Analytics after a recent completed scan.", "Use filters to narrow the scope.", "Check the last update time before comparing figures."),
+            "الأرقام تعكس آخر فهرس محفوظ.",
+            "Figures reflect the last saved index.",
+            "لا تُختلق اتجاهات تاريخية؛ تظهر فقط من بيانات مسجلة فعلاً.",
+            "Historical trends are never invented; they come only from recorded data."
+        ),
+        HelpGuide(
+            "compare", "مقارنة الحسابات", "Compare accounts",
+            "مقارنة فهارس حسابين لاكتشاف الملفات الناقصة أو المختلفة.",
+            "Compare two account indexes to find missing or differing files.",
+            "قبل نسخ ملفات بين خادمين أو حسابين.",
+            "Before copying files between two servers or accounts.",
+            listOf("أكمل فحص الحسابين.", "اختر الحسابين A وB.", "راجع النتائج قبل اقتراح أو تنفيذ أي نسخ."),
+            listOf("Complete scans for both accounts.", "Select accounts A and B.", "Review results before suggesting or running any copy."),
+            "المقارنة تعتمد على آخر فهرس مكتمل لكل حساب.",
+            "Comparison relies on each account's last completed index.",
+            "فهرس قديم أو غير مكتمل قد يعطي فروقاً مضللة.",
+            "A stale or incomplete index can produce misleading differences."
+        ),
+        HelpGuide(
+            "favorites", "المفضلة والحديث", "Favorites and recent",
+            "الوصول السريع إلى العناصر المفضلة وآخر ما فُتح.",
+            "Quick access to favorite items and recently opened entries.",
+            "للعودة إلى ملفات أو مجلدات تستخدمها كثيراً.",
+            "To return to files or folders you use often.",
+            listOf("أضف العنصر إلى المفضلة من خياراته.", "ابحث وفرز داخل المفضلة.", "أزل العناصر أو امسح سجل الحديث عند الحاجة."),
+            listOf("Add an item to favorites from its options.", "Search and sort within favorites.", "Remove items or clear recent history when needed."),
+            "العنصر المحذوف من الخادم قد يبقى ظاهراً حتى تحديث الفهرس.",
+            "An item deleted on the server may remain listed until the index updates.",
+            "المفضلة مرجع محلي ولا تنسخ محتوى الملف إلى الهاتف.",
+            "A favorite is a local reference; it does not copy file contents to the phone."
+        ),
+        HelpGuide(
+            "settings", "الإعدادات", "Settings",
+            "اللغة والمظهر وحجم النص والأيقونات وحجم الصفحة وتقليل الحركة والإشعارات.",
+            "Language, theme, text and icon size, page size, reduced motion and notifications.",
+            "لتخصيص مظهر التطبيق وسلوكه.",
+            "To customize the app's appearance and behavior.",
+            listOf("افتح الإعدادات من القائمة.", "اختر اللغة والمظهر، بما فيه وضع النظام.", "اضبط أحجام النص والأيقونات وحجم صفحة الملفات.", "تحقق من أثر التغيير على الشاشات."),
+            listOf("Open Settings from the menu.", "Choose language and theme, including system default.", "Adjust text/icon size and file page size.", "Verify the change's effect on screens."),
+            "وضع النظام يتبع مظهر Android الداكن أو الفاتح.",
+            "System default follows Android's dark or light appearance.",
+            "تغيير اللغة قد يعيد ترتيب الاتجاه بين RTL وLTR.",
+            "Changing language may switch layout direction between RTL and LTR."
+        ),
         HelpGuide(
             "faq", "الأسئلة الشائعة", "Frequently asked questions",
             "إجابات مختصرة عن الفهرس والاتصال والنسخ الاحتياطي.",
@@ -234,7 +339,15 @@ internal object HelpCenterCatalog {
         "accounts" to listOf("account", "connect"),
         "rules" to listOf("browse", "operations"),
         "connection-issues" to listOf("connect", "account"),
-        "faq" to listOf("offline", "backup", "connection-issues")
+        "faq" to listOf("offline", "backup", "connection-issues"),
+        "dashboard" to listOf("connect", "operations", "analytics"),
+        "upload-manage" to listOf("browse", "operations", "rules"),
+        "scan" to listOf("offline", "movies", "compare"),
+        "movies" to listOf("scan", "browse", "favorites"),
+        "analytics" to listOf("dashboard", "duplicates", "scan"),
+        "compare" to listOf("accounts", "scan", "upload-manage"),
+        "favorites" to listOf("browse", "movies", "settings"),
+        "settings" to listOf("intro", "dashboard", "favorites")
     )
 
     private val topicIcons = mapOf(
@@ -251,7 +364,15 @@ internal object HelpCenterCatalog {
         "accounts" to "👥",
         "rules" to "📋",
         "connection-issues" to "🌐",
-        "faq" to "❓"
+        "faq" to "❓",
+        "dashboard" to "🏠",
+        "upload-manage" to "🗂️",
+        "scan" to "🔎",
+        "movies" to "🎬",
+        "analytics" to "📊",
+        "compare" to "⚖️",
+        "favorites" to "⭐",
+        "settings" to "🎛️"
     )
 
     fun related(guide: HelpGuide): List<HelpGuide> {
