@@ -66,3 +66,24 @@ No direct write to main. No changes to Ali/Khaled/Saud branches. No changes to a
 - Prompt 17 NOT_STARTED؛ اختبارات الجهاز وSAF/OpenList الحية والتشغيل والترقية والاستعادة NOT_RUN.
 - المستودع Public بقرار المالك؛ Public-release readiness NOT READY حتى إتمام full-history/all-refs secret scan، واعتماد LICENSE، وتحديد جهة SECURITY.md، وCODEOWNERS، والتحقق من فصل CircleCI الخارجي.
 - لا تغييرات على applicationId أو namespace أو signing أو version أو قاعدة البيانات/ترحيلاتها أو بيانات المستخدم أو OpenList/auth/session أو RTL/اللغتين.
+
+
+## تصحيح نتائج exact-head ومراجعة PR #217 — 2026-12-14
+
+[VERIFIED] على report-bearing HEAD السابق `fbff5f12f0dbaf10f00f623548f9f14e6594bbda`:
+- Android pull_request #49326365007: SUCCESS؛ Android Lint وRobolectric Unit Tests وDebug APK نجحت. Signed Release SKIPPED وفق سياسة PR.
+- Android push #49326354401: SUCCESS؛ Lint وRobolectric وDebug APK نجحت. Signed Release SKIPPED وفق سياسة الحدث.
+- Dynamic/CodeQL #49326354469: SUCCESS؛ Analyze (actions) وAnalyze (java-kotlin) نجحا.
+- Main CI ما زال SUCCESS على exact main SHA `31853b99fcb6006dcf5512f49d7fb46b60edd727`: Android #49324600572 وDynamic/CodeQL #49324598897.
+
+### مراجعة مستقلة وحالة PR
+- فحص GitHub REST الخام للمراجعات يُظهر أن مراجعتَي SACM871 على HEAD السابق حالتهما DISMISSED؛ لا توجد موافقة APPROVED فعالة حالياً. قائمة review threads فارغة. لا يُعامل أي status normalized متعارض على أنه موافقة فعالة.
+- يلزم طلب موافقة مستقلة جديدة على آخر HEAD بعد هذا التحديث.
+- يوجد عدم اتساق في metadata الخاصة بـPR #217: base ref هو `main` لكن `base.sha` المعروض ما زال `4625926cd33ad3d0b1f60d31ffbc06297e418539`، بينما ref `main` الحالي هو `31853b99fcb6006dcf5512f49d7fb46b60edd727`.
+- المقارنة المباشرة الموثوقة بين current main `31853b99...` وHEAD `fbff5f12...` تُظهر 15 commits ahead / 0 behind و7 ملفات توثيق فقط. ملف workflow `.github/workflows/android-ci.yml` وملف SA-PUBLIC-READINESS-ADDENDUM موجودان بالفعل على main وبـblob SHA مطابق لفرع PR؛ ظهورهما ضمن قائمة ملفات PR القديمة مرتبط بقاعدة المقارنة القديمة ولا يمثل اختلافاً حالياً عن main.
+- لا دمج قبل تحديث هذا السجل، CI على الرأس الجديد، تحديث/تأكيد قاعدة PR على current main، وموافقة مستقلة فعالة على الرأس النهائي، ثم مراجعة سالم الكاملة.
+
+### حدود الاختبارات والجاهزية
+- Prompt 17: NOT_STARTED. اختبارات جهاز Android وSAF/OpenList/auth/session الحية والتشغيل والترقية والنسخ الاحتياطي/الاستعادة الواقعية: NOT_RUN.
+- Public-release readiness: NOT READY رغم أن المستودع Public بقرار المالك؛ secret scan كامل التاريخ، LICENSE، SECURITY contact، CODEOWNERS، وفصل CircleCI الخارجي لم تُغلق بعد.
+- هذه الإضافة توثيقية فقط، ولا تغيّر التطبيق أو فروع الفريق أو ثوابت الهوية والتوقيع والبيانات.
