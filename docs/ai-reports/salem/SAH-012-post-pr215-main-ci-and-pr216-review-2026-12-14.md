@@ -44,3 +44,25 @@ Decision: **CHANGES_REQUIRED — do not merge**. Comments were recorded on PR #2
 ## Scope and safety
 
 No direct write to main. No changes to Ali/Khaled/Saud branches. No changes to applicationId, namespace, signing, version, database schema/migrations, user data, OpenList/auth/session, or localization were made in this documentation-only synchronization.
+
+
+## تصحيح ما بعد الدمج — PR #216 وPR #217 (2026-12-14)
+
+### PR #216 — ACCEPTED / MERGED
+- تمت مراجعة diff كاملاً بما يشمل `.github/workflows/android-ci.yml` وتقرير Prompt 18.
+- تمت الموافقة المستقلة SACM871 على exact HEAD `96307d5fe368a79e201c015578185a0534b87281`، ولا توجد review threads مفتوحة عند قرار القبول.
+- Exact-head checks: Android PR #49323034970 SUCCESS؛ Android Push #49323009672 SUCCESS؛ Dynamic/CodeQL #49323009712 SUCCESS. Signed Release SKIPPED وفق event policy.
+- تم الدمج بطريقة Squash إلى production main عند `31853b99fcb6006dcf5512f49d7fb46b60edd727`.
+- Post-merge Android CI #49324600572 وDynamic/CodeQL #49324598897: SUCCESS على exact merge SHA نفسه.
+
+### PR #217 — مزامنة وتحديث الحالة
+- بعد دمج #216، أظهر GitHub أن فرع #217 متأخر عن main بcommit واحد: دمج #216.
+- تمت مزامنة فرع سالم بدمج عادي ثنائي الوالدين: `33b3351b29dbfdc64bb5a4ce95f01f05769c6e96`، مع الحفاظ على محتوى الفرع وإضافة ملفات main المتغيرة دون rebase/force-push.
+- تمت إضافة هذا التصحيح append-only إلى وثائق الحالة والتكليفات والأدوار والخارطة وسجل المشاكل والتقرير.
+- PR #217 يبقى مفتوحاً وغير مدمج. التغيير توثيقي فقط. يلزم CI جديد على exact report-bearing HEAD النهائي (Android PR + Push + Dynamic/CodeQL) وموافقة مستقلة SACM871 على آخر push، ثم مراجعة سالم النهائية. لا يُسمح بالدمج قبل ذلك.
+
+### الحالة المتبقية
+- Ali وKhaled: QUEUE_COMPLETE. نطاق Saud SD-006..SD-008 أُغلق بتفويض المالك عبر سالم، دون نسب تصريح إكمال شخصي إلى سعود.
+- Prompt 17 NOT_STARTED؛ اختبارات الجهاز وSAF/OpenList الحية والتشغيل والترقية والاستعادة NOT_RUN.
+- المستودع Public بقرار المالك؛ Public-release readiness NOT READY حتى إتمام full-history/all-refs secret scan، واعتماد LICENSE، وتحديد جهة SECURITY.md، وCODEOWNERS، والتحقق من فصل CircleCI الخارجي.
+- لا تغييرات على applicationId أو namespace أو signing أو version أو قاعدة البيانات/ترحيلاتها أو بيانات المستخدم أو OpenList/auth/session أو RTL/اللغتين.
