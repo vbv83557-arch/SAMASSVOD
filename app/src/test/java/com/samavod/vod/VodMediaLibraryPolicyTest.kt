@@ -93,7 +93,7 @@ class VodMediaLibraryPolicyTest {
     @Test
     fun arabicSearchFoldsDiacriticsTehMarbutaAndDigits() {
         val videos = listOf(
-            file("الحلقة ٠١.mkv", "/مسلسلات/مسلسل النُّور/الموسم 1/الحلقة ٠١.mkv"),
+            file("الحلقة ٠١ النُّور.mkv", "/مسلسلات/مسلسل النور/الموسم 1/الحلقة ٠١ النُّور.mkv"),
             file("الحلقة 02.mkv", "/مسلسلات/مسلسل النور/الموسم 1/الحلقة 02.mkv")
         )
         val report = VodScanner.analyze(videos)
