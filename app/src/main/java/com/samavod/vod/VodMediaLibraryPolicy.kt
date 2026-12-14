@@ -1,0 +1,369 @@
+package com.samavod.vod
+
+import java.util.Locale
+
+/**
+ * Pure, UI-independent policies completing the Prompt 9 media-library layer.
+ *
+ * Scope and honesty rules:
+ * - Episode search/sort inside one series operates only on the already
+ *   indexed [SeriesReport]/[FileItem] records. It performs no network or
+ *   database access and invents no metadata.
+ * - There is no `addedAt` value in [FileItem], [RemoteEntry], or the saved
+ *   inventory. Time ordering therefore uses the server/file `modified`
+ *   value only; see [VodTimeSortBasis]. Nothing here fabricates an
+ *   added date from scan time, file order, or any other proxy.
+ * - Thumbnails are only *selected/validated* here. Actually loading and
+ *   rendering an image (and any placeholder artwork) is UI work that lives
+ *   in MainActivity and is intentionally not touched by this slice.
+ */
+
+/** The only truthful time basis available for library ordering today. */
+enum class VodTimeSortBasis {
+    /** Sort by last-modified; an added-at date is not exposed by the data. */
+    LAST_MODIFIED_ONLY
+}
+
+enum class VodEpisodeSort {
+    /** Season ascending, then episode ascending; unseasoned episodes last. */
+    SEASON_EPISODE,
+
+    /** Season descending, then episode descending; unseasoned episodes last. */
+    SEASON_EPISODE_DESC,
+
+    /** Newest `modified` first; missing/unparseable dates last. */
+    LAST_MODIFIED,
+
+    /** Largest file first; rows without an indexed file last. */
+    SIZE,
+
+    /** File/episode name, case-insensitive. */
+    NAME
+}
+
+/**
+ * One episode row inside a series detail view. [file] is null when the
+ * scanner recorded the episode reference but no matching indexed file is
+ * present in the supplied episode list (the UI must show it as unavailable
+ * rather than offering playback).
+ */
+data class VodEpisodeRow(
+    val ref: EpisodeRef,
+    val file: FileItem?
+) {
+    val season: Int? get() = ref.season
+    val episode: Int get() = ref.episode
+    val isPlayableCandidate: Boolean get() = file != null && !file.isDirectory
+}
+
+/** Episodes of one season (null season = detected episode, unknown season). */
+data class VodEpisodeSeasonGroup(
+    val season: Int?,
+    val rows: List<VodEpisodeRow>
+)
+
+object VodEpisodeBrowser {
+
+    /**
+     * Builds episode rows for [card], de-duplicated by path. Seasoned
+     * episodes come from the report's season map; unseasoned ones keep a
+     * null season instead of being assigned an invented season number.
+     */
+    fun rows(card: VodSeriesCard): List<VodEpisodeRow> =
+        rows(card.report, card.episodes)
+
+    fun rows(report: SeriesReport, episodes: List<FileItem>): List<VodEpisodeRow> {
+        val byPath = episodes.filterNot { it.isDirectory }.associateBy { it.path }
+        val refs = (report.seasons.values.flatten() + report.unseasoned)
+            .distinctBy { it.path }
+        return refs.map { ref -> VodEpisodeRow(ref, byPath[ref.path]) }
+    }
+
+    /**
+     * Filters and sorts episode rows for a series detail screen.
+     *
+     * Search is Arabic/English tolerant:
+     * - case-insensitive, Arabic diacritics/tatweel ignored, ة/ه, ي/ى and
+     *   أ/إ/آ/ا folded, Arabic-Indic digits (٠١٢٣ and ۰۱۲۳) read as 0123;
+     * - every whitespace-separated token must match (AND semantics);
+     * - `S01E02`, `s1e2`, `season 1 episode 2`, `الموسم 1 الحلقة 2`, and
+     *   `حلقة 2` / `episode 2` match by season/episode number;
+     * - otherwise tokens match the episode name, file name, or path.
+     *
+     * [seasonFilter] null means all seasons; use [UNSEASONED] to show only
+     * episodes without a detected season.
+     */
+    fun browse(
+        rows: List<VodEpisodeRow>,
+        query: String = "",
+        sort: VodEpisodeSort = VodEpisodeSort.SEASON_EPISODE,
+        seasonFilter: Int? = null
+    ): List<VodEpisodeRow> {
+        val filtered = rows.filter { row ->
+            (seasonFilter == null ||
+                (if (seasonFilter == UNSEASONED) row.season == null else row.season == seasonFilter)) &&
+                matches(row, query)
+        }
+        return sort(filtered, sort)
+    }
+
+    /** Convenience overload starting from a series card. */
+    fun browse(
+        card: VodSeriesCard,
+        query: String = "",
+        sort: VodEpisodeSort = VodEpisodeSort.SEASON_EPISODE,
+        seasonFilter: Int? = null
+    ): List<VodEpisodeRow> = browse(rows(card), query, sort, seasonFilter)
+
+    /**
+     * Groups already-browsed rows by season for sectioned rendering.
+     * Groups are ordered by season ascending with the unseasoned group
+     * last; row order inside each group is preserved from the input, so a
+     * caller-chosen sort (e.g. size) is not silently undone.
+     */
+    fun groupBySeason(rows: List<VodEpisodeRow>): List<VodEpisodeSeasonGroup> =
+        rows.groupBy { it.season }
+            .entries
+            .sortedWith(compareBy<Map.Entry<Int?, List<VodEpisodeRow>>> { it.key == null }
+                .thenBy { it.key ?: Int.MAX_VALUE })
+            .map { (season, groupRows) -> VodEpisodeSeasonGroup(season, groupRows) }
+
+    /** Distinct detected seasons, ascending; empty when none were detected. */
+    fun seasons(rows: List<VodEpisodeRow>): List<Int> =
+        rows.mapNotNull { it.season }.distinct().sorted()
+
+    fun hasUnseasoned(rows: List<VodEpisodeRow>): Boolean = rows.any { it.season == null }
+
+    fun sort(rows: List<VodEpisodeRow>, sort: VodEpisodeSort): List<VodEpisodeRow> =
+        when (sort) {
+            VodEpisodeSort.SEASON_EPISODE -> rows.sortedWith(
+                compareBy<VodEpisodeRow> { it.season == null }
+                    .thenBy { it.season ?: Int.MAX_VALUE }
+                    .thenBy { it.episode }
+                    .thenBy { it.ref.path }
+            )
+            VodEpisodeSort.SEASON_EPISODE_DESC -> rows.sortedWith(
+                compareBy<VodEpisodeRow> { it.season == null }
+                    .thenByDescending { it.season ?: Int.MIN_VALUE }
+                    .thenByDescending { it.episode }
+                    .thenBy { it.ref.path }
+            )
+            VodEpisodeSort.LAST_MODIFIED -> rows.sortedWith(
+                compareByDescending<VodEpisodeRow> {
+                    VodLibraryPresentation.modifiedMillis(it.file?.modified) ?: Long.MIN_VALUE
+                }.thenBy { it.season == null }
+                    .thenBy { it.season ?: Int.MAX_VALUE }
+                    .thenBy { it.episode }
+                    .thenBy { it.ref.path }
+            )
+            VodEpisodeSort.SIZE -> rows.sortedWith(
+                compareByDescending<VodEpisodeRow> { it.file?.size?.coerceAtLeast(0L) ?: -1L }
+                    .thenBy { it.season == null }
+                    .thenBy { it.season ?: Int.MAX_VALUE }
+                    .thenBy { it.episode }
+                    .thenBy { it.ref.path }
+            )
+            VodEpisodeSort.NAME -> rows.sortedWith(
+                compareBy<VodEpisodeRow> { normalize(it.file?.name ?: it.ref.name) }
+                    .thenBy { it.ref.path }
+            )
+        }
+
+    fun matches(row: VodEpisodeRow, query: String): Boolean {
+        val normalizedQuery = normalize(query)
+        if (normalizedQuery.isBlank()) return true
+
+        // Structured season/episode queries match numerically, so "S1E2"
+        // does not accidentally match a path containing those characters
+        // for a different episode.
+        seasonEpisodeQuery(normalizedQuery)?.let { (season, episode) ->
+            return (season == null || row.season == season) && row.episode == episode
+        }
+
+        val haystack = normalize(
+            listOfNotNull(row.ref.name, row.file?.name, row.file?.path, row.ref.path)
+                .joinToString(" ")
+        )
+        return normalizedQuery.split(' ').filter { it.isNotBlank() }.all { token ->
+            haystack.contains(token)
+        }
+    }
+
+    /**
+     * Normalizes text for search comparison only; never mutate or display
+     * the normalized form as if it were the real title.
+     */
+    fun normalize(raw: String): String {
+        val builder = StringBuilder(raw.length)
+        for (ch in raw.lowercase(Locale.ROOT)) {
+            when {
+                ch in '٠'..'٩' -> builder.append('0' + (ch - '٠'))
+                ch in '۰'..'۹' -> builder.append('0' + (ch - '۰'))
+                ch == 'ـ' -> Unit // tatweel
+                ch in 'ً'..'ٟ' || ch == 'ٰ' -> Unit // Arabic diacritics
+                ch == 'أ' || ch == 'إ' || ch == 'آ' -> builder.append('ا')
+                ch == 'ة' -> builder.append('ه')
+                ch == 'ى' -> builder.append('ي')
+                ch == 'ؤ' -> builder.append('و')
+                ch == 'ئ' -> builder.append('ي')
+                ch == '_' || ch == '.' || ch == '-' -> builder.append(' ')
+                else -> builder.append(ch)
+            }
+        }
+        return builder.toString().replace(Regex("\\s+"), " ").trim()
+    }
+
+    private val compactSeasonEpisode = Regex("""^s(\d{1,2}) ?e(\d{1,3})$""")
+    private val wordSeasonEpisode = Regex(
+        """^(?:season|الموسم|موسم) ?(\d{1,2}) (?:episode|ep|الحلقه|حلقه) ?(\d{1,3})$"""
+    )
+    private val episodeOnly = Regex("""^(?:episode|ep|الحلقه|حلقه) ?(\d{1,3})$""")
+
+    /** Returns (season?, episode) for structured queries, else null. */
+    private fun seasonEpisodeQuery(normalizedQuery: String): Pair<Int?, Int>? {
+        compactSeasonEpisode.matchEntire(normalizedQuery)?.let {
+            return it.groupValues[1].toInt() to it.groupValues[2].toInt()
+        }
+        wordSeasonEpisode.matchEntire(normalizedQuery)?.let {
+            return it.groupValues[1].toInt() to it.groupValues[2].toInt()
+        }
+        episodeOnly.matchEntire(normalizedQuery)?.let {
+            return null to it.groupValues[1].toInt()
+        }
+        return null
+    }
+
+    /** Pass as seasonFilter to show only episodes with no detected season. */
+    const val UNSEASONED: Int = -1
+}
+
+enum class VodThumbnailKind { MOVIE, SERIES, EPISODE, VIDEO }
+
+enum class VodThumbnailPlaceholderReason {
+    /** No thumbnail value exists in the indexed record. */
+    MISSING,
+
+    /** A value exists but is not a safe loadable http(s) URL. */
+    INVALID_URL,
+
+    /** The item is a directory; library artwork does not apply. */
+    DIRECTORY
+}
+
+/**
+ * Decision the UI renders: either load [Remote.url], or draw a placeholder.
+ * [Placeholder.initials] is derived from the real title (never invented
+ * artwork/metadata) so the placeholder stays identifiable offline.
+ */
+sealed interface VodThumbnailDecision {
+    data class Remote(val url: String, val kind: VodThumbnailKind) : VodThumbnailDecision
+    data class Placeholder(
+        val kind: VodThumbnailKind,
+        val reason: VodThumbnailPlaceholderReason,
+        val initials: String
+    ) : VodThumbnailDecision
+}
+
+object VodThumbnailPolicy {
+
+    /**
+     * Validates a raw OpenList `thumb` value. Only absolute http/https URLs
+     * are loadable as-is. A root-relative value ("/...") is joined onto
+     * [baseUrl] when a valid http/https base is supplied; without one it is
+     * rejected rather than guessed. Other schemes (file:, data:,
+     * javascript:, content:) and values containing whitespace/control
+     * characters are rejected.
+     */
+    fun validUrl(rawThumbnail: String?, baseUrl: String? = null): String? {
+        val raw = rawThumbnail?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        if (raw.any { it.isWhitespace() || it.isISOControl() }) return null
+        if (raw.startsWith("http://", ignoreCase = true) ||
+            raw.startsWith("https://", ignoreCase = true)
+        ) {
+            val afterScheme = raw.substringAfter("://")
+            // Require a non-empty host; reject "https:///path" style values.
+            val host = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+            return raw.takeIf { host.isNotBlank() }
+        }
+        if (raw.startsWith("/") && !raw.startsWith("//")) {
+            val base = baseUrl?.trim()?.trimEnd('/').orEmpty()
+            if ((base.startsWith("http://", ignoreCase = true) ||
+                    base.startsWith("https://", ignoreCase = true)) &&
+                base.none { it.isWhitespace() || it.isISOControl() }
+            ) {
+                return base + raw
+            }
+            return null
+        }
+        return null
+    }
+
+    /** Thumbnail decision for a single movie/video file. */
+    fun forFile(
+        item: FileItem,
+        kind: VodThumbnailKind = VodThumbnailKind.MOVIE,
+        baseUrl: String? = null
+    ): VodThumbnailDecision {
+        if (item.isDirectory) {
+            return VodThumbnailDecision.Placeholder(
+                kind, VodThumbnailPlaceholderReason.DIRECTORY, initials(item.name)
+            )
+        }
+        val url = validUrl(item.thumbnail, baseUrl)
+        return if (url != null) {
+            VodThumbnailDecision.Remote(url, kind)
+        } else {
+            VodThumbnailDecision.Placeholder(
+                kind,
+                if (item.thumbnail.isNullOrBlank()) {
+                    VodThumbnailPlaceholderReason.MISSING
+                } else {
+                    VodThumbnailPlaceholderReason.INVALID_URL
+                },
+                initials(VodLibraryPresentation.title(item.name).ifBlank { item.name })
+            )
+        }
+    }
+
+    /**
+     * Thumbnail decision for a series card: the first episode (season,
+     * then episode order; unseasoned last) carrying a valid thumbnail wins,
+     * so the choice is deterministic across refreshes. When no episode has
+     * a usable thumbnail the card gets a placeholder from the series title.
+     */
+    fun forSeries(card: VodSeriesCard, baseUrl: String? = null): VodThumbnailDecision {
+        val ordered = VodEpisodeBrowser.browse(card, sort = VodEpisodeSort.SEASON_EPISODE)
+        var sawInvalid = false
+        for (row in ordered) {
+            val file = row.file ?: continue
+            val url = validUrl(file.thumbnail, baseUrl)
+            if (url != null) return VodThumbnailDecision.Remote(url, VodThumbnailKind.SERIES)
+            if (!file.thumbnail.isNullOrBlank()) sawInvalid = true
+        }
+        return VodThumbnailDecision.Placeholder(
+            VodThumbnailKind.SERIES,
+            if (sawInvalid) {
+                VodThumbnailPlaceholderReason.INVALID_URL
+            } else {
+                VodThumbnailPlaceholderReason.MISSING
+            },
+            initials(card.report.title)
+        )
+    }
+
+    /**
+     * Up to two initials from the real title: first letters of the first
+     * two words, or the first two letters of a single word. Falls back to
+     * "?" for titles without letters/digits.
+     */
+    fun initials(title: String): String {
+        val words = title.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotBlank() }
+        if (words.isEmpty()) return "?"
+        return if (words.size == 1) {
+            words[0].take(2).uppercase(Locale.ROOT)
+        } else {
+            (words[0].take(1) + words[1].take(1)).uppercase(Locale.ROOT)
+        }
+    }
+}
