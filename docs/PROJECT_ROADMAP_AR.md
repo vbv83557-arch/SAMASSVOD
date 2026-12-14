@@ -632,3 +632,10 @@ Salem remains the sole ACCEPTED / CHANGES_REQUIRED / REJECTED and merge decision
 - Preserve PR #188's useful workflow hardening (immutable action SHAs, least-privilege job permissions, checkout credential persistence disabled, fork artifact upload restriction, shorter debug artifact retention, and always-run release keystore cleanup). Reconcile the branch against current main without dropping these controls; then obtain independent review and exact-final-head CI.
 - Public readiness remains NOT READY. Repository remains PRIVATE. Full-history/all-refs secret scanning, owner-approved LICENSE, verified SECURITY.md reporting contact, CODEOWNERS mapping, and external CircleCI disconnect verification remain open/not verified as applicable. Prompt 17 physical-device/live SAF/OpenList/auth/session/playback/install/restore QA remains NOT_RUN.
 - No additional PR was merged in this cycle. The next merge still requires an independent full-diff review and exact-head checks, followed by Main CI on that merge SHA before another merge.
+
+
+## Owner decision correction — repository visibility (2026-12-14)
+
+[VERIFIED] The repository owner explicitly confirmed that changing SAMASSVOD to **Public** was intentional. GitHub's repository API reports `private=false` / `visibility=public`; this matches the owner's decision. Any earlier statement in this document saying the repository remains PRIVATE is superseded by this correction.
+
+This visibility decision does **not** mean public-release readiness is complete. Full-history/all-refs secret scanning remains NOT RUN; LICENSE ownership/selection, verified SECURITY.md reporting contact, CODEOWNERS mapping, and external CircleCI disconnect verification remain open or not verified. Prompt 17 physical-device and live-service QA remains NOT_RUN. Do not claim these gates passed based only on repository visibility or CI.
