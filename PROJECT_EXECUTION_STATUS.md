@@ -790,3 +790,14 @@ Production main لا يزال `668ec83928a0dcf7e522b9e0d98eae6942281d70`; لم �
 - Latest KH-017 report-bearing HEAD: `6afd35306961da34036f1cb2da1bf0ccb41cdce0`. Android PR #49182882229 وPush #49182877013 وDynamic #49182877289 كانت IN_PROGRESS/QUEUED عند آخر قراءة؛ لا PASS مدعى.
 - SAH-005 docs predecessor HEAD `d60d73d6dda5b8d3277d85ad7132f1429dc004a9`: Android PR #49182691094 SUCCESS، Push #49182688876 SUCCESS، Dynamic #49182688959 IN_PROGRESS. هذا لا يثبت أي commit وثائقي لاحق.
 - لا merge إلى main. جميع تقارير وفروع التاريخ محفوظة، وPrompt 17 live/device checks تبقى NOT_RUN.
+
+
+## تحديث سالم — نتائج مراجعة الدفعة على exact HEADs (2026-12-14)
+
+- خط الإنتاج لم يتغير: main `668ec83928a0dcf7e522b9e0d98eae6942281d70`؛ لا merge جديد.
+- ACCEPTED: #171 (presentation فقط)، #176، #177، #200، #203. جميع تشغيلات Android PR/Push وDynamic/CodeQL على الرؤوس المذكورة في تقرير SAH-005 ناجحة.
+- CHANGES_REQUIRED: #178 بسبب 6 Unit test failures موثقة في artifact #16704449241 (5 أخطاء child parent في drawer integration وواحد tag count assertion)؛ و#201 بسبب عدم اتساق inventory_fingerprints في مسار Path Scan وتأثيره المحتمل على SMART.
+- #204: Android PR #49183170223 وPush #49183164022 فشلا على exact HEAD `647cb371e76d17235611e17f08d2d0d188187232` بسبب HTTP 429 من Maven Central؛ Dynamic #49183164263 SUCCESS. يلزم rerun بعد تفعيل SAH-004.
+- #202 report-only exact HEAD `eab169bf6172fe89ccb5fd770b92929a3c4684bd`: Android PR/Push/Dynamic SUCCESS.
+- إغلاق طابور علي وخالد موثق؛ تأكيد سعود الشخصي ما زال مطلوباً لأن سجل الإغلاق الحالي تحت حساب مالك المستودع.
+- لا دمج حتى إغلاق findings وتأكيد الطوابير واكتمال CI على exact HEADs. Prompt 17 لم يبدأ؛ اختبارات الجهاز وSAF/OpenList الحية والوسائط والترقية/الاستعادة الواقعية NOT_RUN.
