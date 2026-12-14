@@ -28,3 +28,10 @@
 - Ali: QUEUE_COMPLETE.
 - Khaled: QUEUE_COMPLETE.
 - Saud SD-006..SD-008 scope: closed under Salem's owner delegation; not attributed as Saud's personal declaration.
+
+
+## Owner decision correction — repository visibility (2026-12-14)
+
+[VERIFIED] The repository owner explicitly confirmed that changing SAMASSVOD to **Public** was intentional. GitHub's repository API reports `private=false` / `visibility=public`; this matches the owner's decision. Any earlier statement in this document saying the repository remains PRIVATE is superseded by this correction.
+
+This visibility decision does **not** mean public-release readiness is complete. Full-history/all-refs secret scanning remains NOT RUN; LICENSE ownership/selection, verified SECURITY.md reporting contact, CODEOWNERS mapping, and external CircleCI disconnect verification remain open or not verified. Prompt 17 physical-device and live-service QA remains NOT_RUN. Do not claim these gates passed based only on repository visibility or CI.
