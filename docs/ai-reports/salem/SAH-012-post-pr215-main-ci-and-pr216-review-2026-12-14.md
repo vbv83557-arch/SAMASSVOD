@@ -121,3 +121,17 @@ The final status refresh also appends current operational pointers to `AGENTS.md
 The current PR #217 diff therefore contains nine files total: the two agent-guidance files, six operational status/roadmap/assignment documents, and this Salem report. All nine changes are documentation-only and append-only; the current compare shows zero deletions and no application, test, workflow, database, signing, identity, OpenList/auth/session, user-data, or localization changes.
 
 The current report-bearing commit must receive fresh Android PR + Push + Dynamic/CodeQL checks on its exact HEAD. No prior-head CI result is transferable. PR #217 remains unmerged pending those checks, active independent approval on the latest push, and Salem's final review.
+
+## Post-merge verification — PR #217 / SAH-012 (2026-12-14)
+
+[VERIFIED] Production `main` points to exact merge commit `e87c3bb8117d4a7cf35d666d37922a736c920253`; comparison from that commit to `main` is identical (0 ahead / 0 behind).
+
+- Android Main CI run [#49333764436](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49333764436): SUCCESS on exact SHA `e87c3bb8117d4a7cf35d666d37922a736c920253`. Scope guard, Android Lint, Robolectric unit tests, Debug APK, Signed Release APK, signing-material cleanup and artifact uploads all succeeded.
+- Dynamic/CodeQL run [#49333759990](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49333759990): SUCCESS on the same exact SHA; Analyze (actions) and Analyze (java-kotlin) both succeeded.
+- Artifacts from Android Main CI: Debug `samavod-debug-e87c3bb8117d4a7cf35d666d37922a736c920253` (4,029,979 bytes); Release `samavod-release-e87c3bb8117d4a7cf35d666d37922a736c920253` (2,747,649 bytes). Both were reported unexpired at verification time.
+- PR #217 / SAH-012 remains ACCEPTED and MERGED. No additional PR was merged in this checkpoint.
+- Team state remains Ali `QUEUE_COMPLETE`, Khaled `QUEUE_COMPLETE`, Saud SD-006..SD-008 `SAUD_SCOPE_TAKEOVER_COMPLETE` under owner delegation (not a personal declaration by Saud).
+- Prompt 17 remains `NOT_STARTED`; physical-device Android, live SAF/OpenList/auth/session, playback, install/upgrade and real backup/restore remain `NOT_RUN`.
+- Repository visibility is Public by owner decision; public-release readiness remains `NOT_READY` pending full-history/all-refs secret scan, LICENSE, verified SECURITY.md contact, CODEOWNERS and external CircleCI disconnect verification.
+
+This is a documentation/report-only reconciliation. No production code, tests, workflows, teammate-owned branches or historical records were changed. Preserve all historical PRs and branches. No subsequent merge is authorized by this status update.
