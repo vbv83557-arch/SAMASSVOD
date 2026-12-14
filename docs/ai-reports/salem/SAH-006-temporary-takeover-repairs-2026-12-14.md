@@ -136,3 +136,34 @@ The earlier paragraph above describes the predecessor head `972f64f3687186a3df83
 - Android PR #49270030684 and Android Push #49270023901 were IN_PROGRESS when checked. No result is claimed for either run in this historical snapshot.
 - This correction creates another report-bearing commit. All checks must be verified again on its resulting exact SHA; predecessor results are not inherited.
 
+
+
+---
+
+## Final exact-head reconciliation — 2026-12-14 (append-only)
+
+### SAH-006 / this report
+- Previous report-bearing HEAD: `b5f4280f6b2adb3902a1e0a43583c020c7918167`.
+- Android PR #49270289219: SUCCESS.
+- Android Push #49270280388: SUCCESS.
+- Dynamic/CodeQL #49270280785: SUCCESS on the same exact HEAD.
+- Signed Release: SKIPPED by pull_request policy.
+- This append-only update creates a new report-bearing HEAD; no predecessor check is carried forward.
+
+### SAH-005 / PR #204
+- Current pre-reconciliation HEAD: `453e0422905830c1e01ffff71b5b3c894dcf8cc0`.
+- Android PR #49270868739: SUCCESS.
+- Android Push #49270858322: SUCCESS.
+- Dynamic/CodeQL #49270858164: SUCCESS on the same exact HEAD.
+- A further append-only documentation reconciliation was committed to the SAH-005 branch; its new exact-head checks are pending and must be verified separately.
+
+### Batch disposition
+- ACCEPTED: #171 (presentation component only), #176, #177, #178, #200, #201, #203.
+- #202 is a Salem report-only review record.
+- #204 is Salem's append-only project-documentation reconciliation.
+- #205 is Salem's report-only takeover record.
+- #178 remains dependent on #171: merge #171 first; after Main CI succeeds, the #178 owner must normal-sync main and rerun exact-head Android PR/Push/Dynamic before its merge.
+- Team closure remains Ali QUEUE_COMPLETE (#77 comment 7647411679), Khaled QUEUE_COMPLETE (#77 comment 7647487867), and owner-delegated Saud scope takeover (#77 comment 7693720973). Preserve historical #179/#180/#181 branches.
+- Production main remains `668ec83928a0dcf7e522b9e0d98eae6942281d70`; no merge occurred in this checkpoint.
+
+Prompt 17 physical-device Android, live SAF/OpenList, playback, install/upgrade, and real backup/restore remain NOT_RUN. No local Gradle or device test is claimed.
