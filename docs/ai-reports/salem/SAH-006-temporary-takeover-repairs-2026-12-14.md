@@ -106,3 +106,16 @@ Previous implementation/report HEAD `956b32c191264352fd8516c1ffdc1ab15e3cc323` p
 
 ### Merge gate
 No merge is authorized by this report alone. Review the complete diffs and exact-head checks for every PR; merge one PR at a time and wait for Main CI success after each merge. Respect the dependency #171 before #178. Prompt 17 real-device/live SAF/OpenList/playback/install-upgrade/backup-restore remains NOT_RUN.
+
+
+---
+
+## Reconciliation of latest report-bearing commit and CI — 2026-12-14 (append-only)
+
+- The report-bearing branch HEAD immediately before this appendix was `3e48141df831d0bb3671f228b4708f38f729da8c`.
+- Android PR workflow run #49266089122: SUCCESS on that exact SHA.
+- Android Push workflow run #49266082623: SUCCESS on that exact SHA.
+- I could not verify a Dynamic Analysis / CodeQL run matching that exact SHA from the workflow-run evidence currently retrievable. Its state is **NOT_VERIFIED**, not PASS.
+- This appendix changes the report and therefore creates a new report-bearing HEAD. The Android PR/Push and any Dynamic/CodeQL evidence must be checked again against the resulting SHA; no predecessor result is carried forward.
+- No local Gradle build, physical-device test, live SAF/OpenList test, playback, install/upgrade, or real backup/restore test is claimed. Prompt 17 remains NOT_RUN for those items.
+- No production `main` edit, merge, force-push, or historical branch/report deletion was performed.
