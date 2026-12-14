@@ -295,3 +295,11 @@ docs/ai-reports/khaled/KH-017-prompt-5-more-hub.md               (هذا الم�
 - Added a regression assertion that the returned production hub root has no existing parent. Existing DashboardMoreUiTest exercises the actual More drawer integration.
 - Exact report-bearing HEAD: pending CI-triggered commit result below. Android PR/Push and CodeQL have not yet been re-run on this report-bearing HEAD.
 - Local Gradle was not run; no local test success is claimed. Prompt 17 device/live QA remains NOT_RUN.
+
+## Salem CI failure diagnosis and regression-test repair — 2026-12-14
+
+- Android PR and Push CI both failed on exact HEAD `56d9b705b6c82c7318177c88a1beb7c6863ef6ce`; CodeQL passed. Inspection of the full test source found stale selectors in `MoreHubUiRendererTest`: card views were still queried with the former `more-hub-feature-*` prefix after production cards moved to the dedicated `more-hub-card-*` namespace. Child title/description/status tags intentionally remain `more-hub-feature-*`.
+- Updated only the card selectors in the renderer tests to use `MoreHubUiRenderer.CARD_TAG_PREFIX`; child-view selectors were preserved. This keeps the unique card-tag fix and aligns tests with the production contract.
+- Repair commit: `0b21a471517c545df1ad15221e51f4d5ed358143`.
+- New exact-head Android PR/Push and CodeQL are required. No success is claimed until all finish.
+- Local Gradle was not run. Device/live SAF/OpenList/playback/install/restore remain NOT_RUN for Prompt 17.
