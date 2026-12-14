@@ -749,3 +749,21 @@ Prompt 17 لا يزال NOT STARTED؛ Android device وSAF/OpenList live وplayb
 ### SAH-005 report reference — 2026-12-14 (append-only)
 
 تقرير سالم التفصيلي لهذه المراجعة: `docs/ai-reports/salem/SAH-005-post-sd007-doc-sync-2026-12-14.md`، على فرع `ai/salem/SAH-005-post-sd007-doc-sync` وضمن PR #204. لا تُنسب نتائج CI على predecessor إلى report-bearing HEAD أحدث.
+
+ 
+## تحديث التنفيذ بعد تسوية الفروع — 2026-12-14 (append-only)
+
+Production main لا يزال `668ec83928a0dcf7e522b9e0d98eae6942281d70`; لم يحدث merge جديد إلى main.
+
+| PR | المهمة | Exact report-bearing HEAD | الحالة الحالية |
+|---|---|---|---|
+| #171 | AI-032 | `3fa7dfe0e8ba3a907b06ef1ce04826d88dd0d33e` | main sync مكتمل؛ CI PR/Push/CodeQL قيد التنفيذ؛ قبول presentation component فقط لا يعني تكامل Prompt 5 |
+| #176 | KH-015 | `ceea153be03e14b40f19e1130bf338303665e274` | main sync مكتمل؛ CI PR/Push/CodeQL قيد الانتظار |
+| #177 | KH-016 | `fe66b254f484fb2e3ffb5461ba4d465297552e00` | main sync مكتمل؛ CI PR/Push/CodeQL قيد الانتظار |
+| #178 | KH-017 | `b0ada755e9d39cd51885c50a1f9034993984220b` | CHANGES_REQUIRED: تكامل renderer الإنتاجي مع AI-032 ينتظر بوابة دمج #171 |
+| #200 | SD-008 | `4b593b6bb17585865683195d5eaf1ded6a65cfd1` | report reconciliation مكتمل؛ CI PR/Push/CodeQL قيد التنفيذ/الانتظار |
+| #201 | SD-006 | `9acc6eef63b0d4ccd729b8869218834d4351dd01` | main sync وreport reconciliation مكتملان؛ CI PR/Push/CodeQL قيد الانتظار |
+| #202 | SAH-003 | `eab169bf6172fe89ccb5fd770b92929a3c4684bd` | report synced؛ CI PR/Push/CodeQL قيد التنفيذ/الانتظار |
+| #203 | SAH-004 | `130bacf75cce1b2fb53551d30e4f412886e7132f` | retry narrowed to known MavenArtifactFetcher IOException; main sync complete; CI in progress |
+
+لا تُنقل نتائج CI من رؤوس سابقة إلى الرؤوس أعلاه. لا merge حتى اكتمال exact-head checks والمراجعة المستقلة. Prompt 17 live/device checks تبقى NOT_RUN.
