@@ -743,3 +743,16 @@ The owner explicitly delegated Salem to repair PR #209 and PR #201. This narrow 
 - No local Gradle result or live/device result is claimed by this documentation reconciliation.
 
 Salem remains the sole ACCEPTED / CHANGES_REQUIRED / REJECTED and merge decision authority. After any later merge, wait for Main CI on its exact merge SHA before the next merge.
+
+
+## Salem live status — PR #187 post-merge and Prompt 18 gate (2026-12-14)
+
+- Production `main` is `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`, the squash merge of PR #187. PR #187 was accepted only for its bounded preventive `.gitignore` hardening; it does not prove that tracked/history secrets are absent or rotate credentials.
+- Post-merge Android CI run [#49302440141](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49302440141) completed SUCCESS on this exact main SHA. Both jobs passed: Unit tests and debug APK; Signed release APK.
+- Post-merge Dynamic/CodeQL run [#49302438395](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49302438395) completed SUCCESS on the same exact SHA. Analyze (java-kotlin) and Analyze (actions) passed.
+- Team batch gate: Ali and Khaled are recorded QUEUE_COMPLETE; Saud SD-006..SD-008 scope was closed under Salem's owner delegation, not represented as Saud's personal declaration. Preserve all historical branches/reports.
+- PR #188 / Prompt 18 remains OPEN and Draft, decision CHANGES_REQUIRED. Its head `85b0cfdedda7e2574850898934c286cf9a32980e` is based on `e73fa2e2ff26929c93de28d26a4d71dececdebb7`, and diverges from current main by 6 commits ahead / 19 behind (merge-base remains the old base). No independent review is recorded.
+- Exact-head Android run [#48989498545](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48989498545) failed before runner allocation (`runner_id: 0`, empty steps, no retrievable job log). This is NOT an Android test/build failure diagnosis, but it is also NOT a passing validation. No Lint, Robolectric, Debug APK or Release result is claimed for PR #188.
+- Preserve PR #188's useful workflow hardening (immutable action SHAs, least-privilege job permissions, checkout credential persistence disabled, fork artifact upload restriction, shorter debug artifact retention, and always-run release keystore cleanup). Reconcile the branch against current main without dropping these controls; then obtain independent review and exact-final-head CI.
+- Public readiness remains NOT READY. Repository remains PRIVATE. Full-history/all-refs secret scanning, owner-approved LICENSE, verified SECURITY.md reporting contact, CODEOWNERS mapping, and external CircleCI disconnect verification remain open/not verified as applicable. Prompt 17 physical-device/live SAF/OpenList/auth/session/playback/install/restore QA remains NOT_RUN.
+- No additional PR was merged in this cycle. The next merge still requires an independent full-diff review and exact-head checks, followed by Main CI on that merge SHA before another merge.
