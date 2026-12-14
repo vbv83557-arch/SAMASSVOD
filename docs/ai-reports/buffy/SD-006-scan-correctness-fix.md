@@ -164,3 +164,18 @@ publication, the 30,000-item safety limit, stale-cache refusal, and SMART finger
 - The checks above all target the same exact HEAD. They validate the CI build/test scope only; they do not represent live OpenList/SAF or physical-device QA.
 - This reconciliation creates a new report-bearing commit; fresh exact-head CI is required for that resulting HEAD. No PASS is claimed for the new report-bearing HEAD until those runs complete.
 - Review disposition: implementation diff and regression tests reviewed; awaiting fresh exact-head CI on the report-bearing commit. No merge performed.
+
+
+---
+
+## Salem owner-delegated remediation — current-main reconciliation and failure-path coverage (2026-12-14)
+
+- **Authority:** The repository owner explicitly delegated Salem to remediate PR #201 and PR #209. This is limited to these two PRs and their directly related reports/metadata.
+- **Current production main synchronized:** `1ad2a863bebfdd3d4433cb289259f26b1946b9b5`.
+- **Normal merge-only synchronization:** PR #210 merged `1838ab97a7ad5a0697141c353175529a6195f0e4` into this task branch at `e6af6c19b9299e36009fe7b4ac36750483063a5d`; after PR #209 was merged to main, PR #211 merged the resulting current main at `1ad2a863bebfdd3d4433cb289259f26b1946b9b5` into this task branch at `707435af75d8b1176290f3bca031112fc023406c`. Both were ordinary merge commits. No rebase or force-push was used.
+- **Additional regression coverage:** `RemoteScanPathPruneTest` now verifies that a traversal failure after partial checkpoint collection leaves the previously published inventory and root/sibling folder fingerprints unchanged. It also verifies that the database publication API rejects checkpoint rows outside the requested root without mutating inventory or fingerprints. The earlier helper-only test was replaced; the real scanner success/cancellation tests remain.
+- **Data-safety review:** Path Scan publication remains one SQLite transaction for inventory and item/folder fingerprints. It retains the scanned root row, preserves sibling roots, removes stale/orphan fingerprints only within the selected root, and rejects out-of-root checkpoint content. No schema version or migration change was made.
+- **Compatibility review:** No change to applicationId, namespace, signing, version, OpenList API/auth/session, account credentials, or persisted user-data formats. The current task diff remains limited to the seven SD-006 files.
+- **Local verification:** NOT_RUN; no local Gradle/JDK test result is claimed. The exact report-bearing HEAD is verified through the Android PR + Push and Dynamic/CodeQL checks linked in PR #201 after this append-only report update.
+- **Live verification:** Physical Android device, live SAF provider, live OpenList/auth/session, playback, install/upgrade, and real backup/restore remain NOT_RUN until Prompt 17.
+- **Disposition:** No self-acceptance and no merge by the implementer. Salem retains the independent final review and merge decision.
