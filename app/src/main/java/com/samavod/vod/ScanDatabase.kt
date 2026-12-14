@@ -256,6 +256,81 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 21) {
     fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.beginTransaction();try{db.delete("remote_inventory","account_url=?",arrayOf(account));items.forEach{item->db.insertWithOnConflict("remote_inventory",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)};db.setTransactionSuccessful()}finally{db.endTransaction()}}
     /** Commit only a fully fetched inventory. A failed or cancelled scan never touches the live index. */
     @Synchronized fun commitRemoteScan(account:String,items:List<FileItem>,replace:Boolean,folderFingerprints:Map<String,String> = emptyMap()):InventoryDiff{val db=writableDatabase;val before=remoteInventory(account).associateBy{it.path};val seen=items.mapTo(HashSet()){it.path};var changed=0;var added=0;var deleted=0;db.beginTransaction();try{db.delete("scan_stage","account_url=?",arrayOf(account));val now=System.currentTimeMillis();items.forEach{item->val fp=inventoryFingerprint(item);val old=before[item.path];if(old==null)added++ else if(inventoryFingerprint(old)!=fp)changed++;val v=ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",now)};db.insertWithOnConflict("scan_stage",null,v,SQLiteDatabase.CONFLICT_REPLACE)};deleted=if(replace)before.keys.count{it !in seen} else 0;if(replace)db.delete("remote_inventory","account_url=?",arrayOf(account));db.execSQL("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned) SELECT account_url,path,name,is_dir,size,modified,mime,hash,scanned FROM scan_stage WHERE account_url=?",arrayOf(account));db.delete("inventory_fingerprints","account_url=?",arrayOf(account));items.forEach{item->db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("fingerprint",inventoryFingerprint(item));put("algorithm","SAMAVOD-META-SHA256-v1");put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};folderFingerprints.forEach{(path,fingerprint)->db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path","folder:$path");put("fingerprint",fingerprint);put("algorithm","SAMAVOD-FOLDER-META-SHA256-v1");put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};db.delete("scan_stage","account_url=?",arrayOf(account));db.setTransactionSuccessful()}finally{db.endTransaction()};return InventoryDiff(added,changed,deleted)}
+    /**
+     * Atomically replaces one completed Path Scan root and its inventory/folder fingerprints.
+     * Rows and fingerprints outside the requested root are preserved. The root directory row
+     * itself is preserved for compatibility with the previous Path Scan pruning behavior.
+     */
+    @Synchronized fun commitRemotePathScan(
+        account:String,
+        root:String,
+        items:List<FileItem>,
+        folderFingerprints:Map<String,String>
+    ):InventoryDiff{
+        val normalizedRoot=root.trim().trimEnd('/').ifBlank{"/"}
+        val itemPrefix=if(normalizedRoot=="/")"/" else "$normalizedRoot/"
+        val folderRoot="folder:$normalizedRoot"
+        val folderPrefix="folder:$itemPrefix"
+        fun withinRoot(path:String)=path==normalizedRoot||path.startsWith(itemPrefix)
+        require(items.all{withinRoot(it.path)}){"Path Scan item is outside its root"}
+        require(folderFingerprints.keys.all{withinRoot(it)}){"Path Scan fingerprint is outside its root"}
+
+        val before=remoteInventory(account).associateBy{it.path}
+        val existingUnderRoot=before.keys.filter{it.startsWith(itemPrefix)}.toSet()
+        val foundByPath=items.associateBy{it.path}
+        val added=items.count{it.path !in before}
+        val modified=items.count{item->before[item.path]?.let{inventoryFingerprint(it)!=inventoryFingerprint(item)}==true}
+        val deleted=existingUnderRoot.count{it !in foundByPath}
+        val db=writableDatabase
+        val now=System.currentTimeMillis()
+        db.beginTransaction()
+        try{
+            db.delete(
+                "remote_inventory",
+                "account_url=? AND substr(path,1,?)=?",
+                arrayOf(account,itemPrefix.length.toString(),itemPrefix)
+            )
+            items.forEach{item->
+                val row=ContentValues().apply{
+                    put("account_url",account);put("path",item.path);put("name",item.name)
+                    put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size)
+                    put("modified",item.modified);put("mime",mimeForName(item.name))
+                    put("hash",item.hash);put("scanned",now)
+                }
+                if(db.insertWithOnConflict("remote_inventory",null,row,SQLiteDatabase.CONFLICT_REPLACE)==-1L){
+                    throw IllegalStateException("Failed to publish Path Scan inventory row: ${item.path}")
+                }
+            }
+            // Remove item and folder fingerprints under this root, including orphaned folder
+            // fingerprints. Keep the root's own inventory row/fingerprint and all sibling roots.
+            db.delete(
+                "inventory_fingerprints",
+                "account_url=? AND (substr(path,1,?)=? OR path=? OR substr(path,1,?)=?)",
+                arrayOf(account,itemPrefix.length.toString(),itemPrefix,folderRoot,folderPrefix.length.toString(),folderPrefix)
+            )
+            items.forEach{item->
+                val row=ContentValues().apply{
+                    put("account_url",account);put("path",item.path)
+                    put("fingerprint",inventoryFingerprint(item))
+                    put("algorithm","SAMAVOD-META-SHA256-v1");put("created",now)
+                }
+                if(db.insertWithOnConflict("inventory_fingerprints",null,row,SQLiteDatabase.CONFLICT_REPLACE)==-1L){
+                    throw IllegalStateException("Failed to publish Path Scan item fingerprint: ${item.path}")
+                }
+            }
+            folderFingerprints.forEach{(path,fingerprint)->
+                val row=ContentValues().apply{
+                    put("account_url",account);put("path","folder:$path");put("fingerprint",fingerprint)
+                    put("algorithm","SAMAVOD-FOLDER-META-SHA256-v1");put("created",now)
+                }
+                if(db.insertWithOnConflict("inventory_fingerprints",null,row,SQLiteDatabase.CONFLICT_REPLACE)==-1L){
+                    throw IllegalStateException("Failed to publish Path Scan folder fingerprint: $path")
+                }
+            }
+            db.setTransactionSuccessful()
+        }finally{db.endTransaction()}
+        return InventoryDiff(added,modified,deleted)
+    }
     fun folderFingerprint(account:String,path:String):String?=readableDatabase.rawQuery("SELECT fingerprint FROM inventory_fingerprints WHERE account_url=? AND path=? AND algorithm='SAMAVOD-FOLDER-META-SHA256-v1'",arrayOf(account,"folder:$path")).use{if(it.moveToFirst())it.getString(0)else null}
     fun folderFingerprintsUnder(account:String,folder:String):Map<String,String>{val base=folder.trimEnd('/').ifBlank{"/"};val prefix=if(base=="/")"folder:/" else "folder:$base/";val out=linkedMapOf<String,String>();readableDatabase.rawQuery("SELECT path,fingerprint FROM inventory_fingerprints WHERE account_url=? AND substr(path,1,?)=? AND algorithm='SAMAVOD-FOLDER-META-SHA256-v1'",arrayOf(account,prefix.length.toString(),prefix)).use{while(it.moveToNext())out[it.getString(0).removePrefix("folder:")]=it.getString(1)};return out}
     fun remoteSubtree(account:String,folder:String):List<FileItem>{val base=folder.trimEnd('/').ifBlank{ "/" };val prefix=if(base=="/")"/" else "$base/";val out=mutableListOf<FileItem>();readableDatabase.rawQuery("SELECT name,path,is_dir,size,modified,mime,hash FROM remote_inventory WHERE account_url=? AND substr(path,1,?)=?",arrayOf(account,prefix.length.toString(),prefix)).use{while(it.moveToNext()){val path=it.getString(1)?:"";val relative=path.removePrefix(prefix);if(relative.contains('/'))out+=FileItem(it.getString(0)?:"",path,it.getInt(2)!=0,it.getLong(3),it.getString(4)?:"",hash=it.getString(6))}};return out}
