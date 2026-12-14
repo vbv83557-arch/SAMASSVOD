@@ -113,3 +113,11 @@ This report update creates a new report-bearing commit. The above checks validat
 PR #217 remains OPEN and UNMERGED. SACM871 is still the requested independent reviewer; both prior review submissions are DISMISSED, no active APPROVED review exists, and review threads are empty. No merge is authorized until fresh exact-head CI, active independent approval on the latest push, and Salem's final review.
 
 Prompt 17 remains NOT_STARTED; physical-device, live SAF/OpenList/auth/session, playback, install/upgrade and real backup/restore remain NOT_RUN. Public-release readiness remains NOT READY pending the documented full-history secret scan, LICENSE, SECURITY.md contact, CODEOWNERS and external CircleCI verification gates.
+
+## Scope reconciliation — operational agent guidance (2026-12-14)
+
+The final status refresh also appends current operational pointers to `AGENTS.md` and `docs/AI_AGENT_START_HERE_AR.md`, because their previous main SHA / CI pointers still referenced the pre-PR #216 baseline. These are Salem-owned instruction documents; the changes are append-only and explicitly supersede the stale pointers without rewriting historical records.
+
+The current PR #217 diff therefore contains nine files total: the two agent-guidance files, six operational status/roadmap/assignment documents, and this Salem report. All nine changes are documentation-only and append-only; the current compare shows zero deletions and no application, test, workflow, database, signing, identity, OpenList/auth/session, user-data, or localization changes.
+
+The current report-bearing commit must receive fresh Android PR + Push + Dynamic/CodeQL checks on its exact HEAD. No prior-head CI result is transferable. PR #217 remains unmerged pending those checks, active independent approval on the latest push, and Salem's final review.
