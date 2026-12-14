@@ -714,3 +714,32 @@
 ## Owner-delegated repair checkpoint — 2026-12-14
 
 The owner explicitly delegated Salem to repair PR #209 and PR #201. This narrow authorization permits Salem to update only those two PR branches and their directly related reports/metadata. #209 is documentation-only and requires fresh exact-head CI after the delegation addendum. #201 requires a normal merge of current main, append-only correction of its report, accurate PR metadata, and Android PR + Push + Dynamic/CodeQL on the exact final report-bearing HEAD. Neither PR is merged by this note. Main remains unchanged.
+
+
+---
+
+## Post-merge status correction — PR #209 and SD-006 / PR #201 (2026-12-14)
+
+**Operational checkpoint:** production `main` at `ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03`, immediately after SD-006 merge and before this documentation-refresh PR. This SHA is an as-of checkpoint, not a claim about the future merge SHA of this documentation update.
+
+### PR #209 — SAH-009
+- Merged to main at `1ad2a863bebfdd3d4433cb289259f26b1946b9b5`.
+- Exact PR head `32aee4306f0cce92b056aefd2b0c64792a87f28b`: Android PR #49288516304 SUCCESS; Android Push #49288508598 SUCCESS; Dynamic/CodeQL #49288508008 SUCCESS.
+- Post-merge main checks on `1ad2a863...`: Android Push #49289305899 SUCCESS and Dynamic/CodeQL #49289305065 SUCCESS.
+- The handoff and project status files in that merge were documentation-only; this addendum corrects their now-historical main pointer.
+
+### SD-006 / PR #201
+- Salem's owner-delegated full review disposition: ACCEPTED.
+- Exact report-bearing PR head `2edbfbffbf846a3789113cf6e7b8f04fdce6baa4`: Android PR #49289490441 SUCCESS; Android Push #49289477617 SUCCESS; Dynamic/CodeQL #49289479445 SUCCESS. Signed Release was SKIPPED by PR policy.
+- Merged to main at `ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03`.
+- Post-merge Main CI on that exact merge SHA: Android Push #49290302344 SUCCESS (Lint, Unit/Robolectric, Debug APK and Signed Release APK); Dynamic/CodeQL #49290300361 SUCCESS.
+- SD-006 changes remain limited to scanner/service lifecycle, atomic root-scoped inventory/fingerprint publication, regression tests and the task report. No schema/migration, applicationId, namespace, signing, OpenList/auth/session, account credential or user-data format changes.
+
+### Team and remaining work
+- Ali: QUEUE_COMPLETE. Khaled: QUEUE_COMPLETE. Saud's SD-006..SD-008 scope was closed by Salem under owner delegation; this is not attributed as Saud's personal declaration.
+- PRs #209 and #201 are closed/merged. Sync PRs #210/#211 synchronized current main into the SD-006 task branch; #212 synchronized the accepted SD-006 merge into this documentation branch. These sync PRs did not write to main.
+- Preserve all historical branches and reports. #179/#180/#181 remain historical Saud execution PRs, not merge candidates. Open documentation snapshots #202/#204/#205 are based on an older main and are not current merge candidates. #187 security hardening and #188 Prompt 18 remain separate workstreams.
+- Prompt 17 remains NOT_STARTED. Physical-device Android, live SAF provider, live OpenList/auth/session, playback, install/upgrade and real backup/restore remain NOT_RUN. CI/Robolectric is not a substitute.
+- No local Gradle result or live/device result is claimed by this documentation reconciliation.
+
+Salem remains the sole ACCEPTED / CHANGES_REQUIRED / REJECTED and merge decision authority. After any later merge, wait for Main CI on its exact merge SHA before the next merge.
