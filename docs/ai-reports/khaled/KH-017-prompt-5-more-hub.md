@@ -257,3 +257,24 @@ docs/ai-reports/khaled/KH-017-prompt-5-more-hub.md               (هذا الم�
 - **لم يتغيّر:** `SideDrawerNavigation`، ولا التصميم، ولا أي شاشة إنتاجية أخرى؛ سلوك `CLEANUP` عند استدعائه برمجياً يبقى `duplicates()` عبر الخريطة الجديدة.
 - **الحالة:** SUBMITTED — لا قبول ولا دمج مني؛ القرار لسالم.
 - **NOT_RUN:** لا JDK/Gradle محلياً؛ التحقق عبر CI على exact final HEAD. جهاز/SAF/OpenList حي/playback: NOT_RUN حتى Prompt 17.
+
+---
+
+## ملحق 2 — تكامل renderer الإنتاجي مع AI-032 (2026-12-14)
+
+- **Finding المرجعي:** PR #178 كان مقبولاً جزئياً فقط لأن MoreHubProductionRenderer كان يرسم البطاقات مستقلاً ولا يستهلك MoreHubUiPresentation / MoreHubUiRenderer من AI-032.
+- **التغيير الإنتاجي:**
+  1. أُضيفت ملفات AI-032 المعتمدة MoreHubUiPresentation.kt وMoreHubUiRenderer.kt إلى فرع KH-017 مع اختبارات presentation/renderer الخاصة بها، مع الحفاظ على نسخها الأصلية في فرع وPR AI-032.
+  2. أصبح MoreHubProductionRenderer adapter يربط كل route بـMoreHubFeatureInput وcallback حقيقي إلى Sections، ثم يفوض grouping/localization/availability/accessibility/card rendering إلى الطبقة المشتركة.
+  3. أزيلت ازدواجية رسم البطاقات من renderer الإنتاجي؛ لم يعد هناك renderer إنتاجي ثانٍ مستقل.
+  4. بقي SectionScreens.screenOf هو مصدر الحقيقة لتحديد الشاشة الفعلية، وبقي CLEANUP alias لـDUPLICATES غير منشور كوجهة مستقلة.
+- **الاختبارات:**
+  - احتفظت باختبارات routes/rendering الحالية.
+  - أضيفت assertions بأن بطاقة كل route تعرض حالة Available المولدة من presentation layer وأن callback يفتح وجهته الصحيحة.
+  - أضيف اختبار empty state بالعربية عبر renderer المشترك.
+  - اختبارات AI-032 presentation/renderer موجودة أيضاً على هذا الفرع؛ ملفاتها مطابقة لمحتوى فرع AI-032.
+- **مزامنة main:** تم normal merge إلى الفرع؛ الفرع الآن مبني على main 668ec83928a0dcf7e522b9e0d98eae6942281d70 دون behind commits. تم الحفاظ على تحديثات MainActivity الحديثة ودمج إضافة More Hub فوقها.
+- **Exact branch HEAD قبل تحديث التقرير:** 6551f7c70dce985a64a1cc91ed9dfa301b9fb413.
+- **CI:** Android PR/Push وCodeQL على exact report-bearing HEAD قيد التشغيل/الانتظار؛ لا PASS مدعى.
+- **Local build / Prompt 17:** لم ينفذ build محلي؛ اختبارات الجهاز وSAF/OpenList live وplayback/install/restore تبقى NOT_RUN.
+- **الحالة:** SUBMITTED — بانتظار exact-head CI ومراجعة Salem.
