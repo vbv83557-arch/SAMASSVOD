@@ -27,7 +27,7 @@
 - `normalize` للبحث فقط؛ لا تُعرض صورتها المطوية كعنوان حقيقي.
 
 ### `VodThumbnailPolicy` — سياسة اختيار/تحقق thumbnail
-- `validUrl(raw, baseUrl)`: يقبل http/https المطلقة فقط مع host غير فارغ؛ يرفض `file:`/`data:`/`javascript:`/`content:` والقيم ذات المسافات/أحرف التحكم و`//host`؛ القيمة الجذرية النسبية (`/...`) تُضم إلى `baseUrl` صالح فقط، وإلا تُرفض بدل التخمين.
+- `validUrl(raw, baseUrl)`: يقبل http/https المطلقة فقط بعد تحليل `java.net.URI` والتحقق من scheme وhost صالح ومنفذ ضمن 1..65535 إن وُجد؛ يرفض authorities المشوهة (`https://`، host فارغ مع منفذ، منفذ غير رقمي/خارج النطاق، underscore host، IPv6 مكسور) و`file:`/`data:`/`javascript:`/`content:` والقيم ذات المسافات/أحرف التحكم و`//host`؛ القيمة الجذرية النسبية (`/...`) تُضم إلى `baseUrl` يجتاز نفس التحقق وبلا query/fragment فقط، وإلا تُرفض بدل التخمين. (تصحيح ملاحظة سالم 2026-12-15 على PR #228.)
 - `forFile(item, kind, baseUrl)`: قرار `Remote(url)` أو `Placeholder(kind, reason, initials)` مع تمييز `MISSING` عن `INVALID_URL` عن `DIRECTORY`.
 - `forSeries(card, baseUrl)`: أول حلقة بترتيب الموسم/الحلقة تحمل thumbnail صالحاً تفوز (اختيار حتمي عبر التحديثات)؛ عند غياب أي صالح يكون placeholder من عنوان المسلسل الحقيقي.
 - `initials(title)`: حرفا/حرفا بداية من العنوان الحقيقي فقط (عربي/لاتيني)، و`?` عند غياب حروف/أرقام — لا artwork أو metadata مخترعة.
@@ -37,7 +37,7 @@
 
 ## الاختبارات
 
-ملف جديد: `app/src/test/java/com/samavod/vod/VodMediaLibraryPolicyTest.kt` — 18 اختبار وحدة تغطي:
+ملف جديد: `app/src/test/java/com/samavod/vod/VodMediaLibraryPolicyTest.kt` — 20 اختبار وحدة تغطي:
 صفوف الحلقات دون موسم، الفرز الصاعد/الهابط/التعديل/الحجم، فلتر الموسم و`UNSEASONED`،
 الاستعلامات البنيوية عربياً وإنجليزياً وبأرقام عربية، طيّ العربية (تشكيل/ة/أرقام)،
 دلالة AND، التجميع بالمواسم مع حفظ الترتيب، الحلقة بلا ملف،

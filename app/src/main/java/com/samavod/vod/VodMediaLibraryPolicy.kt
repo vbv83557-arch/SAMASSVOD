@@ -1,5 +1,7 @@
 package com.samavod.vod
 
+import java.net.URI
+import java.net.URISyntaxException
 import java.util.Locale
 
 /**
@@ -277,26 +279,45 @@ object VodThumbnailPolicy {
     fun validUrl(rawThumbnail: String?, baseUrl: String? = null): String? {
         val raw = rawThumbnail?.trim().orEmpty()
         if (raw.isEmpty()) return null
-        if (raw.any { it.isWhitespace() || it.isISOControl() }) return null
-        if (raw.startsWith("http://", ignoreCase = true) ||
-            raw.startsWith("https://", ignoreCase = true)
+        if (parseHttpUrl(raw) != null) return raw
+        if (raw.startsWith("/") && !raw.startsWith("//") && '\\' !in raw &&
+            raw.none { it.isWhitespace() || it.isISOControl() }
         ) {
-            val afterScheme = raw.substringAfter("://")
-            // Require a non-empty host; reject "https:///path" style values.
-            val host = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
-            return raw.takeIf { host.isNotBlank() }
-        }
-        if (raw.startsWith("/") && !raw.startsWith("//")) {
             val base = baseUrl?.trim()?.trimEnd('/').orEmpty()
-            if ((base.startsWith("http://", ignoreCase = true) ||
-                    base.startsWith("https://", ignoreCase = true)) &&
-                base.none { it.isWhitespace() || it.isISOControl() }
-            ) {
-                return base + raw
-            }
-            return null
+            val parsedBase = parseHttpUrl(base) ?: return null
+            // A base carrying a query/fragment cannot be joined safely.
+            if (parsedBase.rawQuery != null || parsedBase.rawFragment != null) return null
+            val joined = base + raw
+            return joined.takeIf { parseHttpUrl(it) != null }
         }
         return null
+    }
+
+    /**
+     * Parses [value] as an absolute http/https URL with a well-formed
+     * authority. Returns null for other schemes, missing/malformed hosts
+     * (e.g. "https://", "https://:8080/a", underscore hosts), and ports
+     * outside 1..65535. [URI.getHost] is null for registry-based
+     * authorities it cannot parse as a server host, which is exactly the
+     * malformed-authority case rejected here.
+     */
+    private fun parseHttpUrl(value: String): URI? {
+        if (value.isEmpty() || '\\' in value ||
+            value.any { it.isWhitespace() || it.isISOControl() }
+        ) {
+            return null
+        }
+        val uri = try {
+            URI(value)
+        } catch (e: URISyntaxException) {
+            return null
+        }
+        val scheme = uri.scheme?.lowercase(Locale.ROOT)
+        if (scheme != "http" && scheme != "https") return null
+        if (uri.rawAuthority.isNullOrEmpty()) return null
+        if (uri.host.isNullOrBlank()) return null
+        if (uri.port != -1 && uri.port !in 1..65535) return null
+        return uri
     }
 
     /** Thumbnail decision for a single movie/video file. */

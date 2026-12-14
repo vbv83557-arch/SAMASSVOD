@@ -188,6 +188,42 @@ class VodMediaLibraryPolicyTest {
     }
 
     @Test
+    fun malformedAbsoluteAuthoritiesAreRejected() {
+        // No host at all, empty host with port, non-numeric/oversized/zero
+        // ports, underscore host (registry-based authority), broken IPv6.
+        assertNull(VodThumbnailPolicy.validUrl("https://"))
+        assertNull(VodThumbnailPolicy.validUrl("https://:8080/a.jpg"))
+        assertNull(VodThumbnailPolicy.validUrl("https://example.com:abc/a.jpg"))
+        assertNull(VodThumbnailPolicy.validUrl("https://example.com:99999/a.jpg"))
+        assertNull(VodThumbnailPolicy.validUrl("https://example.com:0/a.jpg"))
+        assertNull(VodThumbnailPolicy.validUrl("https://ho_st.example.com/a.jpg"))
+        assertNull(VodThumbnailPolicy.validUrl("https://[::1/a.jpg"))
+        assertNull(VodThumbnailPolicy.validUrl("https:\\\\example.com\\a.jpg"))
+        // Well-formed authorities with explicit port / IPv6 still pass.
+        assertEquals(
+            "https://example.com:8443/a.jpg",
+            VodThumbnailPolicy.validUrl("https://example.com:8443/a.jpg")
+        )
+        assertEquals(
+            "http://[::1]:8080/a.jpg",
+            VodThumbnailPolicy.validUrl("http://[::1]:8080/a.jpg")
+        )
+    }
+
+    @Test
+    fun malformedBaseUrlsAreRejectedForRootRelativeThumbnails() {
+        assertNull(VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://"))
+        assertNull(VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://:8080"))
+        assertNull(VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://example.com:99999"))
+        assertNull(VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://ho_st.example.com"))
+        assertNull(VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://example.com?x=1"))
+        assertEquals(
+            "https://example.com:8443/openlist/thumb/a.jpg",
+            VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://example.com:8443/openlist/")
+        )
+    }
+
+    @Test
     fun movieThumbnailDecisionDistinguishesMissingFromInvalid() {
         val withThumb = file("Film 2024.mkv", "/Movies/Film 2024.mkv",
             thumbnail = "https://cdn.example.com/film.jpg")
