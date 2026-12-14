@@ -943,3 +943,18 @@ This visibility decision does **not** mean public-release readiness is complete.
 - PR #217 توثيقي فقط؛ لا يثبت اختبارات هاتف حقيقي أو SAF/OpenList/auth/session الحية أو playback أو install/upgrade أو backup/restore الواقعية.
 - Prompt 17 يبقى NOT_STARTED والاختبارات الميدانية المذكورة NOT_RUN.
 - Public-release readiness يبقى NOT READY رغم أن visibility=public بقرار المالك؛ full-history/all-refs secret scan وLICENSE وSECURITY contact وCODEOWNERS والتحقق من CircleCI الخارجي ما زالت بوابات مفتوحة/غير متحققة.
+
+
+## تصحيح نهائي لنتائج exact-head — PR #217 / SAH-012 (2026-12-14)
+
+[VERIFIED] على report-bearing HEAD السابق `671f69c7a475cd9029a6147b597fe63905e7d879`، اكتملت الفحوص الثلاثة بنجاح:
+- Android pull_request #49330218047: SUCCESS — Lint وRobolectric unit tests وDebug APK؛ Signed Release SKIPPED وفق سياسة PR.
+- Android Push #49330200042: SUCCESS — Lint وRobolectric unit tests وDebug APK؛ Signed Release SKIPPED وفق سياسة push event.
+- Dynamic/CodeQL #49330200613: SUCCESS — Analyze (actions) وAnalyze (java-kotlin).
+- Production main `31853b99fcb6006dcf5512f49d7fb46b60edd727` ما زال على Android CI #49324600572 SUCCESS وDynamic/CodeQL #49324598897 SUCCESS.
+
+هذه النتائج تخص HEAD `671f69c7...` فقط. هذا التحديث append-only ينشئ HEAD جديداً؛ لذلك لا تُنقل إليه نتائج CI السابقة، ويجب تشغيل Android PR + Push + Dynamic/CodeQL على exact final HEAD الجديد قبل أي قرار دمج.
+
+PR #217 يبقى OPEN وغير مدمج. SACM871 ما زال المراجع المستقل المطلوب، والمراجعتان السابقتان DISMISSED ولا توجد موافقة APPROVED فعالة؛ review threads فارغة. لا دمج قبل CI على الرأس النهائي وموافقة مستقلة فعالة على آخر push ومراجعة سالم النهائية.
+
+Prompt 17 يبقى NOT_STARTED؛ اختبارات الجهاز الفعلي وSAF/OpenList/auth/session والتشغيل والترقية والنسخ الاحتياطي/الاستعادة الواقعية تبقى NOT_RUN. Public-release readiness يبقى NOT READY حتى إغلاق full-history/all-refs secret scan وLICENSE وSECURITY.md contact وCODEOWNERS والتحقق من فصل CircleCI الخارجي.

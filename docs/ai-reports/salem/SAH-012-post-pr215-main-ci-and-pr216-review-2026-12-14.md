@@ -98,3 +98,18 @@ No direct write to main. No changes to Ali/Khaled/Saud branches. No changes to a
 - PR #217 remains OPEN and UNMERGED. SACM871 is still the requested independent reviewer, but the two recorded reviews are DISMISSED and there is no active APPROVED review. Review threads are empty.
 - Salem disposition: UNDER_PRIMARY_REVIEW / NOT MERGEABLE pending fresh independent approval on the latest report-bearing HEAD and Salem's final full-diff review. No merge is authorized now.
 - Prompt 17 remains NOT_STARTED; physical-device and live SAF/OpenList/auth/session/playback/install/upgrade/backup/restore QA remains NOT_RUN. Public-release readiness remains NOT READY pending the documented security/legal/operational gates.
+
+
+## Final exact-head CI verification — 2026-12-14
+
+[VERIFIED] The report-bearing PR #217 HEAD `671f69c7a475cd9029a6147b597fe63905e7d879` completed all required exact-head checks successfully:
+- Android pull_request #49330218047: SUCCESS — Lint, Robolectric unit tests and Debug APK; Signed Release skipped by PR policy.
+- Android Push #49330200042: SUCCESS — Lint, Robolectric unit tests and Debug APK; Signed Release skipped by push-event policy.
+- Dynamic/CodeQL #49330200613: SUCCESS — Actions and Java/Kotlin analysis.
+- Production main remains `31853b99fcb6006dcf5512f49d7fb46b60edd727`; Android Main #49324600572 and Dynamic/CodeQL #49324598897 are SUCCESS on that exact SHA.
+
+This report update creates a new report-bearing commit. The above checks validate only `671f69c7...`, not the new commit. Fresh Android PR + Push + Dynamic/CodeQL checks are mandatory on the resulting exact final HEAD before any merge.
+
+PR #217 remains OPEN and UNMERGED. SACM871 is still the requested independent reviewer; both prior review submissions are DISMISSED, no active APPROVED review exists, and review threads are empty. No merge is authorized until fresh exact-head CI, active independent approval on the latest push, and Salem's final review.
+
+Prompt 17 remains NOT_STARTED; physical-device, live SAF/OpenList/auth/session, playback, install/upgrade and real backup/restore remain NOT_RUN. Public-release readiness remains NOT READY pending the documented full-history secret scan, LICENSE, SECURITY.md contact, CODEOWNERS and external CircleCI verification gates.
