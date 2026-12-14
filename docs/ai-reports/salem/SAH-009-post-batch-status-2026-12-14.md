@@ -61,3 +61,13 @@ Prompt 17 remains NOT_STARTED. Physical-device Android, live SAF provider, live 
 - `docs/ai-reports/salem/SAH-009-post-batch-status-2026-12-14.md`
 
 No application source, tests, database schema, migrations, signing configuration, package identity, OpenList behavior, account/session data or user data was changed.
+
+
+## Owner delegation — remediation of PR #209 and PR #201 (2026-12-14)
+
+The repository owner explicitly delegated Salem to take over and repair PR #209 and PR #201 in the current conversation. This narrowly authorizes changes to those two branches and directly related reports/metadata only, overriding the default no-edit rule for another agent's branch for these two remediations only.
+
+- PR #209: the prior exact-head CI passed on 7931a2bec620be9264b9feaa8d181965610ddc5c. This addendum changes its branch, so fresh exact-head Android PR/Push and Dynamic/CodeQL checks are required before merge.
+- PR #201: Salem will normal-merge current main into the branch, append the report's final-head/CI reconciliation, update PR metadata, and run Android PR + Push + Dynamic/CodeQL on the exact final report-bearing HEAD. Status remains CHANGES_REQUIRED until all gates pass.
+- No direct main write, rebase, force-push, history deletion, or edit to any other agent branch. Merge one PR at a time and wait for Main CI after each merge.
+- Prompt 17 remains NOT_STARTED; physical-device/live SAF/OpenList/playback/install-upgrade/restore remains NOT_RUN.

@@ -710,3 +710,7 @@
 - Ali and Khaled declared QUEUE_COMPLETE; Saud scope was closed through Salem's owner-delegated takeover. This is queue closure, not an assertion that every bounded slice closes its entire Prompt.
 - SD-006 implementation PR #201 remains CHANGES_REQUIRED pending normal main synchronization, append-only report/PR metadata correction and fresh exact-head CI. Do not merge yet.
 - Prompt 17 remains NOT_STARTED; physical-device, live SAF/OpenList, playback, install/upgrade and real backup/restore checks remain NOT_RUN.
+
+## Owner-delegated repair checkpoint — 2026-12-14
+
+The owner explicitly delegated Salem to repair PR #209 and PR #201. This narrow authorization permits Salem to update only those two PR branches and their directly related reports/metadata. #209 is documentation-only and requires fresh exact-head CI after the delegation addendum. #201 requires a normal merge of current main, append-only correction of its report, accurate PR metadata, and Android PR + Push + Dynamic/CodeQL on the exact final report-bearing HEAD. Neither PR is merged by this note. Main remains unchanged.

@@ -275,3 +275,7 @@ Prompt 17: NOT STARTED. اختبارات الجهاز الحقيقي وSAF/OpenL
 - سالم يحتفظ بقرار ACCEPTED / CHANGES_REQUIRED / REJECTED والدمج النهائي. لا كتابة على فروع المنفذين.
 
 آخر main `1838ab97a7ad5a0697141c353175529a6195f0e4`؛ Android CI #49283797063 وDynamic/CodeQL #49283795596 SUCCESS. الحالة التشغيلية الحالية في STATUS_HANDOFF_2026-12-14_AR.md.
+
+## Owner-delegated remediation authority — 2026-12-14
+
+The owner explicitly delegated Salem to repair PRs #209 and #201. This narrow exception applies only to those two branches and directly related reports/metadata. It does not authorize changes to any other agent branch. Use normal merge commits only; no rebase, force-push, or direct main writes. Full review, exact-head CI, and post-merge Main CI remain required.

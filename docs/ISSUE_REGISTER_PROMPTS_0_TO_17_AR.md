@@ -771,3 +771,11 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 - Main CI #49283797063 وDynamic/CodeQL #49283795596 SUCCESS على exact main.
 - PRs التوثيق #202/#204/#205 سجلات قديمة على base `668ec839...`؛ CI عليها ناجح للرؤوس المسجلة، لكنها لا تُدمج كـsnapshots قديمة.
 - Prompt 17 NOT_STARTED؛ physical-device/SAF/OpenList/playback/install-upgrade/backup-restore NOT_RUN.
+
+## ملحق تفويض المالك — PR #209 وSD-006/#201 (2026-12-14)
+
+- فوّض المالك سالم صراحةً بإصلاح PR #209 وPR #201 في المحادثة الحالية؛ هذا التفويض يتقدم على قيد عدم تعديل فرع منفذ آخر لهذين الفرعين فقط.
+- PR #209: نتائج Android PR/Push وDynamic/CodeQL السابقة كانت SUCCESS على 7931a2bec620be9264b9feaa8d181965610ddc5c. أضيف هذا الملحق التوثيقي إلى فرعه، ولذلك يجب إعادة CI على exact updated HEAD قبل الدمج.
+- PR #201: سالم يستلم الفرع ai/buffy/sd-006-path-scan-prune بموجب التفويض. سيزامن main بدمج عادي، ويضيف ملحقاً append-only للتقرير يصحح حالة CI والرأس النهائي، ويحدث وصف PR، ثم يشغل Android PR + Push + Dynamic/CodeQL على exact final HEAD. لا rebase ولا force-push.
+- لا دمج حتى اكتمال المراجعة والاختبارات؛ Main CI مطلوب بعد كل دمج. لا تغييرات مباشرة على main.
+- Prompt 17 والاختبارات الحية والجهازية تبقى NOT_STARTED/NOT_RUN.

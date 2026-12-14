@@ -152,3 +152,7 @@ The binding decision is recorded in GitHub Issue #77 comment 7590368466.
 ## Latest operational handoff pointer — 2026-12-14
 
 Use `docs/STATUS_HANDOFF_2026-12-14_AR.md` as the current operational handoff; dated entries before it remain historical. Current main is `1838ab97a7ad5a0697141c353175529a6195f0e4`, with Android CI #49283797063 and Dynamic/CodeQL #49283795596 SUCCESS on that exact SHA. Ali and Khaled declared QUEUE_COMPLETE; Saud's SD-006..SD-008 scope was closed by Salem's owner-delegated takeover (not a personal statement from Saud). Current SD-006 implementation PR #201 is CHANGES_REQUIRED and is not merged. Prompt 17 remains NOT_STARTED; live/device checks remain NOT_RUN.
+
+## Owner-delegated remediation exception — 2026-12-14
+
+The repository owner explicitly delegated Salem to repair PR #209 and PR #201 in the current conversation. This is a narrowly scoped exception to the default prohibition on editing another agent's task branch: Salem may update only the two named PR branches and directly required reports/metadata. No other teammate branch or task is authorized. Use normal merge commits only; no rebase/force-push or direct main edits. Full-diff review, exact-head CI, post-merge Main CI, and final acceptance gates remain mandatory.

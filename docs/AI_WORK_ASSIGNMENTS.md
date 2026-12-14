@@ -783,3 +783,17 @@ This dated block supersedes older task-status snapshots above; preserve those sn
 
 ### QA
 - Prompt 17: NOT_STARTED. Android physical-device, live SAF provider, live OpenList, real playback, install/upgrade, and backup/restore checks remain NOT_RUN. CI/Robolectric is not a substitute.
+
+## تفويض المالك — إصلاح PR #209 وPR #201 (2026-12-14)
+
+[VERIFIED] فوّض مالك المشروع سالم صراحةً في المحادثة الحالية باستلام وإصلاح PR #209 وPR #201. هذا استثناء محدود من قاعدة عدم تعديل فرع منفذ آخر، ويقتصر على الفرعين المذكورين والتقارير/البيانات الوصفية اللازمة لهذين الإصلاحين فقط. لا يمتد إلى أي فرع أو مهمة أخرى لعلي أو خالد أو سعود أو Buffy. التنفيذ سيكون بدمج main العادي (merge commit)، دون rebase أو force-push، ودون كتابة مباشرة على main. لا يسقط التفويض مراجعة diff كاملة أو CI على exact HEAD أو Main CI بعد كل دمج.
+
+### PR #209
+- HEAD السابق: 7931a2bec620be9264b9feaa8d181965610ddc5c؛ Android PR/Push وDynamic/CodeQL نجحت على ذلك الرأس.
+- أضيف ملحق توثيقي append-only لتسجيل التفويض الجديد وتحديث الإجراء الحالي لـ#201. يلزم CI جديد على exact new HEAD.
+
+### PR #201 / SD-006
+- HEAD السابق: 664b7ae1503d34c1fd21bf053eba49dc5785a2dc؛ نتائج CI القديمة لا تُنقل إلى رأس جديد.
+- Salem يستلم معالجة التقرير ووصف PR ومزامنة main بدمج عادي، ثم يشغل Android PR + Push + Dynamic/CodeQL على exact final report-bearing HEAD.
+- تبقى الاختبارات الحية والجهازية NOT_RUN حتى Prompt 17.
+- لا دمج #201 قبل قبول سالم ونجاح exact-head CI؛ وبعد دمجه يجب انتظار Main CI قبل أي دمج تالٍ.
