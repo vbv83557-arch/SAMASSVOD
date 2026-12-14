@@ -116,3 +116,18 @@ Do not merge until all required exact-head CI completes and each full diff is re
 - Latest KH-017 report-bearing HEAD: `6afd35306961da34036f1cb2da1bf0ccb41cdce0`. Android PR #49182882229 وPush #49182877013 وDynamic #49182877289 كانت IN_PROGRESS/QUEUED عند آخر قراءة؛ لا PASS مدعى.
 - SAH-005 docs predecessor HEAD `d60d73d6dda5b8d3277d85ad7132f1429dc004a9`: Android PR #49182691094 SUCCESS، Push #49182688876 SUCCESS، Dynamic #49182688959 IN_PROGRESS. هذا لا يثبت أي commit وثائقي لاحق.
 - لا merge إلى main. جميع تقارير وفروع التاريخ محفوظة، وPrompt 17 live/device checks تبقى NOT_RUN.
+
+
+## Salem handoff update — 2026-12-14 (independent exact-head review)
+
+**Main remains** `668ec83928a0dcf7e522b9e0d98eae6942281d70`; no new merge.
+
+- #171/#176/#177 remain ACCEPTED at their recorded exact heads with Android PR/Push and Dynamic/CodeQL SUCCESS.
+- #200 SD-008 is ACCEPTED at `4b593b6bb17585865683195d5eaf1ded6a65cfd1`; all three exact-head checks SUCCESS.
+- #203 SAH-004 is ACCEPTED at `130bacf75cce1b2fb53551d30e4f412886e7132f`; Android PR/Push and Dynamic/CodeQL SUCCESS.
+- #178 KH-017 is CHANGES_REQUIRED at `6afd35306961da34036f1cb2da1bf0ccb41cdce0`: Android PR/Push failed with 6 test failures (5 attached-child errors in MainActivity drawer integration; 1 card-tag counting assertion). See PR comment 7691094320.
+- #201 SD-006 is CHANGES_REQUIRED despite green CI: Path Scan leaves stale folder fingerprints and discards new checkpoint fingerprints, which can make later SMART scans skip newly recreated nested content. See PR comment 7691042708.
+- #204 SAH-005 at `647cb371e76d17235611e17f08d2d0d188187232`: Android PR/Push failed from Maven Central HTTP 429 in Robolectric dependency fetch; Dynamic passed. Retry only after SAH-004 is merged/enabled and exact-head CI is rerun.
+- Ali and Khaled queue-complete comments are verified. Saud's closure is recorded under repository-owner identity only; obtain Saud's personal confirmation before opening merge gate.
+
+No merge until findings, queue declaration, exact-head CI, and full diffs are closed. Preserve historical PRs/branches. Prompt 17 live/device validation remains NOT_RUN.
