@@ -11,8 +11,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -208,6 +210,102 @@ class OperationQueueTest {
     }
 
     @Test
+    fun retryReportsTheEnqueuedIdEvenWhenTheRetryWorkerFinishesFirst() {
+        val originalFailed = CountDownLatch(1)
+        val retryCompleted = CountDownLatch(1)
+        val attempts = AtomicInteger()
+        val dbQueue = newQueue {
+            if (it.status == "Failed" && attempts.get() == 1) originalFailed.countDown()
+            if (it.status == "Completed") retryCompleted.countDown()
+        }
+
+        val originalId = dbQueue.enqueue(
+            type = "Download",
+            source = "/remote/fast-retry",
+            target = "content://fast-retry",
+            total = 1,
+            retrySafeAfterProgress = true
+        ) {
+            if (attempts.incrementAndGet() == 1) throw IllegalStateException("temporary failure")
+            it.progress(1)
+        }
+        assertTrue("Original attempt should fail", originalFailed.await(5, TimeUnit.SECONDS))
+
+        val retryCleanup = CountDownLatch(1)
+        dbQueue.afterTaskCleanupForTest = { cleanedId ->
+            if (cleanedId != originalId) retryCleanup.countDown()
+        }
+        dbQueue.afterRetryEnqueueForTest = { retryId ->
+            assertTrue(
+                "The retry worker must reach its terminal status before retry() decides its result",
+                retryCompleted.await(5, TimeUnit.SECONDS)
+            )
+            assertTrue(
+                "The retry worker must finish finally cleanup before retry() decides its result",
+                retryCleanup.await(5, TimeUnit.SECONDS)
+            )
+            assertTrue("The finished retry must exist", database!!.tasks().any { it.id == retryId })
+        }
+
+        val retryId = dbQueue.retry(originalId)
+        assertTrue("Retry must return the id it enqueued even if that worker already finished", retryId != null)
+        assertEquals("Completed", database!!.tasks().first { it.id == retryId }.status)
+        assertEquals("Retried", database!!.tasks().first { it.id == originalId }.status)
+        assertTrue("A finished retry must not be retryable again", !dbQueue.canRetry(originalId))
+    }
+
+    @Test
+    fun retryDedupReleasesGuardAndAllowsLaterRetryAfterActiveTaskCompletes() {
+        val originalFailed = CountDownLatch(1)
+        val activeStarted = CountDownLatch(1)
+        val releaseActive = CountDownLatch(1)
+        val activeCompleted = CountDownLatch(1)
+        val retryCompleted = CountDownLatch(1)
+        val attempts = AtomicInteger()
+        val dbQueue = newQueue {
+            if (it.status == "Failed" && it.completed == 0) originalFailed.countDown()
+            if (it.status == "Completed" && attempts.get() == 2) activeCompleted.countDown()
+            if (it.status == "Completed" && attempts.get() == 3) retryCompleted.countDown()
+        }
+
+        val originalId = dbQueue.enqueue(
+            type = "Download",
+            source = "/remote/retry-dedup",
+            target = "content://retry-dedup",
+            total = 1,
+            retrySafeAfterProgress = true
+        ) {
+            if (attempts.incrementAndGet() == 1) throw IllegalStateException("temporary failure")
+            it.progress(1)
+        }
+        assertTrue("Original attempt should fail", originalFailed.await(5, TimeUnit.SECONDS))
+
+        val activeId = dbQueue.enqueue(
+            type = "Download",
+            source = "/remote/retry-dedup",
+            target = "content://retry-dedup",
+            total = 1,
+            retrySafeAfterProgress = true
+        ) {
+            attempts.incrementAndGet()
+            activeStarted.countDown()
+            releaseActive.await(5, TimeUnit.SECONDS)
+            it.progress(1)
+        }
+        assertTrue("The matching active task should start", activeStarted.await(5, TimeUnit.SECONDS))
+
+        assertNull("Retry must be rejected rather than reported as another task", dbQueue.retry(originalId))
+        assertEquals("The origin remains failed until a retry really succeeds", "Failed", database!!.tasks().first { it.id == originalId }.status)
+
+        releaseActive.countDown()
+        assertTrue("The active deduplicated task should complete", activeCompleted.await(5, TimeUnit.SECONDS))
+        val laterRetryId = dbQueue.retry(originalId)
+        assertTrue("A later retry should be allowed after the active task completes", laterRetryId != null)
+        assertTrue("The later retry should complete", retryCompleted.await(5, TimeUnit.SECONDS))
+        assertEquals("Retried", database!!.tasks().first { it.id == originalId }.status)
+    }
+
+    @Test
     fun interruptedWorkIsMarkedFailedAndSafeRetryCanBeRecoveredAfterRestart() {
         val firstDatabase = ScanDatabase(context)
         val interruptedId = firstDatabase.newTask(
@@ -305,5 +403,132 @@ class OperationQueueTest {
         assertTrue("Queued operation should be marked cancelled", secondCancelled.await(5, TimeUnit.SECONDS))
         assertEquals(0, secondStarted.get())
         assertEquals("Cancelled", database!!.tasks().first { it.id == secondId }.status)
+    }
+
+    @Test
+    fun cancellingWaitingWorkDoesNotReturnCancelledIdDuringStatusCallback() {
+        val firstStarted = CountDownLatch(1)
+        val releaseFirst = CountDownLatch(1)
+        val replacementCompleted = CountDownLatch(1)
+        val waitingId = AtomicReference<Long?>()
+        val replacementId = AtomicReference<Long?>()
+        val queueReference = AtomicReference<OperationQueue>()
+        val dbQueue = newQueue { task ->
+            if (task.status == "Cancelled" && task.id == waitingId.get()) {
+                replacementId.set(queueReference.get().enqueue(
+                    "Download", "/remote/waiting-race", "content://waiting-race", 1
+                ) { it.progress(1) })
+            } else if (task.status == "Completed" && task.id == replacementId.get()) {
+                replacementCompleted.countDown()
+            }
+        }
+        queueReference.set(dbQueue)
+
+        dbQueue.enqueue("Download", "/remote/first", "content://first", 1) {
+            firstStarted.countDown()
+            releaseFirst.await(5, TimeUnit.SECONDS)
+            it.progress(1)
+        }
+        assertTrue("The first operation should start", firstStarted.await(5, TimeUnit.SECONDS))
+        val queuedId = dbQueue.enqueue(
+            "Download", "/remote/waiting-race", "content://waiting-race", 1
+        ) { it.progress(1) }
+        waitingId.set(queuedId)
+
+        assertTrue("The waiting operation should be cancelled", dbQueue.cancel(queuedId))
+        assertTrue("The status callback should enqueue a replacement", replacementId.get() != null)
+        assertTrue("The replacement must not reuse the cancelled task ID", replacementId.get() != queuedId)
+
+        releaseFirst.countDown()
+        assertTrue("The replacement operation should complete", replacementCompleted.await(5, TimeUnit.SECONDS))
+        assertEquals("Cancelled", database!!.tasks().first { it.id == queuedId }.status)
+    }
+
+    @Test
+    fun identicalActiveOperationsReuseExistingTaskButDifferentTargetIsQueued() {
+        val firstStarted = CountDownLatch(1)
+        val releaseFirst = CountDownLatch(1)
+        val dbQueue = newQueue()
+        val work: OperationWork = OperationWork {
+            firstStarted.countDown()
+            releaseFirst.await(5, TimeUnit.SECONDS)
+            it.progress(1)
+        }
+
+        val firstId = dbQueue.enqueue("Download", "/remote/same", "content://same", 1, work = work)
+        assertTrue(firstStarted.await(5, TimeUnit.SECONDS))
+        val duplicateId = dbQueue.enqueue("Download", "/remote/same", "content://same", 1, work = work)
+        val differentTargetId = dbQueue.enqueue("Download", "/remote/same", "content://other", 1, work = work)
+
+        assertEquals(firstId, duplicateId)
+        assertTrue(firstId != differentTargetId)
+        assertEquals(2, database!!.tasks().size)
+        releaseFirst.countDown()
+    }
+
+    @Test
+    fun concurrentIdenticalEnqueuesAreAtomicAndCreateOneTask() {
+        val operationStarted = CountDownLatch(1)
+        val releaseOperation = CountDownLatch(1)
+        val operationCompleted = CountDownLatch(1)
+        val dbQueue = newQueue { if (it.status == "Completed") operationCompleted.countDown() }
+        val callers = Executors.newFixedThreadPool(8)
+        try {
+            val start = CountDownLatch(1)
+            val futures = (1..8).map {
+                callers.submit<Long> {
+                    start.await(5, TimeUnit.SECONDS)
+                    dbQueue.enqueue(
+                        type = "Download",
+                        source = "/remote/concurrent",
+                        target = "content://concurrent",
+                        total = 1
+                    ) {
+                        operationStarted.countDown()
+                        releaseOperation.await(5, TimeUnit.SECONDS)
+                        it.progress(1)
+                    }
+                }
+            }
+            start.countDown()
+            val ids = futures.map { it.get(5, TimeUnit.SECONDS) }
+
+            assertTrue("The first operation should start", operationStarted.await(5, TimeUnit.SECONDS))
+            assertEquals("All concurrent callers must reuse one task", setOf(ids.first()), ids.toSet())
+            assertEquals("Only one database task may be created", 1, database!!.tasks().size)
+
+            releaseOperation.countDown()
+            assertTrue("The shared operation should complete", operationCompleted.await(5, TimeUnit.SECONDS))
+        } finally {
+            callers.shutdownNow()
+        }
+    }
+
+    @Test
+    fun terminalTaskIsNotReturnedDuringCleanupWindow() {
+        val replacementCompleted = CountDownLatch(1)
+        val replacementId = AtomicReference<Long?>()
+        val queueReference = AtomicReference<OperationQueue>()
+        val replacementStarted = AtomicInteger()
+        val dbQueue = newQueue { task ->
+            if (task.status == "Completed" && replacementStarted.compareAndSet(0, 1)) {
+                replacementId.set(queueReference.get().enqueue(
+                    "Download", "/remote/terminal-race", "content://terminal-race", 1
+                ) { it.progress(1) })
+            } else if (task.status == "Completed" && replacementId.get() != null) {
+                replacementCompleted.countDown()
+            }
+        }
+        queueReference.set(dbQueue)
+
+        val firstId = dbQueue.enqueue(
+            "Download", "/remote/terminal-race", "content://terminal-race", 1
+        ) { it.progress(1) }
+
+        assertTrue("Replacement operation should complete", replacementCompleted.await(5, TimeUnit.SECONDS))
+        assertTrue("Terminal cleanup must allow a fresh task", replacementId.get() != null)
+        assertTrue("Fresh task must not reuse terminal task id", replacementId.get() != firstId)
+        assertEquals(2, database!!.tasks().size)
+        assertEquals("Completed", database!!.tasks().first { it.id == replacementId.get() }.status)
     }
 }
