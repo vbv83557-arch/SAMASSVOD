@@ -148,28 +148,38 @@ class RemoteScanPathPruneTest {
     }
 
     @Test
-    fun pathScanPublishRemovesOnlyStalePathsUnderRoot() {
+    fun pathScanRejectsOutOfRootCheckpointDataWithoutMutatingInventoryOrFingerprints() {
         val db = ScanDatabase(context).also { database = it }
         val account = "https://scan.example"
-        val keep = FileItem("keep.mp4", "/Movies/keep.mp4", false, 100, "2026-12-01")
-        db.saveRemoteInventory(
+        db.commitRemoteScan(
             account,
             listOf(
-                keep,
-                FileItem("old.mp4", "/Movies/old.mp4", false, 100, "2026-12-01"),
-                FileItem("other.mp4", "/Other/other.mp4", false, 100, "2026-12-01"),
+                FileItem("keep.mp4", "/Movies/keep.mp4", false, 100, "2026-12-01"),
+                FileItem("other.mp4", "/Other/other.mp4", false, 100, "2026-12-01")
             ),
+            replace = true,
+            folderFingerprints = mapOf("/Movies" to "movies-before", "/Other" to "other-before")
         )
-        val found = listOf(keep)
 
-        val stale = staleInventoryPaths(db.remoteInventory(account), found, "/Movies")
-        db.saveRemoteInventory(account, found)
-        stale.forEach { db.removeRemoteInventory(account, it) }
+        var rejected = false
+        try {
+            db.commitRemotePathScan(
+                account,
+                "/Movies",
+                listOf(FileItem("escape.mp4", "/Other/escape.mp4", false, 10, "2026-12-13")),
+                emptyMap()
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
 
+        assertTrue("Path Scan must reject checkpoint rows outside its requested root", rejected)
         assertEquals(
-            listOf("/Movies/keep.mp4", "/Other/other.mp4"),
-            db.remoteInventory(account).map { it.path }.sorted(),
+            listOf("/Movies/keep.mp4", "/Other/other.mp4").sorted(),
+            db.remoteInventory(account).map { it.path }.sorted()
         )
+        assertEquals("movies-before", db.folderFingerprint(account, "/Movies"))
+        assertEquals("other-before", db.folderFingerprint(account, "/Other"))
     }
 
     private fun scanner(
@@ -234,6 +244,59 @@ class RemoteScanPathPruneTest {
 
         assertEquals("a cancelled scan must stop instead of publishing", true, cancelled)
         assertEquals(listOf("/Movies/keep.mp4"), db.remoteInventory(account).map { it.path })
+    }
+
+
+    @Test
+    fun failedTraversalDoesNotPublishOrPruneInventoryOrFingerprints() {
+        val db = ScanDatabase(context).also { database = it }
+        val account = "https://scan.example"
+        val oldSeries = FileItem("old.mp4", "/Movies/Series/old.mp4", false, 10, "2026-12-12")
+        db.commitRemoteScan(
+            account,
+            listOf(
+                FileItem("Series", "/Movies/Series", true, 0, "2026-12-12"),
+                oldSeries,
+                FileItem("outside.mp4", "/Other/outside.mp4", false, 20, "2026-12-12")
+            ),
+            replace = true,
+            folderFingerprints = mapOf(
+                "/Movies" to "movies-before",
+                "/Movies/Series" to "series-before",
+                "/Other" to "outside-before"
+            )
+        )
+
+        val subject = scanner(db) { path, _ ->
+            if (path == "/Movies") {
+                ApiResult.Success(
+                    DirectoryPage(
+                        path,
+                        listOf(FileItem("Series", "/Movies/Series", true, 0, "2026-12-13")),
+                        1,
+                        false
+                    )
+                )
+            } else {
+                ApiResult.Failure("injected Path Scan traversal failure")
+            }
+        }
+
+        var failed = false
+        try {
+            subject.scan(root = "/Movies", mode = "FULL", runId = 13L) { _, _ -> }
+        } catch (_: IllegalStateException) {
+            failed = true
+        }
+
+        assertTrue("a failed traversal must surface its failure", failed)
+        assertEquals(
+            listOf("/Movies/Series", "/Movies/Series/old.mp4", "/Other/outside.mp4").sorted(),
+            db.remoteInventory(account).map { it.path }.sorted()
+        )
+        assertEquals("movies-before", db.folderFingerprint(account, "/Movies"))
+        assertEquals("series-before", db.folderFingerprint(account, "/Movies/Series"))
+        assertEquals("outside-before", db.folderFingerprint(account, "/Other"))
     }
 
     @Test
