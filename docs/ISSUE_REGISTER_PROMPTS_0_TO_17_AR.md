@@ -822,3 +822,21 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 - Latest KH-017 report-bearing HEAD: `6afd35306961da34036f1cb2da1bf0ccb41cdce0`. Android PR #49182882229 وPush #49182877013 وDynamic #49182877289 كانت IN_PROGRESS/QUEUED عند آخر قراءة؛ لا PASS مدعى.
 - SAH-005 docs predecessor HEAD `d60d73d6dda5b8d3277d85ad7132f1429dc004a9`: Android PR #49182691094 SUCCESS، Push #49182688876 SUCCESS، Dynamic #49182688959 IN_PROGRESS. هذا لا يثبت أي commit وثائقي لاحق.
 - لا merge إلى main. جميع تقارير وفروع التاريخ محفوظة، وPrompt 17 live/device checks تبقى NOT_RUN.
+
+
+## تحديث سجل المشاكل — مراجعة سالم 2026-12-14
+
+### #178 / KH-017 — More Hub production integration — CHANGES_REQUIRED
+- Exact HEAD: `6afd35306961da34036f1cb2da1bf0ccb41cdce0`.
+- Android CI PR #49182882229 وPush #49182877013 FAILED؛ Dynamic #49182877289 SUCCESS.
+- Artifact #16704449241: 504 tests، 6 failures. خمسة DashboardMoreUiTest تفشل بسبب محاولة إلحاق LinearLayout ما زال له parent داخل ScrollView؛ وفشل MoreHubProductionRendererTest بسبب prefix tags الذي يعد البطاقة وأبناءها (2 expected / 8 actual).
+- المالك: خالد. Finding في PR comment 7691094320. المطلوب detach child أو تعديل renderer contract، وفصل card tag عن descendant tags، ثم exact-head CI.
+
+### #201 / SD-006 — Path Scan inventory/fingerprint consistency — CHANGES_REQUIRED
+- Exact HEAD: `9acc6eef63b0d4ccd729b8869218834d4351dd01`; Android/Push/Dynamic CI SUCCESS.
+- Path Scan ينشر remote_inventory ويحذف stale rows، لكنه لا ينشر fingerprints الجديدة من checkpoint ولا يحذف fingerprints اليتيمة تحت root. يمكن أن يقرر SMART تخطي traversal اعتماداً على بصمة قديمة ويعيد استعمال subtree ناقص بعد إعادة إنشاء مجلد.
+- المالك: Buffy. Finding في PR comment 7691042708. المطلوب تحديث/تنظيف fingerprints داخل الجذر ضمن نشر متسق، مع الحفاظ على ما خارج الجذر، واختبار حذف/إعادة إنشاء مجلد بنفس direct fingerprint مع nested content جديد.
+
+### #204 / SAH-005 — Android CI external dependency failure — BLOCKED
+- Exact HEAD: `647cb371e76d17235611e17f08d2d0d188187232`؛ Android PR #49183170223 وPush #49183164022 FAILED؛ Dynamic #49183164263 SUCCESS.
+- Artifact #16704459533 يثبت HTTP 429 من Maven Central أثناء Robolectric android-all fetch. هذا عطل dependency/network موثق وليس فشلاً وظيفياً في docs، لكنه لا يعفي بوابة CI. أعد التشغيل بعد تفعيل SAH-004 وعلى exact final HEAD.
