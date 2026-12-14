@@ -50,3 +50,10 @@
 - Second parent/current main at sync: `1934bc77aa715a62f837a688f66c8a18d1c67d6e` (includes #171, #176, #203).
 - No rebase or force-push; branch is now synchronized with main before final CI.
 - Exact report-bearing HEAD after this append will be revalidated by Android PR/Push and Dynamic/CodeQL; previous CI is not carried forward.
+
+
+## Main synchronization after KH-016 merge — 2026-12-14
+
+- Normal merge commit: `d706e54b9abe4e1ca01e97e5682d1d968a4bfd20`.
+- Second parent/current main: `0eab76c9ce406228c735803b593e8453aa3ac837` (includes KH-016 deterministic retry regression via #208).
+- No rebase or force-push. Exact-head CI below must be refreshed on the report-bearing HEAD.
