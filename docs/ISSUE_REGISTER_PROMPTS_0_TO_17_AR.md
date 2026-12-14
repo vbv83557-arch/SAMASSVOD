@@ -965,3 +965,14 @@ This is a documentation/report-only reconciliation. No production code, tests, w
 - [HISTORICAL] #202 و#197/#198 و#179/#180/#181 وبقية snapshots الإدارية/التنفيذية القديمة؛ تحفظ ولا تدمج من رؤوسها الحالية.
 - لا يوجد مرشح دمج حالي. تفاصيل الجرد الكامل في تقرير SAH-016 وقناة Issue #77.
 - Prompt 17 NOT_STARTED؛ اختبارات الجهاز والخدمات الحية والتشغيل والترقية والنسخ الاحتياطي/الاستعادة الواقعية NOT_RUN. جاهزية الإصدار العام NOT_READY.
+
+## سجل المشاكل — تحديث SAH-017 / 2026-12-14 (append-only)
+
+- [VERIFIED] PR #222 / SAH-016: ACCEPTED ومُدمج عند `f220a7c7d758316bda40481f6758da02d12b3597`. Android Main CI #49358400580 وDynamic/CodeQL #49358398600 SUCCESS على exact merge SHA.
+- [CHANGES_REQUIRED] PR #204 / SAH-005: 43 ahead / 17 behind؛ لقطة توثيقية متباعدة تحتاج تسوية append-only من مالكها وCI على exact HEAD جديد.
+- [CHANGES_REQUIRED] PR #205 / SAH-006: 6 ahead / 17 behind؛ تقرير قديم يحتاج تحديث أدلة current-main وCI جديداً على exact HEAD.
+- [HISTORICAL] PR #202 / SAH-003: 10 ahead / 17 behind؛ يحفظ كدليل مراجعة مؤرخ ولا يدمج.
+- [CHANGES_REQUIRED / SUPERSEDED] PR #188 / Prompt 18: 6 ahead / 26 behind؛ Prompt 18 أُنجز ودمج عبر #216، فلا تُستأنف اللقطة القديمة دون تكليف جديد.
+- بقية PRs القديمة (#198/#197/#179–181/#175/#174/#160/#158/#153/#140/#135/#134/#122/#113/#83/#71) تحفظ وفق جرد SAH-016/SAH-017، ولا تُعامل كمرشحات دمج حالية.
+- Prompt 17 NOT_STARTED؛ اختبارات الجهاز والخدمات الحية والتشغيل والترقية والنسخ الاحتياطي/الاستعادة الواقعية NOT_RUN. Public-release readiness NOT_READY.
+- لا مرشح دمج حالي ضمن 21 PR مفتوحة. تفاصيل القرار في `docs/ai-reports/salem/SAH-017-post-pr222-main-ci-batch-refresh-2026-12-14.md`.

@@ -223,3 +223,7 @@ The permanent operating procedure is documented in `docs/ai-reports/salem/SAH-01
 ## Latest verified operational checkpoint — 2026-12-14 (SAH-016)
 
 Production `main` is `ea6a10e893b4514c9ae724e8237986323fe31925`, the squash merge of PR #220 / SAH-015. Android Main CI #49349453147 and Dynamic/CodeQL #49349448527 both completed SUCCESS on that exact SHA. The complete current open-PR inventory and dispositions are recorded in `docs/ai-reports/salem/SAH-016-post-pr220-main-ci-batch-review-2026-12-14.md` and Issue #77. No open PR qualifies for merge at this checkpoint; preserve historical branches/reports and keep CHANGES_REQUIRED snapshots with their owners for reconciliation. Continue the batch-review / exact-head independent approval / sequential merge policy already documented above. Prompt 17 remains NOT_STARTED; live/device QA remains NOT_RUN; public-release readiness remains NOT_READY.
+
+## Latest operational checkpoint — 2026-12-14 (SAH-017 / PR #222)
+
+[VERIFIED] Production `main` is `f220a7c7d758316bda40481f6758da02d12b3597`, the squash merge of PR #222 / SAH-016. Post-merge Android Main CI #49358400580 and Dynamic/CodeQL #49358398600 both completed SUCCESS on that exact SHA. Use `docs/STATUS_HANDOFF_2026-12-14_AR.md` and `docs/ai-reports/salem/SAH-017-post-pr222-main-ci-batch-refresh-2026-12-14.md` as the newest operational checkpoint. No current open PR qualifies for merge. Prompt 17 remains NOT_STARTED; live/device QA remains NOT_RUN; public-release readiness remains NOT_READY. Preserve all historical branches and reports.

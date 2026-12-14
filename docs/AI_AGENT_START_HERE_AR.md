@@ -411,3 +411,7 @@ This is a documentation/report-only reconciliation. No production code, tests, w
 ## مرجع الحالة الأحدث — SAH-016 / 2026-12-14
 
 أحدث نقطة تشغيل مؤكدة: `main` عند `ea6a10e893b4514c9ae724e8237986323fe31925` بعد دمج #220، وAndroid Main CI #49349453147 وDynamic/CodeQL #49349448527 كلاهما SUCCESS على SHA نفسه. جرد جميع PRs المفتوحة وقرارات تصنيفها في تقرير سالم `docs/ai-reports/salem/SAH-016-post-pr220-main-ci-batch-review-2026-12-14.md` وتعليق Issue #77. لا يوجد مرشح دمج حالي. #204/#205 CHANGES_REQUIRED، #188 CHANGES_REQUIRED/مسار قديم، وبقية اللقطات والفروع التاريخية محفوظة. Prompt 17 NOT_STARTED، والاختبارات الحية/الجهازية NOT_RUN، وجاهزية الإصدار العام NOT_READY. اتبع سياسة المراجعة الجماعية والدمج المتتابع ولا تستنتج حالة راهنة من الفقرات الأقدم.
+
+## Latest operational handoff — 2026-12-14 (SAH-017)
+
+The current production `main` is `f220a7c7d758316bda40481f6758da02d12b3597` after PR #222 / SAH-016. Android Main CI #49358400580 and Dynamic/CodeQL #49358398600 are SUCCESS on that exact SHA. The current handoff is `docs/STATUS_HANDOFF_2026-12-14_AR.md`; the append-only post-merge inventory is `docs/ai-reports/salem/SAH-017-post-pr222-main-ci-batch-refresh-2026-12-14.md`. There are 21 open PRs and no current merge candidate. See Issue #77 and SAH-017 for the refreshed dispositions. Prompt 17 remains NOT_STARTED and physical/live QA remains NOT_RUN.

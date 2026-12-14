@@ -270,3 +270,36 @@ This is a documentation/report-only reconciliation. No production code, tests, w
 انتظار PR جديد متصالح مع current main أو تحديثات أصحاب #204/#205. لا تعديل على فروع الفريق. عند ظهور مرشح، جرد الدفعة كاملة ومراجعة المرشحين ثم موافقة SACM871 على exact latest HEAD وقرار سالم؛ الدمج PR واحداً في كل مرة مع Main CI وDynamic/CodeQL على exact resulting main SHA بعد كل دمج.
 
 التقرير: `docs/ai-reports/salem/SAH-016-post-pr220-main-ci-batch-review-2026-12-14.md`.
+
+## تسليم تشغيلي محدث — بعد PR #222 / SAH-017 — 2026-12-14
+
+### Main وCI — بوابة ما بعد الدمج مغلقة
+
+- exact production main: `f220a7c7d758316bda40481f6758da02d12b3597` (squash merge PR #222 / SAH-016).
+- Android Main CI [#49358400580](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49358400580): SUCCESS على exact SHA. نجح scope guard وAndroid Lint وRobolectric unit tests وDebug APK وSigned Release APK وتنظيف مواد التوقيع ورفع artifacts.
+- Dynamic/CodeQL [#49358398600](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49358398600): SUCCESS على exact SHA؛ Analyze (actions) وAnalyze (java-kotlin) نجحا.
+- Debug artifact: `samavod-debug-f220a7c7d758316bda40481f6758da02d12b3597` (4,034,916 bytes؛ expiry 2026-12-21).
+- Release artifact: `samavod-release-f220a7c7d758316bda40481f6758da02d12b3597` (2,747,643 bytes؛ expiry 2027-01-13).
+- بوابة ما بعد دمج #222 مكتملة. لا تُنقل النتائج إلى SHA آخر، ولا تمنح وحدها إذناً لدمج تالٍ.
+
+### جرد PRs المفتوحة بعد الدمج
+
+- العدد الحالي: 21 PR مفتوحة. #222 مدمج ومغلق؛ #221 مغلق دون دمج. لا يوجد مرشح دمج حالي.
+- #204 / SAH-005: CHANGES_REQUIRED، 43 ahead / 17 behind.
+- #205 / SAH-006: CHANGES_REQUIRED، 6 ahead / 17 behind.
+- #202 / SAH-003: HISTORICAL، 10 ahead / 17 behind.
+- #188 / Prompt 18: CHANGES_REQUIRED / SUPERSEDED، 6 ahead / 26 behind؛ Prompt 18 أُنجز عبر #216.
+- #198/#197 واللقطات الإدارية/التوثيقية الأقدم HISTORICAL؛ #179/#180/#181 فروع سعود التنفيذية التاريخية المحفوظة. لا تدمج رؤوساً قديمة ولا تعدّل فروع المالكين.
+- التقرير التفصيلي: `docs/ai-reports/salem/SAH-017-post-pr222-main-ci-batch-refresh-2026-12-14.md`.
+
+### الفريق والاختبارات والجاهزية
+
+- علي وخالد: QUEUE_COMPLETE وفق إعلانيهما المسجلين.
+- سعود SD-006..SD-008: مغلق بتفويض المالك عبر سالم، وليس إعلاناً شخصياً من سعود.
+- Prompt 17: NOT_STARTED.
+- Physical-device Android، live SAF، live OpenList/auth/session، playback، install/upgrade، real backup/restore: NOT_RUN.
+- Public-release readiness: NOT_READY حتى إغلاق full-history/all-refs secret scan وLICENSE وSECURITY.md contact وCODEOWNERS وexternal CircleCI disconnect.
+
+### الإجراء التالي
+
+لا دمج حالياً. استمر في مراقبة أصحاب PR #204/#205 حتى يقدموا تسوية على current main، ولا تستولِ على مهامهم أو فروعهم. عند ظهور مرشح جديد، أعد جرد الدفعة كاملة، راجع diff والاختبارات والأمن والتوافق، اطلب موافقة SACM871 على exact latest HEAD، ثم قرار سالم. ادمج PR واحداً فقط وانتظر Android Main CI وDynamic/CodeQL SUCCESS على exact resulting main SHA قبل التالي. لا تغييرات على فروع الفريق أو السجلات التاريخية.
