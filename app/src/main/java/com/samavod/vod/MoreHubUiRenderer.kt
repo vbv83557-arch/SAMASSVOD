@@ -7,6 +7,8 @@ import android.widget.ScrollView
 
 /** Renders host-supplied More Hub items; it never owns navigation or feature execution. */
 internal object MoreHubUiRenderer {
+    const val CARD_TAG_PREFIX = "more-hub-card-"
+
     fun render(context: Context, model: MoreHubUiModel, rtl: Boolean): ScrollView {
         val direction = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         val scroll = ScrollView(context).apply {
@@ -45,7 +47,7 @@ internal object MoreHubUiRenderer {
                 })
                 group.features.forEach { feature ->
                     val card = UiKit.card(context).apply {
-                        tag = "more-hub-feature-" + feature.id
+                        tag = CARD_TAG_PREFIX + feature.id
                         layoutDirection = direction
                         textDirection = View.TEXT_DIRECTION_FIRST_STRONG
                         minimumHeight = UiKit.dp(context, 76)
