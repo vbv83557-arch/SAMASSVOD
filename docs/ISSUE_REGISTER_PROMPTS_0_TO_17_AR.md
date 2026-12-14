@@ -751,3 +751,58 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 ## نتيجة Main CI بعد دمج AI-023 — 2026-12-10
 
 [VERIFIED] Main SHA `6595b5e314e8abb80e4876390168b1b0b54f28ad` اجتاز CI #48548706061 بنجاح: Android scope guard، Lint، Unit/Robolectric، Debug APK، وSigned Release APK كلها PASS. Debug artifact #16407102470 (3,875,845 bytes)؛ Release artifact #16406142302 (2,673,193 bytes). هذه نتيجة main exact SHA وليست اختبار هاتف فعلي أو OpenList/SAF live؛ تبقى تلك الاختبارات NOT_RUN حتى Prompt 17.
+
+
+## [SALEM] تحديث حاكم بعد دمج PR #154 — 2026-12-10
+
+[VERIFIED] PR #154 لتصحيح سياسة العمل المتوازي قُبل ودمج بدمج عادي:
+- Merge SHA: `26b03c9b2180b562bacf830dcfcd2632d6c4f561`.
+- Main post-merge CI #1095 / run `48586087750`: SUCCESS على exact merge SHA.
+- Android scope guard، Lint، Unit/Robolectric، Debug APK وSigned Release APK كلها PASS.
+- Debug artifact #16425370872، 3,884,295 bytes؛ Release artifact #16424166733، 2,675,159 bytes.
+- هذا CI الآلي لا يثبت اختبار هاتف أو OpenList/SAF حي.
+
+### حالة مهام Prompt 1 وما يتصل بها وقت التحديث
+- **KH-013 / PR #155:** Draft/Open، report-bearing HEAD `0681d9ffd9839fc70419f5ae23679f2880cb5d6b`. CI #1097 / run `48586565046` IN_PROGRESS عند آخر تحقق. CI #1093 نجح على HEAD سابق `d7f8bfdb72b69de0d8f2022ac57ad4b88199d5ae` فقط، ولا يغلق exact-head gate الحالي. Finding سالم باقٍ: `indexedBytes == null` يتحول إلى `NoIndexedStorage` بدلاً من Unavailable. الحالة CHANGES_REQUIRED؛ لا دمج.
+- **AI-029 / PR #156:** Draft/Open، report-bearing HEAD `9d32bc41660f03e392f39f5ed72a0d9e0943e2d1`. CI #1092 نجح على HEAD سابق `f8fa3f3d6edb8307d79f3e41253c3d0c0284979c` فقط؛ لم يظهر CI على HEAD النهائي عند آخر تحقق. Renderer غير مربوط بـMainActivity، لذا تبقى UNDER_PRIMARY_REVIEW / BLOCKED-INTEGRATION؛ لا دمج ولا إذن لعلي بتعديل MainActivity.
+- **SA-001 / PR #157:** Draft/Open، HEAD `85d83ade6911da552b43f58b3e12f20d8ddc6a19`. CI #1098 / run `48587075391` IN_PROGRESS عند آخر تحقق. تغيير توثيقي فقط: تقرير سالم وتصحيح عقد OpenList؛ لا تغييرات مصدرية أو ادعاء اتصال حي.
+- **PR #153:** يبقى Draft محفوظاً على base قديم `51df6ce89f0b5a37c7bedd7af389e606ad6cad11`؛ لا دمج ولا حذف. أي محتوى مفيد يعاد تسويته على فرع نظيف من main.
+- **PR #140** وفروع الوثائق التاريخية المتباعدة تبقى محفوظة دون دمج.
+
+### قرار القبول
+- KH-013: CHANGES_REQUIRED.
+- AI-029: UNDER_PRIMARY_REVIEW؛ تكامل الإنتاج غير منفذ.
+- SA-001: UNDER_PRIMARY_REVIEW حتى CI exact-head ومراجعة سالم.
+- لا دمج اعتماداً على CI أخضر لنسخة قديمة أو تقرير المنفذ وحده.
+- Prompt 17 ما زال NOT STARTED؛ الهاتف الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى NOT_RUN.
+
+
+## تصحيح زمني لاحق — تحديث CI وتفعيل AI-030 (2026-12-10)
+
+[VERIFIED] بعد التحديث السابق:
+- KH-013/#155: report HEAD `dfb8d8ff2d1de802f7ae116bed697132451c6bf3` اجتاز CI #1102 / run `48587965294` SUCCESS (scope guard/Lint/Unit-Robolectric/Debug). Artifact #16425816977، 3,893,094 bytes؛ Signed Release SKIPPED. هذا لا يزيل finding null-vs-zero؛ الكود ما زال يعيد NoIndexedStorage عند null، ولذلك CHANGES_REQUIRED.
+- AI-029/#156: report HEAD `533bf70799737209b9ce47f6882d9f9fe6339a27` اجتاز CI #1100 / run `48587681790` SUCCESS. Artifact #16424882000، 3,903,089 bytes؛ Signed Release SKIPPED. يلزم تحديث التقرير لإضافة هذا الدليل، والـrenderer غير مربوط بالإنتاج؛ UNDER_PRIMARY_REVIEW.
+- SA-001/#157: التقرير الحالي HEAD `933cdbc444ba770ff35c01aed5eefdd502046955`; CI #1104 / run `48589312264` IN_PROGRESS عند آخر تحقق. CI #1103 نجح على HEAD السابق فقط.
+- Docs #158: CI #1101 / run `48587928487` SUCCESS على HEAD السابق `25ddcd95c881811793d614a01c66f788039950f0`، ثم أضيف هذا الملحق؛ يلزم CI جديد على exact final HEAD.
+
+### AI-030 / Prompt 2
+[VERIFIED] بدأ علي عملاً مستقلاً على branch `ai/ali/prompt-2-file-manager-interactions`، base main `26b03c9b2180b562bacf830dcfcd2632d6c4f561`, 3 commits ahead / 0 behind وقت الفحص. الملفات الثلاثة الحالية: `FileManagerUiPresentation.kt`, `FileManagerUiRenderer.kt`, `FileManagerUiPresentationTest.kt`. النطاق مصرح به بالتوازي، دون MainActivity أو backend/API/DB أو ملفات خالد/سالم. لا PR أو CI نهائي حتى الآن؛ أضيف تقرير وRenderer tests قبل التسليم. Salem رصد duplicate LOAD_MORE action في المراجعة المبكرة ويجب إزالة التكرار.
+
+## تصحيح ما بعد دمج SA-001 — 2026-12-10
+
+[VERIFIED] بعد إعداد التحديث السابق، تم اعتماد ودمج SA-001 / PR #157:
+- Merge SHA: `202a7228c253a36e6c41871afb139be8c606cb75`.
+- أضيفت وثيقة العقد المصححة `docs/OPENLIST_API_CONTRACT_AR.md` وتقرير سالم `docs/ai-reports/salem/SA-001-prompt-2-openlist-integration.md` إلى main.
+- CI #1118 / run `48595550991` نجح على exact report-bearing PR head `3bcfb3358cef47c7d7087680e7f0b8f56425409c`، artifact #16429617852 (3,885,267 bytes).
+- Main post-merge CI #1121 / run `48597536524` على merge SHA أعلاه: Signed Release APK SUCCESS؛ Unit/Robolectric/Lint/Debug ما زالت IN_PROGRESS عند آخر تحقق. Release artifact #16430525107 (2,675,153 bytes).
+
+### أحدث حالة المهام عند إعداد هذا الملحق
+- KH-013 / PR #155: CI #1120 / run `48596674989` SUCCESS على code HEAD `9937689fa89903867681692e3426f5c6524f498b`; artifact #16427684197 (3,895,386 bytes). تقرير التسليم أصبح HEAD `808c2b15d705ad1819485d09f45ab951aa3b4a21`، وCI #1122 جارٍ. الحالة لا تزال CHANGES_REQUIRED: `storageState()` يصنف bytes السالبة خطأً كـNoIndexedStorage؛ مطلوب Unavailable واختبار مستقل.
+- AI-029 / PR #156: CI #1100 SUCCESS على HEAD `533bf70799737209b9ce47f6882d9f9fe6339a27`; تقرير علي لم يسجل بعد هذا الدليل/artifact. ما زال تحت المراجعة، مع مراجعة أمان لاختيار الحساب النشط في Refresh؛ لا production wiring.
+- AI-030 / PR #159: CI #1116 SUCCESS على code HEAD `a9190d71d06d677fee58bc6e1c13da2dcbf35729`; artifact #16427693029 (3,905,717 bytes). تقرير علي يحتاج تحديثاً إلى 9 JVM + 9 Robolectric tests وإضافة exact CI evidence؛ التكامل الإنتاجي لا يزال محجوباً.
+- SA-001 / PR #157: ACCEPTED / MERGED؛ نتائج CI لا تعني اختبار خادم OpenList حي.
+- PR #158: CI #1119 / run `48595561952` فشل أولاً بسبب MavenArtifactFetcher/HttpURLConnection في 150 من 384 اختباراً، ثم نجح rerun للـfailed job على نفس PR merge ref `2617b9d2b0755cc3c1a080fff179461e8cc92de8`. Artifact الناجح #16428204887 (3,887,360 bytes). هذا الملحق يغير docs HEAD ويتطلب CI جديداً.
+- Prompt 17 QA: NOT STARTED؛ لا ادعاء باختبار جهاز أو SAF أو OpenList حي.
+
+### نطاق هذا الملحق
+Append-only توثيق فقط. لا تغييرات في التطبيق أو الاختبارات أو Gradle أو Manifest أو DB أو signing أو workflows أو بيانات المستخدم.

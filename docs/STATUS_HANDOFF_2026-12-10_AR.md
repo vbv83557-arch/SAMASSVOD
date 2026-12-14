@@ -260,3 +260,53 @@ Prompt 17 remains NOT STARTED; no physical-device, live SAF-provider or live Ope
 **التفعيل:** خالد يواصل KH-013 في فرعه المخصص. علي يبدأ AI-029 الآن بالتوازي، على ملفات UI/presentation/tests منفصلة، باستخدام fixtures تمثل حالات العقد المقترح؛ لا يلمس DashboardData.kt أو مصادر البيانات أو MainActivity.kt المشترك دون تفويض. AI-030 وAI-031 يمكنهما أيضاً تنفيذ أجزاء UI المستقلة بfixtures بالتوازي مع KH-014/KH-016، بينما ينتظر الربط الفعلي العقود المعتمدة.
 
 لا يعاد تفعيل أي مهمة PAUSED/SUPERSEDED بهذا القرار. تقارير علي في docs/ai-reports/ali/ وتقارير خالد في docs/ai-reports/khaled/ وتقارير سالم في docs/ai-reports/salem/.
+
+
+## أحدث تسليم تشغيلي — بعد دمج PR #154 (2026-12-10)
+
+**Current main:** `26b03c9b2180b562bacf830dcfcd2632d6c4f561`.
+**Main CI:** #1095 / run `48586087750` SUCCESS على exact SHA؛ Debug artifact #16425370872 (3,884,295 bytes)، Signed Release artifact #16424166733 (2,675,159 bytes).
+
+### أين توقف العمل؟
+1. **خالد / KH-013 / PR #155:** current report HEAD `0681d9ffd9839fc70419f5ae23679f2880cb5d6b`; CI #1097 IN_PROGRESS عند آخر تحقق. الكود ما زال يعامل null indexedBytes كـNoIndexedStorage. أصلح الحالة وأضف test null-vs-zero، وثبّت مصادر inputs وdata aggregation seam، ثم CI على exact final report-bearing HEAD.
+2. **علي / AI-029 / PR #156:** current report HEAD `9d32bc41660f03e392f39f5ed72a0d9e0943e2d1`; CI النهائي غير مرصود. CI #1092 نجاح على HEAD سابق فقط. لا تعديل MainActivity؛ renderer غير موصول. سالم يقرر فرع wiring بعد استقرار KH-013، مع الحفاظ على Recent files/videos وdownload progress وpartial-data alerts وOperations Center والتنقل الحالي.
+3. **سالم / SA-001 / PR #157:** HEAD `85d83ade6911da552b43f58b3e12f20d8ddc6a19`; CI #1098 IN_PROGRESS. تدقيق source/tests وتحديث توثيق فقط؛ لا تغييرات إنتاجية أو live-server claims.
+4. **PR #153:** لا يدمج؛ base قديم ومتباعد. احتفظ به وبسجلاته التاريخية.
+
+### الخطوة التالية
+- راقب اكتمال CI #1097 و#1098 على exact HEAD.
+- لا تقبل KH-013 قبل إصلاح null/zero وإثبات مصدر inputs.
+- لا تقبل AI-029 كإكمال Prompt 1 قبل تكامل الإنتاج واختبارات التنقل/refresh والحفاظ على المكونات الموجودة.
+- بعد استقرار العقد، يفتح سالم فرعاً مستقلاً لتكامل MainActivity أو يمنح allowlist محددة.
+- حدّث issue register والـroadmap والتقارير بعد كل merge؛ لا تدمج من أجل اللون الأخضر وحده.
+
+Prompt 17 NOT STARTED. الهاتف/SAF/OpenList live/playback/install-upgrade/restore = NOT_RUN.
+
+
+## ملحق تسليم — تحديث CI وAI-030 (2026-12-10)
+
+- KH-013/#155 HEAD `dfb8d8ff2d1de802f7ae116bed697132451c6bf3`: CI #1102 SUCCESS، artifact #16425816977 (3,893,094 bytes). لا قبول؛ `indexedBytes == null` ما زال يترجم إلى NoIndexedStorage. يلزم Unavailable واختبار null/zero ومصدر inputs.
+- AI-029/#156 HEAD `533bf70799737209b9ce47f6882d9f9fe6339a27`: CI #1100 SUCCESS، artifact #16424882000 (3,903,089 bytes). التقرير يحتاج تسجيل CI #1100 وإعادة CI على report-bearing commit الجديد. Renderer غير مربوط بالإنتاج.
+- SA-001/#157 HEAD `933cdbc444ba770ff35c01aed5eefdd502046955`: CI #1104 IN_PROGRESS.
+- AI-030: بدأ علي فرعاً مستقلاً و3 ملفات UI-only؛ scope authorized بالتوازي، مع early finding duplicate LOAD_MORE. لا API/DB/MainActivity wiring.
+- PR #158: CI #1101 SUCCESS على HEAD السابق؛ هذا الملحق يتطلب exact-head CI جديداً.
+- لا تغييرات حية/جهاز؛ Prompt 17 NOT STARTED.
+
+## تصحيح ما بعد دمج SA-001 — 2026-12-10
+
+[VERIFIED] بعد إعداد التحديث السابق، تم اعتماد ودمج SA-001 / PR #157:
+- Merge SHA: `202a7228c253a36e6c41871afb139be8c606cb75`.
+- أضيفت وثيقة العقد المصححة `docs/OPENLIST_API_CONTRACT_AR.md` وتقرير سالم `docs/ai-reports/salem/SA-001-prompt-2-openlist-integration.md` إلى main.
+- CI #1118 / run `48595550991` نجح على exact report-bearing PR head `3bcfb3358cef47c7d7087680e7f0b8f56425409c`، artifact #16429617852 (3,885,267 bytes).
+- Main post-merge CI #1121 / run `48597536524` على merge SHA أعلاه: Signed Release APK SUCCESS؛ Unit/Robolectric/Lint/Debug ما زالت IN_PROGRESS عند آخر تحقق. Release artifact #16430525107 (2,675,153 bytes).
+
+### أحدث حالة المهام عند إعداد هذا الملحق
+- KH-013 / PR #155: CI #1120 / run `48596674989` SUCCESS على code HEAD `9937689fa89903867681692e3426f5c6524f498b`; artifact #16427684197 (3,895,386 bytes). تقرير التسليم أصبح HEAD `808c2b15d705ad1819485d09f45ab951aa3b4a21`، وCI #1122 جارٍ. الحالة لا تزال CHANGES_REQUIRED: `storageState()` يصنف bytes السالبة خطأً كـNoIndexedStorage؛ مطلوب Unavailable واختبار مستقل.
+- AI-029 / PR #156: CI #1100 SUCCESS على HEAD `533bf70799737209b9ce47f6882d9f9fe6339a27`; تقرير علي لم يسجل بعد هذا الدليل/artifact. ما زال تحت المراجعة، مع مراجعة أمان لاختيار الحساب النشط في Refresh؛ لا production wiring.
+- AI-030 / PR #159: CI #1116 SUCCESS على code HEAD `a9190d71d06d677fee58bc6e1c13da2dcbf35729`; artifact #16427693029 (3,905,717 bytes). تقرير علي يحتاج تحديثاً إلى 9 JVM + 9 Robolectric tests وإضافة exact CI evidence؛ التكامل الإنتاجي لا يزال محجوباً.
+- SA-001 / PR #157: ACCEPTED / MERGED؛ نتائج CI لا تعني اختبار خادم OpenList حي.
+- PR #158: CI #1119 / run `48595561952` فشل أولاً بسبب MavenArtifactFetcher/HttpURLConnection في 150 من 384 اختباراً، ثم نجح rerun للـfailed job على نفس PR merge ref `2617b9d2b0755cc3c1a080fff179461e8cc92de8`. Artifact الناجح #16428204887 (3,887,360 bytes). هذا الملحق يغير docs HEAD ويتطلب CI جديداً.
+- Prompt 17 QA: NOT STARTED؛ لا ادعاء باختبار جهاز أو SAF أو OpenList حي.
+
+### نطاق هذا الملحق
+Append-only توثيق فقط. لا تغييرات في التطبيق أو الاختبارات أو Gradle أو Manifest أو DB أو signing أو workflows أو بيانات المستخدم.

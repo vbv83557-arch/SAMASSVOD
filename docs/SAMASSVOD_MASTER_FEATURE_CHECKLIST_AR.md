@@ -443,3 +443,43 @@
 - [ ] Prompt 17: final QA only; physical-device/live SAF/OpenList/playback/install-upgrade/restore not run before this phase.
 
 لا تعِد بناء الميزات المدمجة في #23/#27/#29/#33/#30/#36/#37/#38/#87. المرجع التفصيلي `docs/AI_WORK_ASSIGNMENTS.md`.
+
+
+## حالة الإغلاق بعد PR #154 — 2026-12-10
+
+- [x] توثيق سياسة التنفيذ المتوازي لعلي وخالد ودمجها في main (#154).
+- [x] Main CI #1095 SUCCESS على merge SHA `26b03c9b2180b562bacf830dcfcd2632d6c4f561` (Lint، Unit/Robolectric، Debug APK، Signed Release APK).
+- [ ] P1 KH-013: إصلاح unavailable-vs-zero في storage contract، تثبيت مصادر البيانات الفعلية، exact-head CI، مراجعة سالم.
+- [ ] P1 AI-029: exact-head CI للتقرير النهائي، production wiring معتمد، الحفاظ على recent files/videos/download progress/partial-data/operations/navigation، اختبارات تفاعل.
+- [ ] SA-001: CI #1098 exact-head، مراجعة تقرير OpenList والعقد المصحح، لا live server claim.
+- [ ] تحديث جميع سجلات التسليم بعد كل merge؛ PR #153 لا يدمج كما هو.
+- [ ] Prompt 17 QA النهائي (physical device, live SAF/OpenList, playback, install/upgrade/restore) — NOT STARTED.
+
+
+## تحديث متابعة الإغلاق — 2026-12-10
+
+- [x] KH-013 exact-head CI #1102 PASS؛ [ ] إصلاح storage null-vs-zero ومصدر inputs ما زال مطلوباً.
+- [x] AI-029 exact-head CI #1100 PASS؛ [ ] تحديث التقرير؛ [ ] production integration.
+- [ ] SA-001 exact report-head CI #1104.
+- [ ] AI-030 UI-only branch: complete renderer tests/report and remove duplicate LOAD_MORE before PR.
+- [ ] PR #158 exact final docs-head CI after latest append.
+- [ ] Prompt 17 QA only — NOT STARTED.
+
+## تصحيح ما بعد دمج SA-001 — 2026-12-10
+
+[VERIFIED] بعد إعداد التحديث السابق، تم اعتماد ودمج SA-001 / PR #157:
+- Merge SHA: `202a7228c253a36e6c41871afb139be8c606cb75`.
+- أضيفت وثيقة العقد المصححة `docs/OPENLIST_API_CONTRACT_AR.md` وتقرير سالم `docs/ai-reports/salem/SA-001-prompt-2-openlist-integration.md` إلى main.
+- CI #1118 / run `48595550991` نجح على exact report-bearing PR head `3bcfb3358cef47c7d7087680e7f0b8f56425409c`، artifact #16429617852 (3,885,267 bytes).
+- Main post-merge CI #1121 / run `48597536524` على merge SHA أعلاه: Signed Release APK SUCCESS؛ Unit/Robolectric/Lint/Debug ما زالت IN_PROGRESS عند آخر تحقق. Release artifact #16430525107 (2,675,153 bytes).
+
+### أحدث حالة المهام عند إعداد هذا الملحق
+- KH-013 / PR #155: CI #1120 / run `48596674989` SUCCESS على code HEAD `9937689fa89903867681692e3426f5c6524f498b`; artifact #16427684197 (3,895,386 bytes). تقرير التسليم أصبح HEAD `808c2b15d705ad1819485d09f45ab951aa3b4a21`، وCI #1122 جارٍ. الحالة لا تزال CHANGES_REQUIRED: `storageState()` يصنف bytes السالبة خطأً كـNoIndexedStorage؛ مطلوب Unavailable واختبار مستقل.
+- AI-029 / PR #156: CI #1100 SUCCESS على HEAD `533bf70799737209b9ce47f6882d9f9fe6339a27`; تقرير علي لم يسجل بعد هذا الدليل/artifact. ما زال تحت المراجعة، مع مراجعة أمان لاختيار الحساب النشط في Refresh؛ لا production wiring.
+- AI-030 / PR #159: CI #1116 SUCCESS على code HEAD `a9190d71d06d677fee58bc6e1c13da2dcbf35729`; artifact #16427693029 (3,905,717 bytes). تقرير علي يحتاج تحديثاً إلى 9 JVM + 9 Robolectric tests وإضافة exact CI evidence؛ التكامل الإنتاجي لا يزال محجوباً.
+- SA-001 / PR #157: ACCEPTED / MERGED؛ نتائج CI لا تعني اختبار خادم OpenList حي.
+- PR #158: CI #1119 / run `48595561952` فشل أولاً بسبب MavenArtifactFetcher/HttpURLConnection في 150 من 384 اختباراً، ثم نجح rerun للـfailed job على نفس PR merge ref `2617b9d2b0755cc3c1a080fff179461e8cc92de8`. Artifact الناجح #16428204887 (3,887,360 bytes). هذا الملحق يغير docs HEAD ويتطلب CI جديداً.
+- Prompt 17 QA: NOT STARTED؛ لا ادعاء باختبار جهاز أو SAF أو OpenList حي.
+
+### نطاق هذا الملحق
+Append-only توثيق فقط. لا تغييرات في التطبيق أو الاختبارات أو Gradle أو Manifest أو DB أو signing أو workflows أو بيانات المستخدم.

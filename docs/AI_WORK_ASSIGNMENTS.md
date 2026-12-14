@@ -757,3 +757,47 @@ This dated block supersedes older task-status snapshots above; preserve those sn
 **التفعيل:** خالد يواصل KH-013 في فرعه المخصص. علي يبدأ AI-029 الآن بالتوازي، على ملفات UI/presentation/tests منفصلة، باستخدام fixtures تمثل حالات العقد المقترح؛ لا يلمس DashboardData.kt أو مصادر البيانات أو MainActivity.kt المشترك دون تفويض. AI-030 وAI-031 يمكنهما أيضاً تنفيذ أجزاء UI المستقلة بfixtures بالتوازي مع KH-014/KH-016، بينما ينتظر الربط الفعلي العقود المعتمدة.
 
 لا يعاد تفعيل أي مهمة PAUSED/SUPERSEDED بهذا القرار. تقارير علي في docs/ai-reports/ali/ وتقارير خالد في docs/ai-reports/khaled/ وتقارير سالم في docs/ai-reports/salem/.
+
+
+## تحديث ملكية المهام بعد PR #154 — 2026-12-10
+
+[VERIFIED] سياسة العمل المتوازي أصبحت مدمجة في main عبر PR #154 عند `26b03c9b2180b562bacf830dcfcd2632d6c4f561`، وMain CI #1095 SUCCESS على exact SHA.
+
+| Task | Owner | Current state | Next gate |
+|---|---|---|---|
+| KH-013 / PR #155 | Khaled | CHANGES_REQUIRED; report HEAD `0681d9ffd9839fc70419f5ae23679f2880cb5d6b`; CI #1097 in progress at last check | Fix unavailable-vs-zero storage, evidence-backed data-source seam, final report and exact-head CI |
+| AI-029 / PR #156 | Ali | UNDER_PRIMARY_REVIEW; report HEAD `9d32bc41660f03e392f39f5ed72a0d9e0943e2d1`; no final-head CI observed | Keep draft; no MainActivity edit; await KH-013 contract and Salem integration decision |
+| SA-001 / PR #157 | Salem | SUBMITTED; HEAD `85d83ade6911da552b43f58b3e12f20d8ddc6a19`; CI #1098 in progress at last check | Exact-head CI, review API contract correction and audit report |
+| PR #153 | Salem/docs history | Preserved Draft, stale base | Do not merge; reconcile unique content on a clean current-main branch |
+
+No shared-file concurrent edits. Ali/Khaled may continue independent work only within their existing allowlists. Salem retains all acceptance/merge decisions. Prompt 17 remains QA-only and NOT STARTED.
+
+
+## حالة متجددة للملكية — 2026-12-10
+
+| Task | Owner | Current state | Required next action |
+|---|---|---|---|
+| KH-013 / #155 | Khaled | CI #1102 SUCCESS on `dfb8d8ff...`; CHANGES_REQUIRED | Fix null-vs-zero storage, add source mapping, merge current main normally, exact-head CI |
+| AI-029 / #156 | Ali | CI #1100 SUCCESS on `533bf707...`; UNDER_PRIMARY_REVIEW | Record #1100 in report and rerun exact-head CI; integration remains Salem-owned |
+| AI-030 / P2 | Ali | Active independent UI branch, 3 commits ahead at first review | Finish renderer tests/report, remove duplicate LOAD_MORE; no backend/API/MainActivity |
+| SA-001 / #157 | Salem | CI #1104 IN_PROGRESS on `933cdbc...` | Wait for exact-head result, then review/accept or fix |
+| Docs / #158 | Salem | CI #1101 SUCCESS on previous HEAD; new append-only correction added | CI on exact final docs HEAD |
+
+## تصحيح ما بعد دمج SA-001 — 2026-12-10
+
+[VERIFIED] بعد إعداد التحديث السابق، تم اعتماد ودمج SA-001 / PR #157:
+- Merge SHA: `202a7228c253a36e6c41871afb139be8c606cb75`.
+- أضيفت وثيقة العقد المصححة `docs/OPENLIST_API_CONTRACT_AR.md` وتقرير سالم `docs/ai-reports/salem/SA-001-prompt-2-openlist-integration.md` إلى main.
+- CI #1118 / run `48595550991` نجح على exact report-bearing PR head `3bcfb3358cef47c7d7087680e7f0b8f56425409c`، artifact #16429617852 (3,885,267 bytes).
+- Main post-merge CI #1121 / run `48597536524` على merge SHA أعلاه: Signed Release APK SUCCESS؛ Unit/Robolectric/Lint/Debug ما زالت IN_PROGRESS عند آخر تحقق. Release artifact #16430525107 (2,675,153 bytes).
+
+### أحدث حالة المهام عند إعداد هذا الملحق
+- KH-013 / PR #155: CI #1120 / run `48596674989` SUCCESS على code HEAD `9937689fa89903867681692e3426f5c6524f498b`; artifact #16427684197 (3,895,386 bytes). تقرير التسليم أصبح HEAD `808c2b15d705ad1819485d09f45ab951aa3b4a21`، وCI #1122 جارٍ. الحالة لا تزال CHANGES_REQUIRED: `storageState()` يصنف bytes السالبة خطأً كـNoIndexedStorage؛ مطلوب Unavailable واختبار مستقل.
+- AI-029 / PR #156: CI #1100 SUCCESS على HEAD `533bf70799737209b9ce47f6882d9f9fe6339a27`; تقرير علي لم يسجل بعد هذا الدليل/artifact. ما زال تحت المراجعة، مع مراجعة أمان لاختيار الحساب النشط في Refresh؛ لا production wiring.
+- AI-030 / PR #159: CI #1116 SUCCESS على code HEAD `a9190d71d06d677fee58bc6e1c13da2dcbf35729`; artifact #16427693029 (3,905,717 bytes). تقرير علي يحتاج تحديثاً إلى 9 JVM + 9 Robolectric tests وإضافة exact CI evidence؛ التكامل الإنتاجي لا يزال محجوباً.
+- SA-001 / PR #157: ACCEPTED / MERGED؛ نتائج CI لا تعني اختبار خادم OpenList حي.
+- PR #158: CI #1119 / run `48595561952` فشل أولاً بسبب MavenArtifactFetcher/HttpURLConnection في 150 من 384 اختباراً، ثم نجح rerun للـfailed job على نفس PR merge ref `2617b9d2b0755cc3c1a080fff179461e8cc92de8`. Artifact الناجح #16428204887 (3,887,360 bytes). هذا الملحق يغير docs HEAD ويتطلب CI جديداً.
+- Prompt 17 QA: NOT STARTED؛ لا ادعاء باختبار جهاز أو SAF أو OpenList حي.
+
+### نطاق هذا الملحق
+Append-only توثيق فقط. لا تغييرات في التطبيق أو الاختبارات أو Gradle أو Manifest أو DB أو signing أو workflows أو بيانات المستخدم.
