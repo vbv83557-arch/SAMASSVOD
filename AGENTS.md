@@ -156,3 +156,7 @@ Use `docs/STATUS_HANDOFF_2026-12-14_AR.md` as the current operational handoff; d
 ## Owner-delegated remediation exception — 2026-12-14
 
 The repository owner explicitly delegated Salem to repair PR #209 and PR #201 in the current conversation. This is a narrowly scoped exception to the default prohibition on editing another agent's task branch: Salem may update only the two named PR branches and directly required reports/metadata. No other teammate branch or task is authorized. Use normal merge commits only; no rebase/force-push or direct main edits. Full-diff review, exact-head CI, post-merge Main CI, and final acceptance gates remain mandatory.
+
+## Latest handoff pointer — SD-006 accepted and merged (2026-12-14)
+
+Use docs/STATUS_HANDOFF_2026-12-14_AR.md for current operational status. PR #209 (SAH-009) and PR #201 (SD-006) are merged. PR #201 was accepted on exact HEAD 2edbfbffbf846a3789113cf6e7b8f04fdce6baa4; merge SHA ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03. Post-merge Main CI on that SHA is still in progress at this handoff update; do not claim final production verification until it completes. Prompt 17 remains NOT_STARTED and live/device QA remains NOT_RUN.

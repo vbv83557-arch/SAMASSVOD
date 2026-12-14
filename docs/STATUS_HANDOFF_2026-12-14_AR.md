@@ -86,3 +86,25 @@
 - #209: CI السابق نجح على 7931a2bec620be9264b9feaa8d181965610ddc5c؛ أضيف ملحق التفويض إلى الفرع، لذلك يلزم CI جديد على الرأس المحدّث. بعد نجاحه، يراجع سالم diff النهائي ثم يدمج PR واحداً فقط وينتظر Main CI.
 - #201: سالم يتولى الآن مزامنة main بدمج عادي، وتصحيح التقرير append-only ووصف PR، ثم تشغيل Android PR + Push + Dynamic/CodeQL على exact final HEAD. الحالة CHANGES_REQUIRED حتى اكتمال ذلك. لا rebase أو force-push.
 - لا تعديل مباشر على main. لا ادعاء لاختبار محلي/جهاز أو OpenList حي لم يحدث.
+
+## 9. نتيجة إصلاح PR #209 وPR #201 — 2026-12-14
+
+### SAH-009 / PR #209
+- الحالة: MERGED.
+- Exact report-bearing HEAD: 32aee4306f0cce92b056aefd2b0c64792a87f28b.
+- Android PR #49288516304 SUCCESS، Android Push #49288508598 SUCCESS، Dynamic/CodeQL #49288508008 SUCCESS.
+- Merge SHA: 1ad2a863bebfdd3d4433cb289259f26b1946b9b5.
+
+### SD-006 / PR #201
+- الحالة: ACCEPTED ثم MERGED.
+- المزامنة مع main تمت عبر PR #210 ثم PR #211 بدمجين عاديين داخل فرع المهمة، لا rebase ولا force-push.
+- Exact report-bearing HEAD: 2edbfbffbf846a3789113cf6e7b8f04fdce6baa4.
+- Android PR #49289490441 SUCCESS، Android Push #49289477617 SUCCESS، Dynamic/CodeQL #49289479445 SUCCESS.
+- Signed Release SKIPPED وفق سياسة PR.
+- Merge SHA: ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03.
+- دمج PRs تم بـsquash لأن إعدادات GitHub في المستودع تمنع merge commits. لا يعني ذلك rebase أو force-push للفرع.
+
+### Main CI بعد دمج #201
+- Android Main run #49290302344 وPush/Dynamic run #49290300361 كانا IN_PROGRESS عند إعداد هذا التحديث.
+- Main SHA الحالي ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03. يجب تسجيل النتيجة النهائية بعد اكتمال هذين التشغيلين.
+- Prompt 17 NOT_STARTED؛ physical device, live SAF/OpenList/auth/session, playback, install/upgrade, real backup/restore تبقى NOT_RUN.

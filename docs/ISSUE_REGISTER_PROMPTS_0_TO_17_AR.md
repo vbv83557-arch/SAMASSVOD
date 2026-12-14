@@ -779,3 +779,12 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 - PR #201: سالم يستلم الفرع ai/buffy/sd-006-path-scan-prune بموجب التفويض. سيزامن main بدمج عادي، ويضيف ملحقاً append-only للتقرير يصحح حالة CI والرأس النهائي، ويحدث وصف PR، ثم يشغل Android PR + Push + Dynamic/CodeQL على exact final HEAD. لا rebase ولا force-push.
 - لا دمج حتى اكتمال المراجعة والاختبارات؛ Main CI مطلوب بعد كل دمج. لا تغييرات مباشرة على main.
 - Prompt 17 والاختبارات الحية والجهازية تبقى NOT_STARTED/NOT_RUN.
+
+## تحديث سجل المشاكل — SD-006 / PR #201 مغلق (2026-12-14)
+
+- PR #201: ACCEPTED ثم MERGED. exact report-bearing HEAD: 2edbfbffbf846a3789113cf6e7b8f04fdce6baa4.
+- Android PR #49289490441 SUCCESS، Android Push #49289477617 SUCCESS، Dynamic/CodeQL #49289479445 SUCCESS على exact HEAD نفسه.
+- Merge SHA: ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03.
+- PR #209 / SAH-009 merged في main قبل ذلك.
+- Main CI بعد #201 merge على exact SHA كان IN_PROGRESS وقت هذا التحديث؛ لا تعتبره ناجحاً قبل اكتماله.
+- Prompt 17 NOT_STARTED؛ كل QA الحي/الجهازي المذكور في handoff يبقى NOT_RUN.

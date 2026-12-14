@@ -349,3 +349,7 @@ The current handoff is `docs/STATUS_HANDOFF_2026-12-14_AR.md`. The latest main S
 ## Owner delegation update — 2026-12-14
 
 The repository owner explicitly delegated Salem to remediate PR #209 and PR #201. Salem may update only these two named PR branches and directly required reports/metadata as a narrow exception to the default no-edit rule for another agent's branch. Preserve history; use normal merge commits; no rebase/force-push or direct main edits. Exact-head CI and post-merge Main CI remain mandatory.
+
+## تحديث الحالة التشغيلية — 2026-12-14
+
+تم دمج SAH-009/#209 وSD-006/#201. مرجع التسليم الحالي docs/STATUS_HANDOFF_2026-12-14_AR.md. Main SHA بعد دمج #201 هو ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03؛ فحوص Main CI بعد الدمج ما زالت قيد التنفيذ وقت هذا التحديث. لا تعتبر نجاح CI السابق على فرع PR بديلاً عن Main CI. Prompt 17 والاختبارات الحية/الجهازية ما زالت NOT_STARTED/NOT_RUN.

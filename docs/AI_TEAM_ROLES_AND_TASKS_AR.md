@@ -279,3 +279,7 @@ Prompt 17: NOT STARTED. اختبارات الجهاز الحقيقي وSAF/OpenL
 ## Owner-delegated remediation authority — 2026-12-14
 
 The owner explicitly delegated Salem to repair PRs #209 and #201. This narrow exception applies only to those two branches and directly related reports/metadata. It does not authorize changes to any other agent branch. Use normal merge commits only; no rebase, force-push, or direct main writes. Full review, exact-head CI, and post-merge Main CI remain required.
+
+## إغلاق نطاق SD-006 وSAH-009 — 2026-12-14
+
+سالم استلم #209 و#201 بتفويض المالك، وأكمل مراجعة SD-006 وقبوله ودمجه. #209 و#201 merged. لا يغيّر ذلك ملكية مهام أخرى أو يجيز تعديل فروع أخرى. Main CI بعد #201 على ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03 كان لا يزال قيد التنفيذ وقت هذا التحديث. لا rebase أو force-push؛ فروع التاريخ محفوظة.

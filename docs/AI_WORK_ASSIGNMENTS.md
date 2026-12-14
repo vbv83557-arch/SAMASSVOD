@@ -797,3 +797,11 @@ This dated block supersedes older task-status snapshots above; preserve those sn
 - Salem يستلم معالجة التقرير ووصف PR ومزامنة main بدمج عادي، ثم يشغل Android PR + Push + Dynamic/CodeQL على exact final report-bearing HEAD.
 - تبقى الاختبارات الحية والجهازية NOT_RUN حتى Prompt 17.
 - لا دمج #201 قبل قبول سالم ونجاح exact-head CI؛ وبعد دمجه يجب انتظار Main CI قبل أي دمج تالٍ.
+
+## تحديث حاكم للتكليفات — إغلاق #209 و#201 (2026-12-14)
+
+- SAH-009 / PR #209: MERGED إلى main بالـsquash بعد نجاح Android PR #49288516304 وAndroid Push #49288508598 وDynamic/CodeQL #49288508008 على exact HEAD 32aee4306f0cce92b056aefd2b0c64792a87f28b.
+- SD-006 / PR #201: ACCEPTED ثم MERGED بالـsquash بعد مزامنة main عبر PRs #210/#211 ومراجعة diff النهائي ذي الملفات السبعة. exact report-bearing HEAD 2edbfbffbf846a3789113cf6e7b8f04fdce6baa4؛ Android PR #49289490441 SUCCESS، Android Push #49289477617 SUCCESS، Dynamic/CodeQL #49289479445 SUCCESS. Merge SHA ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03.
+- سبب استخدام squash: إعدادات المستودع تمنع merge commits للـPRs (HTTP 405). مزامنة فرع المهمة نفسها تمت بدمجين عاديين PR #210/#211، دون rebase أو force-push.
+- Main CI بعد دمج #201: Android run #49290302344 وPush/Dynamic #49290300361 كانا IN_PROGRESS وقت هذا التحديث؛ يلزم انتظار النتيجة على exact merge SHA.
+- لا مهام جديدة على طابور علي/خالد/سعود من هذا التحديث. Prompt 17 لم يبدأ؛ الاختبارات الحية والجهازية NOT_RUN.

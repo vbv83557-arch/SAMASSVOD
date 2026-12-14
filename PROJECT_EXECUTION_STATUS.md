@@ -714,3 +714,12 @@
 ## Owner-delegated repair checkpoint — 2026-12-14
 
 The owner explicitly delegated Salem to repair PR #209 and PR #201. This narrow authorization permits Salem to update only those two PR branches and their directly related reports/metadata. #209 is documentation-only and requires fresh exact-head CI after the delegation addendum. #201 requires a normal merge of current main, append-only correction of its report, accurate PR metadata, and Android PR + Push + Dynamic/CodeQL on the exact final report-bearing HEAD. Neither PR is merged by this note. Main remains unchanged.
+
+## Post-merge status — 2026-12-14
+
+- Current production main after SD-006 merge: ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03.
+- PR #209 SAH-009 merged after exact-head Android PR/Push and Dynamic/CodeQL success on 32aee4306f0cce92b056aefd2b0c64792a87f28b.
+- PR #201 SD-006 accepted and merged after exact-head Android PR #49289490441, Push #49289477617, and Dynamic/CodeQL #49289479445 all SUCCESS on 2edbfbffbf846a3789113cf6e7b8f04fdce6baa4.
+- PR #201 merge SHA: ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03.
+- Main Android #49290302344 and Push/Dynamic #49290300361 were still IN_PROGRESS at time of this note. No post-merge Main CI success is claimed yet.
+- Prompt 17 remains NOT_STARTED; physical-device, live SAF/OpenList, playback, install/upgrade and real backup/restore remain NOT_RUN.
