@@ -42,3 +42,11 @@
 - This is automated Robolectric coverage only; it is not a physical-device or live provider test.
 
 - Test teardown restores the original ApplicationInfo flags after the Arabic RTL integration case, preventing cross-test contamination.
+
+
+## Main synchronization — 2026-12-14
+
+- Normal merge commit: `7a44011e16376a010ed33e487c60baaabf3317dd`.
+- Second parent/current main at sync: `1934bc77aa715a62f837a688f66c8a18d1c67d6e` (includes #171, #176, #203).
+- No rebase or force-push; branch is now synchronized with main before final CI.
+- Exact report-bearing HEAD after this append will be revalidated by Android PR/Push and Dynamic/CodeQL; previous CI is not carried forward.
