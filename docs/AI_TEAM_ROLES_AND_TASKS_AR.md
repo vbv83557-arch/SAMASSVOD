@@ -357,3 +357,23 @@ This visibility decision does **not** mean public-release readiness is complete.
 - PRs #202/#204/#205 وPRs الأقدم المبنية على قواعد main قديمة محفوظة كسجلات تاريخية، ولا تُدمج كـsnapshots قديمة. فروع #179/#180/#181 التاريخية محفوظة. لا حذف لفروع أو تقارير.
 
 هذه الإضافة أحدث من أي وصف سابق في هذا الملف يتعارض معها، وتُستخدم كمرجع الحالة التشغيلية بعد دمج #215. لا دمج لـ#216 قبل إغلاق CHANGES_REQUIRED والمراجعة المستقلة وCI على exact final HEAD.
+
+
+## تصحيح تشغيلي أحدث — دمج PR #216 وتحقق main بعد الدمج (2026-12-14)
+
+[VERIFIED] أحدث production main هو `31853b99fcb6006dcf5512f49d7fb46b60edd727`، ناتج دمج PR #216 بطريقة Squash.
+- PR #216 / Prompt 18: ACCEPTED وMERGED بعد مراجعة diff كاملة، موافقة مستقلة SACM871 على الرأس النهائي، فحص review threads وقواعد الحماية، ونجاح exact-head CI.
+- PR #216 exact HEAD: `96307d5fe368a79e201c015578185a0534b87281`; Android PR #49323034970 SUCCESS، Android Push #49323009672 SUCCESS، Dynamic/CodeQL #49323009712 SUCCESS. Signed Release كان SKIPPED وفق سياسة أحداث PR/non-main.
+- Post-merge main CI على exact merge SHA `31853b99fcb6006dcf5512f49d7fb46b60edd727`: Android CI #49324600572 SUCCESS وDynamic/CodeQL #49324598897 SUCCESS. لا يُستنتج من ذلك نجاح اختبارات الجهاز أو الخدمات الحية.
+- تصحيح الرؤية: المستودع Public بقرار المالك الصريح. هذا لا يعني اكتمال Public-release readiness.
+
+### PR #217 / SAH-012 — الحالة بعد المزامنة
+- تمت مزامنة فرع سالم `ai/salem/sah-012-post-pr215-main-ci-status` مع main الحالي بدمج عادي ثنائي الوالدين، commit `33b3351b29dbfdc64bb5a4ce95f01f05769c6e96`، دون rebase أو force-push.
+- PR #217 ما زال مفتوحاً وغير مدمج. محتواه توثيقي فقط؛ لا تغييرات تطبيقية أو اختبارات إنتاجية.
+- تحديث هذه الوثائق والتقرير سيولد HEAD جديداً؛ لذلك لا تُنسب إليه نتائج CI السابقة. يلزم Android PR + Push + Dynamic/CodeQL على exact final HEAD، ثم موافقة مستقلة من SACM871 على آخر push ومراجعة سالم النهائية. لا دمج قبل ذلك.
+
+### الطوابير والبوابات المتبقية
+- Ali: QUEUE_COMPLETE. Khaled: QUEUE_COMPLETE. نطاق Saud SD-006..SD-008 مغلق بتفويض المالك عبر سالم، وليس تصريح إكمال شخصياً من سعود.
+- Prompt 17: NOT_STARTED. Physical-device Android، live SAF، live OpenList/auth/session، real playback، install/upgrade، وreal backup/restore: NOT_RUN.
+- Public-release readiness: NOT READY. Full-history/all-refs secret scan NOT RUN؛ اختيار/اعتماد LICENSE، جهة اتصال SECURITY.md، تعيين CODEOWNERS، والتحقق من فصل CircleCI الخارجي ما زالت مفتوحة أو غير متحققة.
+- حافظ على كل الفروع والتقارير التاريخية. لا تغييرات على فروع الفريق أو ثوابت التطبيق/البيانات/التوقيع.
