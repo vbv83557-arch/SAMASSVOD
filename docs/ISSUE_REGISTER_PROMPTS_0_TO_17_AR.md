@@ -975,4 +975,4 @@ This is a documentation/report-only reconciliation. No production code, tests, w
 - [CHANGES_REQUIRED / SUPERSEDED] PR #188 / Prompt 18: 6 ahead / 26 behind؛ Prompt 18 أُنجز ودمج عبر #216، فلا تُستأنف اللقطة القديمة دون تكليف جديد.
 - بقية PRs القديمة (#198/#197/#179–181/#175/#174/#160/#158/#153/#140/#135/#134/#122/#113/#83/#71) تحفظ وفق جرد SAH-016/SAH-017، ولا تُعامل كمرشحات دمج حالية.
 - Prompt 17 NOT_STARTED؛ اختبارات الجهاز والخدمات الحية والتشغيل والترقية والنسخ الاحتياطي/الاستعادة الواقعية NOT_RUN. Public-release readiness NOT_READY.
-- لا مرشح دمج حالي ضمن 21 PR مفتوحة. تفاصيل القرار في `docs/ai-reports/salem/SAH-017-post-pr222-main-ci-batch-refresh-2026-12-14.md`.
+- لا مرشح دمج حالي ضمن 22 PR مفتوحة (21 PR سابقة إضافة إلى PR #223 التوثيقي). تفاصيل القرار في `docs/ai-reports/salem/SAH-017-post-pr222-main-ci-batch-refresh-2026-12-14.md`.
