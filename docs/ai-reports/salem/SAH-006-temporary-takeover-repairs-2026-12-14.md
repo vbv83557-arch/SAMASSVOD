@@ -119,3 +119,20 @@ No merge is authorized by this report alone. Review the complete diffs and exact
 - This appendix changes the report and therefore creates a new report-bearing HEAD. The Android PR/Push and any Dynamic/CodeQL evidence must be checked again against the resulting SHA; no predecessor result is carried forward.
 - No local Gradle build, physical-device test, live SAF/OpenList test, playback, install/upgrade, or real backup/restore test is claimed. Prompt 17 remains NOT_RUN for those items.
 - No production `main` edit, merge, force-push, or historical branch/report deletion was performed.
+
+
+---
+
+## Correction — SAH-005 current head and SAH-006 rerun state (2026-12-14; append-only)
+
+### SAH-005 / PR #204
+The earlier paragraph above describes the predecessor head `972f64f3687186a3df83de40d8b2262eace2f6de` and is retained as historical evidence. The current PR head is `ab05e2b093b3c52ccec4bb052a7b45bd02fb9bac`:
+- Android PR #49265965231: SUCCESS.
+- Android Push #49265959904: SUCCESS.
+- Dynamic/CodeQL for this exact head: NOT_VERIFIED; no matching run was confirmed in the available lookup.
+
+### SAH-006 / PR #205
+- Report-bearing HEAD immediately before this correction: `e01b68a7e7be39c0041f36652391b3953183848a`.
+- Android PR #49270030684 and Android Push #49270023901 were IN_PROGRESS when checked. No result is claimed for either run in this historical snapshot.
+- This correction creates another report-bearing commit. All checks must be verified again on its resulting exact SHA; predecessor results are not inherited.
+
