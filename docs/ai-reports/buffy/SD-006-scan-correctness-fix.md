@@ -144,3 +144,12 @@ publication, the 30,000-item safety limit, stale-cache refusal, and SMART finger
 - Merge/sync commit: `258b626b44f3fa84abc61f2e96a9a1ada6b6ea58`.
 - CI على report-bearing HEAD الناتج: PENDING وقت كتابة هذا الملحق؛ لا PASS مدعى.
 - لا rebase أو force-push أو حذف لفروع/تقارير تاريخية. الحالة تبقى SUBMITTED/UNDER_PRIMARY_REVIEW بحسب قرار سالم السابق.
+
+## Salem temporary-takeover repair — 2026-12-14
+
+- Added `ScanDatabase.commitRemotePathScan`, which atomically publishes a completed Path Scan's remote_inventory rows, per-item fingerprints and folder fingerprints in one SQLite transaction.
+- The transaction removes stale item/folder fingerprints only within the scanned root, retains the root directory row and all records outside that root, and rejects checkpoint data outside the requested root.
+- `RemoteLibraryScanner.scan` now passes the completed checkpoint's folder fingerprints to this commit method instead of saving inventory and pruning rows separately; it also records the resulting InventoryDiff.
+- Added a regression covering changed nested content under an unchanged direct folder entry, verifies the nested folder fingerprint is replaced, and proves a subsequent SMART scan reuses the current subtree without requesting the nested directory. Added a second test proving orphaned fingerprints are removed only under the target root.
+- Exact report-bearing HEAD: pending CI-triggered commit result below. Android PR/Push and CodeQL have not yet been re-run on this report-bearing HEAD.
+- No schema migration or database version change was introduced. Local Gradle was not run; no local test success is claimed. Prompt 17 live SAF/OpenList remains NOT_RUN.
