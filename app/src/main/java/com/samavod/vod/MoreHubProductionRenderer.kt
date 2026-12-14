@@ -10,7 +10,7 @@ import android.widget.LinearLayout
  * accessibility and card rendering are delegated to MoreHubUiPresentation/MoreHubUiRenderer.
  */
 internal object MoreHubProductionRenderer {
-    const val CARD_TAG_PREFIX = "more-hub-feature-"
+    const val CARD_TAG_PREFIX = MoreHubUiRenderer.CARD_TAG_PREFIX
     const val CATEGORY_TAG_PREFIX = "more-hub-category-"
 
     fun render(
