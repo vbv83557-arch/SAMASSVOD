@@ -218,3 +218,8 @@ This is a documentation/report-only reconciliation. No production code, tests, w
 ## Salem batch-review and sequential-merge policy — 2026-12-14
 
 The permanent operating procedure is documented in `docs/ai-reports/salem/SAH-014-batch-review-sequential-merge-policy-2026-12-14.md` and recorded in GitHub Issue #77. Apply it on every review cycle: inventory/classify the entire open PR batch; fully review each current candidate; obtain SACM871's independent approval on each exact latest PR HEAD; then merge one PR at a time and wait for Android Main CI plus Dynamic/CodeQL SUCCESS on the exact resulting `main` merge SHA before the next merge. Batch review and batch approval do not authorize concurrent/bulk merging. Salem retains per-PR ACCEPTED / CHANGES_REQUIRED / REJECTED and final merge authority. Preserve historical PRs/branches/reports and teammate ownership boundaries.
+
+
+## Latest verified operational checkpoint — 2026-12-14 (SAH-016)
+
+Production `main` is `ea6a10e893b4514c9ae724e8237986323fe31925`, the squash merge of PR #220 / SAH-015. Android Main CI #49349453147 and Dynamic/CodeQL #49349448527 both completed SUCCESS on that exact SHA. The complete current open-PR inventory and dispositions are recorded in `docs/ai-reports/salem/SAH-016-post-pr220-main-ci-batch-review-2026-12-14.md` and Issue #77. No open PR qualifies for merge at this checkpoint; preserve historical branches/reports and keep CHANGES_REQUIRED snapshots with their owners for reconciliation. Continue the batch-review / exact-head independent approval / sequential merge policy already documented above. Prompt 17 remains NOT_STARTED; live/device QA remains NOT_RUN; public-release readiness remains NOT_READY.
