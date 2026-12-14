@@ -180,3 +180,17 @@ Prompt 17 physical-device Android, live SAF/OpenList, playback, install/upgrade,
 - This synchronization creates a new exact HEAD. Android PR, Android Push, and Dynamic/CodeQL must be verified again on that exact resulting SHA; no predecessor result is carried forward.
 - PR #205 remains OPEN and Draft. This reconciliation is not merge authorization. Final Salem review and the project batch/merge gate remain required.
 - Prompt 17 physical-device, live SAF/OpenList/auth/session, playback, install/upgrade, and real backup/restore remain NOT_RUN unless a separate real test report is recorded.
+
+
+
+---
+
+## Current-main synchronization correction — 2026-12-15 (append-only)
+
+- Production `main` at synchronization: `a80c07be313b879a67dca04d470658c4f2e8812e`, created by Merge Commit for PR #204 / SAH-005.
+- The prior SAH-006 branch head `7f0f980297b4a2f25bb115fafe7002a74c6b5fe4` was 7 commits ahead / 45 behind the new production main; its earlier exact-head CI evidence is historical and is not transferred.
+- Salem-owned branch `ai/salem/SAH-006-temporary-takeover-repairs` was synchronized by a normal two-parent merge commit `1fdac6b20affc9bd60892f73139a6d7a232f198a`. First parent is the exact production main SHA above; second parent preserves the previous SAH-006 branch history. No force-push, rebase, squash, teammate-owned branch edit, or production-main write was performed.
+- The merge tree retains current-main files and the existing SAH-006 report. The expected PR comparison after synchronization is report-only: one added Salem report file, zero deletions, and no application, test, workflow, infrastructure, database, signing, identity, OpenList, authentication, session, or user-data changes.
+- This synchronization commit is not the final report-bearing HEAD: this append-only correction creates a subsequent commit. Android PR, Android Push, and Dynamic/CodeQL must each be verified on the resulting exact final HEAD. No predecessor CI result is inherited.
+- PR #205 remains OPEN and Ready for Review. Salem's prior ACCEPTED disposition applied to the predecessor report/head and is not final merge authorization after this synchronization. Re-review the complete current diff and exact-head checks before deciding.
+- Prompt 17 physical-device Android, live SAF/OpenList/auth/session, playback, install/upgrade, and real backup/restore remain NOT_RUN. No local Gradle or device test is claimed.
