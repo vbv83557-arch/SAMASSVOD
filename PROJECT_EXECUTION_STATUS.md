@@ -763,3 +763,32 @@ Salem remains the sole ACCEPTED / CHANGES_REQUIRED / REJECTED and merge decision
 [VERIFIED] The repository owner explicitly confirmed that changing SAMASSVOD to **Public** was intentional. GitHub's repository API reports `private=false` / `visibility=public`; this matches the owner's decision. Any earlier statement in this document saying the repository remains PRIVATE is superseded by this correction.
 
 This visibility decision does **not** mean public-release readiness is complete. Full-history/all-refs secret scanning remains NOT RUN; LICENSE ownership/selection, verified SECURITY.md reporting contact, CODEOWNERS mapping, and external CircleCI disconnect verification remain open or not verified. Prompt 17 physical-device and live-service QA remains NOT_RUN. Do not claim these gates passed based only on repository visibility or CI.
+
+
+## تصحيح تشغيلي حاكم بعد دمج PR #215 ومراجعة PR #216 — 2026-12-14
+
+### main ونتائج ما بعد الدمج
+- Production `main` الحالي عند `4625926cd33ad3d0b1f60d31ffbc06297e418539`، وهو Squash merge لـPR #215.
+- Android CI على exact merge SHA: [run #49316914454](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49316914454) — SUCCESS.
+- Dynamic/CodeQL على exact merge SHA: [run #49316911308](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49316911308) — SUCCESS.
+- تم التحقق أن ref `main` يشير إلى SHA نفسه بعد اكتمال التشغيلين. هذه نتائج CI آلية فقط وليست اختبارات جهاز أو خدمات حية.
+
+### PR #215
+- ACCEPTED / MERGED بطريقة Squash عند `4625926cd33ad3d0b1f60d31ffbc06297e418539`.
+- النطاق توثيقي فقط؛ لم تُحذف فروع أو تقارير تاريخية.
+
+### PR #216 — Prompt 18 workflow hardening
+- HEAD الذي تمت مراجعته: `619b916a945892d950fb530cc2bcc084df81b141`.
+- موافقة SACM871 الرسمية مسجلة على هذا الرأس، ولا توجد review threads مفتوحة.
+- Android PR [#49312287195](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49312287195)، Android Push [#49312275653](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49312275653)، وDynamic/CodeQL [#49312276237](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49312276237) كلها SUCCESS على exact HEAD أعلاه.
+- قرار سالم: CHANGES_REQUIRED، ولا دمج. مقارنة الفرع مع main الحالي تُظهر DIVERGED: 4 ahead / 1 behind، وPR base ما زال يشير إلى `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`.
+- تقرير Public Readiness في PR #216 ما زال يحتوي عبارات متقادمة مثل `Keep repository PRIVATE` وادعاء PRIVATE، رغم أن GitHub يؤكد `visibility=public` وقرار المالك يجعل ذلك مقصوداً. توجد فقرة تصحيح لاحقة، لكن يجب إزالة الالتباس بسجل تصحيحي واضح دون حذف التاريخ.
+- سُجلت ملاحظات سالم في محادثة PR #216 وIssue #77 comment 7703720541. لا يمكن لصاحب PR إرسال REQUEST_CHANGES على PR نفسه عبر GitHub؛ التعليق يسجل قرار CHANGES_REQUIRED. المطلوب: مزامنة الفرع مع main الحالي، تحديث التقرير ووصف PR، تشغيل Android PR + Push + Dynamic/CodeQL على exact HEAD الجديد، ثم إعادة طلب موافقة SACM871 على الرأس الجديد.
+
+### الفريق والاختبارات والجاهزية العامة
+- Ali: QUEUE_COMPLETE. Khaled: QUEUE_COMPLETE. نطاق Saud SD-006..SD-008 مغلق بتفويض سالم، وليس إعلاناً شخصياً من سعود.
+- Prompt 17: NOT_STARTED. Physical-device Android، live SAF، live OpenList/auth/session، real playback، install/upgrade، وreal backup/restore: NOT_RUN.
+- المستودع Public بقرار المالك؛ Public-release readiness ما زالت NOT READY. Full-history/all-refs secret scan NOT RUN؛ LICENSE ownership/selection، SECURITY.md reporting contact، CODEOWNERS mapping، وexternal CircleCI disconnect verification ما زالت مفتوحة/غير متحققة.
+- PRs #202/#204/#205 وPRs الأقدم المبنية على قواعد main قديمة محفوظة كسجلات تاريخية، ولا تُدمج كـsnapshots قديمة. فروع #179/#180/#181 التاريخية محفوظة. لا حذف لفروع أو تقارير.
+
+هذه الإضافة أحدث من أي وصف سابق في هذا الملف يتعارض معها، وتُستخدم كمرجع الحالة التشغيلية بعد دمج #215. لا دمج لـ#216 قبل إغلاق CHANGES_REQUIRED والمراجعة المستقلة وCI على exact final HEAD.
