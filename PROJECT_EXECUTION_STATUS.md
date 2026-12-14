@@ -889,3 +889,14 @@ Prompt 17 يبقى NOT_STARTED؛ اختبارات الجهاز الفعلي وSA
 - Repository visibility is Public by owner decision; public-release readiness remains `NOT_READY` pending full-history/all-refs secret scan, LICENSE, verified SECURITY.md contact, CODEOWNERS and external CircleCI disconnect verification.
 
 This is a documentation/report-only reconciliation. No production code, tests, workflows, teammate-owned branches or historical records were changed. Preserve all historical PRs and branches. No subsequent merge is authorized by this status update.
+
+
+## تصحيح الحالة بعد دمج PR #220 — 2026-12-14 (append-only)
+
+[VERIFIED] Production `main` = `ea6a10e893b4514c9ae724e8237986323fe31925`, ناتج squash merge لـPR #220 / SAH-015. Android Main CI #49349453147 وDynamic/CodeQL #49349448527 = SUCCESS على exact merge SHA نفسه. تم إغلاق بوابة ما بعد الدمج.
+
+جرد الدفعة المفتوحة كاملاً موثق في SAH-016. لا يوجد مرشح دمج حالي. #205 SAH-006: CHANGES_REQUIRED، diverged 6 ahead / 16 behind. #204 SAH-005: CHANGES_REQUIRED، diverged 43 ahead / 16 behind. #202 HISTORICAL، 10 ahead / 16 behind. #188 Prompt 18: CHANGES_REQUIRED/مسار متجاوز، 6 ahead / 25 behind؛ Prompt 18 تم دمجه لاحقاً عبر #216. #197/#198 وبقية PRs الإدارية القديمة HISTORICAL. #179/#180/#181 فروع سعود التاريخية محفوظة ولا تدمج.
+
+علي وخالد: QUEUE_COMPLETE. نطاق سعود SD-006..SD-008 مغلق بتفويض المالك عبر سالم، وليس تصريحاً شخصياً من سعود. Prompt 17 NOT_STARTED؛ physical-device Android وlive SAF/OpenList/auth/session وplayback وinstall/upgrade وreal backup/restore كلها NOT_RUN. Public-release readiness NOT_READY حتى إغلاق بوابات secret scan كامل التاريخ، LICENSE، SECURITY contact، CODEOWNERS، والتحقق من فصل CircleCI الخارجي.
+
+التفاصيل والقيود في `docs/ai-reports/salem/SAH-016-post-pr220-main-ci-batch-review-2026-12-14.md`. لا تعديل لفروع الفريق ولا حذف لسجلات تاريخية. لا merge جديد حتى ظهور مرشح متصالح على current main مع exact-head CI وموافقة SACM871 الفعالة، ثم قرار سالم.
