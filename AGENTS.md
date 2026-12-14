@@ -213,3 +213,8 @@ Use `docs/STATUS_HANDOFF_2026-12-14_AR.md` and Issue #77 for the newest operatio
 - Repository visibility is Public by owner decision; public-release readiness remains `NOT_READY` pending full-history/all-refs secret scan, LICENSE, verified SECURITY.md contact, CODEOWNERS and external CircleCI disconnect verification.
 
 This is a documentation/report-only reconciliation. No production code, tests, workflows, teammate-owned branches or historical records were changed. Preserve all historical PRs and branches. No subsequent merge is authorized by this status update.
+
+
+## Salem batch-review and sequential-merge policy — 2026-12-14
+
+The permanent operating procedure is documented in `docs/ai-reports/salem/SAH-014-batch-review-sequential-merge-policy-2026-12-14.md` and recorded in GitHub Issue #77. Apply it on every review cycle: inventory/classify the entire open PR batch; fully review each current candidate; obtain SACM871's independent approval on each exact latest PR HEAD; then merge one PR at a time and wait for Android Main CI plus Dynamic/CodeQL SUCCESS on the exact resulting `main` merge SHA before the next merge. Batch review and batch approval do not authorize concurrent/bulk merging. Salem retains per-PR ACCEPTED / CHANGES_REQUIRED / REJECTED and final merge authority. Preserve historical PRs/branches/reports and teammate ownership boundaries.
