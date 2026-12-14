@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class RemoteLibraryScanner(private val accountUrl:String,private val repository:OpenListRepository,private val db:ScanDatabase){
     private val cancelled=AtomicBoolean(false)
     private val paused=AtomicBoolean(false)
-    private val requestCancellation=RequestCancellation()
+    @Volatile private var requestCancellation=RequestCancellation()
     @Volatile private var activeRunId=0L
     @Volatile private var requestsMade=0
     @Volatile private var foldersSkipped=0
@@ -56,6 +56,9 @@ class RemoteLibraryScanner(private val accountUrl:String,private val repository:
 
     fun scan(root:String="/",mode:String="FULL",runId:Long,onProgress:(Int,String)->Unit):List<FileItem>{
         require(mode in setOf("FULL","UPDATE","TEMP","SMART"))
+        // A cancelled RequestCancellation token is sticky (no reset), so a scanner instance
+        // reused after cancel() would fail every later run. Start each run with fresh state.
+        cancelled.set(false);paused.set(false);requestCancellation=RequestCancellation();lastDiff=InventoryDiff()
         activeRunId=runId;requestsMade=0;foldersSkipped=0;requestsAvoided=0;retryCount=0
         db.beginRemoteScanCheckpoint(runId,accountUrl,mode,root)
         while(true){
@@ -104,8 +107,24 @@ class RemoteLibraryScanner(private val accountUrl:String,private val repository:
         val found=db.remoteScanCheckpointItems(runId);val fingerprints=db.remoteScanCheckpointFingerprints(runId)
         if(mode=="TEMP")db.replaceTemporaryScan(accountUrl,root,found)
         else if(root=="/")lastDiff=db.commitRemoteScan(accountUrl,found,replace=true,folderFingerprints=fingerprints)
-        else db.saveRemoteInventory(accountUrl,found)
+        else{
+            // Path Scan publish happens only after the full traversal above succeeded
+            // (checkpoint() throws on cancel/failure before this point). Remove rows that
+            // vanished under the scanned root instead of leaving them indexed forever;
+            // rows outside the root are untouched.
+            val stalePaths=staleInventoryPaths(db.remoteInventory(accountUrl),found,root)
+            db.saveRemoteInventory(accountUrl,found)
+            stalePaths.forEach{db.removeRemoteInventory(accountUrl,it)}
+        }
         db.clearRemoteScanCheckpoint(runId)
         return found
     }
+}
+
+/** Paths already indexed under [root] that a completed Path Scan no longer reports. */
+internal fun staleInventoryPaths(existing:List<FileItem>,found:List<FileItem>,root:String):List<String>{
+    val normalized=root.trim().trimEnd('/')
+    val prefix=if(normalized.isEmpty()||normalized=="/")"/" else normalized+"/"
+    val keep=found.mapTo(HashSet()){it.path}
+    return existing.filter{it.path.startsWith(prefix)&&it.path!=normalized&&it.path !in keep}.map{it.path}.sorted()
 }
