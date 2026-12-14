@@ -7,6 +7,8 @@ import android.widget.ScrollView
 
 /** Renders host-supplied More Hub items; it never owns navigation or feature execution. */
 internal object MoreHubUiRenderer {
+    const val CARD_TAG_PREFIX = "more-hub-card-"
+
     fun render(context: Context, model: MoreHubUiModel, rtl: Boolean): ScrollView {
         val direction = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         val scroll = ScrollView(context).apply {
