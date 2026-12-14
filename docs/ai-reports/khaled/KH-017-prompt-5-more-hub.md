@@ -278,3 +278,12 @@ docs/ai-reports/khaled/KH-017-prompt-5-more-hub.md               (هذا الم�
 - **CI:** Android PR/Push وCodeQL على exact report-bearing HEAD قيد التشغيل/الانتظار؛ لا PASS مدعى.
 - **Local build / Prompt 17:** لم ينفذ build محلي؛ اختبارات الجهاز وSAF/OpenList live وplayback/install/restore تبقى NOT_RUN.
 - **الحالة:** SUBMITTED — بانتظار exact-head CI ومراجعة Salem.
+
+---
+
+## ملحق 3 — تصحيح compile test من CI (2026-12-14)
+
+- Android PR run #49182463279 وPush run #49182456036 على predecessor HEAD 7dd5602ff6ff3869d80116318b803a4ed4ac1f3a كشفا compile error واحداً في اختبار empty state: لم يُمرر callback الإلزامي onOpen إلى MoreHubProductionRenderer.render.
+- تم إصلاح الاختبار بإضافة callback فارغ؛ لم يتغير production code أو route behavior.
+- Correction commit: 77440f2c10792d40e20219ba3cb83e592e64e3e2.
+- يلزم Android PR/Push وDynamic/CodeQL جديد على exact report-bearing HEAD بعد هذا التصحيح؛ لا PASS مدعى.
