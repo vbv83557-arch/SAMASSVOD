@@ -6,11 +6,29 @@ import java.net.SocketTimeoutException
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
-class RemoteLibraryScanner(private val accountUrl:String,private val repository:OpenListRepository,private val db:ScanDatabase){
+class RemoteLibraryScanner(
+    private val accountUrl:String,
+    private val repository:OpenListRepository,
+    private val db:ScanDatabase,
+    private val listPage:(String,Int,Int,Boolean,RequestCancellation)->ApiResult<DirectoryPage> = repository::list,
+){
     private val cancelled=AtomicBoolean(false)
     private val paused=AtomicBoolean(false)
-    private val requestCancellation=RequestCancellation()
+    // Monotonic count of cancel requests. A cancel that lands exactly while a new run resets
+    // its state must survive that reset instead of being swallowed.
+    private val cancelRequests=AtomicLong(0L)
+    private val stateLock=Any()
+    /** Test hook: runs right after a new run resets its state, inside the reset boundary. */
+    @Volatile internal var afterRunStateReset:(()->Unit)?=null
+    /** Test hook: runs the first time a checkpoint starts waiting because the run is paused. */
+    @Volatile internal var onPauseWait:(()->Unit)?=null
+    // Set by beginRun(), which the service calls before it publishes this scanner to external
+    // control. scan() then inherits that generation instead of taking a snapshot after a cancel
+    // may already have arrived.
+    @Volatile private var preparedGeneration:Long?=null
+    @Volatile private var requestCancellation=RequestCancellation()
     @Volatile private var activeRunId=0L
     @Volatile private var requestsMade=0
     @Volatile private var foldersSkipped=0
@@ -18,16 +36,45 @@ class RemoteLibraryScanner(private val accountUrl:String,private val repository:
     @Volatile private var retryCount=0
     @Volatile var lastDiff:InventoryDiff=InventoryDiff();private set
     val isCancelled get()=cancelled.get()
-    fun cancel(){cancelled.set(true);requestCancellation.cancel()}
+    /** True while the run is parked in the paused checkpoint. */
+    internal val isPaused get()=paused.get()
+    fun cancel(){
+        // Count first: a scan that starts after this point must observe the request.
+        cancelRequests.incrementAndGet()
+        cancelled.set(true)
+        requestCancellation.cancel()
+    }
     fun pause(value:Boolean){paused.set(value)}
-    private fun checkpoint(){while(paused.get()&&!cancelled.get()){Thread.sleep(150)};if(cancelled.get()||Thread.currentThread().isInterrupted)throw InterruptedException("Scan cancelled")}
+    private fun resetRunStateLocked(){
+        cancelled.set(false);paused.set(false);requestCancellation=RequestCancellation();lastDiff=InventoryDiff()
+    }
+    /**
+     * Prepares a run before the scanner becomes reachable by external cancel/pause control.
+     *
+     * The service publishes `activeScanner` and only then calls [scan]. Any control that lands in
+     * that window must not be erased by scan's state reset, so the reset and the cancel-count
+     * snapshot both happen here, while the scanner is still private to the caller.
+     */
+    internal fun beginRun():Long=synchronized(stateLock){
+        val generation=cancelRequests.get()
+        resetRunStateLocked()
+        preparedGeneration=generation
+        generation
+    }
+    private fun checkpoint(){
+        // The hook fires once per checkpoint, before the wait, so a test can observe the paused
+        // state deterministically instead of sleeping and hoping.
+        if(paused.get()&&!cancelled.get())onPauseWait?.invoke()
+        while(paused.get()&&!cancelled.get()){Thread.sleep(150)}
+        if(cancelled.get()||Thread.currentThread().isInterrupted)throw InterruptedException("Scan cancelled")
+    }
 
     private fun getPage(path:String,page:Int):DirectoryPage{
         var attempt=0
         while(true){
             checkpoint()
             requestsMade++;db.updateScanTelemetry(activeRunId,requestsMade,foldersSkipped,requestsAvoided,retryCount)
-            when(val result=repository.list(path,page,100,true,requestCancellation)){
+            when(val result=listPage(path,page,100,true,requestCancellation)){
                 is ApiResult.Success->return result.value
                 is ApiResult.Cancelled->throw InterruptedException("Scan cancelled")
                 is ApiResult.Loading->throw IllegalStateException("Request did not start")
@@ -56,6 +103,27 @@ class RemoteLibraryScanner(private val accountUrl:String,private val repository:
 
     fun scan(root:String="/",mode:String="FULL",runId:Long,onProgress:(Int,String)->Unit):List<FileItem>{
         require(mode in setOf("FULL","UPDATE","TEMP","SMART"))
+        // A cancelled RequestCancellation token is sticky (no reset), so a scanner instance
+        // reused after cancel() would fail every later run. Start each run with fresh state.
+        // The reset must not swallow a cancel() that arrives at the same moment: compare the
+        // cancel count taken before the reset and restore the request if it moved.
+        val entryCancelCount=cancelRequests.get()
+        synchronized(stateLock){
+            val prepared=preparedGeneration
+            preparedGeneration=null
+            if(prepared==null){
+                cancelled.set(false);paused.set(false);requestCancellation=RequestCancellation();lastDiff=InventoryDiff()
+                afterRunStateReset?.invoke()
+                if(cancelRequests.get()!=entryCancelCount){cancelled.set(true);requestCancellation.cancel()}
+            }else{
+                // beginRun() already reset the state before this scanner was published. Only a
+                // cancel that arrived after that snapshot still has to claim this run.
+                afterRunStateReset?.invoke()
+                if(cancelRequests.get()!=prepared){cancelled.set(true);requestCancellation.cancel()}
+            }
+        }
+        // A cancel that already claimed this run must not open a checkpoint it will never publish.
+        if(cancelled.get())throw InterruptedException("Scan cancelled")
         activeRunId=runId;requestsMade=0;foldersSkipped=0;requestsAvoided=0;retryCount=0
         db.beginRemoteScanCheckpoint(runId,accountUrl,mode,root)
         while(true){
@@ -104,8 +172,22 @@ class RemoteLibraryScanner(private val accountUrl:String,private val repository:
         val found=db.remoteScanCheckpointItems(runId);val fingerprints=db.remoteScanCheckpointFingerprints(runId)
         if(mode=="TEMP")db.replaceTemporaryScan(accountUrl,root,found)
         else if(root=="/")lastDiff=db.commitRemoteScan(accountUrl,found,replace=true,folderFingerprints=fingerprints)
-        else db.saveRemoteInventory(accountUrl,found)
+        else{
+            // Path Scan publish happens only after the full traversal above succeeded
+            // (checkpoint() throws on cancel/failure before this point). Remove rows that
+            // vanished under the scanned root instead of leaving them indexed forever;
+            // rows outside the root are untouched.
+            lastDiff=db.commitRemotePathScan(accountUrl,root,found,fingerprints)
+        }
         db.clearRemoteScanCheckpoint(runId)
         return found
     }
+}
+
+/** Paths already indexed under [root] that a completed Path Scan no longer reports. */
+internal fun staleInventoryPaths(existing:List<FileItem>,found:List<FileItem>,root:String):List<String>{
+    val normalized=root.trim().trimEnd('/')
+    val prefix=if(normalized.isEmpty()||normalized=="/")"/" else normalized+"/"
+    val keep=found.mapTo(HashSet()){it.path}
+    return existing.filter{it.path.startsWith(prefix)&&it.path!=normalized&&it.path !in keep}.map{it.path}.sorted()
 }
