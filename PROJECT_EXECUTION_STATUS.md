@@ -699,3 +699,14 @@
 **التفعيل:** خالد يواصل KH-013 في فرعه المخصص. علي يبدأ AI-029 الآن بالتوازي، على ملفات UI/presentation/tests منفصلة، باستخدام fixtures تمثل حالات العقد المقترح؛ لا يلمس DashboardData.kt أو مصادر البيانات أو MainActivity.kt المشترك دون تفويض. AI-030 وAI-031 يمكنهما أيضاً تنفيذ أجزاء UI المستقلة بfixtures بالتوازي مع KH-014/KH-016، بينما ينتظر الربط الفعلي العقود المعتمدة.
 
 لا يعاد تفعيل أي مهمة PAUSED/SUPERSEDED بهذا القرار. تقارير علي في docs/ai-reports/ali/ وتقارير خالد في docs/ai-reports/khaled/ وتقارير سالم في docs/ai-reports/salem/.
+
+
+## Live project status — 2026-12-14
+
+- Main exact SHA: `1838ab97a7ad5a0697141c353175529a6195f0e4`.
+- Android CI #49283797063: SUCCESS; Dynamic/CodeQL #49283795596: SUCCESS on the same SHA.
+- Merged in the latest batch: #171 AI-032 presentation, #176 KH-015, #203 SAH-004 CI hardening, #208 KH-016 deterministic replacement, #206 KH-017 production integration, and #200 SD-008 atomic pre-restore snapshot. Earlier batch merges include #155/#156 (P1 slices), #157/#159/#172 (P2), #162/#176 (P3), #161/#208 (P4), #171/#206 (P5), and #199 (SD-007).
+- #177 and #178 were closed unmerged and superseded by #208 and #206 respectively; preserve their history.
+- Ali and Khaled declared QUEUE_COMPLETE; Saud scope was closed through Salem's owner-delegated takeover. This is queue closure, not an assertion that every bounded slice closes its entire Prompt.
+- SD-006 implementation PR #201 remains CHANGES_REQUIRED pending normal main synchronization, append-only report/PR metadata correction and fresh exact-head CI. Do not merge yet.
+- Prompt 17 remains NOT_STARTED; physical-device, live SAF/OpenList, playback, install/upgrade and real backup/restore checks remain NOT_RUN.
