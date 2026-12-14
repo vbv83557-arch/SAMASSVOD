@@ -49,6 +49,9 @@ internal object MoreHubProductionRenderer {
             ).apply { setPadding(0, UiKit.dp(context, 3), 0, UiKit.dp(context, 10)) },
             1
         )
+        // The shared renderer returns a ScrollView containing this LinearLayout. The host
+        // embeds the content in its own drawer ScrollView, so detach it before returning.
+        rendered.removeView(content)
         return content
     }
 }
