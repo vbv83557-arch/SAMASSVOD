@@ -406,3 +406,8 @@ Use `docs/STATUS_HANDOFF_2026-12-14_AR.md` and Issue #77 for the newest operatio
 - Repository visibility is Public by owner decision; public-release readiness remains `NOT_READY` pending full-history/all-refs secret scan, LICENSE, verified SECURITY.md contact, CODEOWNERS and external CircleCI disconnect verification.
 
 This is a documentation/report-only reconciliation. No production code, tests, workflows, teammate-owned branches or historical records were changed. Preserve all historical PRs and branches. No subsequent merge is authorized by this status update.
+
+
+## مرجع الحالة الأحدث — SAH-016 / 2026-12-14
+
+أحدث نقطة تشغيل مؤكدة: `main` عند `ea6a10e893b4514c9ae724e8237986323fe31925` بعد دمج #220، وAndroid Main CI #49349453147 وDynamic/CodeQL #49349448527 كلاهما SUCCESS على SHA نفسه. جرد جميع PRs المفتوحة وقرارات تصنيفها في تقرير سالم `docs/ai-reports/salem/SAH-016-post-pr220-main-ci-batch-review-2026-12-14.md` وتعليق Issue #77. لا يوجد مرشح دمج حالي. #204/#205 CHANGES_REQUIRED، #188 CHANGES_REQUIRED/مسار قديم، وبقية اللقطات والفروع التاريخية محفوظة. Prompt 17 NOT_STARTED، والاختبارات الحية/الجهازية NOT_RUN، وجاهزية الإصدار العام NOT_READY. اتبع سياسة المراجعة الجماعية والدمج المتتابع ولا تستنتج حالة راهنة من الفقرات الأقدم.
