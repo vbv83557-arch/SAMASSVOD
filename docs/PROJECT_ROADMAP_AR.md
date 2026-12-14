@@ -778,7 +778,7 @@ This is a documentation/report-only reconciliation. No production code, tests, w
 ## تحديث خارطة الطريق — SAH-017 / 2026-12-14
 
 - [VERIFIED] PR #222 / SAH-016 أُدمج عند `f220a7c7d758316bda40481f6758da02d12b3597`. Android Main CI #49358400580 وDynamic/CodeQL #49358398600 SUCCESS على exact merge SHA.
-- لا يوجد مرشح دمج حالي ضمن 21 PR مفتوحة. #204/#205 CHANGES_REQUIRED، #202 HISTORICAL، #188 CHANGES_REQUIRED/SUPERSEDED؛ بقية snapshots القديمة تحفظ ولا تدمج من رؤوسها الحالية. تفاصيل المقارنة في تقرير SAH-017.
+- لا يوجد مرشح دمج حالي ضمن 22 PR مفتوحة (21 PR سابقة إضافة إلى PR #223 التوثيقي). #204/#205 CHANGES_REQUIRED، #202 HISTORICAL، #188 CHANGES_REQUIRED/SUPERSEDED؛ بقية snapshots القديمة تحفظ ولا تدمج من رؤوسها الحالية. تفاصيل المقارنة في تقرير SAH-017.
 - حالة الفريق: علي وخالد QUEUE_COMPLETE وفق إعلانيهما؛ نطاق سعود SD-006..SD-008 مغلق بتفويض سالم.
 - Prompt 17 NOT_STARTED؛ اختبارات جهاز Android وSAF/OpenList/auth/session الحية وplayback وinstall/upgrade وbackup/restore الواقعية NOT_RUN.
 - Public-release readiness NOT_READY حتى إغلاق secret scan كامل التاريخ، LICENSE، SECURITY contact، CODEOWNERS، والتحقق من فصل CircleCI الخارجي.
