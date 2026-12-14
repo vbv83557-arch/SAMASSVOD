@@ -44,6 +44,7 @@ class MoreHubProductionRendererTest {
         val opened = mutableListOf<Sections>()
 
         val hub = MoreHubProductionRenderer.render(context, routes, false) { opened.add(it) }
+        assertNull("Returned hub content must not retain the shared ScrollView parent", hub.parent)
 
         routes.forEach { route ->
             val card = findByTag(hub, MoreHubProductionRenderer.CARD_TAG_PREFIX + route.id)
