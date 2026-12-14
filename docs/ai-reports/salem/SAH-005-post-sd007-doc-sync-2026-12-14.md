@@ -142,3 +142,38 @@ Prompt 17 ما زال NOT STARTED. Android device، live SAF، live OpenList، p
 - لا دمج الآن: تأكيد سعود الشخصي غير موجود، و#178 و#201 لم يُغلقا، و#204 CI أحمر. بعد إغلاق البوابات فقط، يُدمج PR واحد في كل مرة مع انتظار Main CI على كل SHA ناتج.
 - PRs التاريخية #179/#180/#181 و#187/#188/#197/#198 محفوظة كما هي؛ لا حذف أو إغلاق أو إعادة كتابة لفروعها. لا تكرار لعملها في هذه الدورة.
 - Prompt 17 لم يبدأ: Android device وSAF live وOpenList live وplayback وinstall/upgrade وbackup/restore الواقعي كلها NOT_RUN.
+
+
+## تصحيح حالة الدفعة وبوابة الدمج — 2026-12-14 (append-only; supersedes earlier stale status)
+
+**Production main:** `668ec83928a0dcf7e522b9e0d98eae6942281d70`. Main Android #49157585166 وDynamic/CodeQL #49157583962 SUCCESS على exact SHA. لا merge جديد حتى هذا التحديث.
+
+### إغلاق طوابير الفريق
+- علي: QUEUE_COMPLETE موثق في Issue #77 comment 7647411679.
+- خالد: QUEUE_COMPLETE موثق في Issue #77 comment 7647487867.
+- سعود: لا أنسب إليه تصريحاً شخصياً. بموجب تفويض المالك المباشر في Issue #77 comment 7693720973، تولّى سالم إغلاق نطاق SD-006..SD-008؛ الحالة الإدارية `SAUD_SCOPE_TAKEOVER_COMPLETE`. تدقيقات #182/#183/#184 مدمجة، التنفيذ الأحدث مغطى عبر #199 المدمج و#200/#201 المقبولين، والفروع التاريخية #179/#180/#181 محفوظة. هذا الاستلام المفوض يحسم نطاق العمل ولا يزعم أن سعود كتب تأكيداً شخصياً.
+
+### قرارات المراجعة الحالية — exact report-bearing HEAD
+| PR | المهمة | HEAD | القرار/الحالة | Android PR / Push / Dynamic-CodeQL |
+|---|---|---|---|---|
+| #171 | AI-032 | `3fa7dfe0e8ba3a907b06ef1ce04826d88dd0d33e` | ACCEPTED — presentation component فقط | #49182032412 / #49182026320 / #49182026700 SUCCESS |
+| #176 | KH-015 | `ceea153be03e14b40f19e1130bf338303665e274` | ACCEPTED | #49182033515 / #49182029561 / #49182029684 SUCCESS |
+| #177 | KH-016 | `fe66b254f484fb2e3ffb5461ba4d465297552e00` | ACCEPTED | #49182037491 / #49182033702 / #49182034368 SUCCESS |
+| #178 | KH-017 | `232561f3255b1713b0862ea15b5d99277b8678a5` | ACCEPTED؛ الدمج بعد #171 | #49250419777 / #49250411513 / #49250411801 SUCCESS |
+| #200 | SD-008 | `4b593b6bb17585865683195d5eaf1ded6a65cfd1` | ACCEPTED | #49182042015 / #49182037138 / #49182037595 SUCCESS |
+| #201 | SD-006 | `664b7ae1503d34c1fd21bf053eba49dc5785a2dc` | ACCEPTED | #49250575271 / #49250566080 / #49250566337 SUCCESS |
+| #202 | SAH-003 | `eab169bf6172fe89ccb5fd770b92929a3c4684bd` | تقرير سالم؛ report-only | #49182051844 / #49182047456 / #49182046710 SUCCESS |
+| #203 | SAH-004 | `130bacf75cce1b2fb53551d30e4f412886e7132f` | ACCEPTED | #49181891969 / #49181888020 / #49181887742 SUCCESS |
+| #204 | SAH-005 | `972f64f3687186a3df83de40d8b2262eace2f6de` | وثائق append-only؛ CI مكتمل | #49236592914 / #49236589399 / #49236590311 SUCCESS |
+| #205 | SAH-006 | `c4007c913e2963b90e02f3c7214ac679719e2129` | تقرير استلام مؤقت؛ لا قبول بعد | #49252315873 / #49252304244 SUCCESS / Dynamic-CodeQL لم أتحقق من نتيجته بعد |
+
+### Findings والإغلاق
+- #178: أُغلقت أخطاء parent attachment وفصل card tags عن tags الأبناء؛ راجع سالم كامل النطاق وأصدر ACCEPTED على exact HEAD أعلاه (PR comment 7693469313).
+- #201: أُغلقت مشكلة نشر/تنظيف fingerprints ضمن root في transaction واحدة، مع اختبارات nested SMART وحماية الجذور المجاورة؛ راجع سالم الملفات السبعة وأصدر ACCEPTED على exact HEAD أعلاه (PR comment 7693470053).
+- #204: إعادة التحقق على exact HEAD الحالي تُظهر Android PR وPush وDynamic/CodeQL SUCCESS؛ HTTP 429 السابق لم يعد حالة CI الحالية لهذا الرأس.
+- #205: Android PR وPush SUCCESS على exact HEAD الحالي؛ لا أدوّن Dynamic/CodeQL PASS قبل العثور على تشغيل يطابق هذا SHA.
+
+### بوابة الدمج
+لا دمج حتى مراجعة كل diff نهائياً والتحقق من CI على exact HEAD لكل PR، مع مراعاة اعتماد #178 على #171. بعد فتح البوابة: PR واحد في كل مرة، ثم انتظار Main CI SUCCESS على SHA الناتج قبل التالي. #205 يبقى خارج قرارات القبول/الدمج حتى توثيق Dynamic/CodeQL ومراجعة التقرير المحدّث.
+
+Prompt 17 لم يبدأ: Android device، SAF provider حي، OpenList live، playback، install/upgrade، backup/restore الواقعي = NOT_RUN. لا اختبار محلي Gradle أو جهاز فعلي مدعى. لا تغيير على applicationId أو namespace أو signing أو version أو schema/migrations أو بيانات المستخدم أو OpenList/auth/session أو RTL/اللغتين.
