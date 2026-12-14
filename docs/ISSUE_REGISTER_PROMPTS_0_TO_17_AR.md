@@ -799,3 +799,18 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 | #203 SAH-004 | retry restricted to known MavenArtifactFetcher IOException | exact synchronized-head CI |
 
 كل عناصر Prompt 17 (جهاز Android، SAF/OpenList الحي، playback، install/upgrade، backup/restore الواقعي) ما زالت NOT_RUN.
+
+ 
+## تصحيح حالة #178 وCI — 2026-12-14 (append-only; supersedes earlier pending-integration wording)
+
+- **KH-017 / PR #178:** تم تنفيذ تكامل production renderer مع AI-032 على فرع KH-017. أصبح MoreHubProductionRenderer adapter يستعمل MoreHubUiPresentation وMoreHubUiRenderer المشتركتين، مع route callbacks وحالات availability/accessibility، واختبار empty state عربي. Exact report-bearing HEAD `7dd5602ff6ff3869d80116318b803a4ed4ac1f3a`. Android PR #49182463279 وPush #49182456036 IN_PROGRESS، وDynamic #49182456284 QUEUED عند آخر تحقق. لذلك لم يعد التكامل نفسه BLOCKED؛ الباقي exact-head CI والمراجعة.
+- **SAH-004 / PR #203:** exact HEAD `130bacf75cce1b2fb53551d30e4f412886e7132f` — Android PR #49181891969 SUCCESS، Push #49181888020 SUCCESS، Dynamic/CodeQL #49181887742 SUCCESS.
+- **KH-015 / PR #176:** exact HEAD `ceea153be03e14b40f19e1130bf338303665e274` — Android PR #49182033515 SUCCESS، Push #49182029561 SUCCESS، Dynamic/CodeQL #49182029684 SUCCESS.
+- **SD-008 / PR #200:** exact HEAD `4b593b6bb17585865683195d5eaf1ded6a65cfd1` — Android PR #49182042015 SUCCESS، Push #49182037138 SUCCESS، Dynamic #49182037595 ما زال IN_PROGRESS.
+- **SD-006 / PR #201:** exact HEAD `9acc6eef63b0d4ccd729b8869218834d4351dd01` — Push #49182042054 SUCCESS، Dynamic #49182041732 SUCCESS، Android PR #49182046119 IN_PROGRESS.
+- **SAH-003 / PR #202:** exact HEAD `eab169bf6172fe89ccb5fd770b92929a3c4684bd` — Push #49182047456 SUCCESS، Dynamic #49182046710 SUCCESS، Android PR #49182051844 IN_PROGRESS.
+- **AI-032 / PR #171:** exact HEAD `3fa7dfe0e8ba3a907b06ef1ce04826d88dd0d33e` — Push #49182026320 SUCCESS، Dynamic #49182026700 SUCCESS، Android PR #49182032412 IN_PROGRESS.
+- **KH-016 / PR #177:** exact HEAD `fe66b254f484fb2e3ffb5461ba4d465297552e00` — Android PR #49182037491 SUCCESS؛ Push #49182033702 وDynamic #49182034368 ما زالا قيد التنفيذ.
+- **SAH-005 / PR #204:** أي تحديث في هذا الملحق يغيّر report-bearing HEAD ويستلزم CI جديداً على الرأس الناتج؛ لا تُنقل نتائج الرأس السابق.
+
+لم يحدث merge إلى main. لا دمج قبل اكتمال الفحوص ومراجعة كل diff. Prompt 17 device/live tests تبقى NOT_RUN.
