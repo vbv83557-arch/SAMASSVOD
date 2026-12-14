@@ -41,3 +41,16 @@ This PR is a low-risk preventive change only. Do not merge it automatically. Sal
 - Owner/legal selection of LICENSE, a verified vulnerability-reporting contact for SECURITY.md, and reviewer ownership for CODEOWNERS remain OPEN. Repository visibility remains PRIVATE; no visibility change is proposed.
 - Exact-head Android PR + Android Push + Dynamic/CodeQL checks for the synchronized/report-bearing PR #187 HEAD remain REQUIRED and are not claimed PASS in this addendum.
 - Prompt 17 physical-device, live SAF/OpenList/auth/session, playback, install/upgrade, and real backup/restore checks remain NOT_RUN.
+
+
+## Exact synchronized-head CI result — 2026-12-14
+
+The report-bearing synchronized PR head is `b24e9632a49eba0a664620b058b28254d3958c7b`. All required automated PR checks completed successfully on this exact SHA:
+- Android PR run #49296181639: SUCCESS (Lint, Debug APK build, Unit/Robolectric tests and artifact upload passed).
+- Android Push run #49296169049: SUCCESS (Lint, Debug APK build, Unit/Robolectric tests and artifact upload passed).
+- Dynamic/CodeQL run #49296167483: SUCCESS (Analyze/actions and Analyze/java-kotlin both passed).
+- Signed Release APK job was SKIPPED under pull-request policy; no signed release build or signing verification is claimed.
+
+The exact PR diff remains limited to `.gitignore` and this report (2 files, 53 additions, 0 deletions). GitHub currently reports no review threads and no submitted PR reviews. The active main ruleset requires one approving review, including approval of the latest push; therefore the CI results do not by themselves authorize merge. PR #187 remains open pending required approval and the final Salem merge gate.
+
+This CI result does not perform a full-history/all-refs secret scan, prove tracked secrets absent, rotate credentials, or satisfy Prompt 17 physical-device/live-service QA. Those gates remain OPEN / NOT_RUN as applicable.
