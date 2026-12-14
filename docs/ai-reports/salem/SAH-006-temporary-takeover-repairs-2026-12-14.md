@@ -56,3 +56,26 @@ Previous implementation/report HEAD `956b32c191264352fd8516c1ffdc1ab15e3cc323` p
 - Android physical device, live SAF provider, live OpenList, playback, install/upgrade and real backup/restore remain NOT_RUN under Prompt 17.
 - No PR has been merged by this takeover.
 - Recheck both current report-bearing exact HEADs. Only after all required checks complete, review any new diff, update the issue register/roadmap/handoff, and then follow the one-PR-at-a-time merge gate with Main CI after each merge.
+
+
+## Exact-head CI and review decisions — 2026-12-14
+
+### KH-017 / PR #178
+- Exact report-bearing HEAD: `232561f3255b1713b0862ea15b5d99277b8678a5`.
+- Android PR run #49250419777: SUCCESS; Android Push run #49250411513: SUCCESS; Dynamic/CodeQL run #49250411801: SUCCESS.
+- Salem decision: **ACCEPTED** for KH-017 at this exact HEAD.
+- Merge order dependency: merge AI-032/#171 first; then normal-sync #178 and rerun Android PR/Push/CodeQL on the resulting exact HEAD before merging #178.
+- Signed Release is skipped by PR workflow policy.
+
+### SD-006 / PR #201
+- Exact report-bearing HEAD: `664b7ae1503d34c1fd21bf053eba49dc5785a2dc`.
+- Android PR run #49250575271: SUCCESS; Android Push run #49250566080: SUCCESS; Dynamic/CodeQL run #49250566337: SUCCESS.
+- Salem decision: **ACCEPTED** for SD-006 at this exact HEAD.
+- Signed Release is skipped by PR workflow policy.
+
+### Remaining review and merge gate
+- #171 AI-032, #176 KH-015, #177 KH-016, #200 SD-008, #202 SAH-003 and #203 SAH-004: current PR heads have Android Unit/Debug and Dynamic/CodeQL SUCCESS; signed release is skipped in PR workflows.
+- #204 SAH-005: Android PR and Dynamic/CodeQL SUCCESS on `972f64f3687186a3df83de40d8b2262eace2f6de`; Android Push previously failed. Failed jobs were rerun (attempt 2) on the same SHA and were still IN_PROGRESS at this report update. No PASS is claimed for the retry.
+- Ali and Khaled queue-complete declarations are recorded. Saud's personal QUEUE_COMPLETE is still unverified; the earlier closure comment was authored under the repository owner's account. The merge gate therefore remains closed.
+- No merge was performed; production main remains `668ec83928a0dcf7e522b9e0d98eae6942281d70`.
+- Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/backup-restore remains NOT_RUN. No local Gradle run is claimed.
