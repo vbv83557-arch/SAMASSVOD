@@ -62,4 +62,60 @@ class DuplicateManagerTest {
         val item = file("Movie.mkv", "/Movie.mkv", 500)
         assertTrue(DuplicateManager().remoteGroups(listOf(profile to item, profile to item)).isEmpty())
     }
+
+    @Test fun samePathInTwoAccountsIsOneCrossAccountGroup() {
+        val groups = DuplicateManager().remoteGroups(listOf(
+            account(1, "https://one.example") to file("Movie.mkv", "/Movies/Movie.mkv", 500),
+            account(2, "https://two.example") to file("Movie.mkv", "/Movies/Movie.mkv", 500)
+        ))
+
+        assertEquals(1, groups.size)
+        assertEquals(2, groups.single().items.size)
+        assertEquals(listOf(1L, 2L), groups.single().items.map { it.account.id }.sorted())
+    }
+
+    @Test fun identicalMetadataInTwoAccountsKeepsBothOwners() {
+        // Same path, name, size and timestamp: only the account separates the two entries.
+        val groups = DuplicateManager().remoteGroups(listOf(
+            account(1, "https://one.example") to file("same.bin", "/shared/same.bin", 7),
+            account(2, "https://two.example") to file("same.bin", "/shared/same.bin", 7)
+        ))
+
+        assertEquals(1, groups.size)
+        assertEquals(
+            setOf("https://one.example", "https://two.example"),
+            groups.single().items.map { it.account.baseUrl }.toSet()
+        )
+        assertEquals(2, groups.single().items.size)
+    }
+
+    @Test fun repeatedEntryOfOneAccountIsCountedOncePerAccount() {
+        val groups = DuplicateManager().remoteGroups(listOf(
+            account(1, "https://one.example") to file("Movie.mkv", "/Movies/Movie.mkv", 500),
+            account(1, "https://one.example") to file("Movie.mkv", "/Movies/Movie.mkv", 500),
+            account(2, "https://two.example") to file("Movie.mkv", "/Movies/Movie.mkv", 500)
+        ))
+
+        assertEquals(1, groups.size)
+        assertEquals(2, groups.single().items.size)
+    }
+
+    @Test fun oneAccountKeepsItsOwnGroupAcrossItsFolders() {
+        val groups = DuplicateManager().remoteGroups(listOf(
+            account(1, "https://one.example") to file("Show.mkv", "/a/Show.mkv", 500),
+            account(1, "https://one.example") to file("Show.mkv", "/b/Show.mkv", 500)
+        ))
+
+        assertEquals(1, groups.size)
+        assertEquals(listOf(1L, 1L), groups.single().items.map { it.account.id })
+        assertEquals("normalized name + size", groups.single().confidence)
+    }
+
+    @Test fun localEngineDefaultIdentityStaysPathBased() {
+        val item = file("x.bin", "/x.bin", 5)
+        val result = DuplicateDetectionEngine().scan(listOf(item, item))
+
+        assertEquals(DuplicateScanStatus.COMPLETED, result.status)
+        assertTrue(result.groups.isEmpty())
+    }
 }
