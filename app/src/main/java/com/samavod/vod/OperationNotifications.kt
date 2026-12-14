@@ -9,10 +9,16 @@ import android.os.Build
 
 object OperationNotifications {
     const val CHANNEL="samavod_operations"
-    fun enabled(context:Context)=context.getSharedPreferences("samavod_settings",0).getBoolean("operation_notifications",false)
+    fun enabled(context:Context)=SettingsRepository(context).read().operationNotifications
+    fun shouldNotify(context:Context,status:String):Boolean{
+        val settings=SettingsRepository(context).read()
+        return SettingsPolicy.shouldNotifyOperation(
+            status,settings.operationNotifications,settings.operationNotificationProgress,
+            settings.operationNotificationCompletion,settings.operationNotificationFailure)
+    }
     fun permissionGranted(context:Context)=Build.VERSION.SDK_INT<33||context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
     fun update(context:Context,task:FileOperation){
-        if(!enabled(context)||!permissionGranted(context))return
+        if(!shouldNotify(context,task.status)||!permissionGranted(context))return
         val manager=context.getSystemService(NotificationManager::class.java)?:return
         if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel(CHANNEL,"File operations",NotificationManager.IMPORTANCE_LOW))
         val percent=if(task.total>0)(task.completed*100/task.total).coerceIn(0,100) else 0

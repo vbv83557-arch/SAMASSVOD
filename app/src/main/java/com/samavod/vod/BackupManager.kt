@@ -150,6 +150,10 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
             "dark","theme_mode","language","text_scale","icon_scale","page_size","animations",
             "high_contrast","file_grid_view","file_sort_order","file_sort_descending",
             "show_file_size","show_file_modified","operation_notifications",
+            "file_date_format","file_folders_first","cache_enabled","cache_ttl_minutes",
+            "download_network_policy","operation_notification_progress",
+            "operation_notification_completion","operation_notification_failure",
+            "recent_history_enabled","diagnostic_logging_enabled","confirm_before_delete",
             "auto_backup_after_full",BackupScheduler.PREF_INTERVAL,
         )
         return JSONObject().apply{keys.forEach{key->values[key]?.let{put(key,it)}}}
@@ -165,6 +169,10 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
             "dark","theme_mode","language","text_scale","icon_scale","page_size","animations",
             "high_contrast","file_grid_view","file_sort_order","file_sort_descending",
             "show_file_size","show_file_modified","operation_notifications",
+            "file_date_format","file_folders_first","cache_enabled","cache_ttl_minutes",
+            "download_network_policy","operation_notification_progress",
+            "operation_notification_completion","operation_notification_failure",
+            "recent_history_enabled","diagnostic_logging_enabled","confirm_before_delete",
             "auto_backup_after_full",BackupScheduler.PREF_INTERVAL,
         )
         keys.forEach{key->if(!values.has(key)||values.isNull(key))editor.remove(key)}
@@ -187,9 +195,20 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         if(values.has("show_file_size")&&!values.isNull("show_file_size"))editor.putBoolean(SettingsRepository.KEY_SHOW_FILE_SIZE,values.optBoolean("show_file_size",true))
         if(values.has("show_file_modified")&&!values.isNull("show_file_modified"))editor.putBoolean(SettingsRepository.KEY_SHOW_FILE_MODIFIED,values.optBoolean("show_file_modified",true))
         if(values.has("operation_notifications")&&!values.isNull("operation_notifications"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATIONS,values.optBoolean("operation_notifications"))
+        if(values.has("file_date_format")&&!values.isNull("file_date_format"))editor.putString(SettingsRepository.KEY_DATE_FORMAT,SettingsPolicy.dateFormat(values.optString("file_date_format")).storedValue)
+        if(values.has("file_folders_first")&&!values.isNull("file_folders_first"))editor.putBoolean(SettingsRepository.KEY_FOLDERS_FIRST,values.optBoolean("file_folders_first",true))
+        if(values.has("cache_enabled")&&!values.isNull("cache_enabled"))editor.putBoolean(SettingsRepository.KEY_CACHE_ENABLED,values.optBoolean("cache_enabled",true))
+        if(values.has("cache_ttl_minutes")&&!values.isNull("cache_ttl_minutes"))editor.putInt(SettingsRepository.KEY_CACHE_TTL_MINUTES,SettingsPolicy.cacheTtlMinutes(values.optInt("cache_ttl_minutes",SettingsPolicy.DEFAULT_CACHE_TTL_MINUTES)))
+        if(values.has("download_network_policy")&&!values.isNull("download_network_policy"))editor.putString(SettingsRepository.KEY_DOWNLOAD_NETWORK_POLICY,SettingsPolicy.downloadNetworkPolicy(values.optString("download_network_policy")).storedValue)
+        if(values.has("operation_notification_progress")&&!values.isNull("operation_notification_progress"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATION_PROGRESS,values.optBoolean("operation_notification_progress",true))
+        if(values.has("operation_notification_completion")&&!values.isNull("operation_notification_completion"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATION_COMPLETION,values.optBoolean("operation_notification_completion",true))
+        if(values.has("operation_notification_failure")&&!values.isNull("operation_notification_failure"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATION_FAILURE,values.optBoolean("operation_notification_failure",true))
+        if(values.has("recent_history_enabled")&&!values.isNull("recent_history_enabled"))editor.putBoolean(SettingsRepository.KEY_RECENT_HISTORY_ENABLED,values.optBoolean("recent_history_enabled",true))
+        if(values.has("diagnostic_logging_enabled")&&!values.isNull("diagnostic_logging_enabled"))editor.putBoolean(SettingsRepository.KEY_DIAGNOSTIC_LOGGING_ENABLED,values.optBoolean("diagnostic_logging_enabled",true))
+        if(values.has("confirm_before_delete")&&!values.isNull("confirm_before_delete"))editor.putBoolean(SettingsRepository.KEY_CONFIRM_BEFORE_DELETE,values.optBoolean("confirm_before_delete",true))
         if(values.has("auto_backup_after_full")&&!values.isNull("auto_backup_after_full"))editor.putBoolean("auto_backup_after_full",values.optBoolean("auto_backup_after_full"))
         if(values.has(BackupScheduler.PREF_INTERVAL)&&!values.isNull(BackupScheduler.PREF_INTERVAL)){
-            val interval=values.optLong(BackupScheduler.PREF_INTERVAL).takeIf{it==BackupScheduler.DAILY||it==BackupScheduler.WEEKLY}?:0L
+            val interval=SettingsPolicy.scheduledBackupIntervalMillis(values.optLong(BackupScheduler.PREF_INTERVAL))
             editor.putLong(BackupScheduler.PREF_INTERVAL,interval)
         }
         if(!editor.commit())throw IllegalStateException("Unable to persist restored application settings")
