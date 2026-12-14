@@ -329,3 +329,35 @@ No local Gradle build or real-device test was performed by Salem. The evidence i
 - Merge/sync commit: `a6e18261bd3a230f4b7a625e1b008cdccd708df5`.
 - CI على report-bearing HEAD الناتج: PENDING وقت كتابة هذا الملحق؛ لا PASS مدعى.
 - لا rebase أو force-push أو حذف لفروع/تقارير تاريخية. الحالة تبقى SUBMITTED/UNDER_PRIMARY_REVIEW بحسب قرار سالم السابق.
+
+
+---
+
+## Final current-state correction — 2026-12-14 (append-only; supersedes earlier dated blockers)
+
+The earlier findings below are retained as historical review snapshots. Their current dispositions are:
+
+- #171 AI-032: ACCEPTED for the presentation component only; production integration is reviewed and accepted separately in #178.
+- #176 KH-015: ACCEPTED.
+- #177 KH-016: ACCEPTED.
+- #178 KH-017: ACCEPTED after removal of the CLEANUP/DUPLICATES alias, shared AI-032 renderer integration, ScrollView parent-detach fix, and card-tag selector fix. Merge remains after #171; owner must normal-sync and rerun checks after #171 merges.
+- #200 SD-008: ACCEPTED after #199 merged and the branch normal-synced; atomic Pre-Restore snapshot uses the length-guarded writer.
+- #201 SD-006: ACCEPTED after deterministic pending pause/cancel coverage and atomic inventory/fingerprint publication/pruning under the scanned root.
+- #203 SAH-004: ACCEPTED after independent Lint/assemble steps and retry constrained to the known MavenArtifactFetcher + IOException signature.
+- #204 SAH-005 and #205 SAH-006 remain Salem-owned documentation/report-only PRs; their final report-bearing heads and CI are tracked in their respective PR bodies and the current SAH-005 handoff.
+- No merge has been performed in this checkpoint. Production main remains `668ec83928a0dcf7e522b9e0d98eae6942281d70`.
+
+Exact-head evidence for accepted implementation PRs:
+- #171 HEAD `3fa7dfe0e8ba3a907b06ef1ce04826d88dd0d33e`: Android PR #49182032412, Push #49182026320, Dynamic #49182026700 SUCCESS.
+- #176 HEAD `ceea153be03e14b40f19e1130bf338303665e274`: Android PR #49182033515, Push #49182029561, Dynamic #49182029684 SUCCESS.
+- #177 HEAD `fe66b254f484fb2e3ffb5461ba4d465297552e00`: Android PR #49182037491, Push #49182033702, Dynamic #49182034368 SUCCESS.
+- #178 HEAD `232561f3255b1713b0862ea15b5d99277b8678a5`: Android PR #49250419777, Push #49250411513, Dynamic #49250411801 SUCCESS.
+- #200 HEAD `4b593b6bb17585865683195d5eaf1ded6a65cfd1`: Android PR #49182042015, Push #49182037138, Dynamic #49182037595 SUCCESS.
+- #201 HEAD `664b7ae1503d34c1fd21bf053eba49dc5785a2dc`: Android PR #49250575271, Push #49250566080, Dynamic #49250566337 SUCCESS.
+- #203 HEAD `130bacf75cce1b2fb53551d30e4f412886e7132f`: Android PR #49181891969, Push #49181888020, Dynamic #49181887742 SUCCESS.
+
+Team queue closure: Ali QUEUE_COMPLETE (#77 comment 7647411679), Khaled QUEUE_COMPLETE (#77 comment 7647487867), Saud scope owner-delegated to Salem (#77 comment 7693720973, `SAUD_SCOPE_TAKEOVER_COMPLETE`; not a personal statement from Saud). Historical #179/#180/#181 remain preserved.
+
+Main Android CI #49157585166 and Dynamic/CodeQL #49157583962 succeeded on exact main SHA above. Prompt 17 physical-device Android, live SAF/OpenList, playback, install/upgrade, and real backup/restore remain NOT_RUN. No local Gradle/device test is claimed.
+
+Merge gate remains: #171 before #178; merge one PR at a time; wait for Main CI SUCCESS after each resulting main SHA. This report is a Salem review record, not a self-approval or merge authorization.
