@@ -782,3 +782,11 @@ Production main لا يزال `668ec83928a0dcf7e522b9e0d98eae6942281d70`; لم �
 - **SAH-005 / PR #204:** أي تحديث في هذا الملحق يغيّر report-bearing HEAD ويستلزم CI جديداً على الرأس الناتج؛ لا تُنقل نتائج الرأس السابق.
 
 لم يحدث merge إلى main. لا دمج قبل اكتمال الفحوص ومراجعة كل diff. Prompt 17 device/live tests تبقى NOT_RUN.
+
+ 
+## تصحيح نهائي — KH-017 compile correction / 2026-12-14 (append-only)
+
+- KH-017 / PR #178 predecessor report HEAD `7dd5602ff6ff3869d80116318b803a4ed4ac1f3a` فشل في compile لاختبار empty state فقط بسبب غياب callback إلزامي. تم إصلاح الاستدعاء بإضافة callback فارغ في commit `77440f2c10792d40e20219ba3cb83e592e64e3e2`.
+- Latest KH-017 report-bearing HEAD: `6afd35306961da34036f1cb2da1bf0ccb41cdce0`. Android PR #49182882229 وPush #49182877013 وDynamic #49182877289 كانت IN_PROGRESS/QUEUED عند آخر قراءة؛ لا PASS مدعى.
+- SAH-005 docs predecessor HEAD `d60d73d6dda5b8d3277d85ad7132f1429dc004a9`: Android PR #49182691094 SUCCESS، Push #49182688876 SUCCESS، Dynamic #49182688959 IN_PROGRESS. هذا لا يثبت أي commit وثائقي لاحق.
+- لا merge إلى main. جميع تقارير وفروع التاريخ محفوظة، وPrompt 17 live/device checks تبقى NOT_RUN.
