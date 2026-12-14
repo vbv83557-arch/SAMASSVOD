@@ -46,9 +46,9 @@ class MoreHubProductionRendererTest {
 
         routes.forEach { route ->
             val card = findByTag(hub, MoreHubProductionRenderer.CARD_TAG_PREFIX + route.id)
-            assertNotNull("Missing card for ${route.id}", card)
+                ?: throw AssertionError("Missing card for ${route.id}")
             assertTrue("Production card must expose the shared availability state",
-                card!!.contentDescription.contains("Available"))
+                card.contentDescription.contains("Available"))
             val status = findByTag(hub, "more-hub-feature-status-" + route.id) as? TextView
             assertEquals("Available", status?.text?.toString())
             card.performClick()
