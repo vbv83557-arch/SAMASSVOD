@@ -113,3 +113,32 @@ Prompt 17 ما زال NOT STARTED. Android device، live SAF، live OpenList، p
 - Latest KH-017 report-bearing HEAD: `6afd35306961da34036f1cb2da1bf0ccb41cdce0`. Android PR #49182882229 وPush #49182877013 وDynamic #49182877289 كانت IN_PROGRESS/QUEUED عند آخر قراءة؛ لا PASS مدعى.
 - SAH-005 docs predecessor HEAD `d60d73d6dda5b8d3277d85ad7132f1429dc004a9`: Android PR #49182691094 SUCCESS، Push #49182688876 SUCCESS، Dynamic #49182688959 IN_PROGRESS. هذا لا يثبت أي commit وثائقي لاحق.
 - لا merge إلى main. جميع تقارير وفروع التاريخ محفوظة، وPrompt 17 live/device checks تبقى NOT_RUN.
+
+
+## ملحق 3 — مراجعة سالم المستقلة على exact HEADs (2026-12-14)
+
+### خط الأساس وبوابة الفريق
+- بقي `main` عند `668ec83928a0dcf7e522b9e0d98eae6942281d70`؛ لم يحدث أي merge أو تعديل مباشر على main.
+- Main Android CI #49157585166 وDynamic/CodeQL #49157583962 ما زالا الدليل المسجل على exact main SHA.
+- علي وُثق إغلاق طابوره في Issue #77 comment 7647411679، وخالد في comment 7647487867. إغلاق سعود في comment 7670610251 صادر تحت حساب مالك المستودع؛ ما زال يلزم تأكيد شخصي من سعود قبل اعتبار بوابة الطوابير مكتملة.
+- لم أعدّل فروع علي أو خالد أو Buffy أو Saleh. الملاحظات أُرسلت إلى أصحاب PRs.
+
+### قرارات المراجعة المحدثة
+| PR | exact HEAD | القرار | الدليل/المطلوب |
+|---|---|---|---|
+| #171 AI-032 | `3fa7dfe0e8ba3a907b06ef1ce04826d88dd0d33e` | ACCEPTED — presentation component فقط | Android PR #49182032412 + Push #49182026320 + Dynamic #49182026700 SUCCESS. لا يعني قبول اكتمال Prompt 5 integration وحده. |
+| #176 KH-015 | `ceea153be03e14b40f19e1130bf338303665e274` | ACCEPTED | Android PR #49182033515 + Push #49182029561 + Dynamic #49182029684 SUCCESS. |
+| #177 KH-016 | `fe66b254f484fb2e3ffb5461ba4d465297552e00` | ACCEPTED | Android PR #49182037491 + Push #49182033702 + Dynamic #49182034368 SUCCESS. |
+| #178 KH-017 | `6afd35306961da34036f1cb2da1bf0ccb41cdce0` | CHANGES_REQUIRED | Android PR #49182882229 وPush #49182877013 FAILURE؛ Dynamic #49182877289 SUCCESS. Artifact #16704449241: 504 tests / 6 failures. خمسة DashboardMoreUiTest بسبب إرجاع child ما زال تابعاً لـScrollView ثم إلحاقه بوالد آخر؛ وفشل MoreHubProductionRendererTest لأن CARD_TAG_PREFIX يطابق tags البطاقات وأبنائها (expected 2, was 8). أرسلت الملاحظات في PR comment 7691094320. |
+| #200 SD-008 | `4b593b6bb17585865683195d5eaf1ded6a65cfd1` | ACCEPTED | Android PR #49182042015 + Push #49182037138 + Dynamic #49182037595 SUCCESS. Pre-Restore snapshot يكتب عبر AtomicBackupFileWriter؛ الاختبارات تثبت checksum/size وبقاء snapshot بعد فشل لاحق. قرار القبول في PR comment 7691110850. |
+| #201 SD-006 | `9acc6eef63b0d4ccd729b8869218834d4351dd01` | CHANGES_REQUIRED | Android PR #49182046119 + Push #49182042054 + Dynamic #49182041732 SUCCESS، لكن ظهر خلل بيانات: مسار Path Scan يحذف remote_inventory ولا ينشر fingerprints الجديدة أو ينظف inventory_fingerprints اليتيمة؛ قد يستعمل SMART بصمة قديمة ويتخطى محتوى أعيد إنشاؤه. أرسلت finding واختبار إعادة الإنشاء المطلوب في PR comment 7691042708. |
+| #202 SAH-003 | `eab169bf6172fe89ccb5fd770b92929a3c4684bd` | تقرير سالم محفوظ | Android PR #49182051844 + Push #49182047456 + Dynamic #49182046710 SUCCESS. يبقى تقريراً تاريخياً منفصلاً. |
+| #203 SAH-004 | `130bacf75cce1b2fb53551d30e4f412886e7132f` | ACCEPTED | Android PR #49181891969 + Push #49181888020 + Dynamic #49181887742 SUCCESS. diff يحصر retry في MavenArtifactFetcher.java:129 مع IOException، ويفصل Lint/assembleDebug عن retry، ويثبت actions/cache على SHA. قرار القبول في PR comment 7691110240. |
+| #204 SAH-005 | `647cb371e76d17235611e17f08d2d0d188187232` | UNDER_REVIEW / CI BLOCKED | Android PR #49183170223 وPush #49183164022 FAILURE؛ Dynamic #49183164263 SUCCESS. Artifact #16704459533 يثبت HTTP 429 من Maven Central أثناء تنزيل Robolectric. يحتاج إعادة CI بعد دمج #203/تفعيل workflow المعتمد؛ لا تنقل PASS إلى هذا الرأس. |
+
+### ضوابط التنفيذ
+- #178 و#201 لا يعتمدان حتى يعالج المالكان findings ويقدما exact final HEAD جديداً مع Android PR/Push وDynamic/CodeQL مكتملة.
+- #204 يحتاج تشغيل Android CI ناجحاً على exact report-bearing HEAD بعد تفعيل إصلاح SAH-004؛ فشل #204 الحالي ليس دليلاً على خلل وظيفي في الوثائق، لكنه يظل فشلاً حقيقياً في بوابة CI.
+- لا دمج الآن: تأكيد سعود الشخصي غير موجود، و#178 و#201 لم يُغلقا، و#204 CI أحمر. بعد إغلاق البوابات فقط، يُدمج PR واحد في كل مرة مع انتظار Main CI على كل SHA ناتج.
+- PRs التاريخية #179/#180/#181 و#187/#188/#197/#198 محفوظة كما هي؛ لا حذف أو إغلاق أو إعادة كتابة لفروعها. لا تكرار لعملها في هذه الدورة.
+- Prompt 17 لم يبدأ: Android device وSAF live وOpenList live وplayback وinstall/upgrade وbackup/restore الواقعي كلها NOT_RUN.
