@@ -223,3 +223,18 @@ The permanent operating procedure is documented in `docs/ai-reports/salem/SAH-01
 ## Latest verified operational checkpoint — 2026-12-14 (SAH-016)
 
 Production `main` is `ea6a10e893b4514c9ae724e8237986323fe31925`, the squash merge of PR #220 / SAH-015. Android Main CI #49349453147 and Dynamic/CodeQL #49349448527 both completed SUCCESS on that exact SHA. The complete current open-PR inventory and dispositions are recorded in `docs/ai-reports/salem/SAH-016-post-pr220-main-ci-batch-review-2026-12-14.md` and Issue #77. No open PR qualifies for merge at this checkpoint; preserve historical branches/reports and keep CHANGES_REQUIRED snapshots with their owners for reconciliation. Continue the batch-review / exact-head independent approval / sequential merge policy already documented above. Prompt 17 remains NOT_STARTED; live/device QA remains NOT_RUN; public-release readiness remains NOT_READY.
+
+
+## قرار المالك — استقلال سلطة سالم وإلغاء اشتراط SACM871 (2026-12-14)
+
+[OWNER-AUTHORIZED POLICY]
+- سالم هو المراجع الداخلي النهائي وصاحب قرارات المشروع لكل PR: `ACCEPTED` / `CHANGES_REQUIRED` / `REJECTED`، وصاحب قرار الدمج النهائي وفق بوابات الجودة والتسلسل المعتمدة.
+- لا يُشترط طلب مراجعة أو موافقة من SACM871 أو أي حساب خارجي كشرط حاكم لقبول سالم أو دمجه. لا تطلبوا SACM871 كمراجع للمهام الحالية أو المستقبلية.
+- يبقى فحص diff كاملاً، والاختبارات، وCI على exact HEAD، والتحقق الأمني/البياني/التوافقي، وفحوص حماية main، ونجاح Main CI وDynamic/CodeQL بعد كل دمج، إلزامياً. هذا القرار لا يعطل قواعد الحماية أو الاختبارات ولا يجيز الدمج لمجرد أن CI أخضر.
+- لا يملك علي أو خالد أو سعود صلاحية قبول أعمالهم أو دمجها؛ يستمر كل منهم في نطاقه المستقل، وسالم لا يعدّل فروعهم أو ملفاتهم دون تفويض مالك محدد.
+- موافقات SACM871 وتعليقاته وPRs والفروع والتقارير السابقة سجلات تاريخية؛ لا تحذف ولا تُرفض بأثر رجعي ولا تُستخدم كشرط اعتماد حالي. طلبات المراجعة النشطة إلى SACM871 يجب ألا تُنشأ. عند تاريخ هذا القرار لم يظهر أي طلب مراجعة نشط منه على PRs المفتوحة الـ22.
+- فحص GitHub أظهر أن SACM871 يملك صلاحية `write` على المستودع. سحب صلاحية collaborator لم يكتمل من واجهة GitHub في هذه الدورة؛ أداة GitHub المتاحة لا تعرض عملية DELETE collaborator. لا تدّعِ أن الوصول أُلغي. على مالك المستودع إزالة `SACM871` من Settings → Collaborators (أو People) → Remove access، ثم إعادة فحص الصلاحية والتأكد من عدم وجود وصول عبر فريق/منظمة أو مفتاح deploy أو تطبيق GitHub منفصل.
+- المستودع Public؛ إزالة صلاحية الكتابة لا تمنع القراءة العامة أو إنشاء forks وفق إعدادات GitHub. لا تشارك كلمة مرور المالك أو 2FA أو PAT أو SSH private keys أو جلسة المتصفح مع أي منفذ.
+- هذا القرار لا يمنح سالم أو أي منفذ بيانات اعتماد حساب المالك الشخصية، ولا يحوّل صلاحية المستودع إلى صلاحية حساب شخصي.
+
+هذا القسم أحدث وحاكم عند التعارض مع أي سياسة سابقة تطلب موافقة SACM871، بما فيها سياسة SAH-014. تُحفظ نصوص السياسات والتقارير التاريخية كما كُتبت؛ ويُعمل بهذا التصحيح ابتداءً من 2026-12-14.
