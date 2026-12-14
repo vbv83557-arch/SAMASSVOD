@@ -40,3 +40,5 @@
 - Added `MoreHubProductionIntegrationTest` against a real Robolectric `MainActivity` and its actual `SideDrawer` popup, not only the renderer adapter.
 - The tests assert that Search and Library cards are mounted in the drawer, Cleanup is absent, tapping each card navigates to the matching section and closes the popup, and Arabic preference propagates RTL direction and localized accessibility text to the real drawer card.
 - This is automated Robolectric coverage only; it is not a physical-device or live provider test.
+
+- Test teardown restores the original ApplicationInfo flags after the Arabic RTL integration case, preventing cross-test contamination.
