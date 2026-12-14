@@ -241,3 +241,32 @@ Prompt 17 يبقى NOT_STARTED؛ اختبارات الجهاز الفعلي وSA
 - Repository visibility is Public by owner decision; public-release readiness remains `NOT_READY` pending full-history/all-refs secret scan, LICENSE, verified SECURITY.md contact, CODEOWNERS and external CircleCI disconnect verification.
 
 This is a documentation/report-only reconciliation. No production code, tests, workflows, teammate-owned branches or historical records were changed. Preserve all historical PRs and branches. No subsequent merge is authorized by this status update.
+
+
+## تسليم تشغيلي محدث — بعد PR #220 / SAH-016 — 2026-12-14
+
+### Main وCI
+- exact production main: `ea6a10e893b4514c9ae724e8237986323fe31925` (squash merge PR #220 / SAH-015).
+- Android Main CI #49349453147: SUCCESS على exact SHA أعلاه.
+- Dynamic/CodeQL #49349448527: SUCCESS على exact SHA نفسه.
+- بوابة ما بعد الدمج مكتملة؛ لا تنقل النتائج إلى SHA آخر.
+
+### حالة دفعة PRs المفتوحة
+- لا يوجد مرشح حالي مستوفٍ لشروط القبول والدمج.
+- #204 / SAH-005: CHANGES_REQUIRED، 43 ahead / 16 behind؛ تسوية توثيقية مطلوبة من مالك الفرع.
+- #205 / SAH-006: CHANGES_REQUIRED، 6 ahead / 16 behind؛ تحديث تقرير/أدلة وexact-head CI مطلوب.
+- #188 / Prompt 18: CHANGES_REQUIRED / SUPERSEDED، 6 ahead / 25 behind؛ Prompt 18 دمج لاحقاً عبر #216. لا تستأنف الرأس القديم.
+- #202 HISTORICAL، 10 ahead / 16 behind. #197/#198 وبقية PRs الإدارية snapshots تاريخية. #179/#180/#181 فروع سعود التنفيذية التاريخية محفوظة.
+- الجرد الكامل لجميع 21 PR مفتوحة وسبب التصنيف في تقرير SAH-016.
+
+### الفريق والاختبارات والجاهزية
+- علي وخالد: QUEUE_COMPLETE وفق إعلاناتهما المسجلة.
+- سعود SD-006..SD-008: مغلق بتفويض المالك عبر سالم؛ ليس إعلاناً شخصياً من سعود.
+- Prompt 17: NOT_STARTED.
+- Physical-device Android، live SAF، live OpenList/auth/session، playback، install/upgrade، real backup/restore: NOT_RUN.
+- Public-release readiness: NOT_READY حتى إغلاق full-history/all-refs secret scan وLICENSE وSECURITY.md contact وCODEOWNERS وexternal CircleCI disconnect.
+
+### الإجراء التالي
+انتظار PR جديد متصالح مع current main أو تحديثات أصحاب #204/#205. لا تعديل على فروع الفريق. عند ظهور مرشح، جرد الدفعة كاملة ومراجعة المرشحين ثم موافقة SACM871 على exact latest HEAD وقرار سالم؛ الدمج PR واحداً في كل مرة مع Main CI وDynamic/CodeQL على exact resulting main SHA بعد كل دمج.
+
+التقرير: `docs/ai-reports/salem/SAH-016-post-pr220-main-ci-batch-review-2026-12-14.md`.
