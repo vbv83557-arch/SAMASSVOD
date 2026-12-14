@@ -783,3 +783,19 @@ Prompt 17 QA-only بلا feature coding. CI الآلي مطلوب لكل PR؛ ا
 | #202 / SAH-003 | REPORT UPDATE | التقرير append-only عند HEAD 47dad13…؛ Android push #49168289899 وDynamic #49168289695 كانا QUEUED عند تسجيل هذا الملحق |
 
 ملاحظة الحوكمة: لا تعتبر CI الأخضر قبولاً؛ ولا تنقل نتيجة predecessor إلى report-bearing HEAD أحدث. لا merge قبل exact-head CI ومراجعة diff/البيانات/الأمان/التوافق. جميع الفروع والتقارير التاريخية تبقى محفوظة.
+
+ 
+## تسوية حالة المشاكل — 2026-12-14 (append-only)
+
+| PR | الحالة بعد المعالجة | التحقق المتبقي |
+|---|---|---|
+| #171 AI-032 | main sync + report sync | exact-head Android PR/Push/CodeQL؛ النطاق presentation فقط |
+| #176 KH-015 | main sync + report sync | exact-head Android PR/Push/CodeQL |
+| #177 KH-016 | main sync + report sync | exact-head Android PR/Push/CodeQL |
+| #178 KH-017 | dependency blocked | دمج #171 أولاً ثم توحيد MoreHub renderer production وربط الاختبارات |
+| #200 SD-008 | report metadata reconciled | exact report-head CI |
+| #201 SD-006 | main sync + report sync | exact report-head CI |
+| #202 SAH-003 | report synced | exact report-head CI |
+| #203 SAH-004 | retry restricted to known MavenArtifactFetcher IOException | exact synchronized-head CI |
+
+كل عناصر Prompt 17 (جهاز Android، SAF/OpenList الحي، playback، install/upgrade، backup/restore الواقعي) ما زالت NOT_RUN.
