@@ -757,3 +757,29 @@ This dated block supersedes older task-status snapshots above; preserve those sn
 **التفعيل:** خالد يواصل KH-013 في فرعه المخصص. علي يبدأ AI-029 الآن بالتوازي، على ملفات UI/presentation/tests منفصلة، باستخدام fixtures تمثل حالات العقد المقترح؛ لا يلمس DashboardData.kt أو مصادر البيانات أو MainActivity.kt المشترك دون تفويض. AI-030 وAI-031 يمكنهما أيضاً تنفيذ أجزاء UI المستقلة بfixtures بالتوازي مع KH-014/KH-016، بينما ينتظر الربط الفعلي العقود المعتمدة.
 
 لا يعاد تفعيل أي مهمة PAUSED/SUPERSEDED بهذا القرار. تقارير علي في docs/ai-reports/ali/ وتقارير خالد في docs/ai-reports/khaled/ وتقارير سالم في docs/ai-reports/salem/.
+
+
+## تصحيح حالة الطوابير بعد تسليم الفريق — 2026-12-14
+
+[VERIFIED] آخر main: `1838ab97a7ad5a0697141c353175529a6195f0e4`؛ Android CI #49283797063 وDynamic/CodeQL #49283795596 SUCCESS على exact SHA.
+
+- علي أعلن `QUEUE_COMPLETE` في Issue #77 comment 7647411679. مهامه الحالية المدمجة تشمل #156 و#159 و#161 و#171؛ لا يوجد تكليف جديد باسمه في هذا الطابور.
+- خالد أعلن `QUEUE_COMPLETE` في Issue #77 comment 7647487867. KH-013/#155 وKH-014/#172 وKH-015/#176 مدمجة. KH-016/#177 وKH-017/#178 أُغلقتا دون دمج واستُبدلتا بـ#208 و#206 على التوالي؛ الفروع الأصلية محفوظة.
+- نطاق سعود SD-006..SD-008 أُغلق بتفويض المالك في Issue #77 comment 7693720973. تدقيقات #182/#183/#184 مدمجة؛ فروع التنفيذ التاريخية #179/#180/#181 محفوظة وغير مرشحة للدمج.
+- SA-001/#157 وSA-002/#162 مدمجتان. SAH-004/#203 وSD-007/#199 وSD-008/#200 مدمجة. SAH-007/#206 وSAH-008b/#208 مدمجتان.
+- هذه الحالات تصف تسليمات ومقاطع محددة؛ لا تعني وحدها إغلاق كل Prompt أو تنفيذ QA النهائي.
+
+### مراجعة SD-006 الحالية
+- PR #201 / الفرع `ai/buffy/sd-006-path-scan-prune` / HEAD `664b7ae1503d34c1fd21bf053eba49dc5785a2dc`.
+- Android PR #49250575271 وPush #49250566080 وDynamic/CodeQL #49250566337 SUCCESS على exact HEAD الحالي.
+- قرار سالم: `CHANGES_REQUIRED` بسبب عدم تطابق نهاية التقرير مع CI/HEAD الحالي، ووصف PR ما زال يعرض main قديماً `491dc977...` و5 commits behind. current main `1838ab97...`; المقارنة قبل المزامنة 13 ahead / 6 behind.
+- المطلوب من مالك الفرع: مزامنة main بدمج عادي، تحديث التقرير والوصف append-only، ثم تشغيل Android PR + Push + Dynamic/CodeQL على exact final report-bearing HEAD. لا rebase ولا force-push. تعليق سالم PR #201 هو 7698806829؛ Issue #77 comment 7698807666.
+- لم يُدمج #201.
+
+### PRs التوثيق والمهام المنفصلة
+- #202 و#204 و#205 سجلات/تحديثات توثيقية مبنية على main `668ec839...`؛ CI على رؤوسها القديمة ناجح، لكنها لا تعكس دمجات 14 ديسمبر، لذلك لا تدمج snapshots القديمة. تُحفظ كأدلة تاريخية.
+- #187 (gitignore security) و#188 (Prompt 18) ما زالتا مفتوحتين ومبنيتين على main أقدم؛ تحتاجان مزامنة ومراجعة مستقلة قبل أي قرار. لا تخلطهما مع طابور Prompts 1–5.
+- PRs التاريخية الأخرى والفروع والتقارير تبقى محفوظة؛ لا حذف ولا force-push.
+
+### QA
+- Prompt 17: NOT_STARTED. Android physical-device, live SAF provider, live OpenList, real playback, install/upgrade, and backup/restore checks remain NOT_RUN. CI/Robolectric is not a substitute.
