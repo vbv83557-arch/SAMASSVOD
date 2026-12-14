@@ -901,3 +901,44 @@ The production repository's `.github/workflows` directory currently contains onl
 
 ### Merge gate and deferred QA
 No merge is authorized by this update. Complete exact-head CI and final independent diff review remain required; after the gate opens, merge one PR at a time and wait for Main CI SUCCESS after each resulting main SHA. Respect #171 before #178. Prompt 17 physical-device, live SAF/OpenList, playback, install/upgrade, and real backup/restore remain NOT_RUN.
+
+
+---
+
+## Live-state correction — 2026-12-14 (append-only; supersedes prior pending/not-verified rows)
+
+**Production main:** `668ec83928a0dcf7e522b9e0d98eae6942281d70`. No PR has been merged in this checkpoint. Main Android CI #49157585166 and Dynamic/CodeQL #49157583962 are SUCCESS on this exact SHA. A later duplicate push run #49250852370 was cancelled; it does not erase the earlier successful exact-SHA evidence.
+
+### Current batch — exact-head verification
+| PR | HEAD | Android PR | Android Push | Dynamic/CodeQL |
+|---|---|---:|---:|---:|
+| #171 | `3fa7dfe0e8ba3a907b06ef1ce04826d88dd0d33e` | #49182032412 SUCCESS | #49182026320 SUCCESS | #49182026700 SUCCESS |
+| #176 | `ceea153be03e14b40f19e1130bf338303665e274` | #49182033515 SUCCESS | #49182029561 SUCCESS | #49182029684 SUCCESS |
+| #177 | `fe66b254f484fb2e3ffb5461ba4d465297552e00` | #49182037491 SUCCESS | #49182033702 SUCCESS | #49182034368 SUCCESS |
+| #178 | `232561f3255b1713b0862ea15b5d99277b8678a5` | #49250419777 SUCCESS | #49250411513 SUCCESS | #49250411801 SUCCESS |
+| #200 | `4b593b6bb17585865683195d5eaf1ded6a65cfd1` | #49182042015 SUCCESS | #49182037138 SUCCESS | #49182037595 SUCCESS |
+| #201 | `664b7ae1503d34c1fd21bf053eba49dc5785a2dc` | #49250575271 SUCCESS | #49250566080 SUCCESS | #49250566337 SUCCESS |
+| #202 | `eab169bf6172fe89ccb5fd770b92929a3c4684bd` | #49182051844 SUCCESS | #49182047456 SUCCESS | #49182046710 SUCCESS |
+| #203 | `130bacf75cce1b2fb53551d30e4f412886e7132f` | #49181891969 SUCCESS | #49181888020 SUCCESS | #49181887742 SUCCESS |
+| #204 | `453e0422905830c1e01ffff71b5b3c894dcf8cc0` | #49270868739 SUCCESS | #49270858322 SUCCESS | #49270858164 SUCCESS |
+| #205 | `b5f4280f6b2adb3902a1e0a43583c020c7918167` | #49270289219 SUCCESS | #49270280388 SUCCESS | #49270280785 SUCCESS |
+
+All ten PRs are current with main at the inspected base (compare reports `behind_by=0`). All Android PR/Push and Dynamic/CodeQL runs above identify the exact listed HEAD and completed SUCCESS. Signed Release is SKIPPED by pull_request policy; no Release PASS is claimed.
+
+### Review decisions
+- ACCEPTED: #171 (AI-032 presentation component only), #176 (KH-015), #177 (KH-016), #178 (KH-017), #200 (SD-008), #201 (SD-006), #203 (SAH-004).
+- #202 is Salem's report-only SAH-003 record.
+- #204 is Salem's append-only project documentation reconciliation.
+- #205 is Salem's report-only temporary takeover record.
+- #178 depends on #171; preserve merge order #171 first, then normal-sync #178 and rerun exact-head CI before considering its merge.
+- No PR is merged or self-approved in this checkpoint. Review acceptance is not merge authorization.
+
+### Team closure and remaining verification
+- Ali QUEUE_COMPLETE: Issue #77 comment 7647411679.
+- Khaled QUEUE_COMPLETE: Issue #77 comment 7647487867.
+- Saud's scoped work was closed by owner-delegated takeover: Issue #77 comment 7693720973 (`SAUD_SCOPE_TAKEOVER_COMPLETE`; not a personal statement from Saud). Preserve historical branches #179/#180/#181.
+- Prompt 17 real-device Android, live SAF provider, live OpenList, playback, install/upgrade, and real backup/restore remain NOT_RUN. No local Gradle/device run is claimed.
+- Merge only after final batch diff/security/data/compatibility review; merge one PR at a time and require Main CI SUCCESS on each resulting main SHA before the next merge.
+
+
+Issue-register note: automated CI closure does not close Prompt 17's field QA findings. Preserve every live/device/OpenList item as NOT_RUN until a real test report and artifact are supplied.
