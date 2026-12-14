@@ -19,7 +19,7 @@
 
 ## 2. Refreshed open-PR inventory
 
-- Current open-pulls API inventory: 21 open PRs. PR #222 is closed/merged; PR #221 remains closed/not merged. The 21 open PRs are the previously inventoried older workstreams.
+- Current open-pulls API inventory: 22 open PRs: the 21 previously inventoried older workstreams plus this new SAH-017 / PR #223. PR #222 is closed/merged; PR #221 remains closed/not merged.
 - Direct current-main comparisons were refreshed against `f220a7c7d758316bda40481f6758da02d12b3597`:
   - #204 / SAH-005: 43 ahead / 17 behind, diverged; CHANGES_REQUIRED. Its broad status/roadmap/register/handoff snapshot is stale. Do not merge this snapshot.
   - #205 / SAH-006: 6 ahead / 17 behind, diverged; CHANGES_REQUIRED. Report-only evidence must be reconciled append-only by its owner against current main and exact-head CI rerun before reconsideration.
