@@ -77,3 +77,19 @@ Ali and Khaled have explicit QUEUE_COMPLETE comments 7647411679 and 7647487867. 
 
 ### Deferred QA
 Prompt 17 remains NOT STARTED. Physical Android device, live SAF provider, live OpenList, playback, install/upgrade, and real backup/restore remain NOT_RUN.
+
+ 
+## Handoff update — 2026-12-14 (after Salem reconciliation)
+
+**Production main remains:** `668ec83928a0dcf7e522b9e0d98eae6942281d70`. No new PR has been merged.
+
+- #171 HEAD `3fa7dfe0e8ba3a907b06ef1ce04826d88dd0d33e`; normal main sync and report update done; PR/Push/CodeQL queued or running.
+- #176 HEAD `ceea153be03e14b40f19e1130bf338303665e274`; normal main sync and report update done; checks queued/running.
+- #177 HEAD `fe66b254f484fb2e3ffb5461ba4d465297552e00`; normal main sync and report update done; checks queued/running.
+- #178 remains CHANGES_REQUIRED until #171 production integration can be reviewed after its merge.
+- #200 HEAD `4b593b6bb17585865683195d5eaf1ded6a65cfd1`; report metadata reconciled; checks running.
+- #201 HEAD `9acc6eef63b0d4ccd729b8869218834d4351dd01`; main sync and report update done; checks queued/running.
+- #202 HEAD `eab169bf6172fe89ccb5fd770b92929a3c4684bd`; report synced; checks queued/running.
+- #203 HEAD `130bacf75cce1b2fb53551d30e4f412886e7132f`; retry limited to known MavenArtifactFetcher IOException; main sync and PR metadata updated; checks running.
+
+Do not merge until all required exact-head CI completes and each full diff is reviewed. Merge one PR at a time and wait for Main CI after each. Preserve branches and reports. Prompt 17 live/device tests remain NOT_RUN.
