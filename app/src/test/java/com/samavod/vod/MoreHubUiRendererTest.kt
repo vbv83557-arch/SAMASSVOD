@@ -60,7 +60,7 @@ class MoreHubUiRendererTest {
     fun availableFeatureInvokesOnlyTheHostSuppliedAction() {
         var invoked = 0
         val root = render(listOf(feature("browse", action = { invoked++ })))
-        val card = findByTag(root, "more-hub-feature-browse")
+        val card = findByTag(root, MoreHubUiRenderer.CARD_TAG_PREFIX + "browse")
         assertNotNull(card)
         assertTrue(card!!.isClickable)
         assertTrue(card.performClick())
@@ -73,7 +73,7 @@ class MoreHubUiRendererTest {
         val root = render(listOf(feature("unavailable",
             availability = MoreHubAvailability.UNAVAILABLE, action = { invoked++ },
             reason = "Requires setup")))
-        val card = findByTag(root, "more-hub-feature-unavailable")
+        val card = findByTag(root, MoreHubUiRenderer.CARD_TAG_PREFIX + "unavailable")
         assertNotNull(card)
         assertFalse(card!!.isEnabled)
         assertFalse(card.isClickable)
@@ -103,7 +103,7 @@ class MoreHubUiRendererTest {
         assertNotNull(empty)
         assertEquals("No additional features are available", (empty as TextView).text.toString())
         assertEquals(1, (root.getChildAt(0) as ViewGroup).childCount)
-        assertNull(findByTag(root, "more-hub-feature-placeholder"))
+        assertNull(findByTag(root, MoreHubUiRenderer.CARD_TAG_PREFIX + "placeholder"))
     }
 
     @Test
@@ -112,7 +112,7 @@ class MoreHubUiRendererTest {
         assertEquals(View.LAYOUT_DIRECTION_RTL, root.layoutDirection)
         assertEquals(View.LAYOUT_DIRECTION_RTL, root.getChildAt(0).layoutDirection)
         assertEquals(View.LAYOUT_DIRECTION_RTL,
-            findByTag(root, "more-hub-feature-files")!!.layoutDirection)
+            findByTag(root, MoreHubUiRenderer.CARD_TAG_PREFIX + "files")!!.layoutDirection)
         assertTrue(allText(root).contains("أدوات الملفات"))
         assertTrue(allText(root).contains("العنوان files"))
     }
@@ -124,7 +124,7 @@ class MoreHubUiRendererTest {
         val root = MoreHubUiRenderer.render(RuntimeEnvironment.getApplication(),
             MoreHubUiPresentation.present(listOf(feature("long").copy(
                 titleArabic = title, descriptionArabic = description)), MoreHubLanguage.ARABIC), true)
-        val card = findByTag(root, "more-hub-feature-long")!!
+        val card = findByTag(root, MoreHubUiRenderer.CARD_TAG_PREFIX + "long")!!
         assertTrue(allText(root).contains(title))
         assertTrue(allText(root).contains(description))
         assertTrue(card.contentDescription.contains(title))
@@ -135,7 +135,7 @@ class MoreHubUiRendererTest {
     @Test
     fun actionableCardIsTheOnlyAccessibilityNodeForItsFeatureContent() {
         val root = render(listOf(feature("grouped")))
-        val card = findByTag(root, "more-hub-feature-grouped")!!
+        val card = findByTag(root, MoreHubUiRenderer.CARD_TAG_PREFIX + "grouped")!!
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, card.importantForAccessibility)
         assertTrue(card.isFocusable)
         listOf("title", "description", "status").forEach { part ->
@@ -160,7 +160,7 @@ class MoreHubUiRendererTest {
             action = { invoked++ },
             reason = "Requires setup"
         )))
-        val card = findByTag(root, "more-hub-feature-unavailable-grouped")!!
+        val card = findByTag(root, MoreHubUiRenderer.CARD_TAG_PREFIX + "unavailable-grouped")!!
 
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, card.importantForAccessibility)
         assertFalse(card.isEnabled)
@@ -191,7 +191,7 @@ class MoreHubUiRendererTest {
     @Test
     fun supportedCardIsFocusableAndHasUsefulAccessibilityLabel() {
         val card = findByTag(render(listOf(feature("details"))),
-            "more-hub-feature-details")!!
+            MoreHubUiRenderer.CARD_TAG_PREFIX + "details")!!
         assertTrue(card.isFocusable)
         assertTrue(card.contentDescription.contains("Title details"))
         assertTrue(card.contentDescription.contains("Description details"))
@@ -202,7 +202,7 @@ class MoreHubUiRendererTest {
     fun unavailableFeatureWithoutReasonIsNotRendered() {
         val root = render(listOf(feature("invalid",
             availability = MoreHubAvailability.UNAVAILABLE, reason = null)))
-        assertNull(findByTag(root, "more-hub-feature-invalid"))
+        assertNull(findByTag(root, MoreHubUiRenderer.CARD_TAG_PREFIX + "invalid"))
         assertNotNull(findByTag(root, "more-hub-empty"))
     }
     @Test
@@ -211,7 +211,7 @@ class MoreHubUiRendererTest {
         assertEquals(View.LAYOUT_DIRECTION_LTR, root.layoutDirection)
         assertEquals(View.LAYOUT_DIRECTION_LTR, root.getChildAt(0).layoutDirection)
         assertEquals(View.LAYOUT_DIRECTION_LTR,
-            findByTag(root, "more-hub-feature-files")!!.layoutDirection)
+            findByTag(root, MoreHubUiRenderer.CARD_TAG_PREFIX + "files")!!.layoutDirection)
     }
 
     @Test
@@ -236,12 +236,12 @@ class MoreHubUiRendererTest {
         assertTrue(content.measuredHeight > root.measuredHeight)
         assertTrue(root.canScrollVertically(1))
         features.forEach { feature ->
-            val card = findByTag(root, "more-hub-feature-" + feature.id)!!
+            val card = findByTag(root, MoreHubUiRenderer.CARD_TAG_PREFIX + feature.id)!!
             assertTrue("Card must fit within the content width", card.width <= content.width)
             assertTrue("Card must not extend past content bounds", card.left >= 0 && card.right <= content.width)
         }
 
-        val lastCard = findByTag(root, "more-hub-feature-small-SETTINGS")!!
+        val lastCard = findByTag(root, MoreHubUiRenderer.CARD_TAG_PREFIX + "small-SETTINGS")!!
         root.scrollTo(0, content.measuredHeight)
         assertTrue(root.scrollY > 0)
         assertTrue(lastCard.bottom <= root.scrollY + root.height)
