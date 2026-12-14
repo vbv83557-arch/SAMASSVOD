@@ -198,6 +198,12 @@ class VodMediaLibraryPolicyTest {
         assertNull(VodThumbnailPolicy.validUrl("https://example.com:0/a.jpg"))
         assertNull(VodThumbnailPolicy.validUrl("https://ho_st.example.com/a.jpg"))
         assertNull(VodThumbnailPolicy.validUrl("https://[::1/a.jpg"))
+        // Embedded user-info credentials are rejected, including empty
+        // user-info and user:password forms that mask the real host.
+        assertNull(VodThumbnailPolicy.validUrl("https://user@example.com/a.jpg"))
+        assertNull(VodThumbnailPolicy.validUrl("https://user:pass@example.com/a.jpg"))
+        assertNull(VodThumbnailPolicy.validUrl("https://@example.com/a.jpg"))
+        assertNull(VodThumbnailPolicy.validUrl("http://user@[::1]:8080/a.jpg"))
         assertNull(VodThumbnailPolicy.validUrl("https:\\\\example.com\\a.jpg"))
         // Well-formed authorities with explicit port / IPv6 still pass.
         assertEquals(
@@ -217,6 +223,10 @@ class VodMediaLibraryPolicyTest {
         assertNull(VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://example.com:99999"))
         assertNull(VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://ho_st.example.com"))
         assertNull(VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://example.com?x=1"))
+        // A base URL carrying user-info credentials is rejected too.
+        assertNull(VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://user@example.com"))
+        assertNull(VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://user:pass@example.com/openlist"))
+        assertNull(VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://@example.com"))
         assertEquals(
             "https://example.com:8443/openlist/thumb/a.jpg",
             VodThumbnailPolicy.validUrl("/thumb/a.jpg", "https://example.com:8443/openlist/")

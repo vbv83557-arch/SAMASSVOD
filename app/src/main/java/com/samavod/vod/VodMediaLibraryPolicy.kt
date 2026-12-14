@@ -315,6 +315,10 @@ object VodThumbnailPolicy {
         val scheme = uri.scheme?.lowercase(Locale.ROOT)
         if (scheme != "http" && scheme != "https") return null
         if (uri.rawAuthority.isNullOrEmpty()) return null
+        // Embedded credentials (user-info, even empty "https://@host") are
+        // never legitimate in a thumbnail or base URL and can mask the
+        // real host; reject them outright.
+        if (uri.rawUserInfo != null) return null
         if (uri.host.isNullOrBlank()) return null
         if (uri.port != -1 && uri.port !in 1..65535) return null
         return uri
