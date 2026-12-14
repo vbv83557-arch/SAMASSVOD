@@ -765,3 +765,27 @@ Prompt 17 يبقى NOT_STARTED؛ اختبارات الجهاز الفعلي وSA
 - Repository visibility is Public by owner decision; public-release readiness remains `NOT_READY` pending full-history/all-refs secret scan, LICENSE, verified SECURITY.md contact, CODEOWNERS and external CircleCI disconnect verification.
 
 This is a documentation/report-only reconciliation. No production code, tests, workflows, teammate-owned branches or historical records were changed. Preserve all historical PRs and branches. No subsequent merge is authorized by this status update.
+
+
+## تصحيح تشغيلي بعد دمج PR #220 / SAH-015 — 2026-12-14
+
+[VERIFIED] Production `main` يشير إلى exact merge SHA `ea6a10e893b4514c9ae724e8237986323fe31925` الناتج عن Squash merge لـPR #220.
+- PR #220 / SAH-015: قرار سالم ACCEPTED، ثم MERGED عند `ea6a10e893b4514c9ae724e8237986323fe31925` بعد موافقة SACM871 الفعالة على exact PR HEAD `5e751dec5234d5773ee49247d03843605fe0ec90`، وعدم وجود review threads مفتوحة، ومراجعة diff كاملة لتقرير واحد جديد فقط.
+- Android Main CI [#49349453147](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49349453147): SUCCESS على exact merge SHA أعلاه.
+- Dynamic/CodeQL [#49349448527](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49349448527): SUCCESS على exact merge SHA نفسه.
+- تم التحقق من ref `main` بعد اكتمال التشغيلين؛ لا يُستنتج من CI نجاح اختبارات الجهاز أو الخدمات الحية.
+
+### جرد الدفعة المفتوحة بعد دمج #220
+- #205 / SAH-006: OPEN / Draft؛ HEAD `9fbb9703e312f2715ed23d1258105b31986579b6`؛ المقارنة مع main الحالي DIVERGED (6 ahead / 16 behind)، تقرير واحد فقط. Android PR #49272774904 وAndroid Push #49272762351 وDynamic #49272762910 SUCCESS على HEAD المذكور، لكن لا توجد موافقة مستقلة؛ ليس مرشح دمج حتى إعادة تأسيسه على main الحالي ومراجعة محتواه مجدداً.
+- #204 / SAH-005: OPEN؛ HEAD `09cd289138f65aba89f429eb52d75030fb88ddc2`؛ DIVERGED (43 ahead / 16 behind)، خمسة ملفات وثائق/تقرير. Android PR #49272741409 وPush #49272731847 وDynamic #49272731585 SUCCESS على HEAD المذكور، لكن لا توجد موافقة مستقلة. لا يُدمج snapshot متباعد؛ يتطلب reconciliation من المالك على main الحالي وفحصاً جديداً.
+- #202 / SAH-003: OPEN / Draft؛ snapshot تاريخي متباعد (10 ahead / 16 behind). يُحفظ ولا يُدمج.
+- #188 / Prompt 18: OPEN / Draft؛ DIVERGED (6 ahead / 25 behind)، ويشمل workflow وreport. لا يُعاد اعتباره صالحاً اعتماداً على فحوص قديمة؛ يلزم تحديث المالك/إعادة المراجعة والفحوص على exact HEAD جديد.
+- بقية PRs القديمة المفتوحة (بما فيها #198/#197 و#181/#180/#179 و#175/#174 و#160 وما قبلها) محفوظة كسجلات تاريخية/مستبدلة وفق تسلسل المهام؛ لا تُستأنف ولا تُدمج دون إعادة تكليف وقرار صريح. فروع الفريق التاريخية لا تُحذف أو تُعدّل.
+- لا يوجد حالياً مرشح ثانٍ مستوفٍ لشروط القبول والدمج بعد #220. لا دمج تالياً.
+
+### حالة الفريق والاختبارات والجاهزية
+- الحالة المرجعية المسجلة سابقاً: Ali وKhaled QUEUE_COMPLETE؛ نطاق Saud SD-006..SD-008 أُغلق بتفويض المالك عبر سالم، وليس إعلان إكمال شخصي من سعود. لا إعادة فتح لهذه الطوابير دون تكليف جديد.
+- Prompt 17 يبقى NOT_STARTED. اختبارات Android على جهاز فعلي، SAF/OpenList/auth/session الحية، playback، install/upgrade، وbackup/restore الواقعي تبقى NOT_RUN.
+- Public-release readiness يبقى NOT READY؛ لا تحديث هنا يثبت إغلاق full-history/all-refs secret scan أو LICENSE أو SECURITY.md contact أو CODEOWNERS أو فصل CircleCI الخارجي.
+
+هذا التحديث append-only وتوثيقي فقط. لا تغييرات على التطبيق أو الاختبارات أو workflows أو فروع علي/خالد/سعود أو ثوابت الهوية/التوقيع/قاعدة البيانات/بيانات المستخدم. لا حذف لأي سجل تاريخي.
