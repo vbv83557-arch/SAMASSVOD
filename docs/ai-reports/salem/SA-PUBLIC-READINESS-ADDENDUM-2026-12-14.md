@@ -36,3 +36,14 @@ This branch starts directly from the current production main and changes only `.
 - Keep repository PRIVATE. Do not merge until review and exact-head CI pass; after any merge, wait for Main CI on the exact merge SHA before another merge.
 
 Coordination: [Issue #77](https://github.com/vbv83557-arch/SAMASSVOD/issues/77).
+
+
+## Exact-head CI verification — 2026-12-14
+
+The initial report-bearing candidate HEAD `e294a41a4d9ac43f1fe87b718cc4cad330ac040c` completed all observed automated checks successfully:
+- Android PR run #49305507089: SUCCESS. Android scope guard, JDK/SDK/Gradle setup, Robolectric Maven cache, Android Lint, Debug APK build, Robolectric unit tests, and debug/test report upload all completed successfully. Signed Release was SKIPPED under pull-request policy.
+- Android Push run #49305457418: SUCCESS. Lint, Debug APK, and Robolectric tests passed; Signed Release was SKIPPED because this was not a push to main.
+- Dynamic/CodeQL run #49305498316: SUCCESS. Both Analyze (actions) and Analyze (java-kotlin) passed.
+- GitHub compare confirms this candidate was 2 commits ahead and 0 behind its exact production base `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`.
+
+These results apply only to the exact HEAD above. The report update that records these results creates a new HEAD and therefore requires fresh exact-head CI. No independent review is recorded yet; this remains a blocking merge gate. The repository remains PRIVATE and Prompt 17/live-device checks remain NOT_RUN.
