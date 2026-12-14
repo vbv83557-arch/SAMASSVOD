@@ -177,9 +177,7 @@ class RemoteLibraryScanner(
             // (checkpoint() throws on cancel/failure before this point). Remove rows that
             // vanished under the scanned root instead of leaving them indexed forever;
             // rows outside the root are untouched.
-            val stalePaths=staleInventoryPaths(db.remoteInventory(accountUrl),found,root)
-            db.saveRemoteInventory(accountUrl,found)
-            stalePaths.forEach{db.removeRemoteInventory(accountUrl,it)}
+            lastDiff=db.commitRemotePathScan(accountUrl,root,found,fingerprints)
         }
         db.clearRemoteScanCheckpoint(runId)
         return found
