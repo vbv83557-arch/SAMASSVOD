@@ -52,8 +52,49 @@ jobs:
       - name: Configure Android SDK path
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Run Android Lint, unit tests, and build debug APK (Robolectric mirror)
-        run: gradle lintDebug testDebugUnitTest assembleDebug --continue --stacktrace
+      # Robolectric downloads android-all jars from Maven Central at test runtime through
+      # MavenArtifactFetcher. When that fetch hits a network hiccup the whole job fails with
+      # hundreds of unrelated test failures, so the local Maven cache is persisted between runs.
+      - name: Cache Robolectric Maven artifacts
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.m2/repository
+          key: robolectric-${{ runner.os }}-${{ hashFiles('**/*.gradle', '**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            robolectric-${{ runner.os }}-
+
+      # Each verification runs in its own step so a retry can never absorb a Lint or
+      # assembleDebug failure: only the unit test step retries, and it fails if the
+      # retry fails too.
+      - name: Run Android Lint
+        run: gradle lintDebug --stacktrace
+
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Run unit tests (Robolectric mirror)
+        shell: bash
+        run: |
+          set +e
+          set -o pipefail
+          log_file="$RUNNER_TEMP/robolectric-first-attempt.log"
+          gradle testDebugUnitTest --stacktrace 2>&1 | tee "$log_file"
+          first_status=${PIPESTATUS[0]}
+          if [ "$first_status" -eq 0 ]; then
+            exit 0
+          fi
+
+          # Retry only the documented MavenArtifactFetcher dependency-download failure.
+          # Assertion failures, test races, compilation errors and all other failures stay fatal.
+          if grep -Fq 'MavenArtifactFetcher.java:129' "$log_file" \
+            && grep -Eq 'Caused by: java\.io\.IOException|java\.io\.IOException' "$log_file"; then
+            echo "::warning::Detected the known Robolectric MavenArtifactFetcher IOException; retrying unit tests once."
+            gradle testDebugUnitTest --stacktrace
+            exit $?
+          fi
+
+          echo "::error::Unit tests failed without the known MavenArtifactFetcher IOException signature; no retry will be attempted."
+          exit "$first_status"
 
       - name: Upload debug APK and test reports
         if: always()

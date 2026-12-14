@@ -3,7 +3,6 @@ package com.samavod.vod
 import org.json.JSONArray
 import org.json.JSONObject
 import android.content.Context
-import java.io.FileOutputStream
 
 data class BackupSummary(val localFiles:Int,val cloudFiles:Int,val accounts:Int,val folders:Int=0,val createdAt:Long=0,val checksumValid:Boolean?=null,val incremental:Boolean=false)
 
@@ -116,7 +115,9 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         context?.let{app->
             val bytes=safety.toByteArray(Charsets.UTF_8)
             val file=java.io.File(app.filesDir,"samavod-pre-restore-${System.currentTimeMillis()}.json")
-            FileOutputStream(file).use{it.write(bytes);it.fd.sync()}
+            // The Pre-Restore snapshot is the rollback source: write it atomically so an
+            // interrupted write can never leave a truncated safety file behind.
+            AtomicBackupFileWriter.write(file,bytes)
             val saved=JSONObject(safety)
             db.recordBackup(saved.optString("backupId",java.util.UUID.randomUUID().toString()),saved.optLong("createdAt",System.currentTimeMillis()),bytes.size.toLong(),saved.optString("sha256"),file.absolutePath,"PreRestore")
         }
