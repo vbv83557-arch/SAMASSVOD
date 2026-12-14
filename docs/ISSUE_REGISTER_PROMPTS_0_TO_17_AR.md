@@ -954,3 +954,14 @@ Prompt 17 يبقى NOT_STARTED؛ اختبارات الجهاز الفعلي وSA
 - Repository visibility is Public by owner decision; public-release readiness remains `NOT_READY` pending full-history/all-refs secret scan, LICENSE, verified SECURITY.md contact, CODEOWNERS and external CircleCI disconnect verification.
 
 This is a documentation/report-only reconciliation. No production code, tests, workflows, teammate-owned branches or historical records were changed. Preserve all historical PRs and branches. No subsequent merge is authorized by this status update.
+
+
+## سجل المشاكل — تحديث SAH-016 / 2026-12-14 (append-only)
+
+- [VERIFIED] PR #220 / SAH-015: ACCEPTED ومُدمج عند `ea6a10e893b4514c9ae724e8237986323fe31925`; Android Main CI #49349453147 وDynamic/CodeQL #49349448527 SUCCESS على exact merge SHA.
+- [CHANGES_REQUIRED] #204 SAH-005: لقطة توثيقية متباعدة 43 ahead / 16 behind؛ تحتاج تسوية append-only على current main وCI جديداً على exact HEAD.
+- [CHANGES_REQUIRED] #205 SAH-006: تقرير متباعد 6 ahead / 16 behind؛ يحتاج تحديث الحالة/الأدلة وCI جديداً على exact HEAD.
+- [CHANGES_REQUIRED / SUPERSEDED] #188 Prompt 18: 6 ahead / 25 behind؛ Prompt 18 أُنجز ودمج عبر #216، فلا تُستأنف هذه اللقطة القديمة دون تكليف جديد.
+- [HISTORICAL] #202 و#197/#198 و#179/#180/#181 وبقية snapshots الإدارية/التنفيذية القديمة؛ تحفظ ولا تدمج من رؤوسها الحالية.
+- لا يوجد مرشح دمج حالي. تفاصيل الجرد الكامل في تقرير SAH-016 وقناة Issue #77.
+- Prompt 17 NOT_STARTED؛ اختبارات الجهاز والخدمات الحية والتشغيل والترقية والنسخ الاحتياطي/الاستعادة الواقعية NOT_RUN. جاهزية الإصدار العام NOT_READY.
