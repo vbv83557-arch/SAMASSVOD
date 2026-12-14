@@ -153,3 +153,14 @@ publication, the 30,000-item safety limit, stale-cache refusal, and SMART finger
 - Added a regression covering changed nested content under an unchanged direct folder entry, verifies the nested folder fingerprint is replaced, and proves a subsequent SMART scan reuses the current subtree without requesting the nested directory. Added a second test proving orphaned fingerprints are removed only under the target root.
 - Exact report-bearing HEAD: pending CI-triggered commit result below. Android PR/Push and CodeQL have not yet been re-run on this report-bearing HEAD.
 - No schema migration or database version change was introduced. Local Gradle was not run; no local test success is claimed. Prompt 17 live SAF/OpenList remains NOT_RUN.
+
+## Salem exact-head CI reconciliation — 2026-12-14
+
+- Exact implementation/report HEAD `956b32c191264352fd8516c1ffdc1ab15e3cc323` completed all required automated checks:
+  - Android PR run #49249271655: SUCCESS.
+  - Android Push run #49249261178: SUCCESS.
+  - Dynamic/CodeQL run #49249261606: SUCCESS.
+  - Signed Release: SKIPPED by PR workflow policy.
+- The checks above all target the same exact HEAD. They validate the CI build/test scope only; they do not represent live OpenList/SAF or physical-device QA.
+- This reconciliation creates a new report-bearing commit; fresh exact-head CI is required for that resulting HEAD. No PASS is claimed for the new report-bearing HEAD until those runs complete.
+- Review disposition: implementation diff and regression tests reviewed; awaiting fresh exact-head CI on the report-bearing commit. No merge performed.
