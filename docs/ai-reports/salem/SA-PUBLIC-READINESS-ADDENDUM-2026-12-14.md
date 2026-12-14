@@ -1,0 +1,38 @@
+# Prompt 18 — Current-main reconciliation addendum
+
+**Date:** 2026-12-14  
+**Production baseline:** `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`  
+**Supersedes historical operational snapshots in:** [SA-PUBLIC-READINESS-2026-12-12.md](SA-PUBLIC-READINESS-2026-12-12.md)  
+**Decision:** CHANGES_REQUIRED — no merge or public release authorization.
+
+## Current facts
+
+- PR #187 is merged at `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`. Its post-merge Android CI #49302440141 and Dynamic/CodeQL #49302438395 both succeeded on that exact SHA. The merge only adds preventive ignore rules; it does not certify Git history or rotate credentials.
+- The earlier PR #188 branch was based on `e73fa2e2ff26929c93de28d26a4d71dececdebb7`, 6 commits ahead / 19 behind current main and diverged. Its head `85b0cfdedda7e2574850898934c286cf9a32980e` had no independent review.
+- Android CI #48989498545 failed before runner allocation (`runner_id: 0`, no steps/logs). Root cause remains NOT ESTABLISHED; this is not a diagnosed Android test/build failure, and no passing Android result is claimed for that head.
+- Repository visibility remains PRIVATE. Public readiness remains NOT READY.
+
+## Reconciliation performed in this branch
+
+This branch starts directly from the current production main and changes only `.github/workflows/android-ci.yml` plus this report. It preserves main's CI reliability features while layering in Prompt 18's security controls:
+
+- Preserves `push` triggers for `main` and `ai/**`.
+- Preserves Robolectric Maven artifact caching.
+- Preserves separate Lint, Debug APK, and Robolectric test steps.
+- Preserves the bounded retry only for the documented `MavenArtifactFetcher.java:129` IOException signature; all other failures remain fatal.
+- Pins checkout v5, setup-java v5, Gradle setup v4.4.3, and upload-artifact v5 to immutable full commit SHAs.
+- Sets workflow-level permissions to empty and grants only `contents: read` to the build and release jobs.
+- Sets `persist-credentials: false` for both checkout steps.
+- Prevents debug/test artifact upload for fork-originated pull requests and reduces debug artifact retention to 7 days.
+- Removes the ephemeral release keystore under `if: always()`.
+
+## Validation and remaining gates
+
+- This is a new current-main-based candidate; it requires fresh exact-head Android CI and independent full-diff review. No test result is claimed until observed.
+- No LICENSE, SECURITY.md reporting contact, or CODEOWNERS ownership is invented; owner decisions remain required.
+- Full-history/all-refs secret scanning remains NOT RUN. No history rewrite or credential rotation is claimed.
+- External CircleCI project/webhook disconnect remains NOT VERIFIED.
+- Prompt 17 physical-device, live SAF/OpenList/auth/session, playback, install/upgrade and real backup/restore checks remain NOT_RUN.
+- Keep repository PRIVATE. Do not merge until review and exact-head CI pass; after any merge, wait for Main CI on the exact merge SHA before another merge.
+
+Coordination: [Issue #77](https://github.com/vbv83557-arch/SAMASSVOD/issues/77).
