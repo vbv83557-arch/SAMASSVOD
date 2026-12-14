@@ -1,11 +1,11 @@
 # SA-002 — Prompt 3: Duplicate cleanup safety
 
 ## الحالة
-UNDER_PRIMARY_REVIEW — الكود وCI على رأس التنفيذ متحققان؛ لا دمج قبل CI على report-bearing HEAD والمراجعة النهائية.
+ACCEPTED / MERGED — PR #162 merged at 254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23; exact report-bearing CI and post-merge main CI passed.
 
 ## الأساس والملكية
 - Owner: Salem
-- Base main SHA: `fb6b6756399bdef864a46080d22e61e81a2d6d9f`
+- Initial base main SHA: `fb6b6756399bdef864a46080d22e61e81a2d6d9f`
 - Branch: `ai/salem/prompt-3-duplicate-safety`
 - Allowlist:
   - `DuplicateCleanupPolicy.kt`
@@ -424,3 +424,20 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - Targeted duplicate-cleanup tests in this PR: 30 (9 local policy + 9 local engine + 12 cloud policy/executor).
 - This run validates code HEAD `f726a3b...`; adding this report evidence creates a new report-bearing HEAD, which must receive its own exact-head CI before acceptance/merge.
 - Local Gradle/Lint, live SAF/OpenList, physical Android device, playback and install/upgrade/restore remain NOT_RUN / DEFERRED to Prompt 17.
+
+
+## قرار الاعتماد والدمج النهائي — 2026-12-11
+
+[ACCEPTED] اكتملت المراجعة المستقلة، ونجح exact report-bearing CI run `48779135484` على HEAD `2231f32b11ffa0694404a75baf2b4250cb71d528`. تم دمج PR #162 بدمج عادي (merge commit، دون squash/rebase) عند `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`.
+
+- Post-merge main CI run `48780177959` SUCCESS على `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`.
+- Scope Guard، Android Lint، Unit/Robolectric، Debug APK وSigned Release APK: PASS.
+- Debug artifact: `16521501294` (3,965,855 bytes).
+- Signed Release artifact: `16521920589` (2,722,131 bytes).
+- الاختبارات المستهدفة: 30 (9 local policy + 9 local engine + 12 cloud policy/executor).
+- لا ادعاء باختبار SAF/OpenList حي أو جهاز فعلي؛ تبقى هذه NOT_RUN حتى Prompt 17.
+
+
+## تصحيح الدمج والتحقق على main — 2026-12-11
+
+[VERIFIED] PR #162 قُبل ودمج بدمج عادي عند `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`. Main CI #48780177959 SUCCESS على exact merge SHA؛ Scope Guard وAndroid Lint وUnit/Robolectric وDebug APK وSigned Release APK PASS. Artifacts: Debug #16521501294 (3,965,855 bytes)، Release #16521920589 (2,722,131 bytes). لا يعني ذلك تنفيذ live SAF/OpenList أو اختبار جهاز؛ تلك تبقى NOT_RUN حتى Prompt 17. KH-015 discovery/orchestration remains separate and open.
