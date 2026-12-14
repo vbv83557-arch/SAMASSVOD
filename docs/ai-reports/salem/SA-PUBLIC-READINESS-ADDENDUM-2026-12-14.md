@@ -47,3 +47,10 @@ The initial report-bearing candidate HEAD `e294a41a4d9ac43f1fe87b718cc4cad330ac0
 - GitHub compare confirms this candidate was 2 commits ahead and 0 behind its exact production base `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`.
 
 These results apply only to the exact HEAD above. The report update that records these results creates a new HEAD and therefore requires fresh exact-head CI. No independent review is recorded yet; this remains a blocking merge gate. The repository remains PRIVATE and Prompt 17/live-device checks remain NOT_RUN.
+
+
+## Owner decision correction — repository visibility (2026-12-14)
+
+[VERIFIED] The repository owner explicitly confirmed that changing SAMASSVOD to **Public** was intentional. GitHub's repository API reports `private=false` / `visibility=public`; this matches the owner's decision. Any earlier statement in this document saying the repository remains PRIVATE is superseded by this correction.
+
+This visibility decision does **not** mean public-release readiness is complete. Full-history/all-refs secret scanning remains NOT RUN; LICENSE ownership/selection, verified SECURITY.md reporting contact, CODEOWNERS mapping, and external CircleCI disconnect verification remain open or not verified. Prompt 17 physical-device and live-service QA remains NOT_RUN. Do not claim these gates passed based only on repository visibility or CI.
