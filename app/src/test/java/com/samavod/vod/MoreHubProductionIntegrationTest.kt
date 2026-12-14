@@ -109,6 +109,7 @@ class MoreHubProductionIntegrationTest {
         val app = RuntimeEnvironment.getApplication()
         app.applicationInfo.flags = app.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
         app.getSharedPreferences("samavod_settings", 0).edit().putString("language", "ar").commit()
+        (field("db") as ScanDatabase).close()
         controller!!.pause().stop().destroy()
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller!!.get()
