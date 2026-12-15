@@ -1,5 +1,10 @@
 # SAMAVOD Incremental Backup v16 — Chain Contract
 
+## تصحيح حالي — 2026-12-15
+- سلامة النسخ بـSHA-256 وعدّ سجلات، **لا تشفير محتوى**. دورة Full→Incremental→Restore الحية على جهاز ما زالت `NOT_RUN` في Prompt 17 (بنود 61/62/73/74/76).
+---
+
+
 ## Establish a baseline
 
 A Full Backup must be exported and successfully saved (or fully restored). SAMAVOD keeps a verified copy in app-private storage as `samavod-incremental-baseline.json`. No baseline means incremental export is refused.
