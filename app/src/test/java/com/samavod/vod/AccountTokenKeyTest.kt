@@ -63,6 +63,8 @@ class AccountTokenKeyTest {
     fun collidingAccountsKeepSeparateTokens() {
         val first = repository.save("First", "https://example.com/Aa", "token-one")
         val second = repository.save("Second", "https://example.com/BB", "token-two")
+        assertEquals(AccountTokenKey.current(first.baseUrl), first.tokenKey)
+        assertEquals(AccountTokenKey.current(second.baseUrl), second.tokenKey)
         assertEquals("token-one", repository.token(first))
         assertEquals("token-two", repository.token(second))
     }
