@@ -1,5 +1,11 @@
 # SAMAVOD — Stable Release Signing
 
+## تصحيح حالي — 2026-12-15 (بوابة التوقيع)
+- ثغرة موثقة: غياب سر توقيع واحد قد يبني APK غير موقع ويُرفع كـ«Signed release» دون فشل، وبلا تحقق بصمة شهادة. إصلاحها (فشل عند غياب أي سر + `apksigner verify` + بصمة متوقعة) مهمة مرحلة 3 قبل أي إصدار.
+- Debug APK يوقّع تلقائيًا بمفتاح debug للاختبار فقط؛ مفتاح Release الرسمي أسرار GitHub Actions عند المالك ولا يُشارك.
+---
+
+
 This repository accepts a persistent Android release keystore through GitHub Actions secrets. The keystore and passwords must never be committed to Git.
 
 ## Important: existing installation
