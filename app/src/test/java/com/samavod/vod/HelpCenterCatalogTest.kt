@@ -12,7 +12,8 @@ class HelpCenterCatalogTest {
         assertTrue(ids.containsAll(setOf(
             "intro", "account", "connect", "browse", "download", "operations",
             "duplicates", "offline", "backup", "restore", "accounts", "rules",
-            "connection-issues", "faq"
+            "connection-issues", "faq", "dashboard", "upload-manage", "scan",
+            "movies", "analytics", "compare", "favorites", "settings"
         )))
     }
 
@@ -41,6 +42,35 @@ class HelpCenterCatalogTest {
         assertEquals(HelpCenterCatalog.guides.size, HelpCenterCatalog.search("").size)
         assertEquals(HelpCenterCatalog.guides.size, HelpCenterCatalog.search("   ").size)
         assertTrue(HelpCenterCatalog.search("no-such-topic-123").isEmpty())
+    }
+
+    @Test
+    fun everyGuideIsFullyBilingualWithPairedWarnings() {
+        val ids = HelpCenterCatalog.guides.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        HelpCenterCatalog.guides.forEach { guide ->
+            assertFalse(guide.whenAr.isBlank()); assertFalse(guide.whenEn.isBlank())
+            assertFalse(guide.exampleAr.isBlank()); assertFalse(guide.exampleEn.isBlank())
+            assertEquals(guide.warningAr.isBlank(), guide.warningEn.isBlank())
+            assertTrue(guide.titleAr.any { it in '\u0600'..'\u06FF' })
+            assertTrue(guide.titleEn.any { it in 'A'..'Z' || it in 'a'..'z' })
+        }
+    }
+
+    @Test
+    fun relatedGuidesAndIconsResolveForEveryGuide() {
+        HelpCenterCatalog.guides.forEach { guide ->
+            assertTrue(HelpCenterCatalog.related(guide).isNotEmpty())
+            assertFalse(HelpCenterCatalog.icon(guide).isBlank())
+        }
+    }
+
+    @Test
+    fun searchFindsNewCoverageTopicsInBothLanguages() {
+        assertTrue(HelpCenterCatalog.search("الأفلام").any { it.id == "movies" })
+        assertTrue(HelpCenterCatalog.search("settings").any { it.id == "settings" })
+        assertTrue(HelpCenterCatalog.search("مقارنة").any { it.id == "compare" })
+        assertTrue(HelpCenterCatalog.search("favorites").any { it.id == "favorites" })
     }
 
     @Test
