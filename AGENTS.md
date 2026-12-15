@@ -1,12 +1,12 @@
 # SAMASSVOD — تعليمات الوكلاء البرمجيين
 
-# حالة المشروع الحالية — 2026-12-15
+# حالة المشروع الحالية — 2026-12-16
 
-- **رأس `main` المرجعي:** `3ba926da5d733fdab1a4e9606c7f88382c8924ae` (دمج السبعة #227، #225، #226، #228، #229، #205، #230 — 7/7)
-- **CI على الرأس:** Main CI + CodeQL + Signed Release ناجحة؛ اختبارات محلية على الدمج المجرّب: 584 اختبارًا، 0 فشل، Lint وDebug APK ناجحان.
+- **نقطة تحقق `main` قبل هذه الشريحة:** `a25aeba7239a89803f5e606051d6d9e072bffdf9` (دمج #232؛ التوثيق **2/3** مدموج في #231 و#232، وهذه هي الشريحة الثالثة)
+- **CI على نقطة التحقق:** Android CI #2139 وCodeQL #417 ناجحان بعد دمج #232، بما فيهما Unit tests وDebug APK وSigned Release APK؛ لا فحص معلق.
 - **التقدم المحسوم:** **97/139 (70%)** وفق جدول المطابقة `docs/CHECKLIST_RECONCILIATION_AR.md`؛ المتبقي 42 (31 QA حي في Prompt 17 بحالة `NOT_RUN`، 8 جزئية سياسة/محتوى بانتظار ربط واجهة، و13/14/15).
 - **الأدوار الحالية:** سالم غير متاح حاليًا وماهر مراجع بالإنابة لقرارات جاهزية الدمج؛ `SACM871` collaborator بصلاحية Write ومراجع مستقل رسمي على آخر HEAD؛ سالم يبقى صاحب ذاكرة المشروع عند عودته.
-- **ضوابط:** لا لمس `MainActivity` إلا بقرار مالك صريح؛ دمج متسلسل مع Main CI/CodeQL بعد كل دمج؛ لا اعتماد ذاتي ولا تجاوز branch protection.
+- **ضوابط:** تعديل `MainActivity` مسموح بشرائح صغيرة مختبرة وببوابات exact-head CI وموافقة مستقلة؛ دمج متسلسل مع Main CI/CodeQL بعد كل دمج؛ لا اعتماد ذاتي ولا تجاوز branch protection.
 - **قناة التنسيق:** Issue #77.
 
 > ما يلي في هذا الملف سجل تاريخي مؤرخ؛ عند التعارض يعتمد هذا الرأس وجدول المطابقة.
@@ -61,7 +61,7 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 عند قول المالك «كمل»، افحص GitHub والمهام النشطة أولاً. علي لا يبدأ إلا إذا وجد تكليفاً صريحاً باسمه ونطاقه في سجل توزيع المهام أو Issue #77.
 
 
-## Operational authority update — 2026-12-10
+## تحديث صلاحية التشغيل — 2026-12-10
 
 - The current operational handoff is docs/STATUS_HANDOFF_2026-12-10_AR.md. Older handoffs and dated status blocks remain historical; use the newest dated block when statements conflict.
 - Salem is the project lead and final acceptance/merge authority. Salem reports belong under docs/ai-reports/salem/.
@@ -139,7 +139,7 @@ https://github.com/vbv83557-arch/SAMASSVOD/issues/77
 
 
 
-## Owner correction — parallel independent agent execution (2026-12-10)
+## تصحيح المالك — تنفيذ الوكلاء المستقل بالتوازي (2026-12-10)
 
 [VERIFIED] Current main baseline: `3be0aebb24138d923d5f5df991b2d7d2de3e9b99`; main post-merge CI #1086 / run `48573652117` SUCCESS.
 
@@ -153,7 +153,7 @@ This dated owner decision supersedes any older sentence in this file that makes 
 - Prompt order remains the roadmap priority/coverage order, NOT a global time lock. Start any authorized independent task when its own prerequisites and file ownership are clear. Later tasks may run in parallel where there is no real dependency.
 - No task is accepted/merged by its implementer. Salem retains independent diff review, exact-head CI, data/security/compatibility checks, acceptance and merge authority.
 
-### Immediate activation
+### التفعيل الفوري
 - Khaled continues KH-013 / Prompt 1 data aggregation and contract on `ai/khaled/prompt-1-dashboard-data`.
 - Ali starts AI-029 / Prompt 1 Dashboard UI NOW in parallel on `ai/ali/prompt-1-dashboard-ui`, limited to separately owned UI/presentation/test files. He must not modify `DashboardData.kt`, backend data sources, or shared `MainActivity.kt` without a separate written scope.
 - AI-030 may start independent File Manager UI/fixture work alongside KH-014 and SA-001; only real API/navigation integration waits for the verified contracts.
@@ -163,18 +163,18 @@ This dated owner decision supersedes any older sentence in this file that makes 
 The binding decision is recorded in GitHub Issue #77 comment 7590368466.
 
 
-## Latest operational handoff pointer — 2026-12-14
+## أحدث مؤشر لتسليم التشغيل — 2026-12-14
 
 Use `docs/STATUS_HANDOFF_2026-12-14_AR.md` as the current operational handoff; dated entries before it remain historical. Current main is `1838ab97a7ad5a0697141c353175529a6195f0e4`, with Android CI #49283797063 and Dynamic/CodeQL #49283795596 SUCCESS on that exact SHA. Ali and Khaled declared QUEUE_COMPLETE; Saud's SD-006..SD-008 scope was closed by Salem's owner-delegated takeover (not a personal statement from Saud). Current SD-006 implementation PR #201 is CHANGES_REQUIRED and is not merged. Prompt 17 remains NOT_STARTED; live/device checks remain NOT_RUN.
 
-## Owner-delegated remediation exception — 2026-12-14
+## استثناء المعالجة المفوض من المالك — 2026-12-14
 
 The repository owner explicitly delegated Salem to repair PR #209 and PR #201 in the current conversation. This is a narrowly scoped exception to the default prohibition on editing another agent's task branch: Salem may update only the two named PR branches and directly required reports/metadata. No other teammate branch or task is authorized. Use normal merge commits only; no rebase/force-push or direct main edits. Full-diff review, exact-head CI, post-merge Main CI, and final acceptance gates remain mandatory.
 
 
 ---
 
-## Post-merge status correction — PR #209 and SD-006 / PR #201 (2026-12-14)
+## تصحيح الحالة بعد الدمج — PR #209 وSD-006 / PR #201 (2026-12-14)
 
 **Operational checkpoint:** production `main` at `ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03`, immediately after SD-006 merge and before this documentation-refresh PR. This SHA is an as-of checkpoint, not a claim about the future merge SHA of this documentation update.
 
@@ -191,7 +191,7 @@ The repository owner explicitly delegated Salem to repair PR #209 and PR #201 in
 - Post-merge Main CI on that exact merge SHA: Android Push #49290302344 SUCCESS (Lint, Unit/Robolectric, Debug APK and Signed Release APK); Dynamic/CodeQL #49290300361 SUCCESS.
 - SD-006 changes remain limited to scanner/service lifecycle, atomic root-scoped inventory/fingerprint publication, regression tests and the task report. No schema/migration, applicationId, namespace, signing, OpenList/auth/session, account credential or user-data format changes.
 
-### Team and remaining work
+### الفريق والعمل المتبقي
 - Ali: QUEUE_COMPLETE. Khaled: QUEUE_COMPLETE. Saud's SD-006..SD-008 scope was closed by Salem under owner delegation; this is not attributed as Saud's personal declaration.
 - PRs #209 and #201 are closed/merged. Sync PRs #210/#211 synchronized current main into the SD-006 task branch; #212 synchronized the accepted SD-006 merge into this documentation branch. These sync PRs did not write to main.
 - Preserve all historical branches and reports. #179/#180/#181 remain historical Saud execution PRs, not merge candidates. Open documentation snapshots #202/#204/#205 are based on an older main and are not current merge candidates. #187 security hardening and #188 Prompt 18 remain separate workstreams.
@@ -201,7 +201,7 @@ The repository owner explicitly delegated Salem to repair PR #209 and PR #201 in
 Salem remains the sole ACCEPTED / CHANGES_REQUIRED / REJECTED and merge decision authority. After any later merge, wait for Main CI on its exact merge SHA before the next merge.
 
 
-## Current operational correction — 2026-12-14 (supersedes earlier stale main pointers)
+## التصحيح التشغيلي الحالي — 2026-12-14 (يحل محل مؤشرات main القديمة السابقة)
 
 [VERIFIED] Production `main` is `31853b99fcb6006dcf5512f49d7fb46b60edd727`. Android Main CI #49324600572 and Dynamic/CodeQL #49324598897 both completed SUCCESS on that exact SHA. Earlier references in this file to main `1838ab97...` and CI #492837... are historical and must not be used as the current baseline.
 
@@ -214,7 +214,7 @@ Salem remains the sole ACCEPTED / CHANGES_REQUIRED / REJECTED and merge decision
 
 Use `docs/STATUS_HANDOFF_2026-12-14_AR.md` and Issue #77 for the newest operational state. Where an older dated paragraph conflicts with a newer verified correction, retain the historical paragraph but follow the latest correction.
 
-## Post-merge verification — PR #217 / SAH-012 (2026-12-14)
+## التحقق بعد الدمج — PR #217 / SAH-012 (2026-12-14)
 
 [VERIFIED] Production `main` points to exact merge commit `e87c3bb8117d4a7cf35d666d37922a736c920253`; comparison from that commit to `main` is identical (0 ahead / 0 behind).
 
@@ -229,15 +229,15 @@ Use `docs/STATUS_HANDOFF_2026-12-14_AR.md` and Issue #77 for the newest operatio
 This is a documentation/report-only reconciliation. No production code, tests, workflows, teammate-owned branches or historical records were changed. Preserve all historical PRs and branches. No subsequent merge is authorized by this status update.
 
 
-## Salem batch-review and sequential-merge policy — 2026-12-14
+## سياسة سالم لمراجعة الدفعات والدمج المتسلسل — 2026-12-14
 
 The permanent operating procedure is documented in `docs/ai-reports/salem/SAH-014-batch-review-sequential-merge-policy-2026-12-14.md` and recorded in GitHub Issue #77. Apply it on every review cycle: inventory/classify the entire open PR batch; fully review each current candidate; obtain SACM871's independent approval on each exact latest PR HEAD; then merge one PR at a time and wait for Android Main CI plus Dynamic/CodeQL SUCCESS on the exact resulting `main` merge SHA before the next merge. Batch review and batch approval do not authorize concurrent/bulk merging. Salem retains per-PR ACCEPTED / CHANGES_REQUIRED / REJECTED and final merge authority. Preserve historical PRs/branches/reports and teammate ownership boundaries.
 
 
-## Latest verified operational checkpoint — 2026-12-14 (SAH-016)
+## أحدث نقطة تحقق تشغيلية موثقة — 2026-12-14 (SAH-016)
 
 Production `main` is `ea6a10e893b4514c9ae724e8237986323fe31925`, the squash merge of PR #220 / SAH-015. Android Main CI #49349453147 and Dynamic/CodeQL #49349448527 both completed SUCCESS on that exact SHA. The complete current open-PR inventory and dispositions are recorded in `docs/ai-reports/salem/SAH-016-post-pr220-main-ci-batch-review-2026-12-14.md` and Issue #77. No open PR qualifies for merge at this checkpoint; preserve historical branches/reports and keep CHANGES_REQUIRED snapshots with their owners for reconciliation. Continue the batch-review / exact-head independent approval / sequential merge policy already documented above. Prompt 17 remains NOT_STARTED; live/device QA remains NOT_RUN; public-release readiness remains NOT_READY.
 
-## Latest operational checkpoint — 2026-12-14 (SAH-017 / PR #222)
+## أحدث نقطة تحقق تشغيلية — 2026-12-14 (SAH-017 / PR #222)
 
 [VERIFIED] Production `main` is `f220a7c7d758316bda40481f6758da02d12b3597`, the squash merge of PR #222 / SAH-016. Post-merge Android Main CI #49358400580 and Dynamic/CodeQL #49358398600 both completed SUCCESS on that exact SHA. Use `docs/STATUS_HANDOFF_2026-12-14_AR.md` and `docs/ai-reports/salem/SAH-017-post-pr222-main-ci-batch-refresh-2026-12-14.md` as the newest operational checkpoint. No current open PR qualifies for merge. Prompt 17 remains NOT_STARTED; live/device QA remains NOT_RUN; public-release readiness remains NOT_READY. Preserve all historical branches and reports.

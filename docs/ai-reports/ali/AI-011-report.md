@@ -1,6 +1,6 @@
 
 
-## Final report-bearing commit CI — 2026-12-09
+## CI النهائي لـ commit الحامل للتقرير — 2026-12-09 (Final report-bearing commit CI — 2026-12-09)
 
 - CI على رأس التقرير السابق `76db5e8861b88fd953f1a5e0879d9a35eb69f930`: [48357003800](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48357003800) — **SUCCESS**.
 - Android Lint وUnit/Robolectric + Debug APK ورفع Debug APK وتقارير الاختبار: PASS.
@@ -121,7 +121,7 @@
 - الحالة: **SUBMITTED**.
 
 
-## Current-main reconciliation — 2026-12-10
+## مطابقة main الحالي — 2026-12-10 (Current-main reconciliation — 2026-12-10)
 - Synchronized this task branch with current main `af8588652b978bac1f13c7e2c2750d7350774871` using ordinary merge commit `4eba158581d43031ab443426df30bdecf9317665` (first parent: prior report-bearing HEAD `b234d71668f8548fe644a30780648f66f94beacd`; second parent: current main). No rebase or force-push.
 - Verified compare against main: 36 commits ahead / 0 behind; merge base is current main. The only task-owned paths remain the Dashboard/More Robolectric test and this report.
 - Exact-head CI for the new synchronized report-bearing commit is pending; no PASS is claimed for it yet. PR #99 remains Draft/Open/unmerged; Salem retains review and merge authority.

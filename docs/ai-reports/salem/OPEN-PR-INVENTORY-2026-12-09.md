@@ -1,11 +1,11 @@
-# Salem — Open PR and branch inventory
+# سالم — جرد PR والفروع المفتوحة (Salem — Open PR and branch inventory)
 
 Date: 2026-12-09
 Repository: vbv83557-arch/SAMASSVOD
 Current main: eaf514d98a35ae51e69c3882c90e7285f99805da
 Main CI: #48320914450 SUCCESS
 
-## Open PR inventory
+## جرد PR المفتوحة (Open PR inventory)
 
 | PR | Head | Base at PR | Scope | Compare main...branch | Latest known exact-head CI | Decision |
 |---|---|---|---|---|---|---|
@@ -18,7 +18,7 @@ Main CI: #48320914450 SUCCESS
 | #127 | 7b4392130d92eabaa3a28fa312f5526093b4516a | a239aa3371ba0298b01244200ac54d28776bd190 | AI-019 backup/restore code + tests + report | 31 ahead / 4 behind | #48309836708 SUCCESS | CHANGES_REQUIRED; Ali owns two settings/rollback fixes; no merge |
 | #134 | f5daba6a5b4af93ade36426329c3d7decac844e4 | a239aa3371ba0298b01244200ac54d28776bd190 | Salem operating docs and review reports | 26 ahead / 4 behind at snapshot | #48323138696 SUCCESS on exact snapshot HEAD | Draft; this inventory row is a historical snapshot; later docs-only corrections need fresh CI |
 
-## Guardrails
+## الضوابط الحاكمة (Guardrails)
 
 - PR #132 (KH-001 report) and #133 (KH-002 report) were accepted as audit-only reports and merged. Their production findings remain open.
 - PR #124 and #131 are merged as recorded in the execution status.
@@ -28,7 +28,7 @@ Main CI: #48320914450 SUCCESS
 - AI-019 / PR #127 remains the active Ali implementation priority. AI-020 and further remediation work remain blocked until Salem accepts and merges AI-019.
 
 
-## CI refresh — 2026-12-09
+## تحديث CI — 2026-12-09 (CI refresh — 2026-12-09)
 
 - Main CI #48320914450: SUCCESS on main eaf514d98a35ae51e69c3882c90e7285f99805da.
 - PR #134 CI #48323138696: SUCCESS on exact snapshot HEAD f5daba6a5b4af93ade36426329c3d7decac844e4. Unit tests, Android Lint, Debug APK and artifact upload succeeded; Signed Release was SKIPPED for pull_request. The report row records the state before the latest documentation correction; a fresh CI run is required on the final HEAD.

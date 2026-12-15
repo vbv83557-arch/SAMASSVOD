@@ -90,7 +90,7 @@
 
 ---
 
-## Post-merge status correction — PR #209 and SD-006 / PR #201 (2026-12-14)
+## تصحيح الحالة بعد الدمج — PR #209 وSD-006 / PR #201 (2026-12-14)
 
 **Operational checkpoint:** production `main` at `ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03`, immediately after SD-006 merge and before this documentation-refresh PR. This SHA is an as-of checkpoint, not a claim about the future merge SHA of this documentation update.
 
@@ -107,7 +107,7 @@
 - Post-merge Main CI on that exact merge SHA: Android Push #49290302344 SUCCESS (Lint, Unit/Robolectric, Debug APK and Signed Release APK); Dynamic/CodeQL #49290300361 SUCCESS.
 - SD-006 changes remain limited to scanner/service lifecycle, atomic root-scoped inventory/fingerprint publication, regression tests and the task report. No schema/migration, applicationId, namespace, signing, OpenList/auth/session, account credential or user-data format changes.
 
-### Team and remaining work
+### الفريق والعمل المتبقي
 - Ali: QUEUE_COMPLETE. Khaled: QUEUE_COMPLETE. Saud's SD-006..SD-008 scope was closed by Salem under owner delegation; this is not attributed as Saud's personal declaration.
 - PRs #209 and #201 are closed/merged. Sync PRs #210/#211 synchronized current main into the SD-006 task branch; #212 synchronized the accepted SD-006 merge into this documentation branch. These sync PRs did not write to main.
 - Preserve all historical branches and reports. #179/#180/#181 remain historical Saud execution PRs, not merge candidates. Open documentation snapshots #202/#204/#205 are based on an older main and are not current merge candidates. #187 security hardening and #188 Prompt 18 remain separate workstreams.
@@ -129,7 +129,7 @@ Salem remains the sole ACCEPTED / CHANGES_REQUIRED / REJECTED and merge decision
 - ACCEPTED / MERGED بطريقة Squash عند `4625926cd33ad3d0b1f60d31ffbc06297e418539`.
 - النطاق توثيقي فقط؛ لم تُحذف فروع أو تقارير تاريخية.
 
-### PR #216 — Prompt 18 workflow hardening
+### PR #216 — Prompt 18 تقوية سير العمل
 - HEAD الذي تمت مراجعته: `619b916a945892d950fb530cc2bcc084df81b141`.
 - موافقة SACM871 الرسمية مسجلة على هذا الرأس، ولا توجد review threads مفتوحة.
 - Android PR [#49312287195](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49312287195)، Android Push [#49312275653](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49312275653)، وDynamic/CodeQL [#49312276237](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49312276237) كلها SUCCESS على exact HEAD أعلاه.
@@ -228,7 +228,7 @@ PR #217 يبقى OPEN وغير مدمج. SACM871 ما زال المراجع ال
 
 Prompt 17 يبقى NOT_STARTED؛ اختبارات الجهاز الفعلي وSAF/OpenList/auth/session والتشغيل والترقية والنسخ الاحتياطي/الاستعادة الواقعية تبقى NOT_RUN. Public-release readiness يبقى NOT READY حتى إغلاق full-history/all-refs secret scan وLICENSE وSECURITY.md contact وCODEOWNERS والتحقق من فصل CircleCI الخارجي.
 
-## Post-merge verification — PR #217 / SAH-012 (2026-12-14)
+## التحقق بعد الدمج — PR #217 / SAH-012 (2026-12-14)
 
 [VERIFIED] Production `main` points to exact merge commit `e87c3bb8117d4a7cf35d666d37922a736c920253`; comparison from that commit to `main` is identical (0 ahead / 0 behind).
 

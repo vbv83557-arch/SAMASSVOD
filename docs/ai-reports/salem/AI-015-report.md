@@ -1,18 +1,18 @@
-# AI-015 — Duplicate Finder and Operations Center
+# AI-015 — مكتشف التكرارات ومركز العمليات (AI-015 — Duplicate Finder and Operations Center)
 
 **Owner:** Salem  
 **Prompts:** 3–4 — Duplicate Finder / Operations Center  
 **Branch:** `ai/salem/prompt-3-4-duplicate-operations`  
 **Status:** REVIEW FINDINGS ADDRESSED — latest-head CI SUCCESS; Ali re-review pending; not merged
 
-## Existing safety behavior reviewed
+## سلوك السلامة الحالي الذي تمت مراجعته (Existing safety behavior reviewed)
 
 - `DuplicateCleanupPolicy` protects the newest copy when every URI in a duplicate group is selected.
 - Selecting only a subset leaves the unselected copy untouched.
 - `DuplicateCleanupPolicyTest` covers newest-copy protection, partial selection, and multiple groups.
 - `OperationQueue` uses a single worker, persisted task records, cancellation checkpoints, retry-safety metadata, recovery resolver, and per-account associations.
 
-## Changes
+## التغييرات (Changes)
 
 - Added a per-original-operation retry-in-flight guard. Repeated retry requests for the same failed/cancelled task can no longer enqueue concurrent duplicate attempts.
 - The guard is released when the retry attempt terminates.
@@ -24,7 +24,7 @@
 - Added tests for partial progress retained on failure, active cancellation signalling and stopping at the next checkpoint, rejection of duplicate concurrent retries, successful retry resolution persisting across queue recreation, and recovery-resolver exceptions releasing the retry guard or crashing the Retry availability check.
 - Existing process-recreation recovery, account scoping, safe retry, queued cancellation, and duplicate last-copy policy tests remain in place.
 
-## Validation coverage
+## تغطية التحقق (Validation coverage)
 
 - `OperationQueueTest`: existing completion/progress, safe retry, process-recreation recovery, account association, unknown account scope, and queued cancellation tests; plus three new tests.
 - Initial CI run [47813800418](https://github.com/SACM871/SAMASSVOD/actions/runs/47813800418) succeeded on the original code head: 183 tests / 0 failures / 0 skipped.
@@ -38,7 +38,7 @@
 - Ali's independent review on PR #87 identified two blockers: successful retry left the original task retryable, and an exception from `workFor()` could leak the in-flight guard. Both findings are addressed in this follow-up.
 - No live cloud deletion, OpenList, Emulator, Instrumentation, or physical-device test was run. These remain deferred to final QA.
 
-## Review points
+## نقاط المراجعة (Review points)
 
 - Confirm retry lock release on completion/failure/cancellation.
 - Confirm cancellation does not lose persisted partial progress.

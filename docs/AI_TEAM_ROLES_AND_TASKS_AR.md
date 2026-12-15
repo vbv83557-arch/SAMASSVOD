@@ -120,12 +120,12 @@ KH-004 لا يعتمد على استخراج Logs في KH-003 من حيث الم
 - post-merge CI #48507248753: SUCCESS في Android Lint وUnit/Robolectric وDebug APK وSigned Release APK.
 - سالم وحده يقرر القبول والدمج، ولا يكفي CI الأخضر وحده.
 
-### Ali
+### علي
 - AI-027 / PR #91 / Issue #138: report correction HEAD `1c574766e781a303dd864ce5bd367a1ff76a607a`; CI #48508201743 SUCCESS، artifact #16384658309. الفرع 22 ahead / 2 behind main. المطلوب دمج current main بالطريقة العادية ثم CI على exact final synchronized HEAD؛ الحالة UNDER_PRIMARY_REVIEW.
 - AI-028 / PR #99 / Issue #139: CHANGES_REQUIRED، 28 ahead / 2 behind. المطلوب actual scroll range/scroll interaction، lifecycle/recreation، وobservable teardown failures.
 - هوية Ali هي ChatGPT نفسه الذي كان يسمى secondary-chatgpt؛ تقاريره الجديدة حصراً في docs/ai-reports/ali/، والمسار القديم docs/ai-reports/secondary-chatgpt/ متوقف.
 
-### Khaled
+### خالد
 - KH-003 / PR #136: CHANGES_REQUIRED، 6 ahead / 9 behind. أصلح query/filter result assertions وIME submit callback وأعد 14dp spacing، ثم حدّث التقرير/PR body وادمج main قبل CI النهائي.
 - KH-004 / PR #137: report-bearing HEAD `7263acbde8250a822701f7b2d1d08fb602783762`; CI #48508293946 SUCCESS، artifact #16384839781. الفرع 11 ahead / 2 behind. تم إصلاح TEMP active-scan race والـ test fixture؛ يلزم merge current main وتحديث report/PR metadata وCI على الرأس المتزامن قبل القبول.
 - يواصل خالد الأعمال المصرح بها بالتتابع دون انتظار أمر جديد متى كانت المهمة التالية مستقلة ولا تتداخل مع ملفات/واجهات أو تعتمد على كود غير مدمج. لا يدمج أو يقبل عمله.
@@ -140,7 +140,7 @@ Prompt 17: NOT STARTED. اختبارات الجهاز الحقيقي وSAF/OpenL
 
 ---
 
-## Live correction — 2026-12-10 (current operational state)
+## تصحيح مباشر — 2026-12-10 (الحالة التشغيلية الحالية)
 
 - main `9f9d9814ebe724eaa01df1dfc320c6437568d034`; post-merge CI #48507248753 SUCCESS.
 - AI-027/#91: HEAD `a6b4d987c663b763bd435c3d89a1fcf05ec4beb0`; CI #48509430396 SUCCESS; artifact #16385551643. 24 ahead / 0 behind. Code review positive; report/PR metadata still stale, so UNDER_PRIMARY_REVIEW until report correction and exact final-head CI.
@@ -155,7 +155,7 @@ Prompt 17: NOT STARTED. اختبارات الجهاز الحقيقي وSAF/OpenL
 
 ---
 
-## Newest live correction — 2026-12-10
+## أحدث تصحيح مباشر — 2026-12-10
 
 - PR #143 previous docs HEAD `ff3e5820c3ff284e4c4d62103b2076ada7c6d1fd`: CI #48512731229 SUCCESS; artifact #16385927932 (3,855,031 bytes; SHA-256 `192637f3ae0bfd6f45fdb9e4d823b6ff049201de8bbaf8bc52bf8fd88eb2da3c`). This correction creates a new docs HEAD requiring fresh CI.
 - AI-021 / PR #145 / Prompt 10: HEAD `f0ea45cca52bba9451fc0519709732a33f730356`; CI #48511982263 SUCCESS; artifact #16387667052 (3,853,126 bytes; SHA-256 `335b501ba5d8203c61e03d4294fb1082f9efa2350975f1db572994051d490921`). Code review positive, test-only, 3 ahead / 0 behind. Report/PR metadata still need exact CI correction and final report-bearing CI. AI-021 report must explain mapping: queue item AI-020 / Prompt 9 is attributed to PR #108 in the report, but PR #108 historically says AI-016 / Prompt 9. Map queue acceptance criteria explicitly; preserve historical IDs; do not silently skip AI-020.
@@ -276,14 +276,14 @@ Prompt 17: NOT STARTED. اختبارات الجهاز الحقيقي وSAF/OpenL
 
 آخر main `1838ab97a7ad5a0697141c353175529a6195f0e4`؛ Android CI #49283797063 وDynamic/CodeQL #49283795596 SUCCESS. الحالة التشغيلية الحالية في STATUS_HANDOFF_2026-12-14_AR.md.
 
-## Owner-delegated remediation authority — 2026-12-14
+## صلاحية المعالجة المفوضة من المالك — 2026-12-14
 
 The owner explicitly delegated Salem to repair PRs #209 and #201. This narrow exception applies only to those two branches and directly related reports/metadata. It does not authorize changes to any other agent branch. Use normal merge commits only; no rebase, force-push, or direct main writes. Full review, exact-head CI, and post-merge Main CI remain required.
 
 
 ---
 
-## Post-merge status correction — PR #209 and SD-006 / PR #201 (2026-12-14)
+## تصحيح الحالة بعد الدمج — PR #209 وSD-006 / PR #201 (2026-12-14)
 
 **Operational checkpoint:** production `main` at `ddeb12ce28d9f05c6c3341a6ac8ceaa457924e03`, immediately after SD-006 merge and before this documentation-refresh PR. This SHA is an as-of checkpoint, not a claim about the future merge SHA of this documentation update.
 
@@ -300,7 +300,7 @@ The owner explicitly delegated Salem to repair PRs #209 and #201. This narrow ex
 - Post-merge Main CI on that exact merge SHA: Android Push #49290302344 SUCCESS (Lint, Unit/Robolectric, Debug APK and Signed Release APK); Dynamic/CodeQL #49290300361 SUCCESS.
 - SD-006 changes remain limited to scanner/service lifecycle, atomic root-scoped inventory/fingerprint publication, regression tests and the task report. No schema/migration, applicationId, namespace, signing, OpenList/auth/session, account credential or user-data format changes.
 
-### Team and remaining work
+### الفريق والعمل المتبقي
 - Ali: QUEUE_COMPLETE. Khaled: QUEUE_COMPLETE. Saud's SD-006..SD-008 scope was closed by Salem under owner delegation; this is not attributed as Saud's personal declaration.
 - PRs #209 and #201 are closed/merged. Sync PRs #210/#211 synchronized current main into the SD-006 task branch; #212 synchronized the accepted SD-006 merge into this documentation branch. These sync PRs did not write to main.
 - Preserve all historical branches and reports. #179/#180/#181 remain historical Saud execution PRs, not merge candidates. Open documentation snapshots #202/#204/#205 are based on an older main and are not current merge candidates. #187 security hardening and #188 Prompt 18 remain separate workstreams.
@@ -310,7 +310,7 @@ The owner explicitly delegated Salem to repair PRs #209 and #201. This narrow ex
 Salem remains the sole ACCEPTED / CHANGES_REQUIRED / REJECTED and merge decision authority. After any later merge, wait for Main CI on its exact merge SHA before the next merge.
 
 
-## Salem live status — PR #187 post-merge and Prompt 18 gate (2026-12-14)
+## حالة سالم المباشرة — PR #187 بعد الدمج وبوابة Prompt 18 (2026-12-14)
 
 - Production `main` is `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`, the squash merge of PR #187. PR #187 was accepted only for its bounded preventive `.gitignore` hardening; it does not prove that tracked/history secrets are absent or rotate credentials.
 - Post-merge Android CI run [#49302440141](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49302440141) completed SUCCESS on this exact main SHA. Both jobs passed: Unit tests and debug APK; Signed release APK.
@@ -323,7 +323,7 @@ Salem remains the sole ACCEPTED / CHANGES_REQUIRED / REJECTED and merge decision
 - No additional PR was merged in this cycle. The next merge still requires an independent full-diff review and exact-head checks, followed by Main CI on that merge SHA before another merge.
 
 
-## Owner decision correction — repository visibility (2026-12-14)
+## تصحيح قرار المالك — ظهور المستودع (2026-12-14)
 
 [VERIFIED] The repository owner explicitly confirmed that changing SAMASSVOD to **Public** was intentional. GitHub's repository API reports `private=false` / `visibility=public`; this matches the owner's decision. Any earlier statement in this document saying the repository remains PRIVATE is superseded by this correction.
 
@@ -342,7 +342,7 @@ This visibility decision does **not** mean public-release readiness is complete.
 - ACCEPTED / MERGED بطريقة Squash عند `4625926cd33ad3d0b1f60d31ffbc06297e418539`.
 - النطاق توثيقي فقط؛ لم تُحذف فروع أو تقارير تاريخية.
 
-### PR #216 — Prompt 18 workflow hardening
+### PR #216 — Prompt 18 تقوية سير العمل
 - HEAD الذي تمت مراجعته: `619b916a945892d950fb530cc2bcc084df81b141`.
 - موافقة SACM871 الرسمية مسجلة على هذا الرأس، ولا توجد review threads مفتوحة.
 - Android PR [#49312287195](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49312287195)، Android Push [#49312275653](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49312275653)، وDynamic/CodeQL [#49312276237](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49312276237) كلها SUCCESS على exact HEAD أعلاه.

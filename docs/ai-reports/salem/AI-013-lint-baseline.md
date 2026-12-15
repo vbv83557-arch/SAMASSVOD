@@ -1,11 +1,11 @@
-# AI-013 — Android Lint baseline and prioritized cleanup
+# AI-013 — خط أساس Android Lint والتنظيف حسب الأولوية (AI-013 — Android Lint baseline and prioritized cleanup)
 
 **Owner:** Salem  
 **Prompt:** 0 — Lint baseline / cleanup  
 **Branch:** `ai/salem/prompt-0-lint-baseline`  
 **Status:** CI SUCCESS — 82 warnings / 0 errors; independent review pending
 
-## Baseline evidence
+## أدلة خط الأساس (Baseline evidence)
 
 Baseline was extracted from the full Android Lint text/SARIF reports uploaded by CI run `47807684790` for PR #83 (commit `10bdc96336f99d0592a906d15a723ea7f0a9fd20`).
 
@@ -27,14 +27,14 @@ Baseline was extracted from the full Android Lint text/SARIF reports uploaded by
 | NewerVersionAvailable | 1 | Informational; no Robolectric update in this task |
 | DiscouragedApi | 1 | Review platform alert-title lookup replacement before changing dialog behavior |
 
-## Changes in this branch
+## التغييرات في هذا الفرع (Changes in this branch)
 
 - `UiKit.text`: replaced conditional physical RIGHT/LEFT gravity with logical `Gravity.START`.
 - `SideDrawer`: replaced conditional physical RIGHT/LEFT gravity with logical `Gravity.START`.
 
 These changes preserve logical leading-edge alignment and allow Android's layout direction to select the physical side. They do not change navigation, account, database, or network behavior.
 
-## Guardrails
+## الضوابط الحاكمة (Guardrails)
 
 - No SDK, Gradle plugin, AndroidX, or Robolectric upgrades.
 - No SQLite transaction refactor under the 48 UseKtx findings.
@@ -42,7 +42,7 @@ These changes preserve logical leading-edge alignment and allow Android's layout
 - No security suppressions or blanket lint disables.
 - CI must report the new warning count before a before/after reduction is claimed.
 
-## Verification
+## التحقق (Verification)
 
 CI run [47810101875](https://github.com/SACM871/SAMASSVOD/actions/runs/47810101875) completed **success** on code head `63410237798b769d096f8e2c544a936182cfaa03`: Android Lint, Unit Tests, Debug APK build, and artifact upload passed. Signed Release APK was skipped by the PR workflow.
 

@@ -2,7 +2,7 @@
 
 يتبع هذا الملف تنسيقاً قريباً من Keep a Changelog. يسجل التغييرات التي أصبحت جزءاً من خط التطوير المعتمد؛ لا تُسجل طلبات السحب المفتوحة على أنها إصدارات أو ميزات مدمجة.
 
-## [Unreleased]
+## [غير مُصدر]
 
 ### أُضيف (Added)
 - مركز تعليمات مكتمل التغطية: 8 مواضيع ثنائية اللغة جديدة (22 دليلًا) مع اختبارات اكتمال (PR #225).
@@ -10,39 +10,41 @@
 - سجل QA موحد لـPrompt 17: 31 بندًا حيًا بحالة `NOT_RUN` (PR #227).
 - سياسة مكتبة وسائط: بحث/فرز حلقات عربي/إنجليزي وسياسة thumbnails آمنة (PR #228) — ربط الواجهة لاحق.
 - سياسة/تخزين إعدادات Prompt 16 موصولة بـCache/Notifications/Sorter/Backup (PR #229) — واجهة المفاتيح لاحقة.
-- جدول مطابقة checklist وحسم التقدم 97/139، وتسليم حالة حالي.
+- جدول مطابقة checklist وحسم التقدم 97/139، وتسليم حالة حالي (PR #231).
+- تصحيح التوثيق التقني: SQLite 21 والنسخ الاحتياطي والتوقيع و`gradlew` (PR #232).
+- ترجمة عناوين التوثيق إلى العربية ومصفوفة Prompt 17 الموحدة بحالة `NOT_RUN` (شريحة التوثيق 3).
 
 ### غُيّر (Changed)
-- الحوكمة الحالية: ماهر مراجع بالإنابة أثناء غياب سالم، و`SACM871` مراجع مستقل رسمي؛ حظر لمس `MainActivity` دون قرار مالك.
+- الحوكمة الحالية: ماهر مراجع بالإنابة أثناء غياب سالم، و`SACM871` مراجع مستقل رسمي؛ تعديل `MainActivity` مسموح بشرائح صغيرة مختبرة وببوابات exact-head CI وموافقة مستقلة.
 
-### Added
+### أُضيف
 - إضافة فهرس توثيق موحد ووثائق البنية المعمارية وقاعدة البيانات وOpenList والأمن والاختبارات والتطوير.
 - إضافة سجل تغييرات منظم للمراحل التالية.
 - إضافة محرك قواعد تنظيم الملفات مع شروط قابلة للتحقق وترتيب أولوية ومعاينة قبل التنفيذ.
 - إضافة سياسة preflight مستقلة لتعارضات الوجهة والأسماء المكررة، وتسجيل نتيجة كل عنصر من عناصر العمليات الجماعية.
 - إضافة حفظ واستعادة نتائج عناصر قواعد التنظيم في النسخ الاحتياطي.
 
-### Changed
+### ما تغيّر
 - توصيل إلغاء OperationQueue بطلبات OpenList النشطة في عمليات النقل same-server وcross-server.
 - عرض جميع مسارات المعاينة والتعارضات بدلاً من الاقتصار على أول 30 عنصراً.
 
-### Fixed
+### تم الإصلاح
 - منع تكرار معاينات/تأكيدات القاعدة نفسها، وإيقاف طلب OpenList الجاري عند إلغاء المعاينة.
 - منع حذف المصدر في Move إذا أُلغي النقل قبل مرحلة حذف المصدر.
 - استعادة automation_rule_item_results بعد استعادة Backup snapshot.
 - إيقاف تنظيف stale SAF index عند فشل المسح أو إلغائه، ومعاملة null cursor كفشل صريح.
 
-### Security
+### الأمان
 - تُسجل هنا التغييرات الأمنية بعد دمجها.
 
 ## [3.3] — 2026-12-06
 
-### Baseline
+### خط الأساس
 - توثيق خط الأساس المعروف للتطبيق عند versionName 3.3 وversionCode 8.
 - الحد الأدنى Android API 26، وcompileSdk/targetSdk 36.
 - يحتوي خط الأساس على فهرسة محلية وسحابية، حسابات OpenList، إدارة عمليات الملفات، المفضلة والحديث، التحليلات، النسخ الاحتياطي الكامل والتزايدي، وسياسات المكررات والتنظيم بحسب حالة الكود والمواصفات.
 
-### Notes
+### ملاحظات
 - هذا أول سجل تغييرات منظم في المستودع، وليس إعادة بناء كاملة لكل تاريخ commits السابقة.
 - راجع PROJECT_EXECUTION_STATUS.md وسجل PRs التاريخي لمعرفة تفاصيل التطوير السابقة.
 - PRs المفتوحة لا تُدرج في سجل إصدار 3.3 حتى تدمج وتتحقق.
@@ -50,13 +52,13 @@
 
 
 
-## 2026-12-09 — Current-main verification
+## 2026-12-09 — التحقق من main الحالي
 
 - PR #125 merged the AI-017 File Manager presentation edge test slice; it does not close Prompt 2 in full.
 - main is at `6860614ff9e7e2fda201aa5d4310609c935e4375`; CI [48263147169](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48263147169) passed Lint, Unit/Robolectric, Debug APK, and Signed Release APK.
 - AI-018 / PR #124 and AI-019 / PR #127 remain open and are not release entries. Do not describe their code as merged until reviewed and merged.
 
-## 2026-12-10 — KH-004 Offline Index deletion
+## 2026-12-10 — KH-004 حذف الفهرس دون اتصال
 
 - Merged KH-004 / PR #137 at af8588652b978bac1f13c7e2c2750d7350774871 after independent review.
 - Added account-scoped transactional cleanup for remote inventory, scan staging, fingerprints, temporary scan rows, scan history, and checkpoint child rows.
@@ -65,7 +67,7 @@
 - No live-device, SAF-provider, or OpenList-server QA is claimed.
 
 
-## [Unreleased] — 2026-12-10
+## [غير مُصدَر] — 2026-12-10
 
 - Reassigned Prompts 1–5 into ten bounded, non-overlapping task packages across Khaled, Ali and Salem.
 - Preserved already-started tasks and historical branches/PRs; paused unstarted legacy queues without deleting records.
@@ -81,7 +83,7 @@
 - آخر main بعد الدمج: `6595b5e314e8abb80e4876390168b1b0b54f28ad`؛ يجب إعادة التحقق من CI على هذا SHA قبل تسجيل main post-merge PASS.
 
 
-## Main verification — 2026-12-10
+## التحقق من main — 2026-12-10
 
 - Main `6595b5e314e8abb80e4876390168b1b0b54f28ad` passed CI #48548706061: scope guard, Lint, Unit/Robolectric, Debug APK and Signed Release APK.
 - Debug artifact #16407102470 (3,875,845 bytes); Release artifact #16406142302 (2,673,193 bytes).

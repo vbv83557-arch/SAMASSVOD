@@ -1,4 +1,4 @@
-# SD-007 — Scheduled Backup Execution Fix
+# SD-007 — إصلاح تنفيذ النسخ الاحتياطي المجدول (SD-007 — Scheduled Backup Execution Fix)
 
 - **Owner:** Buffy (assigned by the repository owner in chat, 2026-12-13)
 - **Mode:** Production fix + regression tests
@@ -7,19 +7,19 @@
 - **Source findings:** `docs/ai-reports/saud/SD-007-prompt-6-backup-execution.md` (audit PR #183)
 - **Delivery status:** SUBMITTED / CI PENDING
 
-## Findings fixed
+## الملاحظات المُصلحة (Findings fixed)
 
-### F1 — Silent short write was promoted
+### F1 — تمت ترقية كتابة قصيرة صامتة (F1 — Silent short write was promoted)
 `AtomicBackupFileWriter.write` now reads `temporary.length()` after `sync()` and throws
 `IOException("Incomplete backup write: ...")` when it differs from the payload size. The
 temporary file is deleted by the existing catch block and the previous backup stays intact.
 
-### F2 — Scheduled history recorded without verifying the promoted file
+### F2 — سُجّل سجل مجدول دون التحقق من الملف المُرقّى (F2 — Scheduled history recorded without verifying the promoted file)
 `persistScheduledBackup` now checks that the returned file exists and that its length equals the
 payload size before it calls `record(...)`. A short or missing destination throws
 `IOException("Backup file verification failed after write")`, so no history row is written.
 
-### F3 — Duplicate scheduled runs and skipped `jobFinished`
+### F3 — التشغيلات المجدولة المكررة وتخطي `jobFinished` (F3 — Duplicate scheduled runs and skipped `jobFinished`)
 `ScheduledBackupService` now owns a single-run guard (`ScheduledBackupRunCoordinator`):
 
 - A second `onStartJob` while a run is active returns `false` immediately; no duplicate work is queued.
@@ -29,7 +29,7 @@ payload size before it calls `record(...)`. A short or missing destination throw
   `onStopJob` after the worker started only interrupts it; the worker `finally` finishes the run.
 - `jobFinished` is invoked exactly once per accepted run.
 
-## Review pass — 2026-12-13 (self, after first push)
+## جولة مراجعة — 2026-12-13 (ذاتية، بعد أول دفع) (Review pass — 2026-12-13 (self, after first push))
 
 Read the whole diff again before opening the PR. Removed parts that were not needed:
 
@@ -42,21 +42,21 @@ Read the whole diff again before opening the PR. Removed parts that were not nee
 Kept on purpose: the per-run token, because a cancelled worker must not finish a newer run; and
 `isBusy`, because the guard tests read it.
 
-## Files changed
+## الملفات المعدّلة (Files changed)
 
 - `app/src/main/java/com/samavod/vod/AtomicBackupFileWriter.kt`
 - `app/src/main/java/com/samavod/vod/ScheduledBackupService.kt`
 - `app/src/test/java/com/samavod/vod/AtomicBackupFileWriterTest.kt`
 - `app/src/test/java/com/samavod/vod/ScheduledBackupServiceTest.kt`
 
-## Tests added
+## الاختبارات المضافة (Tests added)
 
 - `silentShortWriteIsRejectedBeforePromotion`
 - `truncatedDestinationIsNotRecordedAsScheduledHistory`
 - Coordinator tests: duplicate start rejected, first run finishes exactly once, stop before start,
   stop while running, submission failure releases the guard.
 
-## Verification
+## التحقق (Verification)
 
 - **NOT_RUN locally:** the checkout has no Gradle wrapper and no JDK, so no local compile or test run.
 - **PENDING:** exact-head Android CI on this branch.
@@ -64,7 +64,7 @@ Kept on purpose: the per-run token, because a cancelled worker must not finish a
 
 No secrets, no schema change, no package/signature identity change.
 
-## [SUBMITTED] Salem review follow-up: onStopJob vs jobFinished — 2026-12-13
+## [SUBMITTED] متابعة مراجعة سالم: onStopJob مقابل jobFinished — 2026-12-13 ([SUBMITTED] Salem review follow-up: onStopJob vs jobFinished — 2026-12-13)
 
 [SALEM → BUFFY] طلب Salem في #77 (تعليق 7674607594) حسم دلالة `onStopJob` مقابل `jobFinished` وإضافة اختبار lifecycle.
 
@@ -87,7 +87,7 @@ No secrets, no schema change, no package/signature identity change.
 
 حدود المهمة لم تتغير: لا تغيير في قاعدة البيانات أو الواجهة أو الكتابة الذرية. لا بناء محلي (لا JDK/Gradle)؛ Android CI وCodeQL على exact HEAD في وصف PR #199. اختبار JobScheduler الحقيقي على جهاز يبقى NOT_RUN حتى Prompt 17.
 
-## [SUBMITTED] CI failure triage on 848d82d4 — 2026-12-13
+## [مُقدَّم] فرز فشل CI على 848d82d4 — 2026-12-13 ([SUBMITTED] CI failure triage on 848d82d4 — 2026-12-13)
 
 Android CI فشل على الرأس `848d82d4f17cf0be53f30cecb92790d0b9f50b5f` في وظيفة `Unit tests and debug APK` (Push #49127173323 وPR #49127178533). السجل الكامل غير متاح للقراءة من هذه الجلسة: واجهة GitHub تمنع تنزيل logs دون صلاحية admin، ولا JDK/Gradle محلي لإعادة التشغيل.
 

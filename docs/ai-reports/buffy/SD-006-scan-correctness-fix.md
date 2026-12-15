@@ -1,4 +1,4 @@
-# SD-006 — Remote Scan Correctness Fix
+# SD-006 — إصلاح صحة المسح عن بُعد (SD-006 — Remote Scan Correctness Fix)
 
 - **Owner:** Buffy (assigned by the repository owner in chat, 2026-12-13)
 - **Mode:** Production fix + regression tests
@@ -7,14 +7,14 @@
 - **Source findings:** `docs/ai-reports/saud/SD-006-prompt-6-scan-correctness.md` (audit PR #182)
 - **Delivery status:** SUBMITTED / CI PENDING
 
-## Findings fixed
+## الملاحظات المُصلحة (Findings fixed)
 
-### F1 — Cancellation state was sticky when a scanner instance is reused
+### F1 — حالة الإلغاء كانت ثابتة عند إعادة استخدام نسخة الماسح (F1 — Cancellation state was sticky when a scanner instance is reused)
 `scan()` now resets `cancelled`, `paused`, `lastDiff` and installs a fresh `RequestCancellation`
 token at the start of every run. A scanner reused after `cancel()` works again instead of failing
 every request.
 
-### F2 — Path Scan never removed vanished entries
+### F2 — فحص المسار لم يُزل قط الإدخالات المختفية (F2 — Path Scan never removed vanished entries)
 For a Path Scan (`root != "/"`, mode other than `TEMP`) the publish step now computes the paths
 under the scanned root that the completed traversal no longer reports, saves the new inventory,
 then deletes only those paths. Publishing still happens after the full traversal, so a cancelled
@@ -23,12 +23,12 @@ or failed scan prunes nothing.
 `staleInventoryPaths` uses a `/`-bounded prefix, so `/Movies2` is not treated as under `/Movies`,
 and the scanned root row itself is never marked stale.
 
-## Files changed
+## الملفات المعدّلة (Files changed)
 
 - `app/src/main/java/com/samavod/vod/RemoteLibraryScanner.kt`
 - `app/src/test/java/com/samavod/vod/RemoteScanPathPruneTest.kt`
 
-## Tests added
+## الاختبارات المضافة (Tests added)
 
 - `stalePathsUnderScannedRootAreReturned`
 - `trailingSlashRootBehavesTheSame`
@@ -36,7 +36,7 @@ and the scanned root row itself is never marked stale.
 - `siblingPathWithSharedNamePrefixIsNotTreatedAsUnderRoot`
 - `pathScanPublishRemovesOnlyStalePathsUnderRoot`
 
-## Verification
+## التحقق (Verification)
 
 - **NOT_RUN locally:** no Gradle wrapper and no JDK in the checkout, so no local compile or test run.
 - **PENDING:** exact-head Android CI on this branch.
@@ -45,7 +45,7 @@ and the scanned root row itself is never marked stale.
 Unchanged on purpose: TEMP subtree replacement, root `/` full replacement, cancellation before
 publication, the 30,000-item safety limit, stale-cache refusal, and SMART fingerprints.
 
-## [SUBMITTED] Salem review follow-up: cancel/pause race and real scan/publish tests — 2026-12-13
+## [مُقدَّم] متابعة مراجعة سالم: سباق الإلغاء/الإيقاف المؤقت واختبارات الفحص/النشر الحقيقية — 2026-12-13 ([SUBMITTED] Salem review follow-up: cancel/pause race and real scan/publish tests — 2026-12-13)
 
 [SALEM → BUFFY] طلب Salem في #77 (تعليق 7674607594) إصلاح سباق cancel/pause وإضافة اختبارات لمسار scan/publish الفعلي.
 
@@ -69,7 +69,7 @@ publication, the 30,000-item safety limit, stale-cache refusal, and SMART finger
 
 حدود المهمة لم تتغير: لا تغيير في DB/schema أو OpenList/auth أو الواجهة. لا بناء محلي (لا JDK/Gradle)؛ Android CI وCodeQL على exact HEAD في وصف PR #201. اختبار OpenList حي وSAF وscan على جهاز يبقى NOT_RUN حتى Prompt 17.
 
-## [SUBMITTED] Salem review follow-up: cancel race and real publish-path coverage — 2026-12-13
+## [مُقدَّم] متابعة مراجعة سالم: سباق الإلغاء وتغطية مسار النشر الحقيقي — 2026-12-13 ([SUBMITTED] Salem review follow-up: cancel race and real publish-path coverage — 2026-12-13)
 
 [SALEM → BUFFY] في PR #201 (تعليق `7674151619`) طلب Salem نقطتين: إغلاق سباق إلغاء يقع بين نشر `activeScanner` وبدء `scan()`، وإثبات أن مسار النشر الفعلي يزيل الصفوف الزائلة ولا يحذف عند الإلغاء أو الفشل، لا مجرد حساب helper ثم استدعاء الحذف يدوياً في الاختبار.
 
@@ -145,7 +145,7 @@ publication, the 30,000-item safety limit, stale-cache refusal, and SMART finger
 - CI على report-bearing HEAD الناتج: PENDING وقت كتابة هذا الملحق؛ لا PASS مدعى.
 - لا rebase أو force-push أو حذف لفروع/تقارير تاريخية. الحالة تبقى SUBMITTED/UNDER_PRIMARY_REVIEW بحسب قرار سالم السابق.
 
-## Salem temporary-takeover repair — 2026-12-14
+## إصلاح تولّي سالم المؤقت — 2026-12-14 (Salem temporary-takeover repair — 2026-12-14)
 
 - Added `ScanDatabase.commitRemotePathScan`, which atomically publishes a completed Path Scan's remote_inventory rows, per-item fingerprints and folder fingerprints in one SQLite transaction.
 - The transaction removes stale item/folder fingerprints only within the scanned root, retains the root directory row and all records outside that root, and rejects checkpoint data outside the requested root.
@@ -154,7 +154,7 @@ publication, the 30,000-item safety limit, stale-cache refusal, and SMART finger
 - Exact report-bearing HEAD: pending CI-triggered commit result below. Android PR/Push and CodeQL have not yet been re-run on this report-bearing HEAD.
 - No schema migration or database version change was introduced. Local Gradle was not run; no local test success is claimed. Prompt 17 live SAF/OpenList remains NOT_RUN.
 
-## Salem exact-head CI reconciliation — 2026-12-14
+## مطابقة سالم لـCI للـHEAD الدقيق — 2026-12-14 (Salem exact-head CI reconciliation — 2026-12-14)
 
 - Exact implementation/report HEAD `956b32c191264352fd8516c1ffdc1ab15e3cc323` completed all required automated checks:
   - Android PR run #49249271655: SUCCESS.
@@ -168,7 +168,7 @@ publication, the 30,000-item safety limit, stale-cache refusal, and SMART finger
 
 ---
 
-## Salem owner-delegated remediation — current-main reconciliation and failure-path coverage (2026-12-14)
+## معالجة سالم المفوّضة من المالك — مطابقة main الحالي وتغطية مسارات الفشل (2026-12-14) (Salem owner-delegated remediation — current-main reconciliation and failure-path coverage (2026-12-14))
 
 - **Authority:** The repository owner explicitly delegated Salem to remediate PR #201 and PR #209. This is limited to these two PRs and their directly related reports/metadata.
 - **Current production main synchronized:** `1ad2a863bebfdd3d4433cb289259f26b1946b9b5`.

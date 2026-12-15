@@ -181,7 +181,7 @@ Prompt 17 لم يبدأ: Android device، SAF provider حي، OpenList live، pl
 
 ---
 
-## Current exact-head CI reconciliation — 2026-12-14 (append-only; supersedes older SAH-005 / SAH-006 rows)
+## مطابقة CI الحالية على HEAD الدقيق — 2026-12-14 (إضافة فقط؛ تحل محل صفوف SAH-005 / SAH-006 الأقدم) (Current exact-head CI reconciliation — 2026-12-14 (append-only; supersedes older SAH-005 / SAH-006 rows))
 
 **Production main remains** `668ec83928a0dcf7e522b9e0d98eae6942281d70`. No merge or direct main edit occurred.
 
@@ -198,20 +198,20 @@ Prompt 17 لم يبدأ: Android device، SAF provider حي، OpenList live، pl
 - The immediately preceding HEAD `e01b68a7e7be39c0041f36652391b3953183848a` had PR/Push runs #49270030684/#49270023901 cancelled after the report was updated; these are not PASS results.
 - Dynamic/CodeQL on the current exact SHA: NOT_VERIFIED.
 
-### CodeQL evidence boundary
+### حدود أدلة CodeQL (CodeQL evidence boundary)
 The production repository's `.github/workflows` directory currently contains only `android-ci.yml`; no separate CodeQL workflow file was found. No exact-head CodeQL analysis for #204 or #205 could be confirmed from the connected GitHub run data. This is recorded as NOT_VERIFIED, not SUCCESS.
 
-### Merge gate and deferred QA
+### بوابة الدمج وQA المؤجل (Merge gate and deferred QA)
 No merge is authorized by this update. Complete exact-head CI and final independent diff review remain required; after the gate opens, merge one PR at a time and wait for Main CI SUCCESS after each resulting main SHA. Respect #171 before #178. Prompt 17 physical-device, live SAF/OpenList, playback, install/upgrade, and real backup/restore remain NOT_RUN.
 
 
 ---
 
-## Live-state correction — 2026-12-14 (append-only; supersedes prior pending/not-verified rows)
+## تصحيح الحالة المباشرة — 2026-12-14 (إضافة فقط؛ يحل محل الصفوف السابقة المعلقة/غير الموثقة) (Live-state correction — 2026-12-14 (append-only; supersedes prior pending/not-verified rows))
 
 **Production main:** `668ec83928a0dcf7e522b9e0d98eae6942281d70`. No PR has been merged in this checkpoint. Main Android CI #49157585166 and Dynamic/CodeQL #49157583962 are SUCCESS on this exact SHA. A later duplicate push run #49250852370 was cancelled; it does not erase the earlier successful exact-SHA evidence.
 
-### Current batch — exact-head verification
+### الدفعة الحالية — التحقق من exact-head (Current batch — exact-head verification)
 | PR | HEAD | Android PR | Android Push | Dynamic/CodeQL |
 |---|---|---:|---:|---:|
 | #171 | `3fa7dfe0e8ba3a907b06ef1ce04826d88dd0d33e` | #49182032412 SUCCESS | #49182026320 SUCCESS | #49182026700 SUCCESS |
@@ -227,7 +227,7 @@ No merge is authorized by this update. Complete exact-head CI and final independ
 
 All ten PRs are current with main at the inspected base (compare reports `behind_by=0`). All Android PR/Push and Dynamic/CodeQL runs above identify the exact listed HEAD and completed SUCCESS. Signed Release is SKIPPED by pull_request policy; no Release PASS is claimed.
 
-### Review decisions
+### قرارات المراجعة (Review decisions)
 - ACCEPTED: #171 (AI-032 presentation component only), #176 (KH-015), #177 (KH-016), #178 (KH-017), #200 (SD-008), #201 (SD-006), #203 (SAH-004).
 - #202 is Salem's report-only SAH-003 record.
 - #204 is Salem's append-only project documentation reconciliation.
@@ -235,7 +235,7 @@ All ten PRs are current with main at the inspected base (compare reports `behind
 - #178 depends on #171; preserve merge order #171 first, then normal-sync #178 and rerun exact-head CI before considering its merge.
 - No PR is merged or self-approved in this checkpoint. Review acceptance is not merge authorization.
 
-### Team closure and remaining verification
+### إغلاق الفريق والتحقق المتبقي (Team closure and remaining verification)
 - Ali QUEUE_COMPLETE: Issue #77 comment 7647411679.
 - Khaled QUEUE_COMPLETE: Issue #77 comment 7647487867.
 - Saud's scoped work was closed by owner-delegated takeover: Issue #77 comment 7693720973 (`SAUD_SCOPE_TAKEOVER_COMPLETE`; not a personal statement from Saud). Preserve historical branches #179/#180/#181.
@@ -243,12 +243,12 @@ All ten PRs are current with main at the inspected base (compare reports `behind
 - Merge only after final batch diff/security/data/compatibility review; merge one PR at a time and require Main CI SUCCESS on each resulting main SHA before the next merge.
 
 
-### SAH-005 report disposition
+### معالجة تقرير SAH-005 (SAH-005 report disposition)
 This PR is a documentation-only reconciliation. Its own current HEAD before this append was `453e0422905830c1e01ffff71b5b3c894dcf8cc0`; the append below creates a new report-bearing SHA and therefore requires fresh exact-head Android PR/Push/Dynamic verification. No prior CI result is inherited.
 
 ---
 
-## Current-main reconciliation — 2026-12-14 (append-only)
+## تسوية main الحالي — 2026-12-14 (إضافة فقط) (Current-main reconciliation — 2026-12-14 (append-only))
 
 - Production main is now `583587f30bc47a149c56cef1e788e329c7af6403`. Android Main CI #49366289491 and Dynamic/CodeQL #49366283709 both completed SUCCESS on this exact SHA.
 - This report remains the historical SAH-005 record of the post-SD-007 documentation review. The append-only status snapshots above are preserved as evidence; they are not a current operational source of truth. Current operational status is maintained by the latest main handoff, execution status, roadmap, issue register, and Issue #77.

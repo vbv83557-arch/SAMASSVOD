@@ -1,10 +1,10 @@
-# Salem Status Handoff — PR #187 Main CI and Prompt 18 Review
+# تسليم حالة سالم — Main CI لـ PR #187 ومراجعة Prompt 18 (Salem Status Handoff — PR #187 Main CI and Prompt 18 Review)
 
 **Date:** 2026-12-14  
 **Production main:** `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`  
 **Coordination:** [Issue #77](https://github.com/vbv83557-arch/SAMASSVOD/issues/77)
 
-## PR #187 — ACCEPTED / MERGED
+## PR #187 — مقبول / مدمج (PR #187 — ACCEPTED / MERGED)
 - PR #187 merged by squash at `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`.
 - Scope: preventive ignore rules for local signing containers and credential files plus Salem's security-hardening report. No application code or signing configuration was changed.
 - Android Main CI #49302440141: SUCCESS on exact merge SHA. Unit tests/debug APK and Signed release APK jobs both succeeded.
@@ -18,19 +18,19 @@
 - Keep the workflow security controls: full-SHA action pins, workflow default permissions empty with job-scoped read access, checkout `persist-credentials: false`, fork-origin artifact suppression, 7-day debug artifact retention, and always-run temporary keystore cleanup.
 - Required next steps: reconcile onto current main without losing the above controls; correct stale PR body statements (including #187's merge status); independently review the resulting complete diff; run Android CI on the exact final head; then consider acceptance. No merge authorized now.
 
-## Remaining public-readiness and QA gates
+## بوابات الجاهزية العامة وQA المتبقية (Remaining public-readiness and QA gates)
 - Repository remains PRIVATE / public readiness NOT READY.
 - Full-history/all-refs secret scan NOT RUN; LICENSE, SECURITY.md reporting contact and CODEOWNERS ownership require owner decisions; external CircleCI disconnect remains NOT VERIFIED.
 - Prompt 17 physical-device, live SAF/OpenList/auth/session, playback, install/upgrade and real backup/restore checks remain NOT_RUN.
 - Preserve all historical branches and reports. No PR other than #187 was merged in this cycle.
 
-## Team state
+## حالة الفريق (Team state)
 - Ali: QUEUE_COMPLETE.
 - Khaled: QUEUE_COMPLETE.
 - Saud SD-006..SD-008 scope: closed under Salem's owner delegation; not attributed as Saud's personal declaration.
 
 
-## Owner decision correction — repository visibility (2026-12-14)
+## تصحيح قرار المالك — ظهور المستودع (2026-12-14) (Owner decision correction — repository visibility (2026-12-14))
 
 [VERIFIED] The repository owner explicitly confirmed that changing SAMASSVOD to **Public** was intentional. GitHub's repository API reports `private=false` / `visibility=public`; this matches the owner's decision. Any earlier statement in this document saying the repository remains PRIVATE is superseded by this correction.
 

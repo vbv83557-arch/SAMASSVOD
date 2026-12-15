@@ -1,4 +1,4 @@
-# AI-017 — File Manager presentation edge tests
+# AI-017 — اختبارات الحالات الطرفية لعرض مدير الملفات (AI-017 — File Manager presentation edge tests)
 
 - **الحالة:** ACCEPTED / MERGED.
 - **المالك:** سالم.

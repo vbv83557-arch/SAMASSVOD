@@ -1,4 +1,4 @@
-# AI-030 — Prompt 2: File Manager UI interactions and states
+# AI-030 — Prompt 2: تفاعلات وحالات واجهة مدير الملفات (AI-030 — Prompt 2: File Manager UI interactions and states)
 
 ## الحالة
 

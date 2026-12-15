@@ -1,8 +1,8 @@
 > **ملاحظة:** هذه الوثيقة تحتفظ بخطة الميزات والملاحظات التاريخية السابقة. لمتابعة التنفيذ الحالي وترتيب الأولويات، اعتمد [خارطة الطريق التنفيذية الحالية](PROJECT_ROADMAP_AR.md) و[سجل الحالة](../PROJECT_EXECUTION_STATUS.md). عند التعارض، المستندات الحالية هي المرجع.
 
-# SAMAVOD incremental implementation plan
+# خطة تنفيذ SAMAVOD التدريجية
 
-## Existing architecture (reviewed before changes)
+## المعمارية الحالية (رُوجعت قبل التغييرات)
 
 - Native Android Views app, with `MainActivity` as the current screen host and `Sections`/`SideDrawer` as the single navigation system.
 - OpenList requests are centralized in `OpenListApi`; `OpenListRepository` wraps responses and uses `CacheManager`.
@@ -12,7 +12,7 @@
 - `OperationQueue` serializes background mutations and persists task summaries. It now also stores a credential-free transfer descriptor so eligible cross-server copy/move jobs can be rebuilt and safely retried after process death.
 - Selection remains in the current Activity; the application clipboard is now persisted independently in SQLite, so Copy/Cut entries survive process death.
 
-## Phases
+## المراحل
 
 1. **Architecture and UI foundation** — keep the existing Activity, API, repository, database, and navigation; extract a reusable Operations Center view and add a persisted app clipboard service using a forward-only SQLite migration. **Complete**
 2. **Operations Center and Clipboard** — expose queued/running/history tasks, progress and pause/resume/cancel controls; persist Copy/Cut selections and validate paste targets. Retry is offered only for cross-server transfers with idempotent conflict handling; other mutation types need durable, operation-specific recovery rules.
@@ -29,7 +29,7 @@
 
 Each phase builds before the next begins. Existing API endpoints and navigation remain the integration points; no new network client or backend is planned.
 
-## Latest verification
+## أحدث تحقق
 
 - Fixed and built cloud duplicate selection/details/confirmation flow.
 - Added a schema migration for saved retry descriptors; secrets are never placed in the descriptor.
@@ -45,17 +45,17 @@ Each phase builds before the next begins. Existing API endpoints and navigation 
 - Added credential-free JSON/CSV/TXT export for the current remote selection.
 - Final `gradle assembleDebug` for this batch succeeded (all tasks up to date), then the APK installed and launched on the attached emulator. A screen capture confirmed the RTL settings page renders; no live OpenList mutation tests were run because no test account was selected.
 
-## Latest additions
+## أحدث الإضافات
 
 - Saved batch workflows: filter by extension or name, optionally rename (prefix/suffix/find-and-replace/numbering), then copy or move — every run previews conflicts first and aborts on any conflict.
 - Auto-connect on app open now restores the last OpenList account and the last folder that was open, so the connection is saved and resumed across launches.
 - Backup & restore card redesigned with the app's brand colors (dark green + gold gradient primary button), a brand accent strip, and a "Last backup" timestamp.
 
-## Remaining work
+## العمل المتبقي
 
 - Upload/download and other same-server task recovery is not yet durable after process death; only eligible cross-server transfers can be reconstructed from saved descriptors.
 - Grid/list and sorting already exist; grid density and more detailed settings are still limited. Folder compare size totals rely on the locally indexed subtree.
 - Broader validation across narrow screens/RTL/English/network loss needs follow-up verification.
-## Documentation entry point
+## نقطة دخول التوثيق
 
 For the current documentation map, see [docs/README.md](README.md). Technical references now include architecture, SQLite schema/migrations, OpenList API contract, security/privacy, test strategy, and development troubleshooting. This historical plan should be reconciled with current source and status before being used as an implementation instruction.

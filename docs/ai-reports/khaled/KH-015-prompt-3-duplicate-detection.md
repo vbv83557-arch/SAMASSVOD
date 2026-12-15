@@ -1,25 +1,25 @@
-# KH-015 — Prompt 3 — Duplicate Detection
+# KH-015 — Prompt 3 — كشف التكرارات (KH-015 — Prompt 3 — Duplicate Detection)
 
-## Status
+## الحالة (Status)
 IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 
-## Reviewed revision
+## النسخة المراجعة (Reviewed revision)
 - Base SHA: `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`
 - Branch: `ai/khaled/prompt-3-duplicate-detection`
 - Scope: duplicate detection engine and focused JVM tests
 
-## Executive summary
+## الملخص التنفيذي (Executive summary)
 تمت إضافة محرك مستقل لاكتشاف مرشحي التكرار مع ترتيب الأدلة من الأقوى إلى الأضعف: Hash، ثم الاسم والحجم، ثم الحجم وحده. لا يعتبر المحرك تطابق الاسم وحده دليلاً، ولا ينفذ حذفاً أو يختار نسخة أصلية. الإلغاء والفشل يعيدان حالات صادقة ولا يعرضان مجموعات جزئية كأنها نتيجة مكتملة.
 
-## Files changed
+## الملفات المعدّلة (Files changed)
 - `app/src/main/java/com/samavod/vod/DuplicateDetectionEngine.kt`
 - `app/src/test/java/com/samavod/vod/DuplicateDetectionEngineTest.kt`
 - هذا التقرير
 
-## Allowlist / denylist
+## قائمة السماح / قائمة الحظر (Allowlist / denylist)
 النطاق المسموح محصور بمحرك الاكتشاف والاختبارات والتقرير. لم تُعدّل `MainActivity.kt` أو `OperationQueue` أو قاعدة البيانات أو OpenList/auth/session أو ملفات SA-002 الخاصة بالحذف الآمن أو ملفات AI-032. ربط واجهة/مسار مشترك خارج هذا النطاق يبقى BLOCKED حتى يحدد سالم ملكية ملف غير متداخل.
 
-## Implemented behavior
+## السلوك المنفّذ (Implemented behavior)
 - Hash صالح يجمع الملفات حتى مع اختلاف الاسم، ويأخذ أعلى مستوى ثقة.
 - الاسم والحجم ينتجان مرشحاً ضعيفاً فقط؛ إزالة لاحقة `copy` لا تحول النتيجة إلى إثبات.
 - الحجم وحده ينتج مرشحاً أضعف وموسوماً `SIZE_ONLY`، وليس قرار حذف.
@@ -28,19 +28,19 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - الإلغاء يعيد `CANCELLED` مع مجموعات فارغة، والفشل يعيد `FAILED` مع عدد الملفات المقروءة ورسالة الخطأ.
 - لا يوجد حذف تلقائي ولا إعادة تنفيذ لحماية SA-002.
 
-## Tests
+## الاختبارات (Tests)
 - Not Tested locally: لا يوجد Gradle wrapper أو executable Gradle في Sandbox.
 - Added tests for hash matches with different names, weak name+size candidates, size-only candidates, directories, cancellation, and provider failure.
 - CI exact-head مطلوب قبل إعلان PASS.
 - Device/OpenList/SAF live tests: NOT_RUN، مؤجلة إلى Prompt 17 حسب سياسة المشروع.
 
-## Handoff
+## التسليم (Handoff)
 - Coordination issue: #77
 - Draft PR: سيُضاف بعد أول commit
 - Decision owner: Salem
 - الحالة: SUBMITTED فقط؛ لا قبول أو دمج ذاتي.
 
-## CI evidence — 2026-12-11
+## أدلة CI — 2026-12-11 (CI evidence — 2026-12-11)
 
 [VERIFIED] relay run [48860962760](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48860962760) checked out exact source `16e9d06101cbea466ed7ab32113ae5d6fffbe97f` and succeeded. Android Lint، unit/Robolectric tests، Debug APK build، and artifact upload all passed. Artifact: [samavod-debug-16e9d06101cbea466ed7ab32113ae5d6fffbe97f](https://github.com/vbv83557-arch/SAMASSVOD_CI/actions/runs/48860962760/artifacts/16563666715)، ID `16563666715`، الحجم `3,632,421` bytes.
 
@@ -52,7 +52,7 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 
 هذا الملحق يغيّر رأس التقرير؛ يلزم relay جديد على الرأس الناتج قبل إعلان التسليم النهائي. لا يوجد حذف تلقائي، وحماية SA-002 خارج نطاق هذا المحرك وتبقى المرجع الحاكم.
 
-## [VERIFIED] Current-main synchronization — 2026-12-12
+## [VERIFIED] مزامنة main الحالي — 2026-12-12 ([VERIFIED] Current-main synchronization — 2026-12-12)
 
 - تمت مزامنة فرع `ai/khaled/prompt-3-duplicate-detection` بدمج عادي لـ `origin/main` عند `d1edfd446921fc94b4d33803af8e941351798714`.
 - لم يتم إجراء rebase أو نقل commits أو تعديل كود KH-015 أثناء المزامنة.
@@ -62,7 +62,7 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 
 الحالة: SUBMITTED / BLOCKED_BY_CI_ENVIRONMENT pending Salem's workflow fix and exact-head CI.
 
-## [VERIFIED] Current-head metadata correction — 2026-12-13
+## [VERIFIED] تصحيح البيانات الوصفية للـHEAD الحالي — 2026-12-13 ([VERIFIED] Current-head metadata correction — 2026-12-13)
 
 استجابة لملاحظة سالم في PR #176 comment `6315292002`، هذا ملحق توثيقي append-only يثبت البيانات الحالية دون تغيير كود KH-015:
 
@@ -74,11 +74,11 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 
 إضافة هذا الملحق تنشئ رأس تقرير جديداً؛ يلزم Android CI وCodeQL على الرأس الناتج قبل اعتبار metadata النهائي متحققاً.
 
-## [VERIFIED] Metadata correction CI result — 2026-12-13
+## [VERIFIED] نتيجة CI لتصحيح البيانات الوصفية — 2026-12-13 ([VERIFIED] Metadata correction CI result — 2026-12-13)
 
 على exact report-bearing HEAD `090134f9bfe42c336460003da215029d8a268e91` نجح Android CI [#49088037791](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088037791) وCodeQL [#49088033060](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088033060). مرّت scope guard وLint وUnit/Robolectric وDebug APK وartifact upload وتحليلات CodeQL. Artifact: `16664982634`، `samavod-debug-18b9e5a6df260f559508b9ca8ba66256c9071acb`، `3,977,706` bytes.
 
-## [VERIFIED] Final exact-head metadata reconciliation — 2026-12-13
+## [VERIFIED] تسوية البيانات الوصفية النهائية للرأس الدقيق — 2026-12-13 ([VERIFIED] Final exact-head metadata reconciliation — 2026-12-13)
 
 - Current report-bearing/source HEAD before this append-only supplement: `23c60f4a737b99f02d5cefb120645f5bcc004e7b` on `ai/khaled/prompt-3-duplicate-detection`.
 - Android CI [#49088502033](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088502033): `SUCCESS` on that exact HEAD.
@@ -87,7 +87,7 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 
 إضافة هذا الملحق توثيقية append-only، وتحتاج CI جديداً على رأس التقرير الناتج قبل قرار Salem النهائي.
 
-## [VERIFIED] Final exact-HEAD CI closure — 2026-12-13
+## [VERIFIED] إغلاق CI النهائي على HEAD الدقيق — 2026-12-13 ([VERIFIED] Final exact-HEAD CI closure — 2026-12-13)
 
 - Final report-bearing HEAD before this evidence append: `6c28cd3a553380e3edc1aec03b9f71938525f080`.
 - Android CI [#49095850646](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49095850646): `SUCCESS` on exact HEAD; lint, unit/Robolectric tests, and Debug APK completed successfully. Signed Release was skipped by pull-request policy.
@@ -96,14 +96,14 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 
 حالة التسليم: `[KHALED → SALEM] [VERIFIED]`؛ PR remains OPEN/DRAFT/SUBMITTED pending Salem review and merge decision.
 
-## [SUBMITTED] Report-bearing metadata reconciliation after review — 2026-12-13
+## [مُقدَّم] مطابقة البيانات الوصفية الحاملة للتقرير بعد المراجعة — 2026-12-13 ([SUBMITTED] Report-bearing metadata reconciliation after review — 2026-12-13)
 
 - الرأس المصدر السابق قبل هذا الملحق: `fcfb9c3147ca4ba56a83249ed7d216e8d1ea9245` على `ai/khaled/prompt-3-duplicate-detection`.
 - Android CI [#49096318965](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49096318965) وCodeQL [#49096314411](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49096314411) نجحا على ذلك الرأس السابق، ولا تُنقل النتيجة تلقائياً إلى رأس التقرير الجديد.
 - هذا الملحق توثيقي فقط؛ لا يغيّر محرك الاكتشاف أو الاختبارات، وتبقى حماية الحذف الآمن ضمن SA-002.
 - بعد دفع هذا الملحق سيُتحقق من Android CI وCodeQL على exact final HEAD الناتج، مع إبقاء الحالة `SUBMITTED` وPR مفتوحاً/Draft ودون merge أو self-approval.
 
-## [VERIFIED] Metadata-fix CI evidence — 2026-12-13
+## [VERIFIED] أدلة CI لإصلاح البيانات الوصفية — 2026-12-13 ([VERIFIED] Metadata-fix CI evidence — 2026-12-13)
 
 - Exact source HEAD: `c40f084fc51a2305e269371f9387cececc6272c3`.
 - Android CI [#49099968999](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099968999): SUCCESS; Lint, Unit/Robolectric, Debug APK, and artifact upload passed.
@@ -112,7 +112,7 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 - هذا الملحق توثيقي فقط؛ سيُتحقق مرة أخيرة من الرأس الناتج عن هذا الملحق نفسه.
 
 
-## [SUBMITTED] Review-fix implementation — 2026-12-13
+## [SUBMITTED] تنفيذ إصلاح المراجعة — 2026-12-13 ([SUBMITTED] Review-fix implementation — 2026-12-13)
 
 استجبت لملاحظات Salem في PR #176 comment `7671428001` ضمن allowlist KH-015:
 
@@ -127,14 +127,14 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 الاختبارات المحلية وAPK: `BLOCKED` لعدم توفر Gradle wrapper أو executable في Sandbox. يلزم Android CI وCodeQL على exact final HEAD بعد الدفع. اختبارات الجهاز الفعلي وOpenList/SAF الحي: `NOT_RUN` ومؤجلة إلى Prompt 17. الحالة تبقى `SUBMITTED`؛ Salem وحده يراجع ويعتمد ويدمج.
 
 
-## [BLOCKED → FIXED] Exact-head CI regression correction — 2026-12-13
+## [BLOCKED → FIXED] تصحيح انحدار CI للرأس الدقيق — 2026-12-13 ([BLOCKED → FIXED] Exact-head CI regression correction — 2026-12-13)
 
 كشف Android CI [#49111016072](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49111016072) على الرأس `fc0ef33f43a82a9c63d1db32299d2a5dc96efbf3` فشل اختبارين في `DuplicateDetectionEngineTest`: كان الهاش الخام ذو 64 محرفاً يستخدم namespace `raw` فلا يتساوى مع `sha256` المهيكل، كما كان اختبار الإلغاء أثناء grouping يلغي أثناء مرحلة القراءة بدلاً من مرحلة التجميع.
 
 تم التصحيح على الفرع نفسه: canonicalization للهاش الخام ذي الشكل hex تستخدم `sha256:<digest>`، واختبار grouping يرفع حد الإلغاء إلى ما بعد قراءة الملفات الأربعة، مع إبقاء اختبار إلغاء القراءة الأساسي كما هو. لم تتغير حدود المهمة أو حماية SA-002. يلزم تشغيل Android CI وCodeQL جديد على exact final HEAD؛ الحالة تبقى `SUBMITTED` ولا قبول أو دمج ذاتي.
 
 
-## [VERIFIED] Review-fix CI result — 2026-12-13
+## [VERIFIED] نتيجة CI لإصلاح المراجعة — 2026-12-13 ([VERIFIED] Review-fix CI result — 2026-12-13)
 
 - exact source HEAD المصحح: `3593b2c569ab8c19053c2a3f3d8d3025813d3811`.
 - Android CI [#49111570987](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49111570987): `SUCCESS`؛ نجحت Lint وUnit/Robolectric وDebug APK ورفع artifact.
@@ -144,12 +144,12 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 إضافة هذا الدليل تغيّر رأس التقرير؛ سيُعاد تشغيل Android CI وCodeQL على exact report-bearing HEAD الناتج. الحالة تبقى `SUBMITTED`، ولا merge أو self-approval. Device/OpenList/SAF live tests تبقى `NOT_RUN` حتى Prompt 17.
 
 
-## [SUBMITTED] Normal main synchronization — 2026-12-13
+## [مُقدَّم] مزامنة main العادية — 2026-12-13 ([SUBMITTED] Normal main synchronization — 2026-12-13)
 
 تحرك `main` إلى `b7b1e70d73ba2af383fd479cef593a0d83f70a2a` بعد إصلاح workflow في PR #190. تمت مزامنة فرع KH-015 بدمج عادي دون rebase أو force-push؛ رأس الفرع الناتج هو `d2dc367abea2c3babaf934fd7b294327758cc951`. الدمج أضاف فقط تغييرات main الخاصة بـworkflow وتقرير سالم، ولم يغير ملفات تنفيذ KH-015. ستُعاد فحوص Android CI وCodeQL على exact report-bearing HEAD التالي. الحالة تبقى `SUBMITTED`، والقبول والدمج من صلاحية سالم فقط.
 
 
-## [VERIFIED] Post-main-sync CI evidence — 2026-12-13
+## [VERIFIED] أدلة CI بعد مزامنة main — 2026-12-13 ([VERIFIED] Post-main-sync CI evidence — 2026-12-13)
 
 على رأس المزامنة `420ff2a01a61d6bf26ebea06ebdf34afb3fd7d8a` نجح Android CI PR [#49118430410](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118430410) وAndroid CI push [#49118424968](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118424968)، بما في ذلك Lint وUnit/Robolectric وDebug APK ورفع artifact. نجح CodeQL [#49118425316](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118425316) في تحليلي Actions وJava/Kotlin. Artifact: [#16677853884](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49118430410/artifacts/16677853884)، `samavod-debug-0ac4c66f71fd84b23e68e954355ed83480edde56`، بحجم `3,975,048` bytes. Signed Release كان `SKIPPED` بسياسة CI.
 
@@ -169,7 +169,7 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 لا تغيير في حدود المهمة، ولا في حماية SA-002، ولا في منطق الحذف. لا بناء محلي (لا JDK/Gradle). الاختبارات وCI تُتحقق على GitHub فقط. الحالة `SUBMITTED`؛ لا قبول أو دمج ذاتي.
 
 
-## [VERIFIED] Salem review follow-up: exact-head reconciliation — 2026-12-13
+## [VERIFIED] متابعة مراجعة سالم: مطابقة HEAD الدقيق — 2026-12-13 ([VERIFIED] Salem review follow-up: exact-head reconciliation — 2026-12-13)
 
 [SALEM → KHALED] لاحظ Salem أن وصف PR #176 وتقرير KH-015 ما زالا يذكران `4647ee7efa802ef6aeb2464def3871f53ac7b746` وأن التقرير لا يوثق commit تطبيع hash الحالي. هذا الملحق يطابق التقرير مع الواقع.
 
@@ -184,7 +184,7 @@ IMPLEMENTED_UNVERIFIED / SUBMITTED pending CI and Salem review
 هذا الملحق يغيّر رأس التقرير؛ لذلك تُسجل نتيجة Android CI وCodeQL على exact report-bearing HEAD الناتج في وصف PR #176. الحالة `SUBMITTED`، ولا قبول أو دمج ذاتي.
 
 
-## [SUBMITTED] Salem review follow-up: composite account + path identity — 2026-12-13
+## [مُقدَّم] متابعة مراجعة سالم: هوية الحساب + المسار المركبة — 2026-12-13 ([SUBMITTED] Salem review follow-up: composite account + path identity — 2026-12-13)
 
 [SALEM → KHALED] طلب Salem في #77 (تعليق 7674607594) إصلاح هوية الحساب المركبة (account + path) وإضافة اختبار cross-account قبل أي إعلان QUEUE_COMPLETE.
 

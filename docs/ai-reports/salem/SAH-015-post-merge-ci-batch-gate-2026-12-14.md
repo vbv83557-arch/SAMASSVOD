@@ -1,4 +1,4 @@
-# SAH-015 — Post-merge CI closure and current batch gate
+# SAH-015 — إغلاق CI بعد الدمج وبوابة الدفعة الحالية (SAH-015 — Post-merge CI closure and current batch gate)
 
 - Date: 2026-12-14
 - Owner: Salem
@@ -7,7 +7,7 @@
 - Coordination: Issue #77
 - Status: VERIFIED / REPORT-ONLY / NO NEW MERGE AUTHORIZED
 
-## 1. Production main and post-merge CI
+## 1. main الإنتاج وCI بعد الدمج (1. Production main and post-merge CI)
 
 GitHub `refs/heads/main` resolves exactly to `207ef7bd80d4a6ec7d3b816092c1610c510acec7`.
 
@@ -17,7 +17,7 @@ GitHub `refs/heads/main` resolves exactly to `207ef7bd80d4a6ec7d3b816092c1610c51
 - Release artifact: `samavod-release-207ef7bd80d4a6ec7d3b816092c1610c510acec7`, 2,747,652 bytes.
 - This closes the post-merge CI gate following PR #219 / SAH-014. It does not, by itself, accept or authorize another PR.
 
-## 2. Current open-PR batch dispositions
+## 2. التصرفات الحالية بشأن دفعة PR المفتوحة (2. Current open-PR batch dispositions)
 
 The following comparisons were refreshed against current `main` at `207ef7bd80d4a6ec7d3b816092c1610c510acec7`:
 
@@ -32,7 +32,7 @@ The following comparisons were refreshed against current `main` at `207ef7bd80d4
 
 No open PR currently satisfies the complete acceptance gate. No teammate-owned branch was modified and no historical branch/report was deleted.
 
-## 3. Merge policy and next gate
+## 3. سياسة الدمج والبوابة التالية (3. Merge policy and next gate)
 
 - Continue batch inventory and full-diff review for every newly reconciled candidate.
 - Require current exact-head Android PR/Push/Dynamic checks as applicable and active independent SACM871 approval on the exact latest HEAD.
@@ -40,7 +40,7 @@ No open PR currently satisfies the complete acceptance gate. No teammate-owned b
 - Merge only one PR at a time; wait for Android Main CI and Dynamic/CodeQL SUCCESS on the exact resulting main SHA before the next merge.
 - Do not merge merely because CI is green.
 
-## 4. Project limits and outstanding readiness
+## 4. حدود المشروع والجاهزية المتبقية (4. Project limits and outstanding readiness)
 
 - Ali and Khaled remain QUEUE_COMPLETE.
 - Saud SD-006..SD-008 remains closed through Salem's owner-delegated takeover; do not describe this as Saud's personal completion declaration.
@@ -48,6 +48,6 @@ No open PR currently satisfies the complete acceptance gate. No teammate-owned b
 - Physical-device Android, live SAF/OpenList/auth/session, playback, install/upgrade and real backup/restore remain NOT_RUN.
 - Public-release readiness remains NOT_READY pending the previously documented repository-wide security, legal and operations gates.
 
-## 5. Scope
+## 5. النطاق (5. Scope)
 
 This report is documentation-only. It does not change application code, tests, workflows, Gradle/Manifest, identity, signing, database/migrations, user data, OpenList/auth/session, localization, or any teammate-owned branch. It makes no claim of local Gradle or physical-device testing.

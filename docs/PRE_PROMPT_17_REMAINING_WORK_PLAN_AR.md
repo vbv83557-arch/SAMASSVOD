@@ -95,7 +95,7 @@
 
 ---
 
-## Status update — 2026-12-10
+## تحديث الحالة — 2026-12-10
 
 - PR #142 merged the Salem report archive link; current main is 9f9d9814ebe724eaa01df1dfc320c6437568d034 and post-merge CI #48507248753 is pending.
 - Prompt 0 / KH-003 and Prompt 7 / KH-004 remain CHANGES_REQUIRED pending their specific test/report fixes and exact-head CI.
@@ -103,7 +103,7 @@
 - Prompt 17 remains NOT STARTED. Real-device, live SAF, live OpenList, installation/update, signing verification on device, and data-preservation QA must remain NOT_RUN until performed with evidence.
 
 
-## Latest status evidence — 2026-12-10
+## أحدث أدلة الحالة — 2026-12-10
 
 - Main post-PR-142 CI #48507248753 SUCCESS on 9f9d9814ebe724eaa01df1dfc320c6437568d034.
 - AI-027 / PR #91 report correction HEAD 1c574766e781a303dd864ce5bd367a1ff76a607a; CI #48508201743 SUCCESS. Branch 22 ahead / 2 behind main; merge main and rerun CI before acceptance.

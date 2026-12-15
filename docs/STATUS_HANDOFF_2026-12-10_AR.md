@@ -6,7 +6,7 @@
 - CI السابق على main قبل PR #142، run #48504076983، اكتمل SUCCESS بعد إعادة تشغيل Unit/Debug job الذي فشل أولاً بسبب IO أثناء تنزيل اعتمادات Robolectric. شمل Lint وUnit/Robolectric وDebug APK وSigned Release APK.
 - CI بعد PR #142، run #48507248753، كان IN_PROGRESS عند إعداد هذا التسليم. Signed Release job PASS؛ Lint وUnit/Debug job لم يكتملَا بعد.
 
-## 2. Ali
+## 2. علي
 ### AI-027 / PR #91 / Issue #138
 - الفرع: ai/ali/prompt-14-favorites-recent.
 - HEAD التقرير الحالي: 21e295fd831a8f4a3589cea8ef06617240be3f32.
@@ -22,7 +22,7 @@
 - المتبقي: إثبات scroll range فعلي في compact layout وتنفيذ scroll، اختبار lifecycle/recreation أو تبرير موثق لعدم الانطباق، وجعل فشل teardown قابلاً للملاحظة.
 - يستمر علي تلقائياً بعد إغلاق AI-027، مع بقاء النطاق test-only/report-only وعدم دمج ذاتي.
 
-## 3. Khaled
+## 3. خالد
 ### KH-003 / PR #136
 - HEAD: ca0ca859e341390a711b3a2c8011b43fe1ef7219.
 - الحالة: CHANGES_REQUIRED.
@@ -52,25 +52,25 @@
 
 ---
 
-## Delta after the first handoff snapshot — 2026-12-10
+## التغيّر بعد لقطة التسليم الأولى — 2026-12-10
 
-### Main and documentation PR
+### Main وPR التوثيق
 - Post-PR-142 main CI #48507248753 completed SUCCESS on main HEAD 9f9d9814ebe724eaa01df1dfc320c6437568d034.
 - Debug artifact #16385117534: 3,854,848 bytes; SHA-256 8b70cd0babb6489ce06b40b73b530d5127b78c6a9a9753ffe806ad6596e3e043.
 - Signed Release artifact #16384047458: 2,671,911 bytes; SHA-256 f1606bea3c32d96764b50b6b9267950d6c78ac3cb07dab45a6212b6ebfdae61b.
 - PR #143's earlier docs HEAD 00b138c3048ed48db268177fc3a830da408e70e9 passed CI #48508471555. Artifact #16383529569, 3,855,331 bytes, SHA-256 a37502f80eac4d2f203c3ba9e18825045bc81800077791506820ba8a1af4ebcd. A newer status delta is now appended, so the newer HEAD needs fresh CI.
 
-### Ali / AI-027
+### علي / AI-027
 - Report correction HEAD 1c574766e781a303dd864ce5bd367a1ff76a607a; CI #48508201743 SUCCESS.
 - Artifact #16384658309, 3,858,690 bytes; SHA-256 2ac8308b20cebeafe1677af16318b6a7ac6133d501c90d0003843d6fa2f62660.
 - Current-main compare: 22 ahead / 2 behind, merge-base 0c800f4b46ac13dd858671085fbaafe727190a64. Ali must merge main 9f9d981 normally and run CI on the synchronized final report-bearing HEAD. Status UNDER_PRIMARY_REVIEW.
 
-### Khaled / KH-004
+### خالد / KH-004
 - Report-bearing HEAD 7263acbde8250a822701f7b2d1d08fb602783762; CI #48508293946 SUCCESS.
 - Artifact #16384839781, 3,855,514 bytes; SHA-256 611bc1de6d52f2811e376d209452a187cff3b4d7861e907278711ea149d18ea2.
 - Current-main compare: 11 ahead / 2 behind, merge-base 0c800f4b46ac13dd858671085fbaafe727190a64. Khaled must merge main 9f9d981 normally, update exact report/PR metadata and rerun CI. Status UNDER_PRIMARY_REVIEW.
 
-### Branch divergence
+### تباعد الفرع
 - KH-003 #136: 6 ahead / 9 behind.
 - AI-028 #99: 28 ahead / 2 behind.
 - PR #140: 28 ahead / 9 behind.
@@ -82,35 +82,35 @@ Prompt 17 remains NOT STARTED; no physical-device, live SAF-provider or live Ope
 
 ---
 
-## Latest live-state correction — 2026-12-10 (supersedes earlier dated snapshots)
+## أحدث تصحيح للحالة الحية — 2026-12-10 (يحل محل اللقطات المؤرخة السابقة)
 
-### Verified base and main
+### القاعدة وmain الموثقان
 - Current `main`: `9f9d9814ebe724eaa01df1dfc320c6437568d034`.
 - Post-PR-142 main CI #48507248753: SUCCESS (Lint, Unit/Robolectric, Debug APK and Signed Release APK).
 - The entries below are PR-head checks; Signed Release is skipped in Draft PR workflows and is not claimed as passing there.
 
-### Ali — Favorites/Recent and Dashboard/More
+### علي — Favorites/Recent وDashboard/More
 - **AI-027 / PR #91:** synchronized report-bearing HEAD `a6b4d987c663b763bd435c3d89a1fcf05ec4beb0`, 24 commits ahead / 0 behind main. CI #48509430396 SUCCESS on that exact HEAD; Android scope guard, Lint, Unit/Robolectric, Debug APK and artifact upload PASS; Signed Release SKIPPED. Artifact #16385551643 (3,857,925 bytes). Code review is positive and test-only. However, the report still ends with a stale pending-CI statement and does not record this run/artifact. Status **UNDER_PRIMARY_REVIEW** until Ali corrects the report and PR body and CI passes on the resulting final report-bearing HEAD.
 - **AI-028 / PR #99:** synchronized report-bearing HEAD `88e6bae7cb23831c6e4746b7a41bf441e0fdea77`, 30 ahead / 0 behind. CI #48509437529 SUCCESS on exact HEAD; scope guard, Lint, Unit/Robolectric, Debug APK and artifact upload PASS; Signed Release SKIPPED. Artifact #16385234157 (3,869,147 bytes). Actual compact Dashboard/drawer scroll range and scroll interaction, Footer visibility, and observable teardown failures are now covered. Activity pause/resume is covered, but recreation is not; Ali must add recreation coverage or document evidence-based non-applicability. Report/PR metadata also need current run/artifact correction. Status **CHANGES_REQUIRED**.
 - **AI-019 report correction / PR #144:** one documentation file only, HEAD `d2168872d46fc03348855951d3a8065e1a2047df`. CI #48511023694 was IN_PROGRESS at this snapshot. It appends the accepted/merged PR #127 decision and CI evidence without deleting the old historical block. Wait for exact-head CI, then record its outcome and rerun CI on the final report-bearing HEAD if the report changes.
 
-### Khaled — Offline Index and Logs extraction
+### خالد — استخراج الفهرس دون اتصال والسجلات
 - **KH-004 / PR #137:** synchronized HEAD `9e59464f9ef357ef3e8f508ab51363cc9e975d0f`, 14 ahead / 0 behind main. CI #48510909204 SUCCESS on exact HEAD; Lint, Unit/Robolectric, Debug APK and artifact upload PASS; Signed Release SKIPPED. Artifact #16386357729 (3,856,472 bytes). Independent code review is positive: active-scan guard covers Running/Paused/Interrupted including TEMP; deletion checks again inside the SQLite transaction; child rows are removed by run_id; account isolation and bilingual UI are tested. The KH-004 report still records the previous CI/HEAD and PR body still describes INDEXING-only behavior. Khaled must update report and PR body to exact current HEAD/run/artifact and precise active states, then run CI on the final report-bearing HEAD. Status **UNDER_PRIMARY_REVIEW**, not accepted.
 - **KH-003 / PR #136:** still **CHANGES_REQUIRED**, 6 ahead / 9 behind main. Findings remain real query/filter result assertions, IME submit callback, restoring 14dp bottom spacing, and report/PR synchronization. KH-003 and KH-004 both touch MainActivity.kt; Khaled was instructed to pause new KH-003 MainActivity edits until KH-004 is finalized to avoid shared-file overlap. After KH-004 merge, sync current main normally and continue KH-003. No rebase/force-push.
 
-### Salem documentation and historical branches
+### توثيق سالم والفروع التاريخية
 - **PR #143:** docs-only, 14 files, 27 commits at HEAD `a6c863d955a74bba9125daface31e8ba3d9d3f7d`; compare main: 27 ahead / 0 behind. CI #48510065392 SUCCESS on that exact HEAD (scope guard, Lint, Unit/Robolectric, Debug APK/artifact); artifact #16385761060 (3,851,660 bytes). This addendum creates a new docs HEAD, so CI must run again on the final PR head before merge.
 - PR #140 remains 28 ahead / 9 behind; historical PR #134/#135 and branches #71/#83/#113/#122 remain preserved for unique-content reconciliation. Do not merge stale snapshots or delete historical refs.
 - **Prompt 17 remains NOT STARTED.** Physical Android device, live SAF provider, live OpenList, install/upgrade/restore and external-player QA remain **NOT_RUN**.
 
-### Review authority
+### صلاحية المراجعة
 - Green CI is necessary but not sufficient. No code PR is ACCEPTED or MERGED by this status update.
 - Salem retains independent review, acceptance and merge authority. Preserve historical entries; this dated correction is the current operational reference.
 
 
 ---
 
-## Live correction — 2026-12-10 (current operational state)
+## تصحيح مباشر — 2026-12-10 (الحالة التشغيلية الحالية)
 
 - main `9f9d9814ebe724eaa01df1dfc320c6437568d034`; post-merge CI #48507248753 SUCCESS.
 - AI-027/#91: HEAD `a6b4d987c663b763bd435c3d89a1fcf05ec4beb0`; CI #48509430396 SUCCESS; artifact #16385551643. 24 ahead / 0 behind. Code review positive; report/PR metadata still stale, so UNDER_PRIMARY_REVIEW until report correction and exact final-head CI.
@@ -125,7 +125,7 @@ Prompt 17 remains NOT STARTED; no physical-device, live SAF-provider or live Ope
 
 ---
 
-## Newest live correction — 2026-12-10
+## أحدث تصحيح مباشر — 2026-12-10
 
 - PR #143 previous docs HEAD `ff3e5820c3ff284e4c4d62103b2076ada7c6d1fd`: CI #48512731229 SUCCESS; artifact #16385927932 (3,855,031 bytes; SHA-256 `192637f3ae0bfd6f45fdb9e4d823b6ff049201de8bbaf8bc52bf8fd88eb2da3c`). This correction creates a new docs HEAD requiring fresh CI.
 - AI-021 / PR #145 / Prompt 10: HEAD `f0ea45cca52bba9451fc0519709732a33f730356`; CI #48511982263 SUCCESS; artifact #16387667052 (3,853,126 bytes; SHA-256 `335b501ba5d8203c61e03d4294fb1082f9efa2350975f1db572994051d490921`). Code review positive, test-only, 3 ahead / 0 behind. Report/PR metadata still need exact CI correction and final report-bearing CI. AI-021 report must explain mapping: queue item AI-020 / Prompt 9 is attributed to PR #108 in the report, but PR #108 historically says AI-016 / Prompt 9. Map queue acceptance criteria explicitly; preserve historical IDs; do not silently skip AI-020.

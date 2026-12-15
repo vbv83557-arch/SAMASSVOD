@@ -1,9 +1,9 @@
-# KH-014 — Prompt 2 — File Manager Core
+# KH-014 — Prompt 2 — نواة مدير الملفات (KH-014 — Prompt 2 — File Manager Core)
 
-## Status
+## الحالة (Status)
 SUBMITTED
 
-## Reviewed revision
+## النسخة المراجعة (Reviewed revision)
 
 - Base SHA: `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`
 - Implementation branch: `ai/khaled/prompt-2-file-manager-core`
@@ -32,11 +32,11 @@ SUBMITTED
 - `app/src/test/java/com/samavod/vod/RemotePaginationTest.kt`
 - هذا التقرير
 
-## Self-review
+## المراجعة الذاتية (Self-review)
 
 تم فحص `git diff --cached --check` قبل كل commit. كما تمت مراجعة أسماء الملفات المتغيرة مقابل allowlist؛ لا توجد تغييرات في OpenListApi أو Connection أو AccountRepository أو CacheManager أو قاعدة البيانات أو ملفات SA-002/AI-032 أو Manifest/Gradle. لم أغير OpenList routes/auth/payload contract ولم أضف dependency. لم أدّعِ أن رسالة stale تعني نجاح الشبكة؛ refresh failure يبقى ظاهراً للمستخدم.
 
-## Tests
+## الاختبارات (Tests)
 
 - Tested: اختبارات regression المضافة موجودة في `OpenListRepositoryTest`, `RemotePageLoadGateTest`, و`RemotePaginationTest`.
 - Tested: `git diff --cached --check` نجح قبل commits.
@@ -54,7 +54,7 @@ SUBMITTED
 
 يلزم إعادة تشغيل CI على exact final report-bearing HEAD بعد معالجة قيد billing أو دمج/تحقق مسار CI البديل ذي `source_ref`. كما يلزم استكمال/توسيع اختبارات host integration المطلوبة في التكليف: breadcrumb، فتح المجلد، parent/back، search، load-more، account switch، stale response، وحالات empty/partial/offline/401/403 وRTL/Arabic. لا live OpenList أو هاتف فعلي ضمن هذه المهمة.
 
-## Handoff
+## التسليم (Handoff)
 
 الحالة `SUBMITTED` فقط. سالم هو صاحب المراجعة والقبول والدمج النهائي. لا أعلن CI أخضر أو اكتمال KH-014 قبل تشغيل الاختبارات المطلوبة على exact final HEAD.
 
@@ -96,7 +96,7 @@ SUBMITTED
 
 هذا الملحق يغيّر رأس التقرير؛ يلزم relay جديد على الرأس الناتج قبل إعلان التسليم النهائي. تبقى اختبارات OpenList/SAF الحية والجهاز الفعلي NOT_RUN حتى Prompt 17.
 
-## [VERIFIED] Current-main synchronization — 2026-12-12
+## [VERIFIED] مزامنة main الحالي — 2026-12-12 ([VERIFIED] Current-main synchronization — 2026-12-12)
 
 - تمت مزامنة فرع `ai/khaled/prompt-2-file-manager-core` بدمج عادي لـ `origin/main` عند `d1edfd446921fc94b4d33803af8e941351798714`.
 - merge commit المحلي الناتج: `b28c227d1c5cd57192f3103dc52cf0ca0ab9387a`.
@@ -104,18 +104,18 @@ SUBMITTED
 - التغيير الوظيفي ما زال محصوراً في ملفات المهمة؛ merge main حدّث workflow كما هو موجود في main.
 - PR #172 بقي Draft/Open، ولا merge أو self-approval.
 
-### CI status
+### حالة CI (CI status)
 
 - Android CI الرسمي على main/الفروع متوقف عملياً قبل الاختبارات بسبب مرجع `gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d` غير الموجود في مستودع `gradle/actions` وفق سجل Issue #77؛ الإصلاح المقترح موجود في PR سالم #190 وليس ضمن ملكية KH-014.
 - لذلك لا أسجل PASS لـ Lint/Unit/Robolectric/Debug APK على الرأس المتزامن حتى يُعالج workflow من مالكه. الاختبارات المحلية: BLOCKED لعدم توفر Gradle executable في Sandbox.
 - لا توجد ادعاءات باختبار جهاز فعلي أو OpenList/SAF حي.
 
-### Handoff
+### التسليم (Handoff)
 
 - الحالة: SUBMITTED / BLOCKED_BY_CI_ENVIRONMENT pending Salem's CI workflow fix and exact-head rerun.
 - المالك النهائي للمراجعة والدمج: Salem.
 
-## [VERIFIED] Current-head metadata correction — 2026-12-13
+## [VERIFIED] تصحيح البيانات الوصفية للـHEAD الحالي — 2026-12-13 ([VERIFIED] Current-head metadata correction — 2026-12-13)
 
 استجابة لملاحظة سالم في PR #172 comment `6315291867`، هذا ملحق توثيقي append-only يثبت البيانات الحالية دون تغيير كود KH-014:
 
@@ -127,11 +127,11 @@ SUBMITTED
 
 إضافة هذا الملحق تنشئ رأس تقرير جديداً؛ يلزم Android CI وCodeQL على الرأس الناتج قبل اعتبار metadata النهائي متحققاً.
 
-## [VERIFIED] Metadata correction CI result — 2026-12-13
+## [VERIFIED] نتيجة CI لتصحيح البيانات الوصفية — 2026-12-13 ([VERIFIED] Metadata correction CI result — 2026-12-13)
 
 على exact report-bearing HEAD `428fb566aa1df898eb7a2cd16ec1c7965241d22c` نجح Android CI [#49088035595](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088035595) وCodeQL [#49088030372](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088030372). مرّت scope guard وLint وUnit/Robolectric وDebug APK وartifact upload وتحليلات CodeQL. Artifact: `16665690171`، `samavod-debug-9f34b1fc651d18b4143f44659ddead7e7383d997`، `3,971,960` bytes.
 
-## [VERIFIED] Final exact-head metadata reconciliation — 2026-12-13
+## [VERIFIED] تسوية البيانات الوصفية النهائية للرأس الدقيق — 2026-12-13 ([VERIFIED] Final exact-head metadata reconciliation — 2026-12-13)
 
 - Current report-bearing/source HEAD before this append-only supplement: `962a35a81413b4ea510f2fc74fddf7dde9b107bb` on `ai/khaled/prompt-2-file-manager-core`.
 - Android CI [#49088499443](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49088499443): `SUCCESS` on that exact HEAD.
@@ -140,7 +140,7 @@ SUBMITTED
 
 إضافة هذا الملحق توثيقية append-only، وتحتاج CI جديداً على رأس التقرير الناتج قبل قرار Salem النهائي.
 
-## [VERIFIED] Final exact-HEAD CI closure — 2026-12-13
+## [VERIFIED] إغلاق CI النهائي على HEAD الدقيق — 2026-12-13 ([VERIFIED] Final exact-HEAD CI closure — 2026-12-13)
 
 - Final report-bearing HEAD before this evidence append: `72b0d03d97012c62ca07d4debba9af00d7a6de16`.
 - Android CI [#49095844489](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49095844489): `SUCCESS` on exact HEAD; lint, unit/Robolectric tests, and Debug APK completed successfully. Signed Release was skipped by pull-request policy.
@@ -149,14 +149,14 @@ SUBMITTED
 
 حالة التسليم: `[KHALED → SALEM] [VERIFIED]`؛ PR remains OPEN/DRAFT/SUBMITTED pending Salem review and merge decision.
 
-## [VERIFIED] KH-014 stale-cache delete verification fix — 2026-12-13
+## [VERIFIED] KH-014 إصلاح التحقق من حذف ذاكرة التخزين المؤقت القديمة — 2026-12-13 ([VERIFIED] KH-014 stale-cache delete verification fix — 2026-12-13)
 
 - في `OpenListRepository.containsEntry` أصبحت `DirectoryPage.fromStaleCache` غير صالحة كدليل حي على غياب الاسم؛ تُحوّل إلى فشل تحقق، وبذلك يبقى `deleteIfPresent` فاشلاً عند فشل الحذف الأصلي.
 - أضيف اختبار regression حتمي `OpenListRepositoryTest.failedDeleteWithStaleCacheMissingNameRemainsFailure`: يملأ cache بقائمة لا تحتوي الاسم، يجعل `/api/fs/remove` يفشل، ثم يعيد `/api/fs/list` stale cache؛ النتيجة المؤكدة `ApiResult.Failure`.
 - التحقق المحلي: `Blocked` — لا يوجد `gradlew` أو Gradle executable في Sandbox، ومحاولة `./gradlew :app:testDebugUnitTest --tests com.samavod.vod.OpenListRepositoryTest --tests com.samavod.vod.OpenListRepositoryDeleteRetryTest` انتهت قبل بدء الاختبارات بـ `No such file or directory`.
 - النطاق محصور في `OpenListRepository.kt` والاختبار المقابل وهذا التقرير؛ لا live OpenList أو device test.
 
-## [VERIFIED] Functional-fix CI evidence — 2026-12-13
+## [VERIFIED] أدلة CI للإصلاح الوظيفي — 2026-12-13 ([VERIFIED] Functional-fix CI evidence — 2026-12-13)
 
 - Exact source HEAD: `36123b852ecb834a44c0a5455e9cabef3d6b962c`.
 - Android CI [#49099893404](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49099893404): SUCCESS; Lint, Unit/Robolectric, Debug APK, and artifact upload passed.
@@ -165,7 +165,7 @@ SUBMITTED
 - هذا الملحق يثبت CI للرأس الوظيفي؛ سيُتحقق مرة أخيرة من الرأس الناتج عن هذا الملحق نفسه.
 
 
-## [VERIFIED] Salem review follow-up: main synchronization — 2026-12-13
+## [VERIFIED] متابعة مراجعة سالم: مزامنة main — 2026-12-13 ([VERIFIED] Salem review follow-up: main synchronization — 2026-12-13)
 
 [SALEM → KHALED] طلب Salem دمج `main` بدمج عادي في فرع KH-014، لأن الفرع كان متأخراً commit واحداً (17 ahead / 1 behind). تم الدمج بلا rebase وبلا force-push.
 

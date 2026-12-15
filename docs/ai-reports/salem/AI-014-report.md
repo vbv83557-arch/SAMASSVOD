@@ -1,4 +1,4 @@
-# AI-014 — Prompt 2: File Manager request lifecycle and pagination
+# AI-014 — Prompt 2: دورة حياة طلبات مدير الملفات والترقيم الصفحي (AI-014 — Prompt 2: File Manager request lifecycle and pagination)
 
 - **المالك:** سالم
 - **الحالة:** IMPLEMENTED / CI PENDING — غير مدمج

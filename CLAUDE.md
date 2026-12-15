@@ -1,4 +1,4 @@
-# Claude — SAMASSVOD Project Instructions
+# Claude — تعليمات مشروع SAMASSVOD
 
 هذه التعليمات مخصصة لـ Claude Code. اقرأ `AGENTS.md` و`docs/AI_AGENT_START_HERE_AR.md` و`docs/AI_WORK_ASSIGNMENTS.md` قبل أي عمل.
 

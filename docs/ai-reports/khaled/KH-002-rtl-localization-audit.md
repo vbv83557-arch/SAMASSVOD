@@ -121,13 +121,13 @@
 
 ## الاختبارات
 
-### Tested
+### ما تم اختباره (Tested)
 
 - فحص ساكن لمسارات اللغة والاتجاه والموارد والاختبارات، مع ربط النتائج بالأسطر أعلاه.
 - فحص مصدر الاختبارات التالية: `LanguageManagerTest`, `SideDrawerLayoutDirectionTest`, `FavoritesRecentUiTest`, `HelpCenterDialogTest`, `SettingsActivityLifecycleTest`.
 - لم أشغّل اختبار هاتف أو خادم OpenList حي.
 
-### Blocked
+### محظور (Blocked)
 
 حاولت تشغيل:
 
@@ -137,7 +137,7 @@
 
 توقف الأمر قبل بدء الاختبارات بالخطأ `./gradlew: No such file or directory`، ولم يوجد Gradle نظامي في البيئة. لذلك لا أسجل نجاحاً أو فشلاً لاختبارات JVM/Robolectric.
 
-### Not Tested
+### لم يُختبر (Not Tested)
 
 - Android Instrumentation/UI على جهاز أو محاكي.
 - TalkBack أو قارئ شاشة فعلي.
@@ -146,7 +146,7 @@
 - حقول الإدخال العامة بعد إدخال نص عربي/لاتيني مختلط.
 - اتصال OpenList حي أو مسارات الملفات الحقيقية.
 
-### Deferred
+### مؤجّل (Deferred)
 
 - اختبار RTL/LTR على هاتف Android حقيقي، وفحص الأسهم واللمس والوصول، مؤجل إلى QA الميداني في Prompt 17 حسب حالة المشروع.
 - لا أعتبر غياب اختبار UI وحده عيباً مؤكداً؛ الملاحظات المؤكدة أعلاه مرتبطة بنصوص أو أوصاف وصول ظاهرة في الكود.

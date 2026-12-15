@@ -18,61 +18,61 @@
 
 ## المهام العشر
 
-### AI-017 — Prompt 2: File Manager pagination and request lifecycle
+### AI-017 — Prompt 2: ترقيم صفحات مدير الملفات ودورة حياة الطلب
 **الهدف:** إغلاق فجوات مدير الملفات بعد دمج PR #86 أو تسوية تغييره.  
 **النطاق:** pagination boundary tests، منع فقد/تكرار العناصر، stale request/search/page response، cancellation، empty/error/unauthorized/large-directory states، RTL labels.  
 **الحدود:** لا تعِد تنفيذ إصلاحات PR #86؛ افحص main أولاً. لا تغيّر OpenList API contract دون دليل.  
 **القبول:** اختبارات JVM/Robolectric مناسبة + lint + unit tests + assembleDebug + CI أخضر. سجل live server QA كـ DEFERRED لـ17.
 
-### AI-018 — Prompt 6: Scan & Backup reliability coverage
+### AI-018 — Prompt 6: تغطية موثوقية الفحص والنسخ الاحتياطي
 **الهدف:** سد فجوات الاختبارات الآلية لمسارات Scan & Backup الحالية.  
 **النطاق:** scan cancellation/checkpoint/resume حيث مدعوم، partial read failures، storage permission denial، backup interrupted write، insufficient storage، truthful progress/result state.  
 **الحدود:** لا تنفذ SAF أو OpenList الحقيقي على emulator؛ لا تضع credentials في backup أو logs.  
 **القبول:** اختبارات deterministic مع fakes، تحقق عدم فساد النسخة السابقة، CI أخضر؛ SAF الفعلي مؤجل لـ17.
 
-### AI-019 — Prompt 8: Backup & Restore integrity and migration
+### AI-019 — Prompt 8: سلامة النسخ الاحتياطي والاستعادة والترحيل
 **الهدف:** تدقيق سلامة تنسيق النسخ والاستعادة والتوافق بين الإصدارات.  
 **النطاق:** format version validation، checksum، malformed/truncated archives، unsupported future version، rollback عند فشل الاستعادة، preservation للمفضلة والقواعد والفهرس والصور/metadata إذا كانت ضمن النسخة الحالية.  
 **الحدود:** لا تضمّن passwords/access tokens/API keys/signing secrets؛ لا تغيّر schema دون migration واختبار ترحيل.  
 **القبول:** اختبارات استعادة/rollback/compatibility آلية وCI أخضر؛ اختبار الترقية على تثبيت حقيقي مؤجل لـ17.
 
-### AI-020 — Prompt 9: Movies & Series scanner and library correctness
+### AI-020 — Prompt 9: ماسح الأفلام والمسلسلات وصحة المكتبة
 **الهدف:** مراجعة واستكمال أساس المكتبة بعد تسوية PR #94.  
 **النطاق:** إصلاح أي compile/test defect، تصنيف movie/series/season/episode/unclassified من أسماء ومسارات فعلية، تجميع المواسم والحلقات، عدم اختراع عناوين/سنوات/ملصقات، وحفظ OpenList كمرجع المسار والملف.  
 **الحدود:** TMDB وsource discovery والمكتبة الموحدة الموسعة موثقة كميزات مستقبلية ولا تدخل هنا؛ لا fake production metadata.  
 **القبول:** اختبارات عربية/تركية/إنجليزية، ambiguous/unclassified، multiple seasons، playback target resolution، CI أخضر.
 
-### AI-021 — Prompt 10: Analytics accuracy and lifecycle
+### AI-021 — Prompt 10: دقة التحليلات ودورة الحياة
 **الهدف:** إغلاق فجوات الدقة والأداء في التحليلات بعد تسوية PR #93.  
 **النطاق:** حسابات من بيانات فعلية فقط، empty/partial/stale states، filters والperiod snapshot، stale response rejection، عدم تنفيذ aggregation على Main Thread، دورة حياة الشاشة.  
 **الحدود:** لا تنشئ أرقاماً تاريخية أو capacity غير موجودة في مصدر موثوق.  
 **القبول:** اختبارات request generation/filtering وsnapshot accuracy وthreading policy، CI أخضر.
 
-### AI-022 — Prompt 11: Account comparison isolation and unknown states
+### AI-022 — Prompt 11: عزل مقارنة الحسابات والحالات غير المعروفة
 **الهدف:** تدقيق المقارنة والعزل بين الحسابات.  
 **النطاق:** حسابان/أكثر، فهرس ناقص أو قديم، unknown connectivity/authentication، exclusion filters، عمليات قديمة ذات owner مجهول، منع تسرب بيانات أو خلط paths/results.  
 **الحدود:** لا تحول unknown إلى offline أو authenticated دون دليل؛ لا تنفذ اتصالاً حياً تلقائياً.  
 **القبول:** اختبارات عزل متعددة الحسابات وحالات N/A وpartial index وoperation ownership، CI أخضر.
 
-### AI-023 — Prompt 14: Favorites & Recent UI behavior
+### AI-023 — Prompt 14: سلوك UI للمفضلة والأخيرة
 **الهدف:** إكمال النواقص التي رصدتها مراجعة PR #91.  
 **النطاق:** UI-level tests للبحث والفرز، empty states، remove/clear، الملف المنقول أو المحذوف، فتح عنصر ذي path غير متاح، رسائل واضحة دون تخمين مسار جديد.  
 **الحدود:** لا تمسح ملفات OpenList عند مسح سجل Recent؛ إزالة السجل ليست حذفاً للمصدر.  
 **القبول:** اختبارات UI مناسبة دون instrumentation مؤجل، account-scoping، CI أخضر.
 
-### AI-024 — Prompt 15: Help Center content and RTL completion
+### AI-024 — Prompt 15: محتوى مركز المساعدة وإكمال RTL
 **الهدف:** إكمال مركز التعليمات بعد حل ملاحظات PR #92.  
 **النطاق:** تصحيح RTL الحقيقي لحقل البحث/العناصر، العربية والإنجليزية، topic navigation، search results/empty result، back navigation، الروابط الداخلية، دقة التعليمات مقابل الوظائف الموجودة.  
 **الحدود:** لا تضع خطوات لميزة غير منفذة أو API غير مثبت؛ لا تضعف/تحذف اختبار RTL لإجباره على النجاح.  
 **القبول:** اختبارات الاتجاه والبحث والتنقل والمحتوى، CI أخضر على أحدث head.
 
-### AI-025 — Prompt 16: Settings requirements completion
+### AI-025 — Prompt 16: إكمال متطلبات الإعدادات
 **الهدف:** استكمال إعدادات التطبيق وفق المواصفات بعد تسوية PR #80.  
 **النطاق:** جرد الإعدادات الموجودة مقابل المواصفات؛ تحديد النواقص الفعلية مثل System Default theme، cache/download/background/privacy preferences إن كانت لازمة وغير موجودة؛ persistence، reset/defaults، validation، language/theme recreation.  
 **الحدود:** لا تضف toggle شكلياً؛ لا تضف إعداداً غير مدعوم بسلوك حقيقي؛ لا تمسح cache أو بيانات المستخدم دون تأكيد.  
 **القبول:** اختبارات persistence/default/migration/RTL/English، CI أخضر.
 
-### AI-026 — Prompt 0: Architecture and quality debt closure
+### AI-026 — Prompt 0: إغلاق ديون المعمارية والجودة
 **الهدف:** إغلاق الدين الهندسي المتبقي من Prompt 0 دون إعادة كتابة شاملة.  
 **النطاق:** تحديد فرص استخراج مستقلة من MainActivity، قياس lint الحالي، إصلاح التحذيرات ذات الأثر العالي فقط، توثيق الحدود المعمارية، إضافة اختبارات للطبقات المستخرجة.  
 **الحدود:** لا refactor واسع، لا تغيير UI stack، لا تغيير applicationId/namespace/signing/OpenList contract، ولا لمس ملفات عليها PR نشط دون تنسيق.  
@@ -107,7 +107,7 @@
 - AI-019/#127: PAUSED بقرار سالم. بعد إعادة التفعيل يجب معالجة findings المسجلة في PR #127 وIssue #77، ثم CI ومراجعة exact HEAD.
 - لا يبدأ AI-020 حتى إغلاق AI-019 بقرار سالم. هذا الاستثناء المحدد يعلو على الانتقال التلقائي العام.
 
-## Reactivation of AI-019 after AI-018 merge — 2026-12-09
+## إعادة تفعيل AI-019 بعد دمج AI-018 — 2026-12-09
 
 - The prior AI-019 pause is superseded by Salem's explicit reactivation in [Issue #77 comment 7550781849](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7550781849).
 - AI-018 / PR #124 is ACCEPTED and merged at `69452b7cb7910d7f64a606de5212f37616b71c10`; main CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS.
@@ -118,17 +118,17 @@
 
 ---
 
-## Additional Ali assignments AI-027 / AI-028 — 2026-12-10
+## مهام إضافية لعلي AI-027 / AI-028 — 2026-12-10
 
 These tasks were assigned separately after AI-026; this block extends the earlier queue without rewriting its historical task sequence.
 
-### AI-027 — Prompt 14: Favorites & Recent database regression tests
+### AI-027 — Prompt 14: اختبارات انحدار قاعدة بيانات المفضلة والأخيرة
 - PR #91, Issue #138, branch ai/ali/prompt-14-favorites-recent.
 - Scope: DB-test-only and report-only; eight Robolectric database tests. No production/schema/OpenList changes.
 - Exact report-bearing HEAD 21e295fd831a8f4a3589cea8ef06617240be3f32; CI #48506354204 SUCCESS. Artifact #16383522420, 3,853,244 bytes, SHA-256 260494e2f8bd04224e741840a0dfbb2a4de55c5b72da69ef93d4535e11c34ad5.
 - Salem's code review is positive. A stale pending-CI sentence remains in the report; Ali must append a dated correction and rerun CI on the new exact report-bearing HEAD. State: UNDER_PRIMARY_REVIEW, not accepted.
 
-### AI-028 — Prompt 1/5: Dashboard and More navigation UI tests
+### AI-028 — Prompt 1/5: اختبارات UI للتنقل في لوحة التحكم والمزيد
 - PR #99, Issue #139, branch ai/ali/prompt-1-5-dashboard-more-ui.
 - Remains CHANGES_REQUIRED on HEAD 60868200c635d63dbeaa20b67e285265f392effb.
 - Required: assert actual compact layout scroll range and perform scroll; add an Activity lifecycle/recreation test or document why it does not apply; make teardown failures observable. Keep test-only/report-only scope and synchronize with current main by normal merge when required.
@@ -138,7 +138,7 @@ These tasks were assigned separately after AI-026; this block extends the earlie
 
 ---
 
-## Current task-state correction — 2026-12-10
+## تصحيح حالة المهمة الحالية — 2026-12-10
 
 - Main: `9f9d9814ebe724eaa01df1dfc320c6437568d034`; post-merge CI #48507248753 SUCCESS.
 - AI-027 / PR #91: report correction HEAD `1c574766e781a303dd864ce5bd367a1ff76a607a`; CI #48508201743 SUCCESS, artifact #16384658309 (3,858,690 bytes; SHA-256 2ac8308b20cebeafe1677af16318b6a7ac6133d501c90d0003843d6fa2f62660). Branch 22 ahead / 2 behind current main. Ali must merge main normally, update exact report/PR metadata and run CI again on synchronized HEAD. Salem code review positive; status UNDER_PRIMARY_REVIEW.
@@ -152,35 +152,35 @@ These tasks were assigned separately after AI-026; this block extends the earlie
 
 ---
 
-## Latest live-state correction — 2026-12-10 (supersedes earlier dated snapshots)
+## أحدث تصحيح للحالة الحية — 2026-12-10 (يحل محل اللقطات المؤرخة السابقة)
 
-### Verified base and main
+### القاعدة وmain الموثقان
 - Current `main`: `9f9d9814ebe724eaa01df1dfc320c6437568d034`.
 - Post-PR-142 main CI #48507248753: SUCCESS (Lint, Unit/Robolectric, Debug APK and Signed Release APK).
 - The entries below are PR-head checks; Signed Release is skipped in Draft PR workflows and is not claimed as passing there.
 
-### Ali — Favorites/Recent and Dashboard/More
+### علي — Favorites/Recent وDashboard/More
 - **AI-027 / PR #91:** synchronized report-bearing HEAD `a6b4d987c663b763bd435c3d89a1fcf05ec4beb0`, 24 commits ahead / 0 behind main. CI #48509430396 SUCCESS on that exact HEAD; Android scope guard, Lint, Unit/Robolectric, Debug APK and artifact upload PASS; Signed Release SKIPPED. Artifact #16385551643 (3,857,925 bytes). Code review is positive and test-only. However, the report still ends with a stale pending-CI statement and does not record this run/artifact. Status **UNDER_PRIMARY_REVIEW** until Ali corrects the report and PR body and CI passes on the resulting final report-bearing HEAD.
 - **AI-028 / PR #99:** synchronized report-bearing HEAD `88e6bae7cb23831c6e4746b7a41bf441e0fdea77`, 30 ahead / 0 behind. CI #48509437529 SUCCESS on exact HEAD; scope guard, Lint, Unit/Robolectric, Debug APK and artifact upload PASS; Signed Release SKIPPED. Artifact #16385234157 (3,869,147 bytes). Actual compact Dashboard/drawer scroll range and scroll interaction, Footer visibility, and observable teardown failures are now covered. Activity pause/resume is covered, but recreation is not; Ali must add recreation coverage or document evidence-based non-applicability. Report/PR metadata also need current run/artifact correction. Status **CHANGES_REQUIRED**.
 - **AI-019 report correction / PR #144:** one documentation file only, HEAD `d2168872d46fc03348855951d3a8065e1a2047df`. CI #48511023694 was IN_PROGRESS at this snapshot. It appends the accepted/merged PR #127 decision and CI evidence without deleting the old historical block. Wait for exact-head CI, then record its outcome and rerun CI on the final report-bearing HEAD if the report changes.
 
-### Khaled — Offline Index and Logs extraction
+### خالد — استخراج الفهرس دون اتصال والسجلات
 - **KH-004 / PR #137:** synchronized HEAD `9e59464f9ef357ef3e8f508ab51363cc9e975d0f`, 14 ahead / 0 behind main. CI #48510909204 SUCCESS on exact HEAD; Lint, Unit/Robolectric, Debug APK and artifact upload PASS; Signed Release SKIPPED. Artifact #16386357729 (3,856,472 bytes). Independent code review is positive: active-scan guard covers Running/Paused/Interrupted including TEMP; deletion checks again inside the SQLite transaction; child rows are removed by run_id; account isolation and bilingual UI are tested. The KH-004 report still records the previous CI/HEAD and PR body still describes INDEXING-only behavior. Khaled must update report and PR body to exact current HEAD/run/artifact and precise active states, then run CI on the final report-bearing HEAD. Status **UNDER_PRIMARY_REVIEW**, not accepted.
 - **KH-003 / PR #136:** still **CHANGES_REQUIRED**, 6 ahead / 9 behind main. Findings remain real query/filter result assertions, IME submit callback, restoring 14dp bottom spacing, and report/PR synchronization. KH-003 and KH-004 both touch MainActivity.kt; Khaled was instructed to pause new KH-003 MainActivity edits until KH-004 is finalized to avoid shared-file overlap. After KH-004 merge, sync current main normally and continue KH-003. No rebase/force-push.
 
-### Salem documentation and historical branches
+### توثيق سالم والفروع التاريخية
 - **PR #143:** docs-only, 14 files, 27 commits at HEAD `a6c863d955a74bba9125daface31e8ba3d9d3f7d`; compare main: 27 ahead / 0 behind. CI #48510065392 SUCCESS on that exact HEAD (scope guard, Lint, Unit/Robolectric, Debug APK/artifact); artifact #16385761060 (3,851,660 bytes). This addendum creates a new docs HEAD, so CI must run again on the final PR head before merge.
 - PR #140 remains 28 ahead / 9 behind; historical PR #134/#135 and branches #71/#83/#113/#122 remain preserved for unique-content reconciliation. Do not merge stale snapshots or delete historical refs.
 - **Prompt 17 remains NOT STARTED.** Physical Android device, live SAF provider, live OpenList, install/upgrade/restore and external-player QA remain **NOT_RUN**.
 
-### Review authority
+### صلاحية المراجعة
 - Green CI is necessary but not sufficient. No code PR is ACCEPTED or MERGED by this status update.
 - Salem retains independent review, acceptance and merge authority. Preserve historical entries; this dated correction is the current operational reference.
 
 
 ---
 
-## Live correction — 2026-12-10 (current operational state)
+## تصحيح مباشر — 2026-12-10 (الحالة التشغيلية الحالية)
 
 - main `9f9d9814ebe724eaa01df1dfc320c6437568d034`; post-merge CI #48507248753 SUCCESS.
 - AI-027/#91: HEAD `a6b4d987c663b763bd435c3d89a1fcf05ec4beb0`; CI #48509430396 SUCCESS; artifact #16385551643. 24 ahead / 0 behind. Code review positive; report/PR metadata still stale, so UNDER_PRIMARY_REVIEW until report correction and exact final-head CI.
@@ -195,7 +195,7 @@ These tasks were assigned separately after AI-026; this block extends the earlie
 
 ---
 
-## Newest live correction — 2026-12-10
+## أحدث تصحيح مباشر — 2026-12-10
 
 - PR #143 previous docs HEAD `ff3e5820c3ff284e4c4d62103b2076ada7c6d1fd`: CI #48512731229 SUCCESS; artifact #16385927932 (3,855,031 bytes; SHA-256 `192637f3ae0bfd6f45fdb9e4d823b6ff049201de8bbaf8bc52bf8fd88eb2da3c`). This correction creates a new docs HEAD requiring fresh CI.
 - AI-021 / PR #145 / Prompt 10: HEAD `f0ea45cca52bba9451fc0519709732a33f730356`; CI #48511982263 SUCCESS; artifact #16387667052 (3,853,126 bytes; SHA-256 `335b501ba5d8203c61e03d4294fb1082f9efa2350975f1db572994051d490921`). Code review positive, test-only, 3 ahead / 0 behind. Report/PR metadata still need exact CI correction and final report-bearing CI. AI-021 report must explain mapping: queue item AI-020 / Prompt 9 is attributed to PR #108 in the report, but PR #108 historically says AI-016 / Prompt 9. Map queue acceptance criteria explicitly; preserve historical IDs; do not silently skip AI-020.
@@ -271,7 +271,7 @@ These tasks were assigned separately after AI-026; this block extends the earlie
 - Prompt 17 NOT STARTED. هاتف فعلي وSAF provider وOpenList live وتشغيل وسائط حقيقية والترقية/الاستعادة على جهاز NOT_RUN/DEFERRED.
 - PR #140/#134/#135/#122/#113/#83/#71 محفوظة ولا تُحذف؛ تتم تسوية المحتوى الفريد لاحقاً.
 
-## AI-022 — Prompt 11 / Account comparison isolation
+## AI-022 — Prompt 11 / عزل مقارنة الحسابات
 
 - PR #147، HEAD 44bd7f8cc6337e01a5eea4446bc0862b26a20cd3، current main af8588652b978bac1f13c7e2c2750d7350774871، 4 ahead / 0 behind.
 - CI #48524030568 SUCCESS: scope guard، Lint، Unit/Robolectric، Debug APK/artifact؛ artifact #16394212570، 3,855,888 bytes؛ Signed Release skipped في PR workflow.

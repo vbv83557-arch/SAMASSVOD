@@ -56,7 +56,7 @@
 
 ---
 
-## Independent verification and CI-causality clarification — 2026-12-13
+## التحقق المستقل وتوضيح سببية CI — 2026-12-13 (Independent verification and CI-causality clarification — 2026-12-13)
 
 This addendum refines the earlier root-cause wording without deleting historical evidence.
 
@@ -72,7 +72,7 @@ This addendum refines the earlier root-cause wording without deleting historical
 
 ---
 
-## Exact report-bearing HEAD verification — 2026-12-13 (append-only)
+## التحقق الدقيق من HEAD الحامل للتقرير — 2026-12-13 (إلحاق فقط) (Exact report-bearing HEAD verification — 2026-12-13 (append-only))
 
 The following evidence supersedes the earlier PR-head references above; historical entries are retained.
 
@@ -124,7 +124,7 @@ This addendum itself creates a new report-bearing HEAD. Therefore the above CI e
 
 ---
 
-## Exact current report-bearing HEAD verification — 2026-12-13 (append-only)
+## التحقق الدقيق من HEAD الحالي الحامل للتقرير — 2026-12-13 (إضافة فقط) (Exact current report-bearing HEAD verification — 2026-12-13 (append-only))
 
 - **Exact HEAD immediately before this supplement:** `6ba647e91ef3cec9752ab58d2ddcc17b92410647`.
 - **Android PR CI:** [#49108733093](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49108733093) — SUCCESS on this exact SHA. Lint, Unit/Robolectric, Debug APK and artifact upload succeeded; Signed Release was SKIPPED as expected for pull_request.

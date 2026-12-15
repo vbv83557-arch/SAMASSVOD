@@ -1,4 +1,4 @@
-# SAMAVOD — Stable Release Signing
+# SAMAVOD — توقيع الإصدار المستقر
 
 ## تصحيح حالي — 2026-12-15 (بوابة التوقيع)
 - ثغرة موثقة: غياب سر توقيع واحد قد يبني APK غير موقع ويُرفع كـ«Signed release» دون فشل، وبلا تحقق بصمة شهادة. إصلاحها (فشل عند غياب أي سر + `apksigner verify` + بصمة متوقعة) مهمة مرحلة 3 قبل أي إصدار.
@@ -8,13 +8,13 @@
 
 This repository accepts a persistent Android release keystore through GitHub Actions secrets. The keystore and passwords must never be committed to Git.
 
-## Important: existing installation
+## مهم: التثبيت الحالي
 
 A newly generated keystore is a new signing identity. It cannot update an already-installed SAMAVOD APK signed with the previous debug certificate. Do not uninstall the current app until you have exported and independently verified a Full Backup. SAMAVOD backups intentionally exclude OpenList access tokens; after a clean install, sign in again and enter the token into the app's secure storage.
 
 The old signing key cannot be reconstructed from an APK certificate. If you later recover the original keystore and passwords, use that instead of generating a new one.
 
-## 1. Generate one permanent keystore
+## 1. إنشاء مخزن مفاتيح دائم واحد
 
 On a trusted computer with JDK `keytool` installed, run:
 
@@ -29,7 +29,7 @@ Choose strong, unique passwords when prompted. Store the keystore and passwords 
 
 Do not upload the keystore to the repository, an issue, a chat, or a public artifact.
 
-## 2. Convert the keystore to Base64
+## 2. تحويل keystore إلى Base64
 
 Linux:
 ```bash
@@ -43,7 +43,7 @@ base64 < samavod-release.jks | tr -d '\\n'
 
 Copy the resulting Base64 string locally. Do not paste it into source files.
 
-## 3. Add four repository Actions secrets
+## 3. إضافة أربعة أسرار Actions للمستودع
 
 Open the repository on GitHub, then **Settings → Secrets and variables → Actions → New repository secret**. Add:
 
@@ -56,7 +56,7 @@ Open the repository on GitHub, then **Settings → Secrets and variables → Act
 
 Never send these values in chat or commit them to Git.
 
-## 4. Build and verify
+## 4. البناء والتحقق
 
 After all four secrets exist, run the Android CI workflow. It continues to build the debug APK and tests; it additionally creates a signed Release APK artifact named `samavod-release-<commit>`.
 

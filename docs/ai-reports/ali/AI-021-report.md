@@ -152,7 +152,7 @@
 - الحالة: **SUBMITTED**.
 
 
-## Current-main reconciliation — 2026-12-10
+## مطابقة main الحالي — 2026-12-10 (Current-main reconciliation — 2026-12-10)
 - Synchronized this task branch with current main `af8588652b978bac1f13c7e2c2750d7350774871` using ordinary merge commit `1d4cca4f8d9ad242a8a65619694de4c1702b6129` (first parent: prior report-bearing HEAD `12b5974355953f145c73a0add34d52114cc2b1b2`; second parent: current main). No rebase or force-push.
 - Verified compare against main: 10 commits ahead / 0 behind; merge base is current main. The only task-owned paths remain the Analytics regression test and this report.
 - Exact-head CI for the new synchronized report-bearing commit is pending; no PASS is claimed for it yet. PR #145 remains Draft/Open/unmerged; Salem retains review and merge authority.

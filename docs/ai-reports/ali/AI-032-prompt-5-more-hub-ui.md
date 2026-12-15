@@ -1,14 +1,14 @@
-# AI-032 — Prompt 5 More Hub UI presentation
+# AI-032 — Prompt 5 عرض UI لمركز المزيد (AI-032 — Prompt 5 More Hub UI presentation)
 
 [ALI → SALEM] **Status: SUBMITTED — implementation isolated; exact-head CI and independent review pending.**
 
-## 1. Task and Prompt
+## 1. المهمة وPrompt (1. Task and Prompt)
 - Task: AI-032.
 - Prompt: 5 — More / More Hub UI presentation and renderer.
 - Assignment: Issue #77 comment [7619058062](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7619058062); availability clarification comment [7619195814](https://github.com/vbv83557-arch/SAMASSVOD/issues/77#issuecomment-7619195814).
 - Repository: `vbv83557-arch/SAMASSVOD`.
 
-## 2. Preflight checks
+## 2. فحوصات ما قبل البدء (2. Preflight checks)
 - Confirmed `main` is exactly `719722c945a7e838eb55bc7cff4f19c31be400a5`; compare `719722c... ` to `main` returned identical (0 ahead / 0 behind).
 - Main CI #1184 / run [48769750152](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48769750152): SUCCESS on that exact main SHA.
 - Read current `AGENTS.md`, `docs/AI_AGENT_START_HERE_AR.md`, `docs/AI_WORK_ASSIGNMENTS.md`, `docs/ALI_AUTONOMOUS_TASK_QUEUE_AR.md`, Prompt specification, roadmap, issue register, execution status and Issue #77 assignment/clarifications.
@@ -17,7 +17,7 @@
 - Confirmed the new branch name did not exist before creation; preserved the unrelated historical `ai/ali/prompt-5-sidedrawer-rtl-fix` branch as instructed.
 - Confirmed no existing AI-032 PR/report existed before this work.
 
-## 3. Scope and implementation
+## 3. النطاق والتنفيذ (3. Scope and implementation)
 - Base: `719722c945a7e838eb55bc7cff4f19c31be400a5`.
 - Branch: `ai/ali/prompt-5-more-hub-ui`.
 - Source/test implementation commits: initial `a6006ffdd08b02bd5b871f5f9bc3dc9aed662f4a`; duplicate-ID policy `44206491b9940c853b0c5ae50ef979567e3a009a`; duplicate-ID regression test `f264bf4bea65ed7dce154491574cc7fb22ad420d`; LTR renderer test `c279a1f3e2d4df896bbb79d6fe935e5b0c4af340` (latest source/test commit).
@@ -29,7 +29,7 @@
 - Empty hub renders a localized empty state without placeholder controls.
 - No static production feature catalogue or fake destination was introduced.
 
-## 4. Changed files — allowlist only
+## 4. الملفات المعدّلة — القائمة المسموحة فقط (4. Changed files — allowlist only)
 1. `app/src/main/java/com/samavod/vod/MoreHubUiPresentation.kt`
 2. `app/src/main/java/com/samavod/vod/MoreHubUiRenderer.kt`
 3. `app/src/test/java/com/samavod/vod/MoreHubUiPresentationTest.kt`
@@ -38,7 +38,7 @@
 
 No changes to `MainActivity.kt`, `Sections.kt`, `SideDrawer.kt`, `SideDrawerNavigation.kt`, KH-017 files, repositories/APIs/database/operations, Gradle, Manifest, application ID, namespace, version or signing.
 
-## 5. Tests and validation
+## 5. الاختبارات والتحقق (5. Tests and validation)
 - Presentation JVM tests: 8 targeted cases (category order/stability, required callback, unavailable filtering/reason, empty state, duplicate-ID rejection without affecting unique entries, Arabic localization, invalid inputs).
 - Renderer Robolectric tests: 10 targeted cases (host callback dispatch, unavailable no-action, category headings/order, empty state/no placeholders, RTL and LTR, long localized text/accessibility, focus/accessibility, invalid unavailable entry).
 - Total targeted test cases: 18.
@@ -46,7 +46,7 @@ No changes to `MainActivity.kt`, `Sections.kt`, `SideDrawer.kt`, `SideDrawerNavi
 - CI #48776527154 on preceding HEAD `c576ec8950819375f163d298082c56bdbe552869` was CANCELLED before test steps; it does not validate this revision. CI #48776691401 on report HEAD `e538e24e2a8b8c39135d7102b1ddb8d3d3ff7056` was also CANCELLED before test steps. Neither run is a test pass. A fresh exact-head CI run is required after this report correction.
 - Physical Android device, live SAF/OpenList, and production navigation integration: NOT_RUN / OUT OF SCOPE (Prompt 17 or separately authorized host integration).
 
-## 6. Branch / PR / commit
+## 6. الفرع / PR / commit (6. Branch / PR / commit)
 - Branch: `ai/ali/prompt-5-more-hub-ui`.
 - PR: [#171 — More Hub UI presentation](https://github.com/vbv83557-arch/SAMASSVOD/pull/171) (Draft/Open).
 - Latest source/test commit: `c279a1f3e2d4df896bbb79d6fe935e5b0c4af340`.
@@ -57,14 +57,14 @@ No changes to `MainActivity.kt`, `Sections.kt`, `SideDrawer.kt`, `SideDrawerNavi
 - AI-032 exact report-bearing CI on the final HEAD after this report correction: PENDING.
 - PR Signed Release job, if skipped under the normal pull_request workflow, will be reported as SKIPPED rather than PASS.
 
-## 8. Risks and remaining work
+## 8. المخاطر والعمل المتبقي (8. Risks and remaining work)
 - This is a presentation/renderer slice only. It does not wire the More destination into the production Activity or modify the existing SideDrawer.
 - KH-017 remains Khaled-owned. This PR does not transfer ownership or claim Prompt 5 is complete.
 - Salem's independent full-diff review and acceptance remain pending.
 - Exact-head CI must pass on the final report-bearing HEAD. Any report update after CI requires another exact-head run.
 - Live device and live-service behavior remain unverified and are not claimed.
 
-## 9. Next step
+## 9. الخطوة التالية (9. Next step)
 PR #171 is already open as Draft. Await Android scope guard/Lint/Unit-Robolectric/Debug APK CI on the exact final report-bearing HEAD; review the result before handoff. No self-approval or merge.
 
 ## مراجعة سالم المستقلة — معالجة CHANGES_REQUIRED — 2026-12-11
@@ -278,7 +278,7 @@ Artifact الناتج من التشغيل نفسه:
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — [BLOCKED] exact-head CI**. PR #171 يبقى Draft/Open؛ لا self-approval ولا merge. قرار المراجعة والقبول والدمج لسالم.
 
 
-## Exact report-bearing HEAD CI retry — 2026-12-12
+## إعادة محاولة CI على HEAD الدقيق الحامل للتقرير — 2026-12-12 (Exact report-bearing HEAD CI retry — 2026-12-12)
 
 [VERIFIED] تم استكمال إعادة محاولة SAMASSVOD_CI run **48964154267 / attempt 2** على source SHA الدقيق `efc96e5234777309ce7bc11b00037e98d5466823` (فرع `ai/ali/prompt-5-more-hub-ui`). سجل التشغيل يثبت checkout للـSHA نفسه عبر `ref` و`git rev-parse` و`EXPECTED_SOURCE_REF`، ثم:
 
@@ -304,7 +304,7 @@ Artifact الناتج من التشغيل نفسه:
 الحالة المرحلية: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ PR #171 يبقى Draft/Open، دون self-approval أو merge. اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى **NOT_RUN**، وSigned Release خارج نطاق relay.
 
 
-## Exact report-bearing HEAD CI closure — 2026-12-12
+## إغلاق CI الدقيق لـHEAD الحامل للتقرير — 2026-12-12 (Exact report-bearing HEAD CI closure — 2026-12-12)
 
 [VERIFIED] تم التحقق من تشغيل SAMASSVOD_CI رقم **48965451766** على report-bearing source HEAD السابق `abb757ebbef3eada23264e7bde325531d5d9355e` لفرع `ai/ali/prompt-5-more-hub-ui`:
 
@@ -448,7 +448,7 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. PR #171 يبقى Draft/Open؛ لا self-approval ولا merge. سالم يحتفظ بالمراجعة والقبول والدمج النهائي.
 
-## Exact final report-bearing HEAD CI — 2026-12-13
+## CI النهائي الدقيق لـHEAD الحامل للتقرير — 2026-12-13 (Exact final report-bearing HEAD CI — 2026-12-13)
 
 [VERIFIED] اكتمل Android CI على exact report-bearing/source HEAD الحالي قبل هذا الملحق:
 
@@ -464,7 +464,7 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 - Signed Release APK: **SKIPPED** for pull_request; not claimed PASS.
 - Run: https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49091219173
 
-### Debug APK artifact — same run and source SHA
+### ملف APK الناتج للتصحيح — نفس التشغيل وSHA المصدر (Debug APK artifact — same run and source SHA)
 - Artifact ID: **16665934000**.
 - Name: `samavod-debug-2c45e0769fa4e0e27f521269b9e6da3ab59900c4`.
 - Size: **3,979,207 bytes**.
@@ -476,7 +476,7 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. PR #171 remains Draft/Open. No self-approval or merge; independent review and merge authority remain with Salem. Physical-device, live SAF/OpenList, playback, install/upgrade/restore remain **NOT_RUN**; Signed Release remains **SKIPPED** for this workflow.
 
-## Independent review scope correction — 2026-12-13
+## تصحيح نطاق المراجعة المستقلة — 2026-12-13 (Independent review scope correction — 2026-12-13)
 
 [VERIFIED] تم تنفيذ ملاحظة سالم على PR #171 بإزالة تغيير Workflow غير المصرح به بالكامل من فرق PR:
 
@@ -496,7 +496,7 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**؛ finding النطاق عولج في الفرع، وقرار المراجعة النهائي لسالم. PR #171 يبقى Draft/Open؛ لا self-approval ولا merge.
 
-## CI startup retry after scope correction — 2026-12-13
+## إعادة محاولة بدء CI بعد تصحيح النطاق — 2026-12-13 (CI startup retry after scope correction — 2026-12-13)
 
 [VERIFIED] أُنشئ Android CI run **49092221496** على report-bearing HEAD `40f03f6124bbf73ca8479c4271b04455c2a2332a` بعد إزالة ملف Workflow من PR. انتهى التشغيل بحالة **startup_failure** قبل إنشاء أي Job؛ endpoint الخاص بالـrun يعيد `jobs: []`. لذلك لا توجد نتيجة Lint أو Unit/Robolectric أو APK يمكن تسجيلها، ولا أتعامل مع startup_failure كفشل اختبار كود أو PASS.
 
@@ -509,7 +509,7 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. نطاق الملفات المصحح يقتصر على ملفات AI-032 الخمسة؛ سالم يملك قرار المراجعة والقبول والدمج.
 
-## External CI workflow blocker after scope cleanup — 2026-12-13
+## عائق سير عمل CI الخارجي بعد تنظيف النطاق — 2026-12-13 (External CI workflow blocker after scope cleanup — 2026-12-13)
 
 [VERIFIED] أُعيد تشغيل Android CI بعد تصحيح النطاق، لكن GitHub أنهى run **49092313367** بحالة **startup_failure** قبل إنشاء أي Job (`jobs=[]`) على report-bearing HEAD السابق `1ffbb32355b8b8307e579ffee14b8d03dc918ac8`. لا توجد خطوات build/test ولا Artifact في هذا التشغيل؛ لا أسجل PASS أو فشل اختبار تطبيق.
 
@@ -521,7 +521,7 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — CI BLOCKED BY EXTERNAL WORKFLOW STARTUP**. لا تعديل على Workflow سالم، ولا self-approval أو merge. بعد توفر workflow صالح من مالكه، يجب تشغيل Android CI على أحدث report-bearing HEAD exact ومطابقة النتيجة والـArtifact قبل اعتبار بوابة CI مغلقة.
 
 
-## Exact-head CI recheck and historical artifact reconciliation — 2026-12-13
+## إعادة فحص CI للرأس الدقيق وتسوية العناصر المنتجة التاريخية — 2026-12-13 (Exact-head CI recheck and historical artifact reconciliation — 2026-12-13)
 
 [VERIFIED] تمت إعادة مطابقة سجل CI التاريخي واختبار UNAVAILABLE مع GitHub Actions:
 
@@ -540,7 +540,7 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED BY SALEM-OWNED WORKFLOW REPAIR**. لا self-approval ولا merge. اختبارات الجهاز الفعلي وSAF/OpenList live وplayback وinstall/upgrade/restore تبقى **NOT_RUN** حتى Prompt 17.
 
 
-## Exact report-bearing HEAD CI attempt after artifact reconciliation — 2026-12-13
+## محاولة CI الدقيقة لـ HEAD الحامل للتقرير بعد تسوية العناصر المنتجة — 2026-12-13 (Exact report-bearing HEAD CI attempt after artifact reconciliation — 2026-12-13)
 
 [VERIFIED] Android CI run **#49092780900** was created for report-bearing HEAD `a840a11072a7814542736d0eef77dbb1596446d6` and ended **startup_failure** before any job was created. Jobs API returned an empty list; no Lint, Unit/Robolectric, Debug build, or Artifact exists for this run. This is not an application test failure.
 
@@ -574,7 +574,7 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 
 
 
-## Salem review follow-up — exact current report HEAD reconciliation (2026-12-13)
+## متابعة مراجعة سالم — مطابقة HEAD الدقيق الحالي للتقرير (2026-12-13) (Salem review follow-up — exact current report HEAD reconciliation (2026-12-13))
 
 [VERIFIED] استجابةً لملاحظة سالم في Issue #77 comment بتاريخ 2026-12-13، تمت مطابقة سجل التقرير مع حالة PR وGitHub Actions الحالية:
 
@@ -592,7 +592,7 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW**. سالم وحده يملك قرار القبول والدمج؛ لا self-approval ولا merge. اختبارات الهاتف الفعلي وSAF/OpenList الحي وplayback وinstall/upgrade/restore تبقى **NOT_RUN** حتى Prompt 17.
 
 
-## Exact report-bearing predecessor CI and artifact reconciliation — 2026-12-13
+## مطابقة CI والملف الناتج عند السلف الدقيق الحامل للتقرير — 2026-12-13 (Exact report-bearing predecessor CI and artifact reconciliation — 2026-12-13)
 
 [VERIFIED] The report-bearing HEAD immediately before this addendum, `d9566f1ae2643dc3acf1915030f4f08ab1bdeb24`, completed Android CI successfully:
 
@@ -608,7 +608,7 @@ Artifact المرتبط بالتشغيل الناجح والمحاولة الث�
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW**. No self-approval or merge. Prompt 17 real-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
 
 
-## Exact report-bearing HEAD Android CI failure and bounded retry — 2026-12-13
+## فشل Android CI عند HEAD الدقيق الحامل للتقرير وإعادة محاولة محدودة — 2026-12-13 (Exact report-bearing HEAD Android CI failure and bounded retry — 2026-12-13)
 
 [VERIFIED] Android CI [run #49100061355](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49100061355) was triggered on exact report-bearing/source HEAD `507c4c76df19291b725814cdb9a5e17c8b52f1cb`, branch `ai/ali/prompt-5-more-hub-ui`. The initial attempt and the bounded job-only retry both ended **FAILURE** in `:app:testDebugUnitTest`.
 
@@ -630,7 +630,7 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED BY REPOSITORY-WIDE ROBOLE
 
 
 
-## Exact report-bearing HEAD CI reconciliation — 2026-12-13
+## مطابقة CI عند HEAD الدقيق الحامل للتقرير — 2026-12-13 (Exact report-bearing HEAD CI reconciliation — 2026-12-13)
 
 [VERIFIED] The report-bearing predecessor HEAD `60da14a839a51d522a8b9154fc28ab2ccf34f902` completed Android CI successfully:
 
@@ -647,7 +647,7 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW**. Salem retains independent review, 
 
 
 
-## Final exact report-bearing HEAD CI — 2026-12-13
+## CI النهائي عند HEAD الدقيق الحامل للتقرير — 2026-12-13 (Final exact report-bearing HEAD CI — 2026-12-13)
 
 [VERIFIED] Android CI #49101246579 completed **SUCCESS** on exact report-bearing HEAD `c4d099e0f42d0ade891409f19c9acafe218d3846` (event `pull_request`, branch `ai/ali/prompt-5-more-hub-ui`).
 
@@ -660,7 +660,7 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW**. Salem retains independent review, 
 
 
 
-## Report HEAD reconciliation — correction
+## مطابقة HEAD التقرير — تصحيح (Report HEAD reconciliation — correction)
 
 The preceding section's CI #49101246579 and artifact #16670712377 are valid and verified for exact HEAD `c4d099e0f42d0ade891409f19c9acafe218d3846`, not for the later report commit. The report was subsequently updated, producing report-bearing HEAD `f7c6d7b6bcacbf005b71da45fad36eeefa13af7e`. Therefore the preceding sentence calling c4d099e0... the "final exact report-bearing HEAD" and saying no later report mutation occurred is superseded by this correction.
 
@@ -669,7 +669,7 @@ The preceding section's CI #49101246579 and artifact #16670712377 are valid and 
 No claim of final exact-HEAD CI is made in this correction. Signed Release remains skipped on pull_request; Prompt 17 physical-device/live integration checks remain NOT_RUN.
 
 
-## Salem review remediation — remove unrelated workflow diff — 2026-12-13
+## معالجة مراجعة سالم — إزالة فرق سير العمل غير ذي الصلة — 2026-12-13 (Salem review remediation — remove unrelated workflow diff — 2026-12-13)
 
 [VERIFIED] Salem's review finding was reproduced against PR #171's actual base SHA `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23`: `.github/workflows/android-ci.yml` was an effective sixth changed file. The branch version pinned external Actions, including the `gradle/actions/setup-gradle` SHA identified by Salem as nonexistent upstream. This workflow change is unrelated to AI-032 and outside Ali's ownership.
 
@@ -682,7 +682,7 @@ No claim of final exact-HEAD CI is made in this correction. Signed Release remai
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact-head CI pending after scope remediation**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
 
 
-## Exact report-bearing HEAD CI after workflow-scope remediation — 2026-12-13
+## CI على HEAD الدقيق الحامل للتقرير بعد معالجة نطاق سير العمل — 2026-12-13 (Exact report-bearing HEAD CI after workflow-scope remediation — 2026-12-13)
 
 [VERIFIED] After restoring `.github/workflows/android-ci.yml` to the PR-base blob and confirming the effective diff contains only the five AI-032 files, Android CI run #49102415342 was created for exact report-bearing HEAD `01cc4204c885613de0d9fe3d9dc993599c57f739` (event `pull_request`, branch `ai/ali/prompt-5-more-hub-ui`, PR #171).
 
@@ -695,7 +695,7 @@ This report addendum creates a new report-bearing HEAD; Android CI must be obser
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by exact-head GitHub Actions startup_failure**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
 
 
-## Second exact-head Actions startup failure — 2026-12-13
+## فشل بدء Actions الثاني للـHEAD الدقيق — 2026-12-13 (Second exact-head Actions startup failure — 2026-12-13)
 
 [VERIFIED] Android CI run #49102479351 was triggered for exact report-bearing HEAD `efca66639c84766096d15da5e5fb0c8ae7a72efd` (pull_request event, PR #171). GitHub reports conclusion `startup_failure`; the run has zero jobs and zero artifacts. The workflow did not reach checkout, scope guard, lint, unit/Robolectric tests, Debug APK packaging, or artifact upload.
 
@@ -706,7 +706,7 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by exact-head GitHub Acti
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by repeated GitHub Actions startup_failure before job creation**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
 
 
-## Third exact-head GitHub Actions startup failure — 2026-12-13
+## فشل بدء GitHub Actions الثالث على HEAD الدقيق — 2026-12-13 (Third exact-head GitHub Actions startup failure — 2026-12-13)
 
 [VERIFIED] Android CI run #49102531877 was created for exact report-bearing/source HEAD `35d8c83a18d5d1afefeb937490493adc6c465989` (event `pull_request`, branch `ai/ali/prompt-5-more-hub-ui`). GitHub reports `status=completed`, `conclusion=startup_failure`, and `run_attempt=1`.
 
@@ -717,7 +717,7 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by repeated GitHub Action
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by three repeated exact-head GitHub Actions startup failures before job creation**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
 
 
-## Fourth exact-head GitHub Actions startup failure — 2026-12-13
+## فشل بدء GitHub Actions الرابع عند exact-head — 2026-12-13 (Fourth exact-head GitHub Actions startup failure — 2026-12-13)
 
 [VERIFIED] Android CI run #49102614373 was triggered for exact report-bearing/source HEAD `57788fbccc5520d3833aa913fe29a5d9301d85c6` (event `pull_request`, branch `ai/ali/prompt-5-more-hub-ui`). GitHub reports conclusion `startup_failure`; workflow run metadata shows zero jobs and the artifact listing is empty.
 
@@ -728,7 +728,7 @@ The current report update will itself create a new report-bearing HEAD. Because 
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED by repeated GitHub Actions startup_failure before job creation**. Salem retains independent review, acceptance and merge authority. No self-approval or merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
 
 
-## Root-cause confirmation and workflow ownership handoff — 2026-12-13
+## تأكيد السبب الجذري وتسليم ملكية سير العمل — 2026-12-13 (Root-cause confirmation and workflow ownership handoff — 2026-12-13)
 
 [VERIFIED] Salem's review comment on PR #171 (comment #7671266367) identifies the shared Android workflow's action pinning policy as the reason GitHub rejects workflow startup before job creation. I independently fetched `.github/workflows/android-ci.yml` at AI-032 HEAD `5f5d5025df783874b3022c8ce750f452da715ac2` and compared it with main. The exact branch file contains full commit pins for `actions/checkout`, `actions/setup-java`, and `actions/upload-artifact`; the Gradle action is pinned to the 40-character value `0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d`, but Salem's PR #190 report documents that this commit is not resolvable in upstream `gradle/actions`. Thus, for the exact AI-032 branch content I inspected, the actionable invalid reference is the Gradle action SHA. Salem's comment lists four `@v4` tags; that list does not match the file content returned for this exact branch HEAD, so I am recording the directly verified file content rather than copying the differing tag list.
 
@@ -767,7 +767,7 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED pending Salem-owned PR #1
 الحالة: **SUBMITTED / UNDER_PRIMARY_REVIEW — exact-head CI بعد مزامنة main قيد الانتظار**. لا self-approval ولا merge. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks تبقى **NOT_RUN**.
 
 
-## Exact report-bearing HEAD validation after main sync — 2026-12-13
+## التحقق الدقيق من HEAD الحامل للتقرير بعد مزامنة main — 2026-12-13 (Exact report-bearing HEAD validation after main sync — 2026-12-13)
 
 [VERIFIED] The current report-bearing HEAD before this addendum was `07fd22f8e5ac2814ded7ebea10f653d0c9b03b8e`, with PR base/main merge SHA `b7b1e70d73ba2af383fd479cef593a0d83f70a2a`. The effective PR diff contains exactly the five AI-032 allowlisted files; the shared Android workflow is inherited from main and is not an AI-032 change.
 
@@ -789,7 +789,7 @@ Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — BLOCKED pending Salem-owned PR #1
 Status: **SUBMITTED / UNDER_PRIMARY_REVIEW — predecessor exact-head PR CI verified; final report-bearing HEAD CI pending**. No self-approval or merge. Salem retains independent review, acceptance and merge authority. Prompt 17 physical-device/live SAF/OpenList/playback/install-upgrade/restore checks remain **NOT_RUN**.
 
 
-## Final report-bearing HEAD CI reconciliation — 2026-12-13
+## مطابقة CI النهائية على HEAD الحامل للتقرير — 2026-12-13 (Final report-bearing HEAD CI reconciliation — 2026-12-13)
 
 [VERIFIED] The report-bearing HEAD is `fe5ed3b1e127c07cace99dace20a3048c83a1661` (branch `ai/ali/prompt-5-more-hub-ui`, PR #171), based on main `b7b1e70d73ba2af383fd479cef593a0d83f70a2a`. Compare reports **64 ahead / 0 behind**. The PR diff is exactly the five AI-032 allowlisted files; no workflow, MainActivity, or other-owner file is changed.
 
