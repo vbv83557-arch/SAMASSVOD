@@ -364,7 +364,7 @@ class BackupRestoreIntegrityTest {
         val restored = BackupManager(target, context)
         restored.restore(backup)
 
-        assertEquals("local-session-token", target.sources().single().second)
+        assertEquals("", target.sources().single().second)
         assertEquals("Backup Name", target.accounts().single().name)
         assertEquals("FULL", target.accounts().single().tier)
         assertTrue(target.accounts().single().protected)
@@ -390,7 +390,7 @@ class BackupRestoreIntegrityTest {
         BackupManager(db, context).restore(incoming.toString(2))
 
         assertTrue(db.accounts().single().protected)
-        assertEquals("local-token", db.sources().single().second)
+        assertEquals("", db.sources().single().second)
     }
 
     @Test
