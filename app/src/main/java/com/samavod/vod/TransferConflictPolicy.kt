@@ -55,3 +55,38 @@ internal object TransferConflictPolicy {
         }
     }
 }
+
+/**
+ * Sequential auto-rename planning for conflict resolution (Prompt 13, item 113).
+ * Pure and deterministic: never mutates destinations, only proposes names.
+ */
+internal object TransferRenamePlanner {
+    /** First free "name (n).ext" variant, case-insensitive against [taken]. */
+    fun suggestAvailableName(currentName: String, taken: Set<String>): String {
+        val trimmed = currentName.trim()
+        require(RemoteRenamePolicy.isSafeSegment(trimmed)) { "Unsafe name" }
+        val takenLower = taken.map { it.lowercase() }.toSet()
+        if (trimmed.lowercase() !in takenLower) return trimmed
+        val dot = trimmed.lastIndexOf('.')
+        val base: String
+        val ext: String
+        if (dot > 0) { base = trimmed.substring(0, dot); ext = trimmed.substring(dot) }
+        else { base = trimmed; ext = "" }
+        var n = 1
+        while (true) {
+            val candidate = "$base ($n)$ext"
+            if (candidate.lowercase() !in takenLower && RemoteRenamePolicy.isSafeSegment(candidate)) return candidate
+            n++
+        }
+    }
+
+    /** Plan unique target names for a batch, reserving each planned name. */
+    fun planBatchNames(names: List<String>, destinationNames: Set<String>): List<String> {
+        val taken = destinationNames.toMutableSet()
+        return names.map { name ->
+            val planned = suggestAvailableName(name, taken)
+            taken += planned
+            planned
+        }
+    }
+}
