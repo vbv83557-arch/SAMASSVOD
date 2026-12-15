@@ -8,5 +8,5 @@ class AccountRepository(private val db:ScanDatabase,private val vault:SecureStor
     }
     fun token(account:AccountProfile)=vault.get(account.tokenKey).orEmpty()
     fun activate(account:AccountProfile){db.activateAccount(account.baseUrl)}
-    fun remove(account:AccountProfile):Boolean{val removed=db.removeAccount(account.baseUrl);if(removed)try{vault.put(account.tokenKey,"")}catch(_:Exception){};return removed}
+    fun remove(account:AccountProfile):Boolean{val removed=db.removeAccount(account.baseUrl);if(removed)try{vault.remove(account.tokenKey)}catch(_:Exception){};return removed}
 }
