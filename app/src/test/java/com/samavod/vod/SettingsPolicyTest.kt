@@ -42,6 +42,46 @@ class SettingsPolicyTest {
         assertEquals("name",SettingsPolicy.sortOrder(null))
     }
 
+    @Test fun storedStringsAreTrimmedAndCaseNormalized() {
+        assertEquals(ThemeMode.SYSTEM,ThemeMode.parse(" SYSTEM ",legacyDark=false))
+        assertEquals("en",SettingsPolicy.language(" EN "))
+        assertEquals("date",SettingsPolicy.sortOrder(" DATE "))
+    }
+
+    @Test fun dateAndDownloadPoliciesRejectUnsupportedValues() {
+        assertEquals(DateFormatPreference.ISO,SettingsPolicy.dateFormat(" ISO "))
+        assertEquals(DateFormatPreference.RELATIVE,SettingsPolicy.dateFormat("relative"))
+        assertEquals(DateFormatPreference.SYSTEM,SettingsPolicy.dateFormat("dd/MM/yyyy"))
+        assertEquals(DateFormatPreference.SYSTEM,SettingsPolicy.dateFormat(null))
+        assertEquals(DownloadNetworkPolicy.UNMETERED_ONLY,
+            SettingsPolicy.downloadNetworkPolicy("UNMETERED_ONLY"))
+        assertEquals(DownloadNetworkPolicy.ANY,SettingsPolicy.downloadNetworkPolicy("wifi"))
+        assertEquals(DownloadNetworkPolicy.ANY,SettingsPolicy.downloadNetworkPolicy(null))
+    }
+
+    @Test fun cacheAndBackgroundIntervalsAreBoundedToSupportedValues() {
+        assertEquals(1,SettingsPolicy.cacheTtlMinutes(0))
+        assertEquals(2,SettingsPolicy.cacheTtlMinutes(2))
+        assertEquals(24*60,SettingsPolicy.cacheTtlMinutes(Int.MAX_VALUE))
+        assertEquals(60_000L,SettingsPolicy.cacheTtlMillis(Long.MIN_VALUE))
+        assertEquals(24L*60*60*1000,SettingsPolicy.cacheTtlMillis(Long.MAX_VALUE))
+        assertEquals(0L,SettingsPolicy.scheduledBackupIntervalMillis(123L))
+        assertEquals(SettingsPolicy.DAILY_BACKUP_INTERVAL_MILLIS,
+            SettingsPolicy.scheduledBackupIntervalMillis(SettingsPolicy.DAILY_BACKUP_INTERVAL_MILLIS))
+        assertEquals(SettingsPolicy.WEEKLY_BACKUP_INTERVAL_MILLIS,
+            SettingsPolicy.scheduledBackupIntervalMillis(SettingsPolicy.WEEKLY_BACKUP_INTERVAL_MILLIS))
+    }
+
+    @Test fun operationNotificationCategoriesRespectMasterSwitch() {
+        assertFalse(SettingsPolicy.shouldNotifyOperation("Completed",false,true,true,true))
+        assertTrue(SettingsPolicy.shouldNotifyOperation("Running",true,true,false,false))
+        assertFalse(SettingsPolicy.shouldNotifyOperation("Paused",true,false,true,true))
+        assertTrue(SettingsPolicy.shouldNotifyOperation("Completed",true,false,true,false))
+        assertTrue(SettingsPolicy.shouldNotifyOperation("Cancelled",true,false,true,false))
+        assertFalse(SettingsPolicy.shouldNotifyOperation("Failed",true,true,true,false))
+        assertTrue(SettingsPolicy.shouldNotifyOperation("Failed",true,false,false,true))
+    }
+
     @Test fun systemThemeReadsAndroidUiMode() {
         assertTrue(SettingsPolicy.isSystemDark(0x20))
         assertFalse(SettingsPolicy.isSystemDark(0x10))

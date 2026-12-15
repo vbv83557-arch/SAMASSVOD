@@ -15,6 +15,14 @@ class RemoteEntrySorterTest {
             RemoteEntrySorter.sort(input, "name", true).map { it.name })
     }
 
+    @Test fun foldersFirstCanBeDisabledWithoutChangingDefault() {
+        val input = listOf(entry("z-folder", true), entry("a.mp4"), entry("m-folder", true))
+        assertEquals(listOf("m-folder", "z-folder", "a.mp4"),
+            RemoteEntrySorter.sort(input, "name", false).map { it.name })
+        assertEquals(listOf("a.mp4", "m-folder", "z-folder"),
+            RemoteEntrySorter.sort(input, "name", false, foldersFirst = false).map { it.name })
+    }
+
     @Test fun appliesSizeSortToDirectoriesAndFiles() {
         val input = listOf(entry("small", true, 2), entry("large", true, 9),
             entry("file-small", size = 1), entry("file-large", size = 8))

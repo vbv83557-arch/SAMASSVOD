@@ -39,6 +39,19 @@ class SettingsRepositoryTest {
         assertTrue(settings.showFileSize)
         assertTrue(settings.showFileModified)
         assertFalse(settings.operationNotifications)
+        assertEquals(DateFormatPreference.SYSTEM, settings.dateFormat)
+        assertTrue(settings.foldersFirst)
+        assertTrue(settings.cacheEnabled)
+        assertEquals(2, settings.cacheTtlMinutes)
+        assertEquals(DownloadNetworkPolicy.ANY, settings.downloadNetworkPolicy)
+        assertTrue(settings.operationNotificationProgress)
+        assertTrue(settings.operationNotificationCompletion)
+        assertTrue(settings.operationNotificationFailure)
+        assertEquals(0L, settings.scheduledBackupIntervalMillis)
+        assertFalse(settings.autoBackupAfterFullScan)
+        assertTrue(settings.recentHistoryEnabled)
+        assertTrue(settings.diagnosticLoggingEnabled)
+        assertTrue(settings.confirmBeforeDelete)
     }
 
     @Test fun legacyDarkPreferenceIsUsedUntilThemeModeIsSelected() {
@@ -61,6 +74,18 @@ class SettingsRepositoryTest {
         repository.setShowFileSize(false)
         repository.setShowFileModified(false)
         repository.setOperationNotifications(true)
+        repository.setDateFormat(DateFormatPreference.RELATIVE)
+        repository.setFoldersFirst(false)
+        repository.setCacheEnabled(false)
+        repository.setCacheTtlMinutes(999_999)
+        repository.setDownloadNetworkPolicy(DownloadNetworkPolicy.UNMETERED_ONLY)
+        repository.setOperationNotificationProgress(false)
+        repository.setOperationNotificationCompletion(false)
+        repository.setOperationNotificationFailure(false)
+        repository.setAutoBackupAfterFullScan(true)
+        repository.setRecentHistoryEnabled(false)
+        repository.setDiagnosticLoggingEnabled(false)
+        repository.setConfirmBeforeDelete(false)
 
         // A fresh repository instance models a new Activity reading persisted preferences.
         val settings = SettingsRepository(context).read()
@@ -77,6 +102,18 @@ class SettingsRepositoryTest {
         assertFalse(settings.showFileSize)
         assertFalse(settings.showFileModified)
         assertTrue(settings.operationNotifications)
+        assertEquals(DateFormatPreference.RELATIVE, settings.dateFormat)
+        assertFalse(settings.foldersFirst)
+        assertFalse(settings.cacheEnabled)
+        assertEquals(24*60, settings.cacheTtlMinutes)
+        assertEquals(DownloadNetworkPolicy.UNMETERED_ONLY, settings.downloadNetworkPolicy)
+        assertFalse(settings.operationNotificationProgress)
+        assertFalse(settings.operationNotificationCompletion)
+        assertFalse(settings.operationNotificationFailure)
+        assertTrue(settings.autoBackupAfterFullScan)
+        assertFalse(settings.recentHistoryEnabled)
+        assertFalse(settings.diagnosticLoggingEnabled)
+        assertFalse(settings.confirmBeforeDelete)
         assertTrue(prefs.getBoolean(SettingsRepository.KEY_DARK, false))
     }
 
@@ -89,6 +126,10 @@ class SettingsRepositoryTest {
             .putFloat(SettingsRepository.KEY_ICON_SCALE, Float.POSITIVE_INFINITY)
             .putInt(SettingsRepository.KEY_PAGE_SIZE, 500)
             .putString(SettingsRepository.KEY_SORT_ORDER, "unsupported")
+            .putString(SettingsRepository.KEY_DATE_FORMAT, "unsupported")
+            .putInt(SettingsRepository.KEY_CACHE_TTL_MINUTES, -5)
+            .putString(SettingsRepository.KEY_DOWNLOAD_NETWORK_POLICY, "unsupported")
+            .putLong(SettingsRepository.KEY_SCHEDULED_BACKUP_INTERVAL, 123L)
             .commit()
 
         val settings = SettingsRepository(context).read()
@@ -98,5 +139,47 @@ class SettingsRepositoryTest {
         assertEquals(1f, settings.iconScale, 0f)
         assertEquals(200, settings.pageSize)
         assertEquals("name", settings.sortOrder)
+        assertEquals(DateFormatPreference.SYSTEM, settings.dateFormat)
+        assertEquals(1, settings.cacheTtlMinutes)
+        assertEquals(DownloadNetworkPolicy.ANY, settings.downloadNetworkPolicy)
+        assertEquals(0L, settings.scheduledBackupIntervalMillis)
+    }
+
+    @Test fun wrongTypedPersistedValuesFallBackInsteadOfThrowing() {
+        // SharedPreferences typed getters throw ClassCastException for these;
+        // the repository must treat corruption as "use the safe default".
+        prefs.edit()
+            .putInt(SettingsRepository.KEY_THEME_MODE, 3)
+            .putString(SettingsRepository.KEY_DARK, "yes")
+            .putBoolean(SettingsRepository.KEY_LANGUAGE, true)
+            .putString(SettingsRepository.KEY_TEXT_SCALE, "large")
+            .putString(SettingsRepository.KEY_PAGE_SIZE, "many")
+            .putString(SettingsRepository.KEY_ANIMATIONS, "on")
+            .putString(SettingsRepository.KEY_CACHE_TTL_MINUTES, "forever")
+            .putString(SettingsRepository.KEY_SCHEDULED_BACKUP_INTERVAL, "daily")
+            .commit()
+
+        val settings = SettingsRepository(context).read()
+        assertEquals(ThemeMode.DARK, settings.themeMode)
+        assertEquals("ar", settings.language)
+        assertEquals(1f, settings.textScale, 0f)
+        assertEquals(100, settings.pageSize)
+        assertTrue(settings.animationsEnabled)
+        assertEquals(2, settings.cacheTtlMinutes)
+        assertEquals(0L, settings.scheduledBackupIntervalMillis)
+    }
+
+    @Test fun numericValuesStoredAsAnotherNumberTypeAreCoerced() {
+        prefs.edit()
+            .putLong(SettingsRepository.KEY_PAGE_SIZE, 150L)
+            .putInt(SettingsRepository.KEY_SCHEDULED_BACKUP_INTERVAL,
+                SettingsPolicy.DAILY_BACKUP_INTERVAL_MILLIS.toInt())
+            .commit()
+        // The daily interval (86,400,000 ms) fits in an Int, so numeric
+        // coercion must recover it exactly rather than disabling it.
+        val settings = SettingsRepository(context).read()
+        assertEquals(150, settings.pageSize)
+        assertEquals(SettingsPolicy.DAILY_BACKUP_INTERVAL_MILLIS,
+            settings.scheduledBackupIntervalMillis)
     }
 }
