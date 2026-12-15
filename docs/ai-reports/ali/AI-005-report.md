@@ -154,7 +154,7 @@
 - **حالة التقرير: `SUBMITTED` فقط** — بانتظار مراجعة سالم وقراره. لا يبدأ Prompt 17 ولا تُعتمد المهمة ذاتياً من علي.
 
 
-## Current-main reconciliation addendum — 2026-12-08
+## ملحق مطابقة main الحالي — 2026-12-08 (Current-main reconciliation addendum — 2026-12-08)
 
 The current-main integration branch is based on `37cc5d06b3c53fda67fa376aaf438b93b57763ed`, not the older PR #80 base. During reconciliation, current main was found to contain an existing automatic-backup-after-full-scan flow and its user-facing control in the Backup & restore screen. That behavior is preserved in the integration; the Settings page does not duplicate the control. No removal of the existing automatic-backup flow is included in the current-main port.
 

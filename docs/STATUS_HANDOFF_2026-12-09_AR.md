@@ -124,7 +124,7 @@
 - #122/#113/#83/#71: محفوظة ومفتوحة حتى مقارنة المحتوى التاريخي؛ تم حفظ خطة #113 وأرشيف #83 في main.
 - لا ادعاء باختبار هاتف أو SAF حي أو OpenList حي.
 
-## Handoff update after AI-018 merge — 2026-12-09
+## تحديث التسليم بعد دمج AI-018 — 2026-12-09
 
 - Current main: `69452b7cb7910d7f64a606de5212f37616b71c10`; CI [48300036401](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48300036401) SUCCESS with Lint, Unit/Robolectric, Debug and signed Release artifacts.
 - AI-018 / PR #124 ACCEPTED and merged. Exact report-bearing PR HEAD `b23b014d110c5b220b1ccb02c39f741a449529f1`; CI [48298139712](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48298139712) SUCCESS.

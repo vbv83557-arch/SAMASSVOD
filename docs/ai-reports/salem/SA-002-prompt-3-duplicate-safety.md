@@ -1,4 +1,4 @@
-# SA-002 — Prompt 3: Duplicate cleanup safety
+# SA-002 — Prompt 3: سلامة تنظيف التكرارات (SA-002 — Prompt 3: Duplicate cleanup safety)
 
 ## الحالة
 UNDER_PRIMARY_REVIEW — الكود وCI على رأس التنفيذ متحققان؛ لا دمج قبل CI على report-bearing HEAD والمراجعة النهائية.
@@ -45,14 +45,14 @@ UNDER_PRIMARY_REVIEW — الكود وCI على رأس التنفيذ متحقق
 
 [VERIFIED] تم تنفيذ التغييرات التالية على الفرع المخصص:
 
-### Local duplicate cleanup
+### تنظيف التكرارات المحلية (Local duplicate cleanup)
 - أضيفت `LocalDuplicateCleanupPlan` لتقسيم المحدد إلى deletable / retained / stale؛ أي URI لم يعد ضمن مجموعة Hash مكررة حالية لا يدخل خطة الحذف.
 - أضيف `DuplicateCleanupEngine.removeDuplicates` منفصل عن الحذف العام في Library.
 - قبل كل حذف، يعاد بناء مجموعات المكررات ويُتحقق من وجود مستند SAF عبر `FileOps.exists`. عند تعذر التحقق أو تغير المجموعة يتم التجاوز؛ لا يستمر الحذف اعتماداً على selection قديمة.
 - النتيجة مفصلة إلى deleted / failed / skipped / retained، وتظهر المسارات/URIs الكاملة في شاشة النتائج.
 - بطاقات المكررات المحلية تعرض URI الكامل، وحوار التأكيد يسرد العناصر المحددة والنسخ المحتفظ بها والعناصر stale.
 
-### Cloud duplicate cleanup
+### تنظيف التكرارات السحابية (Cloud duplicate cleanup)
 - مجموعات المجلدات المبنية على تطابق الاسم فقط أصبحت review-only: لا تدخل في `olderKeys` أو deletable plan، ومربعات تحديدها معطلة.
 - أضيف `matchesSnapshot` للتحقق من path/type/size/modified/hash قبل الحذف.
 - حوار التأكيد يعرض المسارات الكاملة للحذف والاحتفاظ.
@@ -87,14 +87,14 @@ UNDER_PRIMARY_REVIEW — الكود وCI على رأس التنفيذ متحقق
 
 [VERIFIED] أُغلقت فجوات إضافية أثناء المراجعة المستقلة:
 
-### Local safety
+### السلامة المحلية (Local safety)
 - خطة التنظيف تعرض كل النسخ غير المحددة التي ستبقى، وليس نسخة واحدة فقط.
 - أصبح DuplicateCleanupEngine قابلاً للاختبار بحقن مصادر المجموعات والعناصر ودوال التحقق والحذف، مع بقاء constructor الإنتاجي موصولاً بـ ScanDatabase وFileOps.
 - إعادة التحقق من مجموعة Hash ووجود SAF تتم قبل كل حذف. أي URI لا يعود ضمن مجموعة مكررات قابلة للتحقق يُسجل skipped.
 - زر التحديد التلقائي لا يختار ملفات بوصفها أقدم إذا كانت أوقات التعديل مجهولة أو متساوية؛ يتطلب تواريخ موجبة قابلة للمقارنة ووجود عنصر أقدم فعلياً.
 - أضيف DuplicateCleanupEngineTest.kt بخمسة اختبارات تغطي stale selection، حماية نسخة، تعذر التحقق من SAF، استمرار المعالجة بعد فشل عنصر، ورفض auto-select عند غياب دليل زمني.
 
-### Cloud safety
+### سلامة السحابة (Cloud safety)
 - زر تحديد النسخ الأقدم لا يختار تلقائياً أي عنصر إذا كان تاريخ عنصر واحد على الأقل غير قابل للتحليل أو كانت كل التواريخ متساوية.
 - فشل حذف عنصر سحابي لا يوقف محاولة بقية العناصر الآمنة؛ تجمع أسماء الحسابات والمسارات وأسباب الفشل في رسالة الخطأ النهائية، مع تحديث progress لكل عنصر.
 - أضيف اختبار يثبت عدم auto-select للتواريخ المجهولة أو المتساوية.
@@ -287,7 +287,7 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - Compare بعد المزامنة: 56 ahead / 0 behind.
 - التغيير ما زال محصوراً في الملفات التسعة المصرح بها، ولا توجد ملفات إضافية في diff.
 
-### exact synchronized-head CI
+### CI للـHEAD المتزامن الدقيق (exact synchronized-head CI)
 - GitHub Actions run `48770915717`: **SUCCESS** على `1c3707ce4771bc16b6c84f2ec3321413c84acea8`.
 - Standalone scope guard: PASS.
 - Android Lint + Unit/Robolectric + Debug APK + artifact upload: PASS.
@@ -333,7 +333,7 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - هذا التنظيف ينشئ code/report-bearing HEAD جديداً؛ يلزم exact-head CI جديد على الرأس النهائي قبل القبول.
 - ما زالت الملفات التسعة فقط ضمن allowlist؛ لا DB/schema أو OpenList routes/auth أو app identity/signing/version changes.
 
-## Final result visibility correction — 2026-12-11
+## تصحيح ظهور النتيجة النهائية — 2026-12-11 (Final result visibility correction — 2026-12-11)
 
 [VERIFIED] أثناء المراجعة النهائية لاحظت أن المحرك يعيد مجموعات URI منفصلة للأربع حالات، لكن نافذة النتيجة المحلية كانت تعرض URI للعناصر الفاشلة والمتجاوزة فقط، وتكتفي بعدّاد للعناصر المحذوفة والنسخ المحفوظة. تم تصحيح ذلك قبل القبول:
 - تعرض نافذة النتيجة الآن الاسم وURI الكامل لكل عنصر محذوف، وفاشل، ومتجاوز/غير قابل للتحقق، ولكل نسخة بقيت محفوظة.
@@ -364,7 +364,7 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - بعد هذا الملحق يتغير report-bearing HEAD؛ يلزم CI ناجح على exact report-bearing HEAD قبل القبول والدمج.
 - Signed Release في PR workflow يبقى SKIPPED؛ Local Gradle/Lint NOT_RUN؛ physical device/live SAF/OpenList NOT_RUN إلى Prompt 17.
 
-## Local SAF snapshot verification and bounded hashing — 2026-12-11
+## التحقق المحلي من لقطة SAF والتجزئة المحدودة — 2026-12-11 (Local SAF snapshot verification and bounded hashing — 2026-12-11)
 
 [VERIFIED] تمت إضافة تحقق snapshot محلي حقيقي داخل `FileOps.exists` وليس مجرد اختبار سياسة معزول:
 - يقرأ الاسم وMIME والحجم ووقت التعديل من SAF، ويرفض أي اختلاف عن سجل الفهرس قبل فتح stream.
@@ -411,7 +411,7 @@ CI #1219 / run `48757628609` كان يعمل على predecessor HEAD `140e562d0f
 - جرد الاختبارات: 9 Local policy + 9 Local engine + 12 Cloud policy/executor = **30 اختباراً مستهدفاً**.
 - هذا التصحيح يغير محرك التنظيف واختباره والتقرير؛ exact report-bearing CI مطلوب على الرأس الناتج. لا قبول أو دمج قبل نجاحه.
 
-## Exact code-head CI result after exclusive outcome-category fixes — 2026-12-11
+## نتيجة CI الدقيقة على HEAD الكود بعد إصلاحات فئات النتائج الحصرية — 2026-12-11 (Exact code-head CI result after exclusive outcome-category fixes — 2026-12-11)
 
 [VERIFIED] CI run `48777845037` completed **SUCCESS** on exact code HEAD `f726a3b4f508d84f497e471076e106a1e5676409`.
 

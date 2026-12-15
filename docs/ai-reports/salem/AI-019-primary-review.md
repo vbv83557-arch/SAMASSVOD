@@ -30,7 +30,7 @@ Exact report-bearing HEAD: 7b4392130d92eabaa3a28fa312f5526093b4516a
 
 هذه الملاحظات لا تعني اعتماد المهمة؛ ما زالت هناك فجوات أدناه.
 
-## 4. Findings — CHANGES_REQUIRED
+## 4. النتائج — CHANGES_REQUIRED (4. Findings — CHANGES_REQUIRED)
 
 ### F-01 — نقص استعادة تفضيلات التطبيق والعرض (Medium)
 

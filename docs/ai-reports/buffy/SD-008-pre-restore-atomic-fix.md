@@ -1,4 +1,4 @@
-# SD-008 — Pre-Restore Snapshot Atomicity Fix
+# SD-008 — إصلاح ذرّية لقطة ما قبل الاستعادة (SD-008 — Pre-Restore Snapshot Atomicity Fix)
 
 - **Owner:** Buffy (assigned by the repository owner in chat, 2026-12-13)
 - **Mode:** Production fix + regression test
@@ -7,7 +7,7 @@
 - **Source finding:** `docs/ai-reports/saud/SD-008` (audit PR #184)
 - **Delivery status:** SUBMITTED / CI PENDING
 
-## Finding fixed
+## تم إصلاح الملاحظة (Finding fixed)
 
 The Pre-Restore snapshot is the rollback source for a failed restore, but `BackupManager.restore`
 wrote it with a direct `FileOutputStream` and `sync()`. A crash or interruption could leave a
@@ -19,19 +19,19 @@ A failed write deletes the temporary file and never replaces or creates a partia
 
 The history row is still recorded only after the atomic write returns, with the real payload size.
 
-## Files changed
+## الملفات المعدّلة (Files changed)
 
 - `app/src/main/java/com/samavod/vod/BackupManager.kt`
 - `app/src/test/java/com/samavod/vod/PreRestoreAtomicTest.kt`
 
-## Tests added
+## الاختبارات المضافة (Tests added)
 
 - `restoreWritesACompletePreRestoreSnapshotFile` — snapshot exists, is checksum-valid, is a full
   backup, and its file length matches the recorded size.
 - `failedRestoreStillLeavesACompletePreRestoreSnapshotFile` — after an injected baseline-promotion
   failure the snapshot is still complete and the restored rows are correct.
 
-## Verification
+## التحقق (Verification)
 
 - **NOT_RUN locally:** no Gradle wrapper and no JDK in the checkout, so no local compile or test run.
 - **PENDING:** exact-head Android CI on this branch.

@@ -1,4 +1,4 @@
-# SD-008 — Prompt 8: Backup & Restore Integrity (READ-ONLY Audit)
+# SD-008 — Prompt 8: سلامة النسخ الاحتياطي والاستعادة (تدقيق للقراءة فقط) (SD-008 — Prompt 8: Backup & Restore Integrity (READ-ONLY Audit))
 
 - **Owner:** Saud
 - **Mode:** READ-ONLY audit only — no production code, no new tests in this PR
@@ -7,17 +7,17 @@
 - **Delivery status:** SUBMITTED / UNDER_PRIMARY_REVIEW
 - **Scope decision:** Salem `CHANGES_REQUIRED — SCOPE DECISION` on PR #179 (comment 7648610492). PR #179 and its branch are preserved unchanged as historical evidence; no acceptance or merge is requested for that implementation PR.
 
-## Scope of audit
+## نطاق التدقيق (Scope of audit)
 
 `BackupManager.kt`, `BackupEncryption.kt`, settings whitelist snapshot/restore, Full/Incremental restore and baseline handling on `main`, plus existing tests `BackupManagerRegressionTest`, `BackupManagerIncrementalTest`, and `BackupRestoreIntegrityTest`. AI-018/AI-019 fixes already in `main` were verified and not repeated.
 
-## Verified gap on `main`
+## فجوة متحقق منها في `main` (Verified gap on `main`)
 
-### Pre-Restore safety snapshot is written non-atomically
+### لقطة الأمان قبل الاستعادة تُكتب بشكل غير ذرّي (Pre-Restore safety snapshot is written non-atomically)
 
 In `BackupManager.restore()`, the rollback snapshot (`samavod-pre-restore-<ts>.json`) is written with a direct `FileOutputStream` (`write` + `fd.sync()`) and only then recorded via `recordBackup`. An interruption mid-write (process kill, ENOSPC) can leave a truncated safety file on disk and no usable record of it. The in-memory `safety` export still drives rollback within the same process, so the exposure is the loss of a *durable* rollback source if the process dies during that write. The incremental baseline in the same class already uses `AtomicBackupFileWriter`; the Pre-Restore path does not.
 
-## Verified-correct behavior already in `main`
+## سلوك صحيح متحقق منه موجود أصلًا في `main` (Verified-correct behavior already in `main`)
 
 - **Manifest/integrity:** `preview()` enforces format, `schemaVersion` 1..16, reader compatibility window, SHA-256 when present (required for incremental), and `recordCounts` matching actual arrays for both Full and Incremental payloads. Tampered, truncated and malformed backups are rejected before any mutation (existing tests).
 - **No secret export:** account tokens never appear in exports (asserted in tests with sentinel values); settings snapshot/restore uses an explicit key whitelist only, removes whitelisted keys missing from older backups, restores repository defaults for them, and preserves non-whitelist preferences.
@@ -27,7 +27,7 @@ In `BackupManager.restore()`, the rollback snapshot (`samavod-pre-restore-<ts>.j
 - **Legacy compatibility:** v1 backups without newer manifest fields (`schemaVersion`, `sha256`, `recordCounts`, …) remain readable with `checksumValid == null` (existing test) — integrity then rests on record-count/structure checks, an accepted legacy trade-off.
 - **Active-scan guard:** restore refuses to run while a resumable scan checkpoint exists.
 
-## Existing test evidence on `main`
+## أدلة الاختبار الحالية على `main` (Existing test evidence on `main`)
 
 - `BackupManagerRegressionTest` (3 tests): full round-trip without token export; checksum tampering rejected before mutation; malformed JSON rejected.
 - `BackupManagerIncrementalTest` (5 tests): incremental round-trip; baseline-mismatch rejection; tampered delta rejection; changed `baseBackupId` rejection; rollback on injected remote-insert failure.
@@ -35,13 +35,13 @@ In `BackupManager.restore()`, the rollback snapshot (`samavod-pre-restore-<ts>.j
 
 There is **no** test on `main` asserting the Pre-Restore snapshot file is complete after a failed restore. That coverage existed only in preserved PR #179 (`PreRestoreAtomicTest`, 2 tests) and is not merged.
 
-## Gaps / NOT_RUN
+## الفجوات / NOT_RUN (Gaps / NOT_RUN)
 
 - **NOT_RUN:** real device SAF restore / hardware encrypted round-trip (Prompt 17).
 - **NOT_RUN in this PR:** test execution — this is a docs-only audit PR; CI on the exact HEAD must be read by Salem in the GitHub UI (Saud's integration check-run read returns 403).
 - The Pre-Restore *history record* is written after the file write; even with an atomic writer, a record-insert failure would leave an unrecorded (but complete) file — unchanged design note, not altered here.
 
-## Historical implementation evidence (preserved, not requested for merge)
+## أدلة التنفيذ التاريخية (محفوظة، غير مطلوبة للدمج) (Historical implementation evidence (preserved, not requested for merge))
 
 PR #179 at HEAD `dfe28bf05f1cd8de5873ddb3595bf2ffae2025ec` contains a proposed fix (Pre-Restore snapshot via `AtomicBackupFileWriter`) plus 2 tests. Salem's relayed CI #48865057796 SUCCESS / artifact #16563743759 applies to predecessor `728f925043190aecdce6e62cf2a9746ab21c89d0` only and is **not** transferred to that HEAD or to this audit HEAD.
 
@@ -49,7 +49,7 @@ PR #179 at HEAD `dfe28bf05f1cd8de5873ddb3595bf2ffae2025ec` contains a proposed f
 
 - Reading CI/check-runs and Issue #77 comments via Saud's GitHub integration returns 403. No secrets, tokens or credentials are included in this report.
 
-## Sync supplement — `main` `d1edfd44` (2026-12-12)
+## ملحق المزامنة — `main` `d1edfd44` (2026-12-12) (Sync supplement — `main` `d1edfd44` (2026-12-12))
 
 - **Sync method:** normal merge (no rebase, no force-push) of `main` at `d1edfd446921fc94b4d33803af8e941351798714` into this audit branch, via sync PR #194, producing merge HEAD `6ad463e156b0f8f8f1c279e4565c167c6d6f5a71`. Executive PR #179 is preserved unchanged; this audit PR still adds **no production code and no tests**.
 - **Application-code impact:** the net `main` diff since the original audit base `254bf64a7c0ba1ed18023f1cf63bfbbf4a673d23` is CI-only (GitHub Actions workflow changes, no application-code changes), so the verified gap and verified-correct behavior above are unchanged. This report file was verified byte-identical after the sync merge (blob SHA unchanged).
@@ -57,7 +57,7 @@ PR #179 at HEAD `dfe28bf05f1cd8de5873ddb3595bf2ffae2025ec` contains a proposed f
 - **[BLOCKED] (narrowed):** Saud's GitHub integration still cannot list/read Actions runs for `vbv83557-arch/SAMASSVOD_CI`; the in-repository checks above were read successfully. If Salem requires the SAMASSVOD_CI run at the exact final HEAD, it must be confirmed in the GitHub UI.
 - **NOT_RUN:** real device SAF restore / hardware encrypted round-trip (Prompt 17); local test execution (docs-only PR).
 
-## Final exact-head closeout supplement — 2026-12-12
+## ملحق الإغلاق النهائي للرأس الدقيق — 2026-12-12 (Final exact-head closeout supplement — 2026-12-12)
 
 - **Requested by:** Salem comment 7658697471 on PR #182 (applies to PRs #182/#183/#184).
 - **Prior exact HEAD verified:** `79df872ddec7bf9dbe8ded1e90ab80f7501b33b8` — in-repository Android CI run [49015011752](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/49015011752) SUCCESS ("Unit tests and debug APK" success; "Signed release APK" skipped, expected on PRs); CodeQL run 49015003957 SUCCESS (Analyze java-kotlin, Analyze actions). This corrects the earlier narrowed [BLOCKED] note: the prior 403 / SAMASSVOD_CI-only limitation was a previous-session constraint and is superseded for this HEAD by the successful in-repository CI read above. Historical text above is preserved unchanged.
@@ -65,7 +65,7 @@ PR #179 at HEAD `dfe28bf05f1cd8de5873ddb3595bf2ffae2025ec` contains a proposed f
 - **NOT_RUN:** real device SAF restore / hardware encrypted round-trip (Prompt 17); local test execution (docs-only PR).
 - **Status:** SUBMITTED / UNDER_PRIMARY_REVIEW. No self-acceptance, no self-merge. No secrets included.
 
-## Metadata correction supplement — Salem review 6315292852 (2026-12-12)
+## ملحق تصحيح البيانات الوصفية — مراجعة سالم 6315292852 (2026-12-12) (Metadata correction supplement — Salem review 6315292852 (2026-12-12))
 
 - **Requested by:** Salem review 6315292852 on PR #184 and Issue #77 comment 7659449260.
 - **Exact HEAD immediately preceding this commit:** `3970e826748ed0811c62f6ae672ef6662dec5e34` (branch `ai/saud/sd-008-backup-restore-integrity-audit`, base `main` @ `d1edfd446921fc94b4d33803af8e941351798714`).
@@ -76,7 +76,7 @@ PR #179 at HEAD `dfe28bf05f1cd8de5873ddb3595bf2ffae2025ec` contains a proposed f
 - **NOT_RUN:** real device SAF restore / hardware encrypted round-trip (Prompt 17); local test execution (docs-only PR).
 - **Status:** SUBMITTED / UNDER_PRIMARY_REVIEW. No self-acceptance, no self-merge. No secrets included.
 
-## Final exact-headcloseout supplement — Salem checkpoint 2026-12-13
+## ملحق الإغلاق النهائي عند exact-head — نقطة تحقق سالم 2026-12-13 (Final exact-headcloseout supplement — Salem checkpoint 2026-12-13)
 
 - **Requested by:** Salem comment 7670001462 on Issue #77.
 - **Exact HEAD immediately preceding this commit:** `89e9773caee8e10c1753da7904e963fbe656970a` (branch `ai/saud/sd-008-backup-restore-integrity-audit`, base `main` @ `d1edfd446921fc94b4d33803af8e941351798714`).

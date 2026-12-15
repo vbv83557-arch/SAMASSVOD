@@ -1,4 +1,4 @@
-# SAMAVOD Native Android Foundation Audit (Prompt 0)
+# تدقيق أساس SAMAVOD الأصلي على Android (Prompt 0)
 
 **Audit date:** 2026-12-05  
 **Audited ref:** `main` at `75917a5b8cfabc01019aeea9bc944e45f00bee2d`  
@@ -8,7 +8,7 @@
 > **Post-audit update (2026-12-05):** This document records the state at commit `75917a5b8cfabc01019aeea9bc944e45f00bee2d`; statements below about the manifest, test inventory, and architecture are historical observations from that snapshot. Subsequent merged work is summarized in `PROJECT_EXECUTION_STATUS.md`. In particular, PR #3 narrowed cleartext networking to loopback and added redirect/transport-security tests; PR #4 and PR #5 added database migration and backup/restore regression coverage; PR #6 added delete-retry safeguards and background Analytics loading. The current test inventory is nine files, not the four found in this historical audit.
 > **Latest repository update:** PR #7 and PR #8 are also merged. The current main commit is `db6c1766ec154dbd485e9aa7e5addf96d6c3fbdc`; the physical-device handoff checklist is `docs/ANDROID_DEVICE_QA_CHECKLIST_AR.md`. The historical approval guardrail in section 6 predates the owner's later explicit authorization to merge safe, CI-passing project PRs; it should not be interpreted as requiring another approval for every such merge.
 
-## 1. Verified project baseline
+## 1. خط الأساس الموثّق للمشروع
 
 | Item | Verified value |
 |---|---|
@@ -27,7 +27,7 @@
 
 The project is an existing native Kotlin/Android application. It must not be migrated to React, Capacitor, Flutter, or a replacement application as part of this plan.
 
-## 2. Existing capabilities found in source
+## 2. القدرات الحالية الموجودة في المصدر
 
 The repository already contains implementations or partial implementations for the following areas. Their presence is not, by itself, proof of complete device-level correctness:
 
@@ -44,13 +44,13 @@ The repository already contains implementations or partial implementations for t
 
 Do not rebuild these capabilities from scratch. First verify their implementation, then make focused changes only where a concrete gap is demonstrated.
 
-## 3. Architecture observations
+## 3. ملاحظات المعمارية
 
-### 3.1 MainActivity concentration
+### 3.1 تركيز MainActivity
 
 The main UI implementation is heavily concentrated in `MainActivity.kt`. This increases change risk and makes isolated UI testing harder. The safe direction is incremental extraction of cohesive screens/components and presentation logic, preserving existing navigation and behavior. Do not perform a large rewrite or mass move in one change.
 
-### 3.2 Persistence and migrations
+### 3.2 الحفظ والترحيلات
 
 `ScanDatabase` uses SQLiteOpenHelper with schema version 17. It creates and evolves multiple tables for media, accounts/sources, favorites, recent items, operations, remote inventory, scan state, automation rules, and backup history.
 
@@ -62,11 +62,11 @@ Any future schema change must:
 
 No database schema or migration was changed during this audit.
 
-### 3.3 OpenList integration
+### 3.3 تكامل OpenList
 
 The existing `OpenListApi` contains concrete calls for list/get/mkdir/rename/batch_rename/copy/move/remove/search and upload/download. Future work must follow the existing request/response handling and connection configuration. Do not assume a different API contract or hardcode a new server address.
 
-### 3.4 Network cleartext policy
+### 3.4 سياسة النص الواضح للشبكة
 
 The audited manifest at this historical ref set `android:usesCleartextTraffic="true"` at application scope. This was a security-hardening candidate, but it could not safely be removed blindly because the deployed OpenList endpoint might use HTTP. This is not a description of the current manifest: the later PR #3 introduced a loopback-only cleartext policy and remote HTTPS enforcement.
 
@@ -79,7 +79,7 @@ Before narrowing this policy:
 
 No network policy was changed in this audit.
 
-### 3.5 Existing test coverage
+### 3.5 تغطية الاختبارات الحالية
 
 Four unit-test source files were found:
 - `AccountSafetyTest.kt`
@@ -89,7 +89,7 @@ Four unit-test source files were found:
 
 This is a useful baseline, but it does not demonstrate complete coverage of database migrations, backup/restore failure recovery, OpenList repository behavior, or Android UI flows. Do not claim an 80% coverage threshold unless a coverage tool is configured and the measured result supports it.
 
-## 4. Baseline CI evidence
+## 4. أدلة CI الأساسية
 
 The push workflow for the audited main commit completed successfully:
 
@@ -103,7 +103,7 @@ The push workflow for the audited main commit completed successfully:
 
 This is CI evidence for the audited commit. It is not evidence of installation or runtime QA on a physical device, nor proof that a new commit has passed CI.
 
-## 5. Prompt 0 implementation plan
+## 5. خطة تنفيذ Prompt 0
 
 Proceed in small, reviewable commits on this branch:
 
@@ -116,7 +116,7 @@ Proceed in small, reviewable commits on this branch:
 7. **Verification:** run the repository's actual Gradle unit-test, lint (if configured), and debug-APK tasks; inspect test reports and APK metadata.
 8. **Device QA handoff:** document checks that CI cannot perform, including installation/update compatibility, RTL, theme modes, OpenList live operations, and background behavior.
 
-## 6. Guardrails
+## 6. الضوابط الوقائية
 
 - Keep `applicationId`, namespace, version values, signing configuration, and OpenList connection behavior unchanged unless a separately reviewed change is necessary.
 - Do not commit secrets, signing keys, tokens, or credentials.
@@ -124,7 +124,7 @@ Proceed in small, reviewable commits on this branch:
 - Do not mark an untested feature as complete.
 - Merge only after reviewing the diff, confirming CI success and mergeability, and staying within the owner's explicit project-merge authorization; stop for failures, conflicts, secrets, or material risk.
 
-## 7. Audit outcome
+## 7. نتيجة التدقيق
 
 The project has a functioning native Android baseline and an existing feature set. Prompt 0 should focus on documentation accuracy, targeted safety/testing improvements, and a staged architecture plan—not a technology migration or wholesale rewrite.
 

@@ -2,7 +2,7 @@
 
 **الحالة:** نُفذ هذا النطاق عبر PR #24 ودمج في `main` بالالتزام `4294dc76ca4e7a64dc450761955a71c7d0844758`. CI الخاص بالـ PR نجح في [run 47576087267](https://github.com/SACM871/SAMASSVOD/actions/runs/47576087267). لم يتضمن هذا التغيير اختبار هاتف أو خادم OpenList حي.
 
-## 1. Reduce Motion
+## 1. تقليل الحركة
 
 - يوجد تفضيل داخل التطبيق محفوظ في `samavod_settings/animations`.
 - أصبح قرار الحركة يجمع بين تفضيل SAMAVOD وحالة Android العامة عبر `ValueAnimator.areAnimatorsEnabled()`.

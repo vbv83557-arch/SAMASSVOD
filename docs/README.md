@@ -1,12 +1,12 @@
 # SAMAVOD — فهرس التوثيق
 
-# حالة المشروع الحالية — 2026-12-15
+# حالة المشروع الحالية — 2026-12-16
 
-- **رأس `main` المرجعي:** `3ba926da5d733fdab1a4e9606c7f88382c8924ae` (دمج السبعة #227، #225، #226، #228، #229، #205، #230 — 7/7)
-- **CI على الرأس:** Main CI + CodeQL + Signed Release ناجحة؛ اختبارات محلية على الدمج المجرّب: 584 اختبارًا، 0 فشل، Lint وDebug APK ناجحان.
+- **نقطة تحقق `main` قبل هذه الشريحة:** `a25aeba7239a89803f5e606051d6d9e072bffdf9` (دمج #232؛ التوثيق **2/3** مدموج في #231 و#232، وهذه هي الشريحة الثالثة)
+- **CI على نقطة التحقق:** Android CI #2139 وCodeQL #417 ناجحان بعد دمج #232، بما فيهما Unit tests وDebug APK وSigned Release APK؛ لا فحص معلق.
 - **التقدم المحسوم:** **97/139 (70%)** وفق جدول المطابقة `docs/CHECKLIST_RECONCILIATION_AR.md`؛ المتبقي 42 (31 QA حي في Prompt 17 بحالة `NOT_RUN`، 8 جزئية سياسة/محتوى بانتظار ربط واجهة، و13/14/15).
 - **الأدوار الحالية:** سالم غير متاح حاليًا وماهر مراجع بالإنابة لقرارات جاهزية الدمج؛ `SACM871` collaborator بصلاحية Write ومراجع مستقل رسمي على آخر HEAD؛ سالم يبقى صاحب ذاكرة المشروع عند عودته.
-- **ضوابط:** لا لمس `MainActivity` إلا بقرار مالك صريح؛ دمج متسلسل مع Main CI/CodeQL بعد كل دمج؛ لا اعتماد ذاتي ولا تجاوز branch protection.
+- **ضوابط:** تعديل `MainActivity` مسموح بشرائح صغيرة مختبرة وببوابات exact-head CI وموافقة مستقلة؛ دمج متسلسل مع Main CI/CodeQL بعد كل دمج؛ لا اعتماد ذاتي ولا تجاوز branch protection.
 - **قناة التنسيق:** Issue #77.
 
 > ما يلي في هذا الملف سجل تاريخي مؤرخ؛ عند التعارض يعتمد هذا الرأس وجدول المطابقة.
@@ -22,6 +22,8 @@
 |---|---|
 | فهم المنتج ومتطلبات التطوير | [README الرئيسي](../README.md) |
 | معرفة الحالة التنفيذية الحالية | [PROJECT_EXECUTION_STATUS](../PROJECT_EXECUTION_STATUS.md) |
+| مطابقة checklist وحسم التقدم 97/139 | [جدول مطابقة checklist](CHECKLIST_RECONCILIATION_AR.md) |
+| تسليم الحالة الحالي | [تسليم الحالة](STATUS_HANDOFF_AR.md) |
 | معرفة جميع الميزات المطلوبة | [المواصفات الأصلية Prompts 0–17](SAMAVOD_NATIVE_ANDROID_PROMPTS_AR.md) |
 | معرفة ما تبقى من أعمال ومشكلات | [سجل المشكلات الموحد](ISSUE_REGISTER_PROMPTS_0_TO_17_AR.md) |
 | متابعة الخطة وترتيب العمل | [خارطة الطريق](PROJECT_ROADMAP_AR.md) |
@@ -42,6 +44,7 @@
 ## الاختبار والإصدار
 
 - [قائمة اختبار الجهاز الحقيقي](ANDROID_DEVICE_QA_CHECKLIST_AR.md)
+- [مصفوفة Prompt 17 الموحدة — QA حي](PROMPT_17_QA_MATRIX_AR.md)
 - [دليل توقيع Android Release](ANDROID_RELEASE_SIGNING.md)
 - [صيغة النسخ الاحتياطي التزايدي](INCREMENTAL_BACKUP_FORMAT.md)
 - [سجل التغييرات](../CHANGELOG.md)
@@ -108,7 +111,7 @@
 - راجع سجل التنفيذ وسجل المشاكل لتفاصيل AI-019 المتوقف وملاحظات الاستعادة.
 
 
-## Latest operational handoff — 2026-12-10
+## أحدث تسليم تشغيلي — 2026-12-10
 
 - [تقرير التسليم والحالة الحالية — 2026-12-10](STATUS_HANDOFF_2026-12-10_AR.md)
 - [سجل التنفيذ Prompts 0–17](../PROJECT_EXECUTION_STATUS.md)
@@ -117,7 +120,7 @@
 - [سياسة توزيع العمل والملكية الحالية](AI_WORK_ASSIGNMENTS.md)
 
 
-## CI evidence for the 2026-12-10 status handoff
+## أدلة CI لتسليم الحالة بتاريخ 2026-12-10
 
 - Main post-PR-142 CI #48507248753: SUCCESS.
 - Current status documentation PR #143: CI #48508471555 SUCCESS on its earlier HEAD 00b138c3048ed48db268177fc3a830da408e70e9; the branch is being updated with a newer evidence delta and needs a new exact-head CI.

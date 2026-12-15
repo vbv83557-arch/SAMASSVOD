@@ -18,7 +18,7 @@
 
 ## 2. نتائج كل Prompt
 
-### Prompt 6 — Scan & Backup
+### Prompt 6 — المسح والنسخ الاحتياطي (Prompt 6 — Scan & Backup)
 
 **الموجود في المصدر**
 - `ScanEngine` و`RemoteLibraryScanner` و`RemoteScanService` و`ScanDatabase` تنفذ مسارات فحص محلي/سحابي، حفظ metadata، checkpointing، وإيقاف/استئناف الفحص.
@@ -34,7 +34,7 @@
 
 **الحالة:** منطق واختبارات آلية موجودة؛ دورة SAF/OpenList الحية وQA جهاز مؤجلة.
 
-### Prompt 7 — Offline Index
+### Prompt 7 — الفهرس دون اتصال (Prompt 7 — Offline Index)
 
 **الموجود في المصدر**
 - `remote_inventory` معزول بمفتاح `account_url + path`.
@@ -53,7 +53,7 @@
 - عرض تنبيه صريح بأن البيانات المحفوظة قد لا تعكس آخر حالة على الخادم، مع عرض آخر فحص مفهرس وليس آخر محاولة TEMP.
 - اختبارات refresh/delete/reindex وعدم فقد inventory السابق عند فشل المسح.
 
-### Prompt 8 — Backup & Restore
+### Prompt 8 — النسخ الاحتياطي والاستعادة (Prompt 8 — Backup & Restore)
 
 **الموجود في المصدر**
 - `BackupManager.export()` يكتب format/backupId/schemaVersion/createdAt/recordCounts وSHA-256.
@@ -70,7 +70,7 @@
 
 **الحالة:** أساس النسخ والاستعادة مختبر آلياً؛ الاستعادة الكاملة والترقية على جهاز مؤجلة.
 
-### Prompt 9 — Movies & Series
+### Prompt 9 — الأفلام والمسلسلات (Prompt 9 — Movies & Series)
 
 **الموجود في المصدر**
 - `VodScanner` يصنف ملفات الفيديو المفهرسة إلى أفلام/مسلسلات/حلقات اعتماداً على أسماء ومسارات فعلية، دون قاعدة بيانات سينمائية خارجية.
@@ -84,7 +84,7 @@
 
 **الحالة:** التصنيف الآلي موجود؛ مطابقة الواجهة والتشغيل الفعلي غير مغلقين.
 
-### Prompt 10 — Analytics
+### Prompt 10 — التحليلات (Prompt 10 — Analytics)
 
 **الموجود في المصدر**
 - `AnalyticsSnapshotBuilder` و`AnalyticsDashboardBuilder` يبنيان الأرقام من بيانات inventory والعمليات المسجلة، مع filtering حسب الحساب والنوع والمسار والفترة.
@@ -104,7 +104,7 @@
 
 **الحالة:** aggregation/filtering الأساسي موجود، لكن هناك حسابات فعلية داخل UI thread؛ التحقق الشامل من الدقة والأداء ما زال مفتوحاً.
 
-### Prompt 11 — Account Comparison
+### Prompt 11 — مقارنة الحسابات (Prompt 11 — Account Comparison)
 
 **الموجود في المصدر**
 - `AccountComparisonSnapshotBuilder` يستخدم rows immutable ويمثل البيانات غير المعروفة بـ null بدلاً من صفر.

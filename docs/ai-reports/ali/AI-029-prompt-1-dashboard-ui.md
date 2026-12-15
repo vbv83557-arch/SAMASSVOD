@@ -1,4 +1,4 @@
-# AI-029 — Prompt 1: Dashboard UI presentation
+# AI-029 — Prompt 1: عرض UI للوحة التحكم (AI-029 — Prompt 1: Dashboard UI presentation)
 
 ## الحالة
 
@@ -130,7 +130,7 @@ SUBMITTED — تنفيذ مستقل لطبقة العرض القابلة للا�
 - المقارنة بعد المزامنة: 14 commits ahead / 0 behind؛ بقيت الملفات الخمسة نفسها فقط ضمن diff، ولم تتغير ملفات خالد أو سالم.
 - PR: https://github.com/vbv83557-arch/SAMASSVOD/pull/156 — Draft/Open، دون دمج.
 
-### CI evidence
+### أدلة CI (CI evidence)
 
 - [VERIFIED] CI #1096 / run [48586189325](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48586189325) SUCCESS على exact code/report HEAD السابق `9d32bc41660f03e392f39f5ed72a0d9e0943e2d1`.
 - Android scope guard: SUCCESS.

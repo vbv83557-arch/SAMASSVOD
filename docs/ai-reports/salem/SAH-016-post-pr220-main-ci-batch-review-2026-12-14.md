@@ -1,4 +1,4 @@
-# SAH-016 — Post-PR #220 merge verification and complete open-PR batch triage
+# SAH-016 — التحقق بعد دمج PR #220 وفرز كامل لدفعة PR المفتوحة (SAH-016 — Post-PR #220 merge verification and complete open-PR batch triage)
 
 - Date: 2026-12-14
 - Owner: Salem
@@ -7,7 +7,7 @@
 - Coordination: Issue #77
 - Scope: documentation-only post-merge verification and open-PR inventory. No application, test, workflow, teammate-owned branch, or historical record changes.
 
-## 1. Post-merge gate — PR #220 / SAH-015
+## 1. بوابة ما بعد الدمج — PR #220 / SAH-015 (1. Post-merge gate — PR #220 / SAH-015)
 
 - Salem final disposition: ACCEPTED for the report-only scope.
 - Independent SACM871 approval was verified on exact PR HEAD `5e751dec5234d5773ee49247d03843605fe0ec90`; no review threads remained open.
@@ -20,7 +20,7 @@
 - Post-merge Dynamic/CodeQL #49349448527: SUCCESS on that exact SHA.
 - This closes the sequential merge gate for #220. It does not establish Prompt 17 or live/device QA completion.
 
-## 2. Complete open-PR inventory and disposition
+## 2. جرد كامل لـ PR المفتوحة والتصرف فيها (2. Complete open-PR inventory and disposition)
 
 Inventory source: GitHub open-pulls API at the above main checkpoint (21 open PRs). Each open PR was classified; direct current-main comparisons were refreshed for the five report snapshots and the three Saud implementation PRs plus Prompt 18. No open PR met the current candidate/merge gate.
 
@@ -50,7 +50,7 @@ Inventory source: GitHub open-pulls API at the above main checkpoint (21 open PR
 
 Closed/merged PRs #217, #219 and #220 are not open candidates. The inventory does not imply that all open historical PRs have been fully re-reviewed as current candidates; none qualifies as one at this checkpoint. Historical branches and reports remain untouched.
 
-## 3. Team and project readiness
+## 3. جاهزية الفريق والمشروع (3. Team and project readiness)
 
 - Ali: QUEUE_COMPLETE (latest established team declaration remains recorded in Issue #77).
 - Khaled: QUEUE_COMPLETE (latest established team declaration remains recorded in Issue #77).
@@ -60,7 +60,7 @@ Closed/merged PRs #217, #219 and #220 are not open candidates. The inventory doe
 - Physical-device Android, live SAF, live OpenList/auth/session, playback, install/upgrade, and real backup/restore: NOT_RUN.
 - Public-release readiness: NOT_READY pending the previously documented full-history/all-refs secret scan, LICENSE decision, verified SECURITY.md reporting contact, CODEOWNERS mapping, and external CircleCI disconnect verification.
 
-## 4. Decision and next gate
+## 4. القرار والبوابة التالية (4. Decision and next gate)
 
 - No PR is currently eligible for ACCEPTED/merge from the open batch.
 - Keep #204/#205 in CHANGES_REQUIRED until their owners reconcile them against current main, refresh report/PR metadata, and provide exact-head CI. Keep #188 CHANGES_REQUIRED/superseded; no reactivation without an explicit new assignment and a current security/workflow review.

@@ -1,4 +1,4 @@
-# AI-031 — Prompt 4: Operations UI (independent test slice)
+# AI-031 — Prompt 4: واجهة العمليات (شريحة اختبار مستقلة) (AI-031 — Prompt 4: Operations UI (independent test slice))
 
 **الحالة:** SUBMITTED — شريحة اختبارات UI مستقلة؛ ليست إغلاقاً كاملاً لـPrompt 4.  
 **التاريخ:** 2026-12-11  

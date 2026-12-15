@@ -1,18 +1,18 @@
-# Prompt 18 — Current-main reconciliation addendum
+# Prompt 18 — ملحق مطابقة main الحالي (Prompt 18 — Current-main reconciliation addendum)
 
 **Date:** 2026-12-14  
 **Production baseline:** `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`  
 **Supersedes historical operational snapshots in:** [SA-PUBLIC-READINESS-2026-12-12.md](SA-PUBLIC-READINESS-2026-12-12.md)  
 **Decision:** CHANGES_REQUIRED — no merge or public release authorization.
 
-## Current facts
+## الحقائق الحالية (Current facts)
 
 - PR #187 is merged at `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`. Its post-merge Android CI #49302440141 and Dynamic/CodeQL #49302438395 both succeeded on that exact SHA. The merge only adds preventive ignore rules; it does not certify Git history or rotate credentials.
 - The earlier PR #188 branch was based on `e73fa2e2ff26929c93de28d26a4d71dececdebb7`, 6 commits ahead / 19 behind current main and diverged. Its head `85b0cfdedda7e2574850898934c286cf9a32980e` had no independent review.
 - Android CI #48989498545 failed before runner allocation (`runner_id: 0`, no steps/logs). Root cause remains NOT ESTABLISHED; this is not a diagnosed Android test/build failure, and no passing Android result is claimed for that head.
 - Repository visibility remains PRIVATE. Public readiness remains NOT READY.
 
-## Reconciliation performed in this branch
+## المطابقة المنفذة في هذا الفرع (Reconciliation performed in this branch)
 
 This branch starts directly from the current production main and changes only `.github/workflows/android-ci.yml` plus this report. It preserves main's CI reliability features while layering in Prompt 18's security controls:
 
@@ -26,7 +26,7 @@ This branch starts directly from the current production main and changes only `.
 - Prevents debug/test artifact upload for fork-originated pull requests and reduces debug artifact retention to 7 days.
 - Removes the ephemeral release keystore under `if: always()`.
 
-## Validation and remaining gates
+## التحقق والبوابات المتبقية (Validation and remaining gates)
 
 - This is a new current-main-based candidate; it requires fresh exact-head Android CI and independent full-diff review. No test result is claimed until observed.
 - No LICENSE, SECURITY.md reporting contact, or CODEOWNERS ownership is invented; owner decisions remain required.
@@ -38,7 +38,7 @@ This branch starts directly from the current production main and changes only `.
 Coordination: [Issue #77](https://github.com/vbv83557-arch/SAMASSVOD/issues/77).
 
 
-## Exact-head CI verification — 2026-12-14
+## التحقق من CI للـHEAD الدقيق — 2026-12-14 (Exact-head CI verification — 2026-12-14)
 
 The initial report-bearing candidate HEAD `e294a41a4d9ac43f1fe87b718cc4cad330ac040c` completed all observed automated checks successfully:
 - Android PR run #49305507089: SUCCESS. Android scope guard, JDK/SDK/Gradle setup, Robolectric Maven cache, Android Lint, Debug APK build, Robolectric unit tests, and debug/test report upload all completed successfully. Signed Release was SKIPPED under pull-request policy.
@@ -49,7 +49,7 @@ The initial report-bearing candidate HEAD `e294a41a4d9ac43f1fe87b718cc4cad330ac0
 These results apply only to the exact HEAD above. The report update that records these results creates a new HEAD and therefore requires fresh exact-head CI. No independent review is recorded yet; this remains a blocking merge gate. The repository remains PRIVATE and Prompt 17/live-device checks remain NOT_RUN.
 
 
-## Owner decision correction — repository visibility (2026-12-14)
+## تصحيح قرار المالك — ظهور المستودع (2026-12-14) (Owner decision correction — repository visibility (2026-12-14))
 
 [VERIFIED] The repository owner explicitly confirmed that changing SAMASSVOD to **Public** was intentional. GitHub's repository API reports `private=false` / `visibility=public`; this matches the owner's decision. Any earlier statement in this document saying the repository remains PRIVATE is superseded by this correction.
 
@@ -58,7 +58,7 @@ This visibility decision does **not** mean public-release readiness is complete.
 
 ---
 
-## Superseding operational correction — current main and owner-confirmed visibility (2026-12-14)
+## تصحيح تشغيلي لاحق — main الحالي والرؤية المؤكدة من المالك (2026-12-14) (Superseding operational correction — current main and owner-confirmed visibility (2026-12-14))
 
 **This section supersedes the earlier operational statements in this report that the repository remains PRIVATE or that it should be kept PRIVATE.** Those statements were historical and are not current instructions.
 
@@ -75,7 +75,7 @@ No application identity, namespace, signing configuration, version, database sch
 
 ---
 
-## Exact-head automated validation and independent-review gate — 2026-12-14
+## التحقق الآلي عند exact-head وبوابة المراجعة المستقلة — 2026-12-14 (Exact-head automated validation and independent-review gate — 2026-12-14)
 
 The report-bearing candidate HEAD `33fe3fbb4ce01b9931ecc1ddcf041b5813a610a4` completed the following checks successfully:
 

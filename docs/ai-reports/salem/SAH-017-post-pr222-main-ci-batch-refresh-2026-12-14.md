@@ -1,4 +1,4 @@
-# SAH-017 — PR #222 post-merge CI closure and refreshed open-PR batch
+# SAH-017 — إغلاق CI بعد دمج PR #222 ودفعة PR المفتوحة المحدّثة (SAH-017 — PR #222 post-merge CI closure and refreshed open-PR batch)
 
 - Date: 2026-12-14
 - Owner: Salem
@@ -7,7 +7,7 @@
 - Coordination: GitHub Issue #77
 - Scope: documentation-only post-merge verification and refreshed PR inventory. No application, tests, workflow, teammate-owned branch, or historical record changes.
 
-## 1. PR #222 / SAH-016 post-merge verification
+## 1. التحقق بعد دمج PR #222 / SAH-016 (1. PR #222 / SAH-016 post-merge verification)
 
 - PR #222 was ACCEPTED after complete review of its seven-file documentation-only diff, exact-head CI, no open review threads, and active independent SACM871 APPROVED review on exact HEAD `44de27173a1003273c6845f97198acbf5f1a11f6`.
 - Squash merge completed at `f220a7c7d758316bda40481f6758da02d12b3597`.
@@ -17,7 +17,7 @@
 - Android artifacts: Debug `samavod-debug-f220a7c7d758316bda40481f6758da02d12b3597` (4,034,916 bytes; expires 2026-12-21); Release `samavod-release-f220a7c7d758316bda40481f6758da02d12b3597` (2,747,643 bytes; expires 2027-01-13). Both were unexpired at verification.
 - This closes the sequential post-merge CI gate for PR #222. It does not authorize any subsequent merge by itself.
 
-## 2. Refreshed open-PR inventory
+## 2. جرد محدّث لطلبات PR المفتوحة (2. Refreshed open-PR inventory)
 
 - Current open-pulls API inventory: 22 open PRs: the 21 previously inventoried older workstreams plus this new SAH-017 / PR #223. PR #222 is closed/merged; PR #221 remains closed/not merged.
 - Direct current-main comparisons were refreshed against `f220a7c7d758316bda40481f6758da02d12b3597`:
@@ -28,7 +28,7 @@
 - Remaining open PRs retain the dispositions recorded in SAH-016: #198/#197 and older Salem documentation/CI snapshots are HISTORICAL; #179/#180/#181 are historical Saud implementation PRs preserved after the owner-delegated scope closure; #175/#174/#160/#158/#153/#140/#135/#134/#122/#113/#83/#71 are historical/stale snapshots, not merge candidates.
 - No current open PR qualifies for merge. No team-owned or historical branch was edited, deleted, rebased, or force-pushed. The new Salem branch is based directly on current main.
 
-## 3. Team and project readiness
+## 3. جاهزية الفريق والمشروع (3. Team and project readiness)
 
 - Ali: QUEUE_COMPLETE, based on his recorded declaration.
 - Khaled: QUEUE_COMPLETE, based on his recorded declaration.
@@ -38,7 +38,7 @@
 - Physical-device Android, live SAF, live OpenList/auth/session, playback, install/upgrade, and real backup/restore: NOT_RUN.
 - Public-release readiness: NOT_READY pending full-history/all-refs secret scan, LICENSE decision, verified SECURITY.md reporting contact, CODEOWNERS mapping, and external CircleCI disconnect verification.
 
-## 4. Salem decision and next gate
+## 4. قرار سالم والبوابة التالية (4. Salem decision and next gate)
 
 - PR #222 / SAH-016 post-merge CI gate: CLOSED / VERIFIED.
 - Open batch: no current merge candidate; keep #204/#205 CHANGES_REQUIRED, #202 HISTORICAL, #188 CHANGES_REQUIRED/SUPERSEDED, and all other historical snapshots preserved.

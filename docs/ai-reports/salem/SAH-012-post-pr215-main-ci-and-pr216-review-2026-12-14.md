@@ -1,10 +1,10 @@
-# SAH-012 — Post-PR #215 Main CI and PR #216 review
+# SAH-012 — Main CI بعد PR #215 ومراجعة PR #216 (SAH-012 — Post-PR #215 Main CI and PR #216 review)
 
 **Date:** 2026-12-14  
 **Production main:** `4625926cd33ad3d0b1f60d31ffbc06297e418539`  
 **Branch:** `ai/salem/sah-012-post-pr215-main-ci-status`
 
-## PR #215 — accepted and merged
+## PR #215 — مقبول ومدمج (PR #215 — accepted and merged)
 
 PR #215 was accepted after independent scope review and merged by squash at `4625926cd33ad3d0b1f60d31ffbc06297e418539`. The PR was documentation-only. Main was confirmed to point at the exact merge SHA after CI completed:
 
@@ -32,7 +32,7 @@ Blocking findings:
 
 Decision: **CHANGES_REQUIRED — do not merge**. Comments were recorded on PR #216 and Issue #77. The PR author must synchronize the branch with current main, append a clear superseding correction without deleting history, update PR metadata, rerun Android PR + Push + Dynamic/CodeQL on the exact new HEAD, and obtain a fresh SACM871 approval on that HEAD. GitHub does not permit a PR author to submit REQUEST_CHANGES against their own PR; the decision is therefore recorded in the PR conversation and coordination issue.
 
-## Team and remaining gates
+## الفريق والبوابات المتبقية (Team and remaining gates)
 
 - Ali: QUEUE_COMPLETE.
 - Khaled: QUEUE_COMPLETE.
@@ -41,14 +41,14 @@ Decision: **CHANGES_REQUIRED — do not merge**. Comments were recorded on PR #2
 - Repository visibility is Public by owner decision; Public-release readiness remains NOT READY. Full-history/all-refs secret scan NOT RUN; LICENSE ownership/selection, verified SECURITY.md reporting contact, CODEOWNERS mapping, and external CircleCI disconnect verification remain open/not verified.
 - Historical branches and reports remain preserved. No team-owned branch or file was modified.
 
-## Scope and safety
+## النطاق والسلامة (Scope and safety)
 
 No direct write to main. No changes to Ali/Khaled/Saud branches. No changes to applicationId, namespace, signing, version, database schema/migrations, user data, OpenList/auth/session, or localization were made in this documentation-only synchronization.
 
 
 ## تصحيح ما بعد الدمج — PR #216 وPR #217 (2026-12-14)
 
-### PR #216 — ACCEPTED / MERGED
+### PR #216 — مقبول / مدمج (PR #216 — ACCEPTED / MERGED)
 - تمت مراجعة diff كاملاً بما يشمل `.github/workflows/android-ci.yml` وتقرير Prompt 18.
 - تمت الموافقة المستقلة SACM871 على exact HEAD `96307d5fe368a79e201c015578185a0534b87281`، ولا توجد review threads مفتوحة عند قرار القبول.
 - Exact-head checks: Android PR #49323034970 SUCCESS؛ Android Push #49323009672 SUCCESS؛ Dynamic/CodeQL #49323009712 SUCCESS. Signed Release SKIPPED وفق event policy.
@@ -89,7 +89,7 @@ No direct write to main. No changes to Ali/Khaled/Saud branches. No changes to a
 - هذه الإضافة توثيقية فقط، ولا تغيّر التطبيق أو فروع الفريق أو ثوابت الهوية والتوقيع والبيانات.
 
 
-## Final verification correction — PR #217 exact-head CI and base metadata (2026-12-14)
+## تصحيح التحقق النهائي — CI عند exact-head لـ PR #217 والبيانات الوصفية الأساسية (2026-12-14) (Final verification correction — PR #217 exact-head CI and base metadata (2026-12-14))
 
 - GitHub now confirms PR #217 base ref `main` and base SHA `31853b99fcb6006dcf5512f49d7fb46b60edd727`, exactly matching current production main. The earlier note that PR metadata still pointed to `4625926...` is historical and superseded.
 - Direct compare from current main `31853b99...` to the then-current report-bearing HEAD `43f41feae2bf5eec38e13c325e461d7e3180805e`: 22 commits ahead / 0 behind; seven documentation-only files changed; no application or workflow changes in the current diff.
@@ -100,7 +100,7 @@ No direct write to main. No changes to Ali/Khaled/Saud branches. No changes to a
 - Prompt 17 remains NOT_STARTED; physical-device and live SAF/OpenList/auth/session/playback/install/upgrade/backup/restore QA remains NOT_RUN. Public-release readiness remains NOT READY pending the documented security/legal/operational gates.
 
 
-## Final exact-head CI verification — 2026-12-14
+## التحقق النهائي من CI على HEAD الدقيق — 2026-12-14 (Final exact-head CI verification — 2026-12-14)
 
 [VERIFIED] The report-bearing PR #217 HEAD `671f69c7a475cd9029a6147b597fe63905e7d879` completed all required exact-head checks successfully:
 - Android pull_request #49330218047: SUCCESS — Lint, Robolectric unit tests and Debug APK; Signed Release skipped by PR policy.
@@ -114,7 +114,7 @@ PR #217 remains OPEN and UNMERGED. SACM871 is still the requested independent re
 
 Prompt 17 remains NOT_STARTED; physical-device, live SAF/OpenList/auth/session, playback, install/upgrade and real backup/restore remain NOT_RUN. Public-release readiness remains NOT READY pending the documented full-history secret scan, LICENSE, SECURITY.md contact, CODEOWNERS and external CircleCI verification gates.
 
-## Scope reconciliation — operational agent guidance (2026-12-14)
+## تسوية النطاق — إرشادات الوكيل التشغيلية (2026-12-14) (Scope reconciliation — operational agent guidance (2026-12-14))
 
 The final status refresh also appends current operational pointers to `AGENTS.md` and `docs/AI_AGENT_START_HERE_AR.md`, because their previous main SHA / CI pointers still referenced the pre-PR #216 baseline. These are Salem-owned instruction documents; the changes are append-only and explicitly supersede the stale pointers without rewriting historical records.
 
@@ -122,7 +122,7 @@ The current PR #217 diff therefore contains nine files total: the two agent-guid
 
 The current report-bearing commit must receive fresh Android PR + Push + Dynamic/CodeQL checks on its exact HEAD. No prior-head CI result is transferable. PR #217 remains unmerged pending those checks, active independent approval on the latest push, and Salem's final review.
 
-## Post-merge verification — PR #217 / SAH-012 (2026-12-14)
+## التحقق بعد الدمج — PR #217 / SAH-012 (2026-12-14) (Post-merge verification — PR #217 / SAH-012 (2026-12-14))
 
 [VERIFIED] Production `main` points to exact merge commit `e87c3bb8117d4a7cf35d666d37922a736c920253`; comparison from that commit to `main` is identical (0 ahead / 0 behind).
 

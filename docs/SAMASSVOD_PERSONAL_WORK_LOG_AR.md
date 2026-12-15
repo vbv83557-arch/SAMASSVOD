@@ -220,7 +220,7 @@
 - CI [48278297997](https://github.com/vbv83557-arch/SAMASSVOD/actions/runs/48278297997) SUCCESS على exact HEAD `5a3176f891d877d41b329ded2714f867024cbff9`; Debug artifact ID `16269384443`.
 - لم أدمج بعد؛ طلبت من علي تحديث AI-018 report ثم CI جديد على exact report-bearing HEAD. الوقت الفعلي غير مسجل.
 
-## 2026-12-09 — Salem integration and AI-019 reactivation
+## 2026-12-09 — تكامل سالم وإعادة تفعيل AI-019
 
 - Reviewed and merged documentation PR #130 to standardize current repository owner references and Salem/Ali report paths.
 - Reviewed and merged documentation PR #129 to refresh task ownership, roadmap and Prompt 8 review findings.
@@ -230,7 +230,7 @@
 - No physical-device, live SAF provider, or live OpenList QA was performed or claimed.
 
 
-## Salem work log — 2026-12-10
+## سجل عمل سالم — 2026-12-10
 
 - Reviewed current main, agent instructions, assignment policy, prompt specifications, roadmap, issue register, compliance audit, feature checklist, handoff, and open PR inventory.
 - Independently reviewed AI-027 / PR #91 test code and exact report-bearing CI #48506354204; code review positive. Requested a correction to the report's stale pending-CI statement before acceptance.
@@ -242,7 +242,7 @@
 
 ---
 
-## Latest evidence update — 2026-12-10
+## أحدث تحديث للأدلة — 2026-12-10
 
 - Main HEAD `9f9d9814ebe724eaa01df1dfc320c6437568d034`; post-merge CI #48507248753 SUCCESS, including Lint, Unit/Robolectric, Debug APK and Signed Release APK.
 - AI-027 / PR #91: report correction HEAD `1c574766e781a303dd864ce5bd367a1ff76a607a`; CI #48508201743 SUCCESS; artifact #16384658309 (3,858,690 bytes; SHA-256 2ac8308b20cebeafe1677af16318b6a7ac6133d501c90d0003843d6fa2f62660). Branch remains 22 ahead / 2 behind; current-main merge and another exact-head CI remain required before Salem's acceptance.
@@ -253,7 +253,7 @@
 
 ---
 
-## Salem work log — live review pass, 2026-12-10
+## سجل عمل سالم — جولة مراجعة مباشرة، 2026-12-10
 
 - Rechecked main SHA and PR heads/runs directly through GitHub.
 - Independently reviewed AI-027 Favorites/Recent DB test source: eight DB regression tests, deterministic timestamp sentinel, no production changes. Exact synchronized HEAD CI #48509430396 SUCCESS; requested correction to stale report and PR metadata before acceptance.
@@ -267,7 +267,7 @@
 
 ---
 
-## Salem work log — second CI and queue reconciliation pass, 2026-12-10
+## سجل عمل سالم — جولة ثانية لمطابقة CI وقائمة الانتظار، 2026-12-10
 
 - Verified PR #143 exact HEAD `ff3e5820c3ff284e4c4d62103b2076ada7c6d1fd` CI #48512731229 SUCCESS; artifact #16385927932, 3,855,031 bytes, SHA-256 `192637f3ae0bfd6f45fdb9e4d823b6ff049201de8bbaf8bc52bf8fd88eb2da3c`.
 - Independently reviewed AI-021 / PR #145: test-only eight-test slice, no production or Khaled-owned file changes; CI #48511982263 SUCCESS on exact HEAD f0ea45cca52bba9451fc0519709732a33f730356; artifact #16387667052, 3,853,126 bytes. Requested report CI correction and explicit AI-020/PR #108 historical ID mapping.
