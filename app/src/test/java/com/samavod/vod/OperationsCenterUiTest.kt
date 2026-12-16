@@ -18,7 +18,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE)
+@Config(sdk = [35], application = SamavodApp::class)
 class OperationsCenterUiTest {
     private val context: Context
         get() = RuntimeEnvironment.getApplication()
