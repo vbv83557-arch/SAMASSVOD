@@ -34,6 +34,30 @@ object Connection {
         require(isSecureUrl(value)){ "OpenList connections must use HTTPS. HTTP is allowed only for localhost." }
     }
 
+    /**
+     * Validate a configured OpenList base URL. Unlike a one-off download source URL,
+     * which may legitimately carry a signed query string, the base URL is joined with
+     * API paths, so embedded credentials (userinfo), a query string, or a fragment
+     * would corrupt those joins and can leak credentials. Reject all three here;
+     * this check applies to the base URL only, never to download source URLs.
+     */
+    internal fun validateBaseUrl(value:String){
+        requireSecureUrl(value)
+        val trimmed=value.trim()
+        val url=try{URL(trimmed)}catch(_:Exception){
+            throw IllegalArgumentException("OpenList base URL is not a valid URL.")
+        }
+        require(url.userInfo.isNullOrEmpty()){
+            "OpenList base URL must not contain embedded credentials (userinfo); use the token field instead."
+        }
+        require(!trimmed.contains('?')){
+            "OpenList base URL must not contain a query string."
+        }
+        require(!trimmed.contains('#')){
+            "OpenList base URL must not contain a fragment."
+        }
+    }
+
     /** True only for plain-HTTP loopback URLs (localhost / 127.0.0.1). */
     internal fun isLoopbackHttpUrl(value:String):Boolean=try{
         val url=URL(value.trim())
@@ -77,7 +101,7 @@ object Connection {
     fun request(config:ConnectionConfig,path:String,method:String="GET",body:String?=null,cancellation:RequestCancellation?=null,totalTimeoutMs:Long=DEFAULT_TOTAL_TIMEOUT_MS):String {
         require(totalTimeoutMs>0){"totalTimeoutMs must be positive, was $totalTimeoutMs"}
         val deadlineNanos=deadlineFromNow(totalTimeoutMs)
-        requireSecureUrl(config.baseUrl)
+        validateBaseUrl(config.baseUrl)
         var target=URL(config.baseUrl.trimEnd('/')+path)
         var requestMethod=method
         var requestBody=body
@@ -201,7 +225,7 @@ object Connection {
      */
     fun download(config:ConnectionConfig,source:String,destination:java.io.OutputStream,cancellation:RequestCancellation?=null,maxBytes:Long?=null){
         require(maxBytes==null||maxBytes>0){"maxBytes must be positive when set, was $maxBytes"}
-        requireSecureUrl(config.baseUrl)
+        validateBaseUrl(config.baseUrl)
         requireSecureDownloadUrl(config.baseUrl,source)
         var target=source;var hops=0
         while(true){
@@ -271,7 +295,7 @@ object Connection {
      * normal response is unaffected); truncation is surfaced in the error message on failure.
      */
     fun upload(config:ConnectionConfig,path:String,input:java.io.InputStream,length:Long,mime:String="application/octet-stream",cancellation:RequestCancellation?=null):String{
-        requireSecureUrl(config.baseUrl)
+        validateBaseUrl(config.baseUrl)
         cancellation?.throwIfCancelled()
         val conn=(URL(config.baseUrl.trimEnd('/')+"/api/fs/put").openConnection() as HttpURLConnection)
         cancellation?.attach(conn)
