@@ -3,6 +3,7 @@ package com.samavod.vod
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import androidx.core.content.edit
 import java.util.Locale
 
 internal enum class ThemeMode(val storedValue:String) {
@@ -186,37 +187,37 @@ internal class SettingsRepository(context:Context) {
     }
 
     fun setLanguage(value:String) {
-        prefs.edit().putString(KEY_LANGUAGE,SettingsPolicy.language(value)).apply()
+        prefs.edit{putString(KEY_LANGUAGE,SettingsPolicy.language(value))}
     }
 
-    fun setTextScale(value:Float) { prefs.edit().putFloat(KEY_TEXT_SCALE,SettingsPolicy.textScale(value)).apply() }
-    fun setIconScale(value:Float) { prefs.edit().putFloat(KEY_ICON_SCALE,SettingsPolicy.iconScale(value)).apply() }
-    fun setPageSize(value:Int) { prefs.edit().putInt(KEY_PAGE_SIZE,SettingsPolicy.pageSize(value)).apply() }
-    fun setAnimationsEnabled(value:Boolean) { prefs.edit().putBoolean(KEY_ANIMATIONS,value).apply() }
-    fun setHighContrast(value:Boolean) { prefs.edit().putBoolean(KEY_HIGH_CONTRAST,value).apply() }
-    fun setOperationNotifications(value:Boolean) { prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATIONS,value).apply() }
-    fun setGridView(value:Boolean) { prefs.edit().putBoolean(KEY_GRID_VIEW,value).apply() }
-    fun setSortOrder(value:String) { prefs.edit().putString(KEY_SORT_ORDER,SettingsPolicy.sortOrder(value)).apply() }
-    fun setSortDescending(value:Boolean) { prefs.edit().putBoolean(KEY_SORT_DESCENDING,value).apply() }
-    fun setShowFileSize(value:Boolean) { prefs.edit().putBoolean(KEY_SHOW_FILE_SIZE,value).apply() }
-    fun setShowFileModified(value:Boolean) { prefs.edit().putBoolean(KEY_SHOW_FILE_MODIFIED,value).apply() }
-    fun setDateFormat(value:DateFormatPreference) { prefs.edit().putString(KEY_DATE_FORMAT,value.storedValue).apply() }
-    fun setFoldersFirst(value:Boolean) { prefs.edit().putBoolean(KEY_FOLDERS_FIRST,value).apply() }
-    fun setCacheEnabled(value:Boolean) { prefs.edit().putBoolean(KEY_CACHE_ENABLED,value).apply() }
+    fun setTextScale(value:Float) { prefs.edit{putFloat(KEY_TEXT_SCALE,SettingsPolicy.textScale(value))} }
+    fun setIconScale(value:Float) { prefs.edit{putFloat(KEY_ICON_SCALE,SettingsPolicy.iconScale(value))} }
+    fun setPageSize(value:Int) { prefs.edit{putInt(KEY_PAGE_SIZE,SettingsPolicy.pageSize(value))} }
+    fun setAnimationsEnabled(value:Boolean) { prefs.edit{putBoolean(KEY_ANIMATIONS,value)} }
+    fun setHighContrast(value:Boolean) { prefs.edit{putBoolean(KEY_HIGH_CONTRAST,value)} }
+    fun setOperationNotifications(value:Boolean) { prefs.edit{putBoolean(KEY_OPERATION_NOTIFICATIONS,value)} }
+    fun setGridView(value:Boolean) { prefs.edit{putBoolean(KEY_GRID_VIEW,value)} }
+    fun setSortOrder(value:String) { prefs.edit{putString(KEY_SORT_ORDER,SettingsPolicy.sortOrder(value))} }
+    fun setSortDescending(value:Boolean) { prefs.edit{putBoolean(KEY_SORT_DESCENDING,value)} }
+    fun setShowFileSize(value:Boolean) { prefs.edit{putBoolean(KEY_SHOW_FILE_SIZE,value)} }
+    fun setShowFileModified(value:Boolean) { prefs.edit{putBoolean(KEY_SHOW_FILE_MODIFIED,value)} }
+    fun setDateFormat(value:DateFormatPreference) { prefs.edit{putString(KEY_DATE_FORMAT,value.storedValue)} }
+    fun setFoldersFirst(value:Boolean) { prefs.edit{putBoolean(KEY_FOLDERS_FIRST,value)} }
+    fun setCacheEnabled(value:Boolean) { prefs.edit{putBoolean(KEY_CACHE_ENABLED,value)} }
     fun setCacheTtlMinutes(value:Int) {
-        prefs.edit().putInt(KEY_CACHE_TTL_MINUTES,SettingsPolicy.cacheTtlMinutes(value)).apply()
+        prefs.edit{putInt(KEY_CACHE_TTL_MINUTES,SettingsPolicy.cacheTtlMinutes(value))}
     }
     fun setDownloadNetworkPolicy(value:DownloadNetworkPolicy) {
-        prefs.edit().putString(KEY_DOWNLOAD_NETWORK_POLICY,value.storedValue).apply()
+        prefs.edit{putString(KEY_DOWNLOAD_NETWORK_POLICY,value.storedValue)}
     }
     fun setOperationNotificationProgress(value:Boolean) {
-        prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATION_PROGRESS,value).apply()
+        prefs.edit{putBoolean(KEY_OPERATION_NOTIFICATION_PROGRESS,value)}
     }
     fun setOperationNotificationCompletion(value:Boolean) {
-        prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATION_COMPLETION,value).apply()
+        prefs.edit{putBoolean(KEY_OPERATION_NOTIFICATION_COMPLETION,value)}
     }
     fun setOperationNotificationFailure(value:Boolean) {
-        prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATION_FAILURE,value).apply()
+        prefs.edit{putBoolean(KEY_OPERATION_NOTIFICATION_FAILURE,value)}
     }
     /**
      * Delegates to BackupScheduler so the persisted preference and the actual
@@ -225,16 +226,16 @@ internal class SettingsRepository(context:Context) {
     fun setScheduledBackupIntervalMillis(value:Long):Boolean =
         BackupScheduler.setInterval(appContext,SettingsPolicy.scheduledBackupIntervalMillis(value))
     fun setAutoBackupAfterFullScan(value:Boolean) {
-        prefs.edit().putBoolean(KEY_AUTO_BACKUP_AFTER_FULL,value).apply()
+        prefs.edit{putBoolean(KEY_AUTO_BACKUP_AFTER_FULL,value)}
     }
     fun setRecentHistoryEnabled(value:Boolean) {
-        prefs.edit().putBoolean(KEY_RECENT_HISTORY_ENABLED,value).apply()
+        prefs.edit{putBoolean(KEY_RECENT_HISTORY_ENABLED,value)}
     }
     fun setDiagnosticLoggingEnabled(value:Boolean) {
-        prefs.edit().putBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED,value).apply()
+        prefs.edit{putBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED,value)}
     }
     fun setConfirmBeforeDelete(value:Boolean) {
-        prefs.edit().putBoolean(KEY_CONFIRM_BEFORE_DELETE,value).apply()
+        prefs.edit{putBoolean(KEY_CONFIRM_BEFORE_DELETE,value)}
     }
 
     companion object {

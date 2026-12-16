@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
+import androidx.core.content.edit
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
@@ -51,7 +52,7 @@ class RemoteScanService : Service() {
         val now=System.currentTimeMillis()
         FgsOpenSession.recover(counter,prefs.getString(QUOTA_OPEN_KEY,null),now)
         quotaSessionStartMs=now;quotaSessionLastSeenMs=now
-        prefs.edit().putString(QUOTA_KEY,counter.encode()).putString(QUOTA_OPEN_KEY,FgsOpenSession.encode(now,now)).commit()
+        prefs.edit(commit=true){putString(QUOTA_KEY,counter.encode());putString(QUOTA_OPEN_KEY,FgsOpenSession.encode(now,now))}
     }}
     // Throttled heartbeat bounding the slice lost to a kill to the time since
     // the last heartbeat. Driven by a periodic timer (batch 11 task 101), not
@@ -66,7 +67,7 @@ class RemoteScanService : Service() {
         val now=System.currentTimeMillis()
         if(!FgsOpenSession.heartbeatDue(quotaSessionLastSeenMs,now,QUOTA_HEARTBEAT_MS))return
         quotaSessionLastSeenMs=now
-        getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE).edit().putString(QUOTA_OPEN_KEY,FgsOpenSession.encode(quotaSessionStartMs,now)).commit()
+        getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE).edit(commit=true){putString(QUOTA_OPEN_KEY,FgsOpenSession.encode(quotaSessionStartMs,now))}
     }}
     private fun quotaSessionEnded(){synchronized(quotaLock){
         val prefs=getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE)
@@ -75,7 +76,7 @@ class RemoteScanService : Service() {
             // Record + clear the open value in one commit: a kill between the two would
             // otherwise recover an already-recorded slice (harmless, usedMs merges, but
             // the persisted state should say the session ended).
-            prefs.edit().putString(QUOTA_KEY,counter.encode()).remove(QUOTA_OPEN_KEY).commit()
+            prefs.edit(commit=true){putString(QUOTA_KEY,counter.encode());remove(QUOTA_OPEN_KEY)}
             quotaSessionStartMs=0L;quotaSessionLastSeenMs=0L
         }else{
             // No session opened in this process (e.g. cancel/destroy after a kill-restart):
@@ -83,7 +84,7 @@ class RemoteScanService : Service() {
             val encoded=prefs.getString(QUOTA_OPEN_KEY,null)?:return
             val counter=quotaCounter()
             FgsOpenSession.recover(counter,encoded,System.currentTimeMillis())
-            prefs.edit().putString(QUOTA_KEY,counter.encode()).remove(QUOTA_OPEN_KEY).commit()
+            prefs.edit(commit=true){putString(QUOTA_KEY,counter.encode());remove(QUOTA_OPEN_KEY)}
         }
     }}
     private fun quotaWarningText():String{
