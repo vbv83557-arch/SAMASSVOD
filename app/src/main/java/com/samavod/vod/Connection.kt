@@ -43,22 +43,30 @@ object Connection {
      * Follow only same-origin API redirects. HttpURLConnection's automatic redirect handling
      * can make credential forwarding behavior dependent on the Android/JDK implementation.
      * Rejecting cross-origin redirects keeps the OpenList Authorization header on its origin.
+     *
+     * [totalTimeoutMs] bounds the whole API path (all redirect hops plus reading the
+     * response body), unlike the per-connection connect/read timeouts. The 60s default
+     * preserves existing call sites while ensuring a slow-drip response or a chain of
+     * redirects cannot hang a request indefinitely. Must be positive.
      */
-    fun request(config:ConnectionConfig,path:String,method:String="GET",body:String?=null,cancellation:RequestCancellation?=null):String {
+    fun request(config:ConnectionConfig,path:String,method:String="GET",body:String?=null,cancellation:RequestCancellation?=null,totalTimeoutMs:Long=DEFAULT_TOTAL_TIMEOUT_MS):String {
+        require(totalTimeoutMs>0){"totalTimeoutMs must be positive, was $totalTimeoutMs"}
+        val deadlineNanos=deadlineFromNow(totalTimeoutMs)
         requireSecureUrl(config.baseUrl)
         var target=URL(config.baseUrl.trimEnd('/')+path)
         var requestMethod=method
         var requestBody=body
         var hops=0
         while(true){
+            requireBeforeDeadline(deadlineNanos,totalTimeoutMs)
             val conn=target.openConnection() as HttpURLConnection
             conn.instanceFollowRedirects=false
             cancellation?.throwIfCancelled()
             cancellation?.attach(conn)
             try {
                 conn.requestMethod=requestMethod
-                conn.connectTimeout=12000
-                conn.readTimeout=20000
+                conn.connectTimeout=minOf(12000L,remainingMs(deadlineNanos,totalTimeoutMs)).toInt()
+                conn.readTimeout=minOf(20000L,remainingMs(deadlineNanos,totalTimeoutMs)).toInt()
                 conn.setRequestProperty("Accept","application/json")
                 if(config.token.isNotBlank())conn.setRequestProperty("Authorization",config.token)
                 if(requestBody!=null){
@@ -81,7 +89,7 @@ object Connection {
                     continue
                 }
                 val stream=if(code in 200..299)conn.inputStream else conn.errorStream
-                val result=stream?.use{readBounded(it,16L*1024*1024)}.orEmpty()
+                val result=stream?.use{readBounded(it,16L*1024*1024,deadlineNanos,totalTimeoutMs)}.orEmpty()
                 cancellation?.throwIfCancelled()
                 if(code !in 200..299)throw IllegalStateException("HTTP $code: ${result.take(300)}")
                 return result
@@ -92,7 +100,47 @@ object Connection {
         }
     }
 
-    internal fun readBounded(input:java.io.InputStream,maxBytes:Long):String{val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(32*1024);var total=0L;while(true){val read=input.read(buffer);if(read<0)break;total+=read;require(total<=maxBytes){"Response exceeds $maxBytes bytes"};out.write(buffer,0,read)};return out.toString(Charsets.UTF_8.name())}
+    internal const val DEFAULT_TOTAL_TIMEOUT_MS:Long=60_000L
+
+    /** Monotonic deadline [totalTimeoutMs] from now, saturated so huge values cannot overflow. */
+    internal fun deadlineFromNow(totalTimeoutMs:Long,nowNanos:Long=System.nanoTime()):Long{
+        val nanos=if(totalTimeoutMs>Long.MAX_VALUE/1_000_000L)Long.MAX_VALUE else totalTimeoutMs*1_000_000L
+        return if(Long.MAX_VALUE-nowNanos<nanos)Long.MAX_VALUE else nowNanos+nanos
+    }
+
+    /**
+     * Throws [java.net.SocketTimeoutException] once [nowNanos] reaches [deadlineNanos].
+     * The clock is injectable so deadline behaviour is unit-testable without sleeping.
+     */
+    internal fun requireBeforeDeadline(deadlineNanos:Long,totalTimeoutMs:Long,nowNanos:Long=System.nanoTime()){
+        if(nowNanos>=deadlineNanos)throw java.net.SocketTimeoutException("API request exceeded total deadline of $totalTimeoutMs ms")
+    }
+
+    /** Milliseconds left until the deadline, at least 1 so socket timeouts never become infinite (0). */
+    internal fun remainingMs(deadlineNanos:Long,totalTimeoutMs:Long,nowNanos:Long=System.nanoTime()):Long{
+        requireBeforeDeadline(deadlineNanos,totalTimeoutMs,nowNanos)
+        return maxOf(1L,(deadlineNanos-nowNanos)/1_000_000L)
+    }
+
+    internal fun readBounded(input:java.io.InputStream,maxBytes:Long):String=
+        readBounded(input,maxBytes,Long.MAX_VALUE,DEFAULT_TOTAL_TIMEOUT_MS)
+
+    /**
+     * [readBounded] with a total deadline: checked before every chunk read and again
+     * after it, so a response that drips bytes slowly is aborted once the deadline
+     * passes instead of only being bounded by the per-read socket timeout.
+     */
+    internal fun readBounded(input:java.io.InputStream,maxBytes:Long,deadlineNanos:Long,totalTimeoutMs:Long,clock:()->Long={System.nanoTime()}):String{
+        val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(32*1024);var total=0L
+        while(true){
+            requireBeforeDeadline(deadlineNanos,totalTimeoutMs,clock())
+            val read=input.read(buffer)
+            requireBeforeDeadline(deadlineNanos,totalTimeoutMs,clock())
+            if(read<0)break
+            total+=read;require(total<=maxBytes){"Response exceeds $maxBytes bytes"};out.write(buffer,0,read)
+        }
+        return out.toString(Charsets.UTF_8.name())
+    }
 
     private fun copyCancellable(input:java.io.InputStream,output:java.io.OutputStream,cancellation:RequestCancellation?){
         val buffer=ByteArray(32*1024)
