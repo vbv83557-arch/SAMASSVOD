@@ -17,6 +17,11 @@ object OperationNotifications {
             settings.operationNotificationCompletion,settings.operationNotificationFailure)
     }
     fun permissionGranted(context:Context)=Build.VERSION.SDK_INT<33||context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
+    // Operation notification IDs live in their own range so they can never
+    // collide with the RemoteScanService foreground notification (73115):
+    // a shared ID would let an operation update replace the scan FGS
+    // notification (or vice versa).
+    internal fun notificationId(taskId:Long):Int=100_000+(taskId.mod(1_000_000_000L)).toInt()
     fun update(context:Context,task:FileOperation){
         if(!shouldNotify(context,task.status)||!permissionGranted(context))return
         val manager=context.getSystemService(NotificationManager::class.java)?:return
@@ -26,6 +31,6 @@ object OperationNotifications {
         val description=buildString{append(task.source);if(task.target.isNotBlank())append(" → ").append(task.target);if(task.error.isNotBlank())append(" • ").append(AppLog.redact(task.error))}
         val builder=android.app.Notification.Builder(context,CHANNEL).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(title).setContentText(description).setOnlyAlertOnce(true).setAutoCancel(task.status in setOf("Completed","Failed","Cancelled"))
         if(task.status in setOf("Running","Waiting","Paused"))builder.setProgress(100,percent,false).setSubText("$percent%  •  ${task.completed}/${task.total}") else builder.setProgress(0,0,false)
-        manager.notify((task.id%Int.MAX_VALUE).toInt(),builder.build())
+        manager.notify(notificationId(task.id),builder.build())
     }
 }
