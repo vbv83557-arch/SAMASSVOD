@@ -3,7 +3,7 @@ package com.samavod.vod
 import android.app.Activity
 import android.content.Context
 import android.app.Dialog
-import android.graphics.drawable.ColorDrawable
+import androidx.core.graphics.drawable.toDrawable
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
@@ -191,7 +191,7 @@ internal class HelpCenterDialog(
                 metrics.density
             )
             dialog.window?.setLayout(bounds.widthPx, bounds.heightPx)
-            dialog.window?.setBackgroundDrawable(ColorDrawable(Ds.card()))
+            dialog.window?.setBackgroundDrawable(Ds.card().toDrawable())
         }
         render()
         dialog.show()
