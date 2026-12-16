@@ -39,34 +39,69 @@ object OrganizationRuleEngine {
         accountUrl: String,
         items: List<FileItem>
     ): List<FileItem> {
-        if (!rule.enabled || validate(rule).isNotEmpty()) return emptyList()
-        if (rule.accountUrl.isNotBlank() && rule.accountUrl != accountUrl) return emptyList()
-        return items.filter { item -> matches(rule, accountUrl, item) }
+        // P0-04: validate and normalize the rule once for the whole inventory
+        // instead of once per candidate file. Matching semantics are unchanged.
+        val prepared = prepare(rule, accountUrl)
+        if (!prepared.valid) return emptyList()
+        return items.filter { item -> matchesPrepared(prepared, item) }
     }
 
-    fun matches(rule: AutomationRule, accountUrl: String, item: FileItem): Boolean {
-        if (!rule.enabled || item.isDirectory || !isSafeAbsolutePath(item.path) || validate(rule).isNotEmpty()) return false
-        if (rule.accountUrl.isNotBlank() && rule.accountUrl != accountUrl) return false
-        if (rule.extension.isNotBlank() &&
-            !item.name.substringAfterLast('.', "").equals(rule.extension.removePrefix("."), true)
+    fun matches(rule: AutomationRule, accountUrl: String, item: FileItem): Boolean =
+        matchesPrepared(prepare(rule, accountUrl), item)
+
+    /** Rule state that does not depend on the candidate file, computed once. */
+    private class PreparedRule(
+        val valid: Boolean,
+        val extension: String?,
+        val containsText: String?,
+        val minSizeBytes: Long?,
+        val maxSizeBytes: Long?,
+        val modifiedBeforeMillis: Long?,
+        val modifiedAfterMillis: Long?,
+        val pathPrefixRoot: String?
+    )
+
+    private fun prepare(rule: AutomationRule, accountUrl: String): PreparedRule = PreparedRule(
+        valid = rule.enabled && validate(rule).isEmpty() &&
+            (rule.accountUrl.isBlank() || rule.accountUrl == accountUrl),
+        extension = rule.extension.takeIf { it.isNotBlank() }?.removePrefix("."),
+        containsText = rule.containsText.takeIf { it.isNotBlank() },
+        minSizeBytes = rule.minSizeBytes,
+        maxSizeBytes = rule.maxSizeBytes,
+        modifiedBeforeMillis = rule.modifiedBeforeMillis,
+        modifiedAfterMillis = rule.modifiedAfterMillis,
+        pathPrefixRoot = rule.pathPrefix.takeIf { it.isNotBlank() }?.let { normalizePath(it) }
+    )
+
+    private fun matchesPrepared(prepared: PreparedRule, item: FileItem): Boolean {
+        if (!prepared.valid || item.isDirectory || !isSafeAbsolutePath(item.path)) return false
+        if (prepared.extension != null &&
+            !item.name.substringAfterLast('.', "").equals(prepared.extension, true)
         ) return false
-        if (rule.containsText.isNotBlank() && !item.name.contains(rule.containsText, true)) return false
-        if (rule.minSizeBytes != null && (item.size < 0L || item.size < rule.minSizeBytes)) return false
-        if (rule.maxSizeBytes != null && (item.size < 0L || item.size > rule.maxSizeBytes)) return false
-        if (rule.pathPrefix.isNotBlank() && !isWithinPath(item.path, rule.pathPrefix)) return false
-        if (rule.modifiedBeforeMillis != null || rule.modifiedAfterMillis != null) {
+        if (prepared.containsText != null && !item.name.contains(prepared.containsText, true)) return false
+        if (prepared.minSizeBytes != null && (item.size < 0L || item.size < prepared.minSizeBytes)) return false
+        if (prepared.maxSizeBytes != null && (item.size < 0L || item.size > prepared.maxSizeBytes)) return false
+        if (prepared.pathPrefixRoot != null && !isWithinPath(item.path, prepared.pathPrefixRoot)) return false
+        if (prepared.modifiedBeforeMillis != null || prepared.modifiedAfterMillis != null) {
             val modified = parseModifiedMillis(item.modified) ?: return false
-            if (rule.modifiedBeforeMillis != null && modified > rule.modifiedBeforeMillis) return false
-            if (rule.modifiedAfterMillis != null && modified < rule.modifiedAfterMillis) return false
+            if (prepared.modifiedBeforeMillis != null && modified > prepared.modifiedBeforeMillis) return false
+            if (prepared.modifiedAfterMillis != null && modified < prepared.modifiedAfterMillis) return false
         }
         return true
     }
 
     fun ordered(rules: List<AutomationRule>): List<AutomationRule> =
-        rules.sortedWith(compareByDescending<AutomationRule> { it.priority }.thenBy { it.name.lowercase(Locale.ROOT) }.thenBy { it.id })
+        // Lowercase each name once instead of once per comparison; the sort
+        // keys, tie-breaking and stability are exactly as before.
+        rules.map { rule -> rule to rule.name.lowercase(Locale.ROOT) }
+            .sortedWith(
+                compareByDescending<Pair<AutomationRule, String>> { it.first.priority }
+                    .thenBy { it.second }
+                    .thenBy { it.first.id }
+            )
+            .map { it.first }
 
-    private fun isWithinPath(path: String, prefix: String): Boolean {
-        val root = normalizePath(prefix)
+    private fun isWithinPath(path: String, root: String): Boolean {
         val candidate = normalizePath(path)
         return root == "/" || candidate == root || candidate.startsWith("$root/")
     }
@@ -79,7 +114,18 @@ object OrganizationRuleEngine {
     private fun isSafeAbsolutePath(path: String): Boolean {
         if (!path.startsWith('/')) return false
         if (path.contains('\\')) return false
-        return path.split('/').none { it == "." || it == ".." }
+        // Same segment check as split('/').none { it == "." || it == ".." },
+        // without allocating the segment list for every candidate file.
+        var segmentStart = 0
+        while (true) {
+            val slash = path.indexOf('/', segmentStart)
+            val segmentEnd = if (slash < 0) path.length else slash
+            val segmentLength = segmentEnd - segmentStart
+            if (segmentLength == 1 && path[segmentStart] == '.') return false
+            if (segmentLength == 2 && path[segmentStart] == '.' && path[segmentStart + 1] == '.') return false
+            if (slash < 0) return true
+            segmentStart = slash + 1
+        }
     }
 
     private fun parseModifiedMillis(value: String): Long? {
