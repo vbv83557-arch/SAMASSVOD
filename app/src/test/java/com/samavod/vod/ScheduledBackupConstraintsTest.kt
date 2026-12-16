@@ -170,7 +170,7 @@ class ScheduledBackupConstraintsTest {
 
         assertEquals(
             ScheduledBackupEnsureAction.SCHEDULE,
-            scheduledBackupEnsureAction(daily, null, minPeriod)
+            scheduledBackupEnsureAction(daily, null as Long?, minPeriod)
         )
         assertEquals(
             ScheduledBackupEnsureAction.NONE,
@@ -186,7 +186,7 @@ class ScheduledBackupConstraintsTest {
         )
         assertEquals(
             ScheduledBackupEnsureAction.NONE,
-            scheduledBackupEnsureAction(0L, null, minPeriod)
+            scheduledBackupEnsureAction(0L, null as Long?, minPeriod)
         )
         // A job clamped to the platform minimum already matches a smaller
         // preference and must not be rescheduled on every app start.
