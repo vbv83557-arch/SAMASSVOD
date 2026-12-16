@@ -14,11 +14,13 @@ internal object FgsTimeoutPolicy {
 
     /**
      * Final status for a worker that ended with [error] (null on success), given the
-     * persisted status at write time. Paused always wins; otherwise success completes,
-     * cancellation cancels, anything else fails.
+     * persisted status at write time. Paused always wins — including a
+     * [ScanPausedException] even when the persisted status is not Paused yet (it is an
+     * [InterruptedException] subclass, so it must be matched first, never as Cancelled);
+     * otherwise success completes, cancellation cancels, anything else fails.
      */
     fun finalStatus(persistedStatus: String?, error: Throwable?, scannerCancelled: Boolean): String = when {
-        pausedWins(persistedStatus) -> "Paused"
+        pausedWins(persistedStatus) || error is ScanPausedException -> "Paused"
         error == null -> "Completed"
         error is InterruptedException || scannerCancelled -> "Cancelled"
         else -> "Failed"

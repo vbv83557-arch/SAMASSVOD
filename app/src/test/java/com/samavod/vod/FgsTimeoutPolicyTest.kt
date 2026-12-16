@@ -14,6 +14,13 @@ class FgsTimeoutPolicyTest {
         assertEquals("Paused", FgsTimeoutPolicy.finalStatus("Paused", InterruptedException(), true))
     }
 
+    @Test fun scanPausedExceptionIsPausedEvenBeforePersistedStatus() {
+        // Maher review (channel 77): ScanPausedException extends InterruptedException;
+        // it must never be written as Cancelled when Paused is not persisted yet.
+        assertEquals("Paused", FgsTimeoutPolicy.finalStatus("Running", ScanPausedException(), false))
+        assertEquals("Paused", FgsTimeoutPolicy.finalStatus(null, ScanPausedException(), true))
+    }
+
     @Test fun withoutPausedTerminalStatusIsUnchanged() {
         assertFalse(FgsTimeoutPolicy.pausedWins("Running"))
         assertFalse(FgsTimeoutPolicy.pausedWins(null))

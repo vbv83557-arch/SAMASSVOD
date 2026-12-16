@@ -16,6 +16,10 @@ class RemoteLibraryScanner(
 ){
     private val cancelled=AtomicBoolean(false)
     private val paused=AtomicBoolean(false)
+    // Pause-and-stop: the user paused and the foreground service is ending, so the run must
+    // unwind at the next checkpoint (checkpoint rows stay saved) instead of parking in the
+    // paused loop while the dataSync quota burns. Resume starts a fresh service/run.
+    private val pauseStopRequested=AtomicBoolean(false)
     // Monotonic count of cancel requests. A cancel that lands exactly while a new run resets
     // its state must survive that reset instead of being swallowed.
     private val cancelRequests=AtomicLong(0L)
@@ -45,8 +49,11 @@ class RemoteLibraryScanner(
         requestCancellation.cancel()
     }
     fun pause(value:Boolean){paused.set(value)}
+    /** Pause and unwind at the next checkpoint so the FGS can end; saved progress is kept. */
+    fun requestPauseStop(){pauseStopRequested.set(true);paused.set(true);requestCancellation.cancel()}
+    internal val isPauseStopRequested get()=pauseStopRequested.get()
     private fun resetRunStateLocked(){
-        cancelled.set(false);paused.set(false);requestCancellation=RequestCancellation();lastDiff=InventoryDiff()
+        cancelled.set(false);paused.set(false);pauseStopRequested.set(false);requestCancellation=RequestCancellation();lastDiff=InventoryDiff()
     }
     /**
      * Prepares a run before the scanner becomes reachable by external cancel/pause control.
@@ -65,7 +72,8 @@ class RemoteLibraryScanner(
         // The hook fires once per checkpoint, before the wait, so a test can observe the paused
         // state deterministically instead of sleeping and hoping.
         if(paused.get()&&!cancelled.get())onPauseWait?.invoke()
-        while(paused.get()&&!cancelled.get()){Thread.sleep(150)}
+        while(paused.get()&&!cancelled.get()&&!pauseStopRequested.get()){Thread.sleep(150)}
+        if(pauseStopRequested.get()&&!cancelled.get())throw ScanPausedException()
         if(cancelled.get()||Thread.currentThread().isInterrupted)throw InterruptedException("Scan cancelled")
     }
 
@@ -112,7 +120,7 @@ class RemoteLibraryScanner(
             val prepared=preparedGeneration
             preparedGeneration=null
             if(prepared==null){
-                cancelled.set(false);paused.set(false);requestCancellation=RequestCancellation();lastDiff=InventoryDiff()
+                cancelled.set(false);paused.set(false);pauseStopRequested.set(false);requestCancellation=RequestCancellation();lastDiff=InventoryDiff()
                 afterRunStateReset?.invoke()
                 if(cancelRequests.get()!=entryCancelCount){cancelled.set(true);requestCancellation.cancel()}
             }else{
@@ -191,3 +199,6 @@ internal fun staleInventoryPaths(existing:List<FileItem>,found:List<FileItem>,ro
     val keep=found.mapTo(HashSet()){it.path}
     return existing.filter{it.path.startsWith(prefix)&&it.path!=normalized&&it.path !in keep}.map{it.path}.sorted()
 }
+
+/** The run was paused and the foreground service is ending; checkpoint progress stays resumable. */
+internal class ScanPausedException : InterruptedException("Scan paused")
