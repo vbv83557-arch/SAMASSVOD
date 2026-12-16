@@ -26,7 +26,16 @@ updates:
     commit-message:
       prefix: "build"
     groups:
+      # المجموعة العامة لباقي تبعيات Gradle. تُستثنى منها ثلاث تبعيات حساسة
+      # حتى يصل كلٌّ منها في PR مستقل ولا يتكرر دمج مجمّع كـ#265 (AGP+Robolectric):
+      # AGP وRobolectric وcore-ktx. الأسماء هي أسماء Dependabot الفعلية:
+      # com.android.application كما ظهر في #265، وorg.robolectric:robolectric
+      # وandroidx.core:core-ktx كما في app/build.gradle.kts.
       gradle-minor-and-patch:
         update-types:
           - "minor"
           - "patch"
+        exclude-patterns:
+          - "com.android.application"
+          - "org.robolectric:robolectric"
+          - "androidx.core:core-ktx"
