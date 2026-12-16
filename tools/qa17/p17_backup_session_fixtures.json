@@ -1,0 +1,474 @@
+{
+  "fixtureOnly": true,
+  "liveStatus": "NOT_RUN",
+  "warningAr": "بيانات تحضير وهمية صريحة لبنود P17 (34، 61، 62، 74، 76). ليست نتائج تشغيل حي، ولا نسخًا احتياطية حقيقية، ولا جلسات حقيقية؛ كل بند حي يبقى NOT_RUN حتى تنفيذ موثق على جهاز وخادم تجريبيين.",
+  "formatReference": "docs/INCREMENTAL_BACKUP_FORMAT.md",
+  "baselineFileName": "samavod-incremental-baseline.json",
+  "checksumDefinitionAr": "sha256 في كل delta وهمي سليم = SHA-256 لتمثيل JSON القانوني (مفاتيح مرتبة، بلا مسافات) لحقول backupId وbaseBackupId وdelta وmetadata وrecordCounts. تعريف تحضيري للمدقق الجاف فقط، لا ادعاء أنه صيغة الختم الداخلية للتطبيق.",
+  "items": [
+    {
+      "item": 34,
+      "liveStatus": "NOT_RUN",
+      "titleAr": "انتهاء الجلسة والصلاحيات وضعف الشبكة",
+      "fixtureIds": [
+        "session-expired-token",
+        "session-revoked",
+        "session-insufficient-permission",
+        "session-weak-network"
+      ]
+    },
+    {
+      "item": 61,
+      "liveStatus": "NOT_RUN",
+      "titleAr": "دورة Full ثم تغيير/إضافة/حذف ثم Incremental ثم Restore",
+      "fixtureIds": [
+        "chain-valid-prep"
+      ]
+    },
+    {
+      "item": 62,
+      "liveStatus": "NOT_RUN",
+      "titleAr": "فشل النسخ/الاستعادة في المنتصف وrollback",
+      "fixtureIds": [
+        "interrupted-restore-prep",
+        "interrupted-backup-prep"
+      ]
+    },
+    {
+      "item": 74,
+      "liveStatus": "NOT_RUN",
+      "titleAr": "سلسلة incremental كاملة وترتيب baseline والتغييرات والحذف",
+      "fixtureIds": [
+        "chain-valid-prep"
+      ]
+    },
+    {
+      "item": 76,
+      "liveStatus": "NOT_RUN",
+      "titleAr": "الاستعادة مع فقد/تلف جزء من سلسلة النسخ",
+      "fixtureIds": [
+        "corrupt-missing-link",
+        "corrupt-checksum-mismatch",
+        "corrupt-truncated-manifest",
+        "corrupt-record-count-mismatch",
+        "corrupt-repeated-delta"
+      ]
+    }
+  ],
+  "backupChains": [
+    {
+      "fixtureId": "chain-valid-prep",
+      "liveStatus": "NOT_RUN",
+      "fixtureOnly": true,
+      "purposeAr": "سلسلة مرحلية وهمية سليمة البنية: Full ثم ثلاث deltas متسلسلة بتعديل/إضافة/حذف موثقة، تحضيرًا للبندين 61 و74. لم تُصدَّر ولم تُستعد على جهاز.",
+      "full": {
+        "backupId": "fake-full-0001",
+        "kind": "full",
+        "fixtureOnly": true,
+        "baselineFileName": "samavod-incremental-baseline.json",
+        "noteAr": "نقطة Full وهمية للتحضير فقط؛ ليست نسخة احتياطية حقيقية ولا نتيجة تصدير."
+      },
+      "deltas": [
+        {
+          "backupId": "fake-delta-0002",
+          "baseBackupId": "fake-full-0001",
+          "delta": {
+            "localUpserts": {
+              "content://fake/qa17/معدّل.txt": {
+                "name": "معدّل.txt",
+                "size": 128,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            },
+            "localDeletes": [
+              "content://fake/qa17/محذوف.txt"
+            ],
+            "remoteUpserts": {
+              "fake-account-a": {
+                "/fake/qa17/مضاف.txt": {
+                  "name": "مضاف.txt",
+                  "size": 64
+                }
+              }
+            },
+            "remoteDeletes": [
+              {
+                "accountId": "fake-account-a",
+                "path": "/fake/qa17/قديم.txt"
+              }
+            ]
+          },
+          "metadata": {
+            "fixtureOnly": true,
+            "noteAr": "Delta وهمي أول: تعديل وإضافة وحذف مضبوطة للبندين 61 و74.",
+            "accounts": [
+              {
+                "accountId": "fake-account-a",
+                "label": "حساب تجريبي وهمي أ"
+              }
+            ],
+            "favorites": [
+              "/fake/مفضلة.txt"
+            ],
+            "settings": {
+              "fixture": "p17-backup-session"
+            }
+          },
+          "recordCounts": {
+            "localUpserts": 1,
+            "localDeletes": 1,
+            "remoteUpserts": 1,
+            "remoteDeletes": 1
+          },
+          "sha256": "eb35eac42130eddb1fd947aed73b70c480fb27d4c56702eaae36bcc88ad61f46"
+        },
+        {
+          "backupId": "fake-delta-0003",
+          "baseBackupId": "fake-delta-0002",
+          "delta": {
+            "localUpserts": {
+              "content://fake/qa17/ثانٍ.txt": {
+                "name": "ثانٍ.txt",
+                "size": 256,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            },
+            "localDeletes": [],
+            "remoteUpserts": {},
+            "remoteDeletes": [
+              {
+                "accountId": "fake-account-a",
+                "path": "/fake/qa17/مضاف.txt"
+              }
+            ]
+          },
+          "metadata": {
+            "fixtureOnly": true,
+            "noteAr": "Delta وهمي ثانٍ متسلسل فوق الأول لترتيب السلسلة (بند 74).",
+            "accounts": [
+              {
+                "accountId": "fake-account-a",
+                "label": "حساب تجريبي وهمي أ"
+              }
+            ],
+            "favorites": [
+              "/fake/مفضلة.txt"
+            ],
+            "settings": {
+              "fixture": "p17-backup-session"
+            }
+          },
+          "recordCounts": {
+            "localUpserts": 1,
+            "localDeletes": 0,
+            "remoteUpserts": 0,
+            "remoteDeletes": 1
+          },
+          "sha256": "23a641a35543bf3fddd3a8ba14378c901c9fdd3d82dd73d1f9ee4764c17520e9"
+        },
+        {
+          "backupId": "fake-delta-0004",
+          "baseBackupId": "fake-delta-0003",
+          "delta": {
+            "localUpserts": {},
+            "localDeletes": [
+              "content://fake/qa17/ثانٍ.txt"
+            ],
+            "remoteUpserts": {
+              "fake-account-a": {
+                "/fake/qa17/أخير.txt": {
+                  "name": "أخير.txt",
+                  "size": 32
+                }
+              }
+            },
+            "remoteDeletes": []
+          },
+          "metadata": {
+            "fixtureOnly": true,
+            "noteAr": "Delta وهمي ثالث: حذف مرحلي ثم إضافة أخيرة (بند 74).",
+            "accounts": [
+              {
+                "accountId": "fake-account-a",
+                "label": "حساب تجريبي وهمي أ"
+              }
+            ],
+            "favorites": [
+              "/fake/مفضلة.txt"
+            ],
+            "settings": {
+              "fixture": "p17-backup-session"
+            }
+          },
+          "recordCounts": {
+            "localUpserts": 0,
+            "localDeletes": 1,
+            "remoteUpserts": 1,
+            "remoteDeletes": 0
+          },
+          "sha256": "c93200f0bd3d115bc1935735225b7332e278621e657e1faac5d1c997924df8c8"
+        }
+      ],
+      "expectedStateAfterEachPointAr": [
+        "بعد fake-full-0001: الحالة الأساسية الوهمية قبل أي تغيير.",
+        "بعد fake-delta-0002: معدّل.txt بمحتواه الجديد، مضاف.txt موجود، محذوف.txt وold قديم.txt غائبان.",
+        "بعد fake-delta-0003: ثانٍ.txt موجود، مضاف.txt محذوف مرحليًا.",
+        "بعد fake-delta-0004: ثانٍ.txt محذوف، أخير.txt موجود؛ هذه الحالة المتوقعة للمقارنة يوم التنفيذ الحي فقط."
+      ]
+    }
+  ],
+  "corruptCases": [
+    {
+      "fixtureId": "corrupt-missing-link",
+      "item": 76,
+      "liveStatus": "NOT_RUN",
+      "intentionalCorruption": true,
+      "corruptionKind": "missing_link",
+      "expectedRejectionReason": "missing_base",
+      "descriptionAr": "Delta يتيم: baseBackupId يشير إلى fake-delta-MISSING-LINK غير الموجود في السلسلة. متوقع رفضه برسالة تسمّي الحلقة المفقودة؛ لم يُجرَّب على التطبيق.",
+      "delta": {
+        "backupId": "fake-delta-orphan",
+        "baseBackupId": "fake-delta-MISSING-LINK",
+        "delta": {
+          "localUpserts": {},
+          "localDeletes": [],
+          "remoteUpserts": {},
+          "remoteDeletes": []
+        },
+        "metadata": {
+          "fixtureOnly": true,
+          "noteAr": "حلقة مفقودة مقصودة: baseBackupId يشير إلى نقطة غير موجودة.",
+          "accounts": [
+            {
+              "accountId": "fake-account-a",
+              "label": "حساب تجريبي وهمي أ"
+            }
+          ],
+          "favorites": [
+            "/fake/مفضلة.txt"
+          ],
+          "settings": {
+            "fixture": "p17-backup-session"
+          }
+        },
+        "recordCounts": {
+          "localUpserts": 0,
+          "localDeletes": 0,
+          "remoteUpserts": 0,
+          "remoteDeletes": 0
+        },
+        "sha256": "838af914498f4a3d8801b6a4a4be9d82601d4006cfc47d6e586e46b2ee16aa10"
+      }
+    },
+    {
+      "fixtureId": "corrupt-checksum-mismatch",
+      "item": 76,
+      "liveStatus": "NOT_RUN",
+      "intentionalCorruption": true,
+      "corruptionKind": "checksum_mismatch",
+      "expectedRejectionReason": "bad_checksum",
+      "descriptionAr": "sha256 صفري مقصودًا لا يطابق محتوى الdelta. متوقع الرفض قبل أي تطبيق؛ لم يُجرَّب على التطبيق.",
+      "delta": {
+        "backupId": "fake-delta-bad-checksum",
+        "baseBackupId": "fake-full-0001",
+        "delta": {
+          "localUpserts": {
+            "content://fake/qa17/x.txt": {
+              "name": "x.txt",
+              "size": 1
+            }
+          },
+          "localDeletes": [],
+          "remoteUpserts": {},
+          "remoteDeletes": []
+        },
+        "metadata": {
+          "fixtureOnly": true,
+          "noteAr": "checksum خاطئ مقصودًا.",
+          "accounts": [
+            {
+              "accountId": "fake-account-a",
+              "label": "حساب تجريبي وهمي أ"
+            }
+          ],
+          "favorites": [
+            "/fake/مفضلة.txt"
+          ],
+          "settings": {
+            "fixture": "p17-backup-session"
+          }
+        },
+        "recordCounts": {
+          "localUpserts": 1,
+          "localDeletes": 0,
+          "remoteUpserts": 0,
+          "remoteDeletes": 0
+        },
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "fixtureId": "corrupt-truncated-manifest",
+      "item": 76,
+      "liveStatus": "NOT_RUN",
+      "intentionalCorruption": true,
+      "corruptionKind": "truncated_manifest",
+      "expectedRejectionReason": "unparseable_manifest",
+      "descriptionAr": "نص manifest مقطوع في المنتصف مقصودًا (JSON غير مكتمل). متوقع رفضه كملف تالف برسالة مفهومة؛ لم يُجرَّب على التطبيق.",
+      "truncatedManifestRaw": "{\"backupId\": \"fake-delta-truncated\", \"baseBackupId\": \"fake-full-0001\", \"delta\": {\"localUpserts\": {\"content://fake/qa17/z.txt\": {\"name\": \"z.txt\", \"si"
+    },
+    {
+      "fixtureId": "corrupt-record-count-mismatch",
+      "item": 76,
+      "liveStatus": "NOT_RUN",
+      "intentionalCorruption": true,
+      "corruptionKind": "record_count_mismatch",
+      "expectedRejectionReason": "bad_record_count",
+      "descriptionAr": "recordCounts.localUpserts = 99 بينما الفعلي 1، مقصودًا. متوقع الرفض لعدم تطابق العدّ؛ لم يُجرَّب على التطبيق.",
+      "delta": {
+        "backupId": "fake-delta-bad-count",
+        "baseBackupId": "fake-full-0001",
+        "delta": {
+          "localUpserts": {
+            "content://fake/qa17/y.txt": {
+              "name": "y.txt",
+              "size": 2
+            }
+          },
+          "localDeletes": [],
+          "remoteUpserts": {},
+          "remoteDeletes": []
+        },
+        "metadata": {
+          "fixtureOnly": true,
+          "noteAr": "عدّ سجلات خاطئ مقصودًا؛ أُعيد ختم sha256 بعد الإفساد لعزل سبب الرفض.",
+          "accounts": [
+            {
+              "accountId": "fake-account-a",
+              "label": "حساب تجريبي وهمي أ"
+            }
+          ],
+          "favorites": [
+            "/fake/مفضلة.txt"
+          ],
+          "settings": {
+            "fixture": "p17-backup-session"
+          }
+        },
+        "recordCounts": {
+          "localUpserts": 99,
+          "localDeletes": 0,
+          "remoteUpserts": 0,
+          "remoteDeletes": 0
+        },
+        "sha256": "6936afe15ed857cf0cf07466bfcf23f56a8cdf812b01832bf6b72dd0bb85ec17"
+      }
+    },
+    {
+      "fixtureId": "corrupt-repeated-delta",
+      "item": 76,
+      "liveStatus": "NOT_RUN",
+      "intentionalCorruption": true,
+      "corruptionKind": "repeated_delta",
+      "expectedRejectionReason": "repeated_delta",
+      "descriptionAr": "إعادة تقديم fake-delta-0002 نفسه بعد تطبيقه في السلسلة السليمة. متوقع رفض التكرار لأن baseBackupId لم يعد نقطة السلسلة الحالية؛ لم يُجرَّب على التطبيق.",
+      "repeatedBackupId": "fake-delta-0002",
+      "chainFixtureId": "chain-valid-prep"
+    }
+  ],
+  "interruptedCases": [
+    {
+      "fixtureId": "interrupted-backup-prep",
+      "item": 62,
+      "liveStatus": "NOT_RUN",
+      "fixtureOnly": true,
+      "descriptionAr": "تحضير قطع نسخ في المنتصف: وجهة تجريبية تُقطع أثناء كتابة delta جديد، مع بقاء السلسلة السليمة السابقة (chain-valid-prep) مرجعًا للمقارنة.",
+      "simulatedInterruptionPointAr": "أثناء كتابة ملف delta جديد إلى وجهة تجريبية قابلة للقطع (شبكة/تخزين)، قبل اكتمال الختم.",
+      "expectedLiveBehaviorAr": "النسخة الفاشلة لا تُعرض كسليمة، والسلسلة السابقة تبقى قابلة للاستعادة، والحالة المعروضة صادقة وقابلة لإعادة المحاولة. توقّع للتنفيذ الحي، لا نتيجة.",
+      "priorGoodChainFixtureId": "chain-valid-prep"
+    },
+    {
+      "fixtureId": "interrupted-restore-prep",
+      "item": 62,
+      "liveStatus": "NOT_RUN",
+      "fixtureOnly": true,
+      "descriptionAr": "تحضير قطع استعادة في المنتصف: استعادة سلسلة وهمية إلى مجلد تجريبي فارغ تُقطع قبل اكتمالها.",
+      "simulatedInterruptionPointAr": "بعد تطبيق Full وأول delta وقبل بقية السلسلة، بقطع مضبوط للوجهة/الشبكة.",
+      "expectedLiveBehaviorAr": "الهدف لا يُعرض كمستعاد كاملًا؛ إما rollback حقيقي أو حالة نصفية معلنة بصدق قابلة لإعادة المحاولة، دون إفساد بيانات قائمة. توقّع للتنفيذ الحي، لا نتيجة.",
+      "priorGoodChainFixtureId": "chain-valid-prep",
+      "partialTargetPrepAr": "مجلد هدف تجريبي فارغ مخصص، تُسجَّل قائمته قبل القطع وبعده يوم التنفيذ."
+    }
+  ],
+  "sessionCases": [
+    {
+      "fixtureId": "session-expired-token",
+      "item": 34,
+      "liveStatus": "NOT_RUN",
+      "fixtureOnly": true,
+      "descriptionAr": "توكن منتهي الصلاحية وهمي صريح لتحضير حالة انتهاء الجلسة؛ ليس توكنًا حقيقيًا ولا يصلح لأي خادم.",
+      "accountId": "fake-account-a",
+      "token": "FAKE-EXPIRED-TOKEN-DO-NOT-USE-0000",
+      "expiresAt": "2000-01-01T00:00:00Z",
+      "sampleHttpResponse": {
+        "status": 401,
+        "sampleNotCaptured": true,
+        "body": {
+          "code": 401,
+          "message": "FAKE sample only: token expired (not captured from any server)"
+        }
+      },
+      "expectedLiveBehaviorAr": "رسالة مفهومة تطلب إعادة الدخول، بلا crash وبلا عرض بيانات قديمة كأنها حديثة. توقّع، لا نتيجة."
+    },
+    {
+      "fixtureId": "session-revoked",
+      "item": 34,
+      "liveStatus": "NOT_RUN",
+      "fixtureOnly": true,
+      "descriptionAr": "جلسة مُبطلة من جهة الخادم التجريبي (تحضير): يُسجَّل الدخول بالحساب التجريبي ثم تُلغى جلسته من الخادم قبل تحديث القائمة.",
+      "accountId": "fake-account-a",
+      "token": "FAKE-REVOKED-TOKEN-DO-NOT-USE-0000",
+      "sampleHttpResponse": {
+        "status": 401,
+        "sampleNotCaptured": true,
+        "body": {
+          "code": 401,
+          "message": "FAKE sample only: session revoked (not captured from any server)"
+        }
+      },
+      "expectedLiveBehaviorAr": "كما انتهاء الجلسة: طلب إعادة دخول واضح. توقّع، لا نتيجة."
+    },
+    {
+      "fixtureId": "session-insufficient-permission",
+      "item": 34,
+      "liveStatus": "NOT_RUN",
+      "fixtureOnly": true,
+      "descriptionAr": "حساب تجريبي محدود الصلاحيات يحاول رفع/حذف في مجلد مقيد (تحضير).",
+      "accountId": "fake-account-limited",
+      "token": "FAKE-LIMITED-TOKEN-DO-NOT-USE-0000",
+      "attemptedOperationAr": "رفع ملف تجريبي إلى مجلد مقيد الصلاحيات ثم محاولة حذف منه.",
+      "sampleHttpResponse": {
+        "status": 403,
+        "sampleNotCaptured": true,
+        "body": {
+          "code": 403,
+          "message": "FAKE sample only: permission denied (not captured from any server)"
+        }
+      },
+      "expectedLiveBehaviorAr": "رفض برسالة صلاحيات واضحة دون تنفيذ جزئي. توقّع، لا نتيجة."
+    },
+    {
+      "fixtureId": "session-weak-network",
+      "item": 34,
+      "liveStatus": "NOT_RUN",
+      "fixtureOnly": true,
+      "descriptionAr": "ملف شبكة ضعيفة تحضيري لضبط بيئة الاختبار يوم التنفيذ (قيم مقترحة للضبط، ليست قياسات).",
+      "networkProfilePrep": {
+        "bandwidthKbps": 128,
+        "latencyMs": 800,
+        "packetLossPercent": 5,
+        "noteAr": "قيم ضبط مقترحة لوضع توفير/محدد شبكة؛ تُسجَّل القيم الفعلية المستعملة يوم التنفيذ."
+      },
+      "expectedLiveBehaviorAr": "مؤشرات تقدم/مهلة مفهومة دون تعليق أبدي أثناء التصفح وتنزيل ملف صغير. توقّع، لا نتيجة."
+    }
+  ]
+}

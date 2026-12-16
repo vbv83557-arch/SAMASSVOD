@@ -88,6 +88,55 @@ class Qa17GeneratorTests(unittest.TestCase):
             generate_seed.generate(out, force=False)
         self.assertEqual((out / "keep.txt").read_text(encoding="utf-8"), "keep")
 
+    def test_series_tree_preparation_only(self):
+        out = self.base / "bundle"
+        manifest = generate_seed.generate(out, force=False)
+        episodes = [e for e in manifest["files"] if e["kind"] == "episode-dummy"]
+        self.assertEqual(manifest["series_episode_count"], len(episodes))
+        self.assertEqual(len(episodes), 8)  # S00E01 + S01E01-04 + S02E01,02,04
+        paths = {e["path"] for e in manifest["files"]}
+        self.assertTrue(any("S02E04" in p for p in paths))
+        self.assertFalse(any("S02E03" in p for p in paths))  # deliberate gap
+        for entry in episodes:
+            self.assertIn("NOT playable", entry["purpose"])
+            self.assertLess(entry["size"], 1024)
+            sidecar = entry["path"].removesuffix(".mp4") + ".ar.srt"
+            self.assertIn(sidecar, paths)
+        self.assertTrue(manifest["preparation_only"])
+        self.assertEqual(generate_seed.verify(out), [])
+
+    def test_library_count_configurable_and_deterministic(self):
+        a, b = self.base / "a", self.base / "b"
+        manifest_a = generate_seed.generate(a, force=False, library_count=250)
+        manifest_b = generate_seed.generate(b, force=False, library_count=250)
+        self.assertEqual(manifest_a, manifest_b)
+        self.assertEqual(manifest_a["library_count"], 250)
+        library = [e for e in manifest_a["files"] if e["kind"] == "library-dummy"]
+        self.assertEqual(len(library), 250)
+        self.assertEqual(generate_seed.verify(a), [])
+        default = generate_seed.generate(self.base / "c", force=False)
+        self.assertEqual(default["library_count"], 0)
+        self.assertEqual(
+            manifest_a["file_count"], default["file_count"] + 250
+        )
+
+    def test_library_count_bounds_rejected(self):
+        for bad in (-1, generate_seed.MAX_LIBRARY_COUNT + 1):
+            with self.assertRaises(ValueError):
+                generate_seed.build_specs(bad)
+
+    def test_verify_rejects_count_and_live_claim_tampering(self):
+        out = self.base / "bundle"
+        generate_seed.generate(out, force=False, library_count=5)
+        manifest_path = out / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["library_count"] = 999
+        manifest["live_execution"] = "PASS"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        problems = generate_seed.verify(out)
+        self.assertTrue(any("library_count mismatch" in p for p in problems), problems)
+        self.assertTrue(any("NOT_RUN" in p for p in problems), problems)
+
     def test_force_regenerates_identical_bundle(self):
         out = self.base / "bundle"
         first = generate_seed.generate(out, force=False)
