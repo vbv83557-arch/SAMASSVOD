@@ -22,14 +22,24 @@ object BackupScheduler {
     const val WEEKLY = 7L * DAILY
     const val BACKOFF_INITIAL_MS = 30L * 60 * 1000
 
-    fun setInterval(context: Context, intervalMs: Long): Boolean {
-        val scheduler = context.getSystemService(JobScheduler::class.java) ?: return false
+    // Serializes setInterval() against ensure() (batch 11 task 103): both
+    // read/write the preference and the pending job as a pair, and an
+    // interleaving (app-start ensure() racing a settings change, or a
+    // settings restore racing either) could persist one interval while
+    // JobScheduler holds the other, or let ensure() overwrite a newer
+    // preference with the stale interval it read first. The monitor is
+    // reentrant, so ensure() may call setInterval() while holding it.
+    private val lock = Any()
+
+    fun setInterval(context: Context, intervalMs: Long): Boolean = synchronized(lock) {
+        val scheduler = context.getSystemService(JobScheduler::class.java)
+            ?: return@synchronized false
         val prefs = context.getSharedPreferences("samavod_settings", 0)
         // Schedule/cancel first and persist only on success (commit, not
         // apply): the stored preference must never claim a schedule
         // JobScheduler rejected, nor lose a schedule it accepted to an
         // unflushed apply() when the process dies.
-        return applyScheduledBackupIntervalChange(
+        applyScheduledBackupIntervalChange(
             intervalMs = intervalMs,
             schedule = {
                 val info = JobInfo.Builder(
@@ -56,23 +66,39 @@ object BackupScheduler {
     /**
      * Reconciles JobScheduler with the stored preference, not just fills a
      * missing job: a disabled preference cancels a leftover pending job, and
-     * a pending job whose interval no longer matches the preference is
-     * rescheduled. This also self-heals the one non-atomic window left in
+     * a pending job whose interval — or whose persisted/battery/backoff/
+     * service spec — no longer matches what [setInterval] would build today
+     * is rescheduled, so a job scheduled by an older build picks up spec
+     * changes (e.g. the explicit retry backoff) instead of keeping the
+     * platform defaults until the user next changes the interval. This also
+     * self-heals the one non-atomic window left in
      * [setInterval] (schedule accepted but preference commit failed, or the
      * reverse), the next time ensure() runs at app start / settings restore.
      */
     fun ensure(context: Context) {
-        val interval = context.getSharedPreferences("samavod_settings", 0)
-            .getLong(PREF_INTERVAL, 0L)
-        val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
-        when (scheduledBackupEnsureAction(
-            prefIntervalMs = interval,
-            pendingIntervalMs = scheduler.getPendingJob(JOB_ID)?.intervalMillis,
-            minPeriodMs = JobInfo.getMinPeriodMillis()
-        )) {
-            ScheduledBackupEnsureAction.NONE -> Unit
-            ScheduledBackupEnsureAction.CANCEL -> scheduler.cancel(JOB_ID)
-            ScheduledBackupEnsureAction.SCHEDULE -> setInterval(context, interval)
+        synchronized(lock) {
+            val interval = context.getSharedPreferences("samavod_settings", 0)
+                .getLong(PREF_INTERVAL, 0L)
+            val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
+            val pending = scheduler.getPendingJob(JOB_ID)
+            when (scheduledBackupEnsureAction(
+                prefIntervalMs = interval,
+                pending = pending?.let {
+                    ScheduledBackupPendingJob(
+                        intervalMs = it.intervalMillis,
+                        isPersisted = it.isPersisted,
+                        requiresBatteryNotLow = it.isRequireBatteryNotLow,
+                        backoffPolicy = it.backoffPolicy,
+                        initialBackoffMs = it.initialBackoffMillis,
+                        serviceClassName = it.service.className
+                    )
+                },
+                minPeriodMs = JobInfo.getMinPeriodMillis()
+            )) {
+                ScheduledBackupEnsureAction.NONE -> Unit
+                ScheduledBackupEnsureAction.CANCEL -> scheduler.cancel(JOB_ID)
+                ScheduledBackupEnsureAction.SCHEDULE -> setInterval(context, interval)
+            }
         }
     }
 }
@@ -100,31 +126,77 @@ internal fun applyScheduledBackupIntervalChange(
 
 internal enum class ScheduledBackupEnsureAction { NONE, SCHEDULE, CANCEL }
 
+/** The pending job's spec as [BackupScheduler.ensure] reconciles it. */
+internal data class ScheduledBackupPendingJob(
+    val intervalMs: Long,
+    val isPersisted: Boolean,
+    val requiresBatteryNotLow: Boolean,
+    val backoffPolicy: Int,
+    val initialBackoffMs: Long,
+    val serviceClassName: String?
+)
+
 /**
  * Reconciliation decision for [BackupScheduler.ensure]. The pending interval
  * is compared against the effective period (JobScheduler clamps periodic
  * intervals to its platform minimum), so a clamped job is not rescheduled —
- * and its period anchor reset — on every app start.
+ * and its period anchor reset — on every app start. The rest of the spec
+ * must match what [BackupScheduler.setInterval] builds today for the same
+ * reason in reverse: a stale-spec job is rescheduled exactly once, after
+ * which it matches and ensure() leaves it (and its anchor) alone.
  */
 internal fun scheduledBackupEnsureAction(
     prefIntervalMs: Long,
-    pendingIntervalMs: Long?,
+    pending: ScheduledBackupPendingJob?,
     minPeriodMs: Long
 ): ScheduledBackupEnsureAction {
     if (prefIntervalMs <= 0L) {
-        return if (pendingIntervalMs != null) {
+        return if (pending != null) {
             ScheduledBackupEnsureAction.CANCEL
         } else {
             ScheduledBackupEnsureAction.NONE
         }
     }
+    if (pending == null) return ScheduledBackupEnsureAction.SCHEDULE
     val effectiveIntervalMs = maxOf(prefIntervalMs, minPeriodMs)
-    return if (pendingIntervalMs == effectiveIntervalMs) {
+    // Full-spec match, not interval alone (batch 11 task 103): a pending
+    // job built by an older build keeps its old spec forever if only the
+    // interval is compared — notably the platform-default 30s backoff
+    // instead of the explicit 30min exponential criteria, a missing
+    // persisted/battery constraint, or a stale service component.
+    val specMatches = pending.intervalMs == effectiveIntervalMs &&
+        pending.isPersisted &&
+        pending.requiresBatteryNotLow &&
+        pending.backoffPolicy == JobInfo.BACKOFF_POLICY_EXPONENTIAL &&
+        pending.initialBackoffMs == BackupScheduler.BACKOFF_INITIAL_MS &&
+        pending.serviceClassName == ScheduledBackupService::class.java.name
+    return if (specMatches) {
         ScheduledBackupEnsureAction.NONE
     } else {
         ScheduledBackupEnsureAction.SCHEDULE
     }
 }
+
+/** Interval-only form kept for the original reconciliation tests. */
+internal fun scheduledBackupEnsureAction(
+    prefIntervalMs: Long,
+    pendingIntervalMs: Long?,
+    minPeriodMs: Long
+): ScheduledBackupEnsureAction =
+    scheduledBackupEnsureAction(
+        prefIntervalMs = prefIntervalMs,
+        pending = pendingIntervalMs?.let {
+            ScheduledBackupPendingJob(
+                intervalMs = it,
+                isPersisted = true,
+                requiresBatteryNotLow = true,
+                backoffPolicy = JobInfo.BACKOFF_POLICY_EXPONENTIAL,
+                initialBackoffMs = BackupScheduler.BACKOFF_INITIAL_MS,
+                serviceClassName = ScheduledBackupService::class.java.name
+            )
+        },
+        minPeriodMs = minPeriodMs
+    )
 
 /**
  * Scheduled-backup file name: the millisecond timestamp alone collides when
