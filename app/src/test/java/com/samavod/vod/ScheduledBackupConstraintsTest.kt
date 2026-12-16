@@ -2,6 +2,7 @@ package com.samavod.vod
 
 import android.app.job.JobInfo
 import android.app.job.JobScheduler
+import android.content.ComponentName
 import android.content.Context
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -18,8 +19,8 @@ import org.robolectric.annotation.Config
  * Pins the actual JobInfo constraints built by [BackupScheduler.setInterval]
  * (ScheduledBackupService.kt) without touching MainActivity. These tests
  * document current behaviour, including the absence of network/charging/idle
- * constraints and the explicit exponential backoff criteria; changing a
- * constraint should be a deliberate edit here as well.
+ * constraints and the explicit exponential retry backoff criteria;
+ * changing a constraint should be a deliberate edit here as well.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -79,9 +80,9 @@ class ScheduledBackupConstraintsTest {
         assertEquals(0L, job.minLatencyMillis)
         assertEquals(0L, job.maxExecutionDelayMillis)
 
-        // Explicit backoff criteria (batch 11 task 102): a transient
-        // failure reschedules with a 30-minute exponential backoff, not
-        // the 30-second platform default.
+        // Explicit backoff criteria (batch 11 tasks 102+103): a transient
+        // failure reschedules via jobFinished/onStopJob with a 30-minute
+        // exponential backoff, not the 30-second platform default.
         assertEquals(JobInfo.BACKOFF_POLICY_EXPONENTIAL, job.backoffPolicy)
         assertEquals(BackupScheduler.BACKOFF_INITIAL_MS, job.initialBackoffMillis)
 
@@ -192,6 +193,79 @@ class ScheduledBackupConstraintsTest {
         assertEquals(
             ScheduledBackupEnsureAction.NONE,
             scheduledBackupEnsureAction(60_000L, minPeriod, minPeriod)
+        )
+    }
+
+@Test
+    fun ensureRetrofitsBackoffOntoLegacyPendingJob() {
+        // Batch 11 task 103: a job scheduled by an older build (same
+        // interval, platform-default 30s backoff) must be reconciled by
+        // ensure(), not left with the old spec until the user happens to
+        // change the interval.
+        prefs.edit()
+            .putLong(BackupScheduler.PREF_INTERVAL, BackupScheduler.DAILY)
+            .commit()
+        val legacy = JobInfo.Builder(
+            73104,
+            ComponentName(context, ScheduledBackupService::class.java)
+        )
+            .setPersisted(true)
+            .setRequiresBatteryNotLow(true)
+            .setPeriodic(BackupScheduler.DAILY)
+            .build()
+        assertEquals(JobScheduler.RESULT_SUCCESS, scheduler.schedule(legacy))
+        assertEquals(30_000L, onlyPendingJob().initialBackoffMillis)
+
+        BackupScheduler.ensure(context)
+
+        val job = onlyPendingJob()
+        assertEquals(BackupScheduler.DAILY, job.intervalMillis)
+        assertEquals(JobInfo.BACKOFF_POLICY_EXPONENTIAL, job.backoffPolicy)
+        assertEquals(BackupScheduler.BACKOFF_INITIAL_MS, job.initialBackoffMillis)
+        assertTrue(job.isPersisted)
+        assertTrue(job.isRequireBatteryNotLow)
+    }
+
+    @Test
+    fun ensureActionReschedulesOnAnyStaleSpecField() {
+        val daily = BackupScheduler.DAILY
+        val minPeriod = 15L * 60 * 1000
+        val current = ScheduledBackupPendingJob(
+            intervalMs = daily,
+            isPersisted = true,
+            requiresBatteryNotLow = true,
+            backoffPolicy = JobInfo.BACKOFF_POLICY_EXPONENTIAL,
+            initialBackoffMs = BackupScheduler.BACKOFF_INITIAL_MS,
+            serviceClassName = ScheduledBackupService::class.java.name
+        )
+        assertEquals(
+            ScheduledBackupEnsureAction.NONE,
+            scheduledBackupEnsureAction(daily, current, minPeriod)
+        )
+        // Each stale field alone forces exactly one reconciling reschedule.
+        val stale = listOf(
+            current.copy(initialBackoffMs = 30_000L),
+            current.copy(backoffPolicy = JobInfo.BACKOFF_POLICY_LINEAR),
+            current.copy(isPersisted = false),
+            current.copy(requiresBatteryNotLow = false),
+            current.copy(serviceClassName = "com.example.OldBackupService"),
+            current.copy(serviceClassName = null),
+            current.copy(intervalMs = BackupScheduler.WEEKLY)
+        )
+        for (pending in stale) {
+            assertEquals(
+                "stale spec reschedules: $pending",
+                ScheduledBackupEnsureAction.SCHEDULE,
+                scheduledBackupEnsureAction(daily, pending, minPeriod)
+            )
+        }
+        assertEquals(
+            ScheduledBackupEnsureAction.SCHEDULE,
+            scheduledBackupEnsureAction(daily, null as ScheduledBackupPendingJob?, minPeriod)
+        )
+        assertEquals(
+            ScheduledBackupEnsureAction.CANCEL,
+            scheduledBackupEnsureAction(0L, current, minPeriod)
         )
     }
 
