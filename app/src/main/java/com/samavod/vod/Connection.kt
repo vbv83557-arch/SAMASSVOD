@@ -95,6 +95,44 @@ object Connection {
     }catch(_:Exception){false}
 
     /**
+     * Resolve a redirect `Location` against [current], rejecting values that are not
+     * well-formed URI-references before any further request is made: blank or
+     * fragment-only values (which would resolve to the current URL and burn the hop
+     * budget), whitespace/control characters anywhere (header parsers already strip
+     * leading/trailing optional whitespace, so anything left is interior and invalid),
+     * backslashes (not valid in a URI-reference and treated as slashes by some other
+     * parsers), embedded credentials (userinfo), and unparseable/unknown-protocol
+     * values. All rejections share one error so callers see a uniform failure.
+     * Ordinary relative, query-only, protocol-relative (`//host`) and absolute
+     * locations resolve exactly as [URL] would; origin/security gating stays with
+     * [sameOrigin] and [requireSecureDownloadUrl] at the call sites.
+     */
+    internal fun resolveRedirectLocation(current:URL,location:String):URL{
+        if(location.isBlank()||location.startsWith("#")||
+            location.any{it.code<=0x20||it.code==0x7f||it=='\\'}){
+            throw IllegalStateException("Invalid redirect Location")
+        }
+        // java.net.URL does not implement RFC 3986 query-only resolution: it
+        // merges "?q" into the current directory instead of keeping the current
+        // path, which then fails the origin gate. Resolve query-only locations
+        // explicitly against the current path (replacing any current query).
+        // The authority is taken after any userinfo so embedded credentials in
+        // the current URL are never carried into the redirect target.
+        val resolved=try{
+            if(location.startsWith("?")&&!current.authority.isNullOrEmpty()){
+                URL(current.protocol+"://"+current.authority.substringAfter('@')+
+                    current.path+location)
+            }else URL(current,location)
+        }catch(_:Exception){
+            throw IllegalStateException("Invalid redirect Location")
+        }
+        if(!resolved.userInfo.isNullOrEmpty()){
+            throw IllegalStateException("Invalid redirect Location")
+        }
+        return resolved
+    }
+
+    /**
      * Follow only same-origin API redirects. HttpURLConnection's automatic redirect handling
      * can make credential forwarding behavior dependent on the Android/JDK implementation.
      * Rejecting cross-origin redirects keeps the OpenList Authorization header on its origin.
@@ -134,7 +172,7 @@ object Connection {
                 if(code==301||code==302||code==303||code==307||code==308){
                     val location=conn.getHeaderField("Location")?:throw IllegalStateException("HTTP $code without Location")
                     if(++hops>5)throw IllegalStateException("Too many redirects")
-                    val next=URL(target,location)
+                    val next=resolveRedirectLocation(target,location)
                     if(!sameOrigin(config.baseUrl,next.toString()))throw IllegalStateException("Cross-origin API redirect blocked")
                     if(code==303||((code==301||code==302)&&requestMethod !in setOf("GET","HEAD"))){
                         requestMethod="GET"
@@ -246,7 +284,7 @@ object Connection {
                 if(code==301||code==302||code==303||code==307||code==308){
                     val next=conn.getHeaderField("Location")?:throw IllegalStateException("HTTP $code without Location")
                     if(++hops>5)throw IllegalStateException("Too many redirects")
-                    target=URL(URL(target),next).toString()
+                    target=resolveRedirectLocation(URL(target),next).toString()
                     requireSecureDownloadUrl(config.baseUrl,target)
                     continue
                 }
