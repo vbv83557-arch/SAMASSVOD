@@ -1,0 +1,61 @@
+# QA17 seed bundle generator
+
+`generate_seed.py` builds a **deterministic** seed bundle for Prompt 17
+(QA17) tests. It lives outside the Android app (`tools/qa17/`) and uses only
+the Python 3 standard library — no network, no device, no third-party
+packages.
+
+> **Live execution: NOT_RUN.** Generating or verifying this bundle locally is
+> not a live/device run of Prompt 17. No claim is made here that the bundle
+> has been exercised against the app, a server, or a physical device.
+
+## Usage
+
+```bash
+# Generate into ./qa17-seed (refuses to overwrite a non-empty directory)
+python3 tools/qa17/generate_seed.py --output qa17-seed
+
+# Regenerate from scratch, replacing any previous bundle
+python3 tools/qa17/generate_seed.py --output qa17-seed --force
+
+# Verify an existing bundle against its manifest (re-hashes every file)
+python3 tools/qa17/generate_seed.py --output qa17-seed --verify-only
+```
+
+Generation always self-verifies: after writing, every file is re-read and
+its size and SHA-256 are checked against `manifest.json`. The command exits
+non-zero and prints `VERIFY FAIL: ...` lines on any mismatch, missing file,
+or unlisted extra file.
+
+## Determinism
+
+- File contents derive only from fixed constants in the script
+  (SHAKE-256 expansion of fixed labels); there is no randomness, clock, or
+  environment input.
+- `manifest.json` contains no timestamps, and file modification times are
+  pinned to a fixed epoch.
+- Two runs therefore produce byte-identical files and an identical
+  `manifest.json`, so hashes can be asserted in tests.
+
+## Bundle contents
+
+`manifest.json` lists every generated file with its `path`, `kind`,
+`purpose`, `size`, and `sha256`, plus `file_count` and `total_size`.
+Coverage includes:
+
+- empty (0-byte) file, small English and Arabic UTF-8 text;
+- Arabic filenames with spaces, mixed Arabic/English names, an Arabic
+  directory, and deeply nested paths;
+- structured text (JSON, CSV with Arabic cells, Arabic SRT subtitle);
+- deterministic binary files: 64 KiB incompressible, 2 MiB compressible,
+  and a duplicate-content pair under different paths (dedup checks);
+- edge-case names: hidden dotfile, no extension, uppercase extension,
+  a long filename, and 20 numbered small files for listing/paging;
+- `fake-video.mp4` / `fake-image.png`: real format signatures followed by
+  deterministic payload — these are **not** playable/viewable media.
+
+## What to commit
+
+Commit only `generate_seed.py` and this README. The generated bundle
+(including the 2 MiB file) is reproducible on demand and should not be
+committed to the repository.
