@@ -25,7 +25,7 @@ object OperationNotifications {
     fun update(context:Context,task:FileOperation){
         if(!shouldNotify(context,task.status)||!permissionGranted(context))return
         val manager=context.getSystemService(NotificationManager::class.java)?:return
-        if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel(CHANNEL,"File operations",NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL,"File operations",NotificationManager.IMPORTANCE_LOW))
         val percent=if(task.total>0)(task.completed*100/task.total).coerceIn(0,100) else 0
         val title=when(task.status){"Completed"->"Operation completed";"Failed"->"Operation failed";"Cancelled"->"Operation cancelled";"Paused"->"Operation paused";else->task.type}
         val description=buildString{append(task.source);if(task.target.isNotBlank())append(" → ").append(task.target);if(task.error.isNotBlank())append(" • ").append(AppLog.redact(task.error))}

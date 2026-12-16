@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.IBinder
 import androidx.core.content.edit
 import java.util.concurrent.Executors
@@ -186,7 +185,7 @@ class RemoteScanService : Service() {
 
     private fun database()=database?:ScanDatabase(this).also{database=it}
     private fun finishService(){quotaSessionEnded();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
-    private fun ensureChannel(){if(Build.VERSION.SDK_INT>=26){getSystemService(NotificationManager::class.java)?.createNotificationChannel(NotificationChannel(CHANNEL_ID,"Library scan",NotificationManager.IMPORTANCE_LOW).apply{description="Shows ongoing OpenList scan progress"})}}
+    private fun ensureChannel(){getSystemService(NotificationManager::class.java)?.createNotificationChannel(NotificationChannel(CHANNEL_ID,"Library scan",NotificationManager.IMPORTANCE_LOW).apply{description="Shows ongoing OpenList scan progress"})}
     private fun publish(){quotaSessionHeartbeat();if(running.get())getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID,notification("$currentMode • $currentCount items • $currentPath"+quotaWarningText()))}
     @Suppress("DEPRECATION")
     private fun notification(text:String):Notification{
@@ -215,10 +214,10 @@ class RemoteScanService : Service() {
         const val ACTION_RESUME="com.samavod.vod.action.SCAN_RESUME"
         const val ACTION_CANCEL="com.samavod.vod.action.SCAN_CANCEL"
         const val ACTION_RECOVER="com.samavod.vod.action.SCAN_RECOVER"
-        fun start(context:Context,id:Long,account:String,mode:String,root:String,taskId:Long=0L){val intent=Intent(context,RemoteScanService::class.java).setAction(ACTION_START).putExtra(EXTRA_RUN_ID,id).putExtra(EXTRA_ACCOUNT,account).putExtra(EXTRA_MODE,mode).putExtra(EXTRA_ROOT,root).putExtra(EXTRA_TASK_ID,taskId);if(Build.VERSION.SDK_INT>=26)context.startForegroundService(intent)else context.startService(intent)}
+        fun start(context:Context,id:Long,account:String,mode:String,root:String,taskId:Long=0L){val intent=Intent(context,RemoteScanService::class.java).setAction(ACTION_START).putExtra(EXTRA_RUN_ID,id).putExtra(EXTRA_ACCOUNT,account).putExtra(EXTRA_MODE,mode).putExtra(EXTRA_ROOT,root).putExtra(EXTRA_TASK_ID,taskId);context.startForegroundService(intent)}
         // ACTION_RECOVER and ACTION_RESUME call startForeground() (resume restarts a pause-stopped
         // service from its checkpoint), so both must arrive via startForegroundService(). Pause and
         // cancel never promote a dead service, so they stay plain startService().
-        fun control(context:Context,action:String){val intent=Intent(context,RemoteScanService::class.java).setAction(action);if(Build.VERSION.SDK_INT>=26&&(action==ACTION_RECOVER||action==ACTION_RESUME))context.startForegroundService(intent)else context.startService(intent)}
+        fun control(context:Context,action:String){val intent=Intent(context,RemoteScanService::class.java).setAction(action);if(action==ACTION_RECOVER||action==ACTION_RESUME)context.startForegroundService(intent)else context.startService(intent)}
     }
 }
