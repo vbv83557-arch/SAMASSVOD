@@ -23,7 +23,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE)
+@Config(sdk = [35], application = SamavodApp::class)
 class DashboardMoreUiTest {
     private var controller: org.robolectric.android.controller.ActivityController<MainActivity>? = null
     private lateinit var activity: MainActivity
@@ -309,7 +309,7 @@ class DashboardMoreUiTest {
     }
 
     @Test
-    @Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, qualifiers = "en")
+    @Config(sdk = [35], application = SamavodApp::class, qualifiers = "en")
     fun arabicDashboardFooterAndMoreDrawerUseRtlAndLocalizedNavigationLabels() {
         launch("ar")
         val root = field(activity, "root") as View
@@ -369,7 +369,7 @@ class DashboardMoreUiTest {
     }
 
     @Test
-    @Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, qualifiers = "w320dp-h480dp")
+    @Config(sdk = [35], application = SamavodApp::class, qualifiers = "w320dp-h480dp")
     fun compactDashboardAndDrawerKeepFooterAndScrollableNavigationAvailable() {
         launch()
         assertTrue("Test must run with compact screen qualifiers",
