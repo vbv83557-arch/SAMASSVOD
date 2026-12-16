@@ -1,7 +1,7 @@
 # SAMAVOD — دليل التطوير والبناء واستكشاف الأخطاء
 
 ## تصحيح حالي — 2026-12-15
-- **`gradlew` غير موجود في المستودع**: البناء يتطلب Gradle 9.9.3 مثبتًا (كما في CI) مع JDK 21 وAndroid SDK 36/build-tools 36.0.0. إضافة wrapper مثبت النسخة مهمة مرحلة 3.
+- **`gradlew` موجود في المستودع**: الـwrapper مثبّت على Gradle 9.9.4 (كما في CI) مع JDK 21 وAndroid SDK 36/build-tools 36.0.0.
 - بيئة محلية مثبتة ومجرّبة 2026-12-15: `lintDebug assembleDebug testDebugUnitTest` ناجحة على الدمج المجرّب (584 اختبارًا).
 ---
 
@@ -16,7 +16,7 @@
 - JDK 21 لتطابق بيئة CI.
 - Android SDK Platform 36.
 - Android Build Tools 36.0.0.
-- Gradle 9.9.3 في CI.
+- Gradle 9.9.4 في CI.
 - جهاز Android بإصدار 8.0/API 26 أو أحدث للاختبار الفعلي.
 - خادم OpenList اختباري، وليس حساب إنتاج أو بيانات مهمة.
 
@@ -50,7 +50,7 @@
 - تقارير الاختبارات: app/build/reports/tests/
 - تقارير Lint: app/build/reports/lint-results-debug.*
 
-إذا لم يتوفر أمر gradle في PATH، افتح المشروع عبر Android Studio أو ثبت Gradle 9.9.3. لا تفترض وجود Gradle Wrapper ما لم يكن ملفه موجوداً في شجرة المستودع.
+إذا لم يتوفر أمر gradle في PATH، استخدم `./gradlew` الموجود في المستودع (Gradle 9.9.4) أو افتح المشروع عبر Android Studio.
 
 ## 4. بناء Release والتوقيع
 

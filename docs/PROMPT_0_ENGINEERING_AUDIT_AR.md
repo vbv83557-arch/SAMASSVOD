@@ -41,7 +41,7 @@ SAMAVOD تطبيق Android أصلي قائم بالفعل على Kotlin وAndroi
 | العمل الخلفي | `RemoteScanService` للفحص، و`ScheduledBackupService` عبر JobScheduler |
 | العمليات | `OperationQueue` و`OperationsCenter` مع تخزين حالات العمليات |
 | الاختبارات | 11 ملف Unit Tests، وعدد 47 حالة `@Test` ظاهرة في المصدر بعد PR #18 |
-| CI | GitHub Actions: JDK 21، Gradle 9.9.3، Android SDK 36؛ اختبارات الوحدة وDebug APK، وRelease موقّع على main عند توفر الأسرار |
+| CI | GitHub Actions: JDK 21، Gradle 9.9.4، Android SDK 36؛ اختبارات الوحدة وDebug APK، وRelease موقّع على main عند توفر الأسرار |
 
 لا توجد مجلدات `androidTest` أو اختبارات Instrumentation/UI ظاهرة في شجرة المستودع الحالية. لا يشغّل Workflow الحالي مهمة Lint صراحة.
 

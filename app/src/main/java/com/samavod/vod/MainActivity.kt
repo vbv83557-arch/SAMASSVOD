@@ -2744,7 +2744,7 @@ class MainActivity:Activity(){
     }
     private fun connectionLabel()=when(connectionState){ConnectionState.CONNECTED->if(LanguageManager.rtl(this))"متصل" else "Connected";ConnectionState.CONNECTING->if(LanguageManager.rtl(this))"جارٍ الاتصال…" else "Connecting…";ConnectionState.OFFLINE->if(LanguageManager.rtl(this))"غير متصل" else "Offline";ConnectionState.ERROR->if(LanguageManager.rtl(this))"تعذر الاتصال" else "Connection error"}
     private fun connect(account:AccountProfile,automatic:Boolean,initialPath:String?=null){
-        val keepSavedListing=activeUrl==account.baseUrl&&remoteListingAvailable;connectionState=ConnectionState.CONNECTING;if(!keepSavedListing){remoteListingAvailable=false;remote.clear();remoteTotal=0};remoteStale=keepSavedListing;remoteError=if(keepSavedListing)if(LanguageManager.rtl(this))"جارٍ إعادة الاتصال؛ يعرض آخر مجلد محفوظ." else "Reconnecting; the last saved folder remains visible." else null
+        val keepSavedListing=activeUrl==account.baseUrl&&remoteListingAvailable;connectionState=ConnectionState.CONNECTING;if(!keepSavedListing){remoteListingAvailable=false;remote.clear();remoteTotal=0;remoteSelected.clear();remoteQuery="";remoteListingPage=1;remoteSearchPage=1;remoteSearchActive=false;remoteSearchText=""};remoteStale=keepSavedListing;remoteError=if(keepSavedListing)if(LanguageManager.rtl(this))"جارٍ إعادة الاتصال؛ يعرض آخر مجلد محفوظ." else "Reconnecting; the last saved folder remains visible." else null
         activeUrl=account.baseUrl;activeToken=accountsRepo.token(account);accountsRepo.activate(account)
         api=OpenListApi(ConnectionConfig(activeUrl,activeToken));repository=OpenListRepository(api!!,cache,activeUrl)
         if(!automatic){section=Sections.FILE_MANAGER;renderSection()}

@@ -23,7 +23,7 @@ SAMAVOD تطبيق Android أصلي مكتوب بـ Kotlin، يعمل في وح�
 - minSdk: 26
 - compileSdk وtargetSdk: 36
 - Java compatibility: 17
-- CI يستخدم JDK 21 وGradle 9.9.3.
+- CI يستخدم JDK 21 وGradle 9.9.4.
 
 لا توجد في اللقطة المرجعية وحدات Gradle مستقلة للـ data أو domain أو presentation؛ لذلك لا ينبغي وصف التطبيق بأنه Clean Architecture مكتمل. توجد ملفات Kotlin مستقلة لعدد من السياسات والمحركات والمستودعات، لكن MainActivity ما زالت نقطة تجميع وتنسيق كبيرة.
 

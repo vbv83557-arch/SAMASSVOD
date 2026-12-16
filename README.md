@@ -67,7 +67,7 @@ SAMAVOD تطبيق Android أصلي يساعدك على إدارة ملفاتك 
 
 ## البناء والاختبارات
 
-يتطلب البناء JDK 21 وGradle 9.9.3 وAndroid SDK Platform 36 وBuild Tools 36.0.0.
+يتطلب البناء JDK 21 وGradle 9.9.4 وAndroid SDK Platform 36 وBuild Tools 36.0.0.
 
 ```bash
 gradle testDebugUnitTest assembleDebug --continue --stacktrace
