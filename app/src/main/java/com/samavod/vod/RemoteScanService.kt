@@ -28,7 +28,16 @@ class RemoteScanService : Service() {
     override fun onCreate(){super.onCreate();ensureChannel()}
     override fun onBind(intent:Intent?):IBinder?=null
     // Android 15+ limits dataSync foreground services; pause the saved scan so it can be resumed later instead of being killed with an ANR.
-    override fun onTimeout(startId:Int,fgsType:Int){if(currentRunId>0)database?.setScanStatus(currentRunId,"Paused");finishService()}
+    // Hardened (batch 3 task 5): stop the scanner explicitly instead of relying on onDestroy,
+    // mark Paused even if the timeout lands before runScan published currentRunId, and stop
+    // immediately. The worker's terminal write goes through FgsTimeoutPolicy so it can never
+    // overwrite this Paused with Completed/Failed/Cancelled.
+    override fun onTimeout(startId:Int,fgsType:Int){
+        control.pause();activeScanner?.cancel()
+        val db=database();val runId=FgsTimeoutPolicy.timeoutRunId(currentRunId,db.resumableScan()?.id)
+        if(runId>0)db.setScanStatus(runId,"Paused")
+        finishService()
+    }
 
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         val action=intent?.action
@@ -66,19 +75,21 @@ class RemoteScanService : Service() {
             activeScanner=scanner
             control.attach(scanner)
             val result=scanner.scan(root,mode,runId){count,path->currentCount=count;currentPath=path;db.updateScanProgress(runId,count,path);publish()}
-            db.finishScan(runId,result.size,"Completed",diff=scanner.lastDiff);if(taskId>0)db.updateTask(taskId,"Completed",1)
+            // A timeout/pause may have marked Paused while the last page was in flight; that
+            // Paused wins over this Completed write or the resumable checkpoint is lost.
+            if(FgsTimeoutPolicy.pausedWins(db.resumableScan()?.status)){db.setScanStatus(runId,"Paused");if(taskId>0)db.updateTask(taskId,"Paused")}
+            else{db.finishScan(runId,result.size,"Completed",diff=scanner.lastDiff);if(taskId>0)db.updateTask(taskId,"Completed",1)}
             done=true
         }catch(error:Exception){
-            val cancelled=error is InterruptedException||activeScanner?.isCancelled==true
-            val paused=runId>0&&db.resumableScan()?.status=="Paused"
-            when{paused->db.setScanStatus(runId,"Paused");cancelled->db.finishScan(runId,currentCount,"Cancelled","Cancelled by user");else->db.finishScan(runId,currentCount,"Failed",error.message?:"Scan failed")}
-            if(taskId>0)db.updateTask(taskId,if(paused)"Paused" else if(cancelled)"Cancelled" else "Failed",error=error.message.orEmpty())
+            val status=FgsTimeoutPolicy.finalStatus(db.resumableScan()?.status,error,activeScanner?.isCancelled==true)
+            when(status){"Paused"->db.setScanStatus(runId,"Paused");"Cancelled"->db.finishScan(runId,currentCount,"Cancelled","Cancelled by user");else->db.finishScan(runId,currentCount,"Failed",error.message?:"Scan failed")}
+            if(taskId>0)db.updateTask(taskId,status,error=error.message.orEmpty())
             AppLog.error("remote scan service",error)
         }finally{
             activeScanner=null;running.set(false)
             // A request that arrived for the run that just ended must not leak into the next one.
             control.detach()
-            if(done||activeScanner==null&&database().resumableScan()==null)finishService()else publish()
+            if(done||database().resumableScan()?.status=="Paused"||database().resumableScan()==null)finishService()else publish()
         }
     }
 
