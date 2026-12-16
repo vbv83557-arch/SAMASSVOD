@@ -101,15 +101,20 @@ object Connection {
      * budget), whitespace/control characters anywhere (header parsers already strip
      * leading/trailing optional whitespace, so anything left is interior and invalid),
      * backslashes (not valid in a URI-reference and treated as slashes by some other
-     * parsers), embedded credentials (userinfo), and unparseable/unknown-protocol
-     * values. All rejections share one error so callers see a uniform failure.
+     * parsers), embedded credentials (userinfo), unparseable values, and any
+     * resolved target that is not plain HTTP(S) with a non-empty host and an
+     * in-range port. The scheme/host/port allowlist is defence in depth: the
+     * call sites already gate origin and download security, but a redirect must
+     * never even resolve to `ftp:`/`file:`/`jar:` (all of which [URL] parses),
+     * an empty-host `https:///path`, or an out-of-range port. All rejections
+     * share one error so callers see a uniform failure.
      * Ordinary relative, query-only, protocol-relative (`//host`) and absolute
      * locations resolve exactly as [URL] would; origin/security gating stays with
      * [sameOrigin] and [requireSecureDownloadUrl] at the call sites.
      */
     internal fun resolveRedirectLocation(current:URL,location:String):URL{
         if(location.isBlank()||location.startsWith("#")||
-            location.any{it.code<=0x20||it.code==0x7f||it=='\\'}){
+            location.any{it.code<=0x20||it.code in 0x7f..0x9f||it=='\\'}){
             throw IllegalStateException("Invalid redirect Location")
         }
         // java.net.URL does not implement RFC 3986 query-only resolution: it
@@ -126,7 +131,10 @@ object Connection {
         }catch(_:Exception){
             throw IllegalStateException("Invalid redirect Location")
         }
-        if(!resolved.userInfo.isNullOrEmpty()){
+        if(!resolved.userInfo.isNullOrEmpty()||
+            !(resolved.protocol.equals("http",true)||resolved.protocol.equals("https",true))||
+            resolved.host.isNullOrEmpty()||
+            (resolved.port!=-1&&resolved.port !in 1..65535)){
             throw IllegalStateException("Invalid redirect Location")
         }
         return resolved
