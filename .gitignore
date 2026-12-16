@@ -16,3 +16,11 @@ key.properties
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.der
+google-services.json
+*.apk
+*.aab
+*.db
+*.sqlite
