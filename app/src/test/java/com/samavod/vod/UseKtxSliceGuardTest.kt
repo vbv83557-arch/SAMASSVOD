@@ -17,7 +17,10 @@ import java.io.File
  * the slice safe:
  *
  * - RemoteScanService quota writes that used commit() must stay
- *   synchronous via edit(commit = true); the heartbeat stays apply-style.
+ *   synchronous via edit(commit = true). Since batch 11 task 101 (#310)
+ *   merged, that includes the throttled heartbeat: an apply() still queued
+ *   when the process is killed would lose exactly the slice the heartbeat
+ *   exists to bound.
  * - SecureStore and ScheduledBackupService were deliberately NOT
  *   converted: they check the Boolean result of commit(), while the KTX
  *   edit extension returns Unit, so converting them would drop the
@@ -66,16 +69,17 @@ class UseKtxSliceGuardTest {
     @Test
     fun remoteScanQuotaCommitsStaySynchronous() {
         val remote = source("RemoteScanService.kt")
-        // Session start + both session-end paths committed durably before
-        // the slice; all three must remain commit-style after it.
+        // Session start, the throttled heartbeat (task 101), and both
+        // session-end paths commit durably; all four must remain
+        // commit-style after the slice.
         assertEquals(
-            3,
+            4,
             Regex("""\.edit\(commit\s*=\s*true\)""").findAll(remote).count()
         )
-        // The throttled heartbeat was apply()-style and stays that way:
-        // exactly one plain edit { ... } write of the open-session key.
+        // No plain apply-style edit { ... } write of the open-session key
+        // may remain: the heartbeat is commit-style since task 101.
         assertEquals(
-            1,
+            0,
             Regex("""\.edit\{putString\(QUOTA_OPEN_KEY""").findAll(remote).count()
         )
     }
