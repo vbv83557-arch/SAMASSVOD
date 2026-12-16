@@ -12,8 +12,11 @@ data class RemoteSearchSpec(
 ) {
     fun matches(item:RemoteEntry):Boolean {
         if(terms.isNotBlank()&&!item.name.contains(terms,ignoreCase=true)&&!item.path.contains(terms,ignoreCase=true))return false
-        if(extension!=null&&!item.isDir&&!item.name.substringAfterLast('.',"").equals(extension,true))return false
-        if(type!=null){val ext=item.name.substringAfterLast('.',"").lowercase();val video=ext in VIDEO;val image=ext in IMAGE;val audio=ext in AUDIO;val subtitle=ext in SUBTITLE
+        // The lowercased extension is derived once per entry and only when a
+        // filter actually needs it, instead of once per extension/type check.
+        val ext=if((extension!=null&&!item.isDir)||type!=null)item.name.substringAfterLast('.',"").lowercase() else ""
+        if(extension!=null&&!item.isDir&&!ext.equals(extension,true))return false
+        if(type!=null){val video=ext in VIDEO;val image=ext in IMAGE;val audio=ext in AUDIO;val subtitle=ext in SUBTITLE
             if(when(type){"video"->!video;"image"->!image;"audio"->!audio;"subtitle"->!subtitle;"folder"->!item.isDir;"file"->item.isDir;else->false})return false
         }
         if(folder!=null&&!item.path.contains(folder,ignoreCase=true))return false
@@ -28,15 +31,22 @@ data class RemoteSearchSpec(
         private val AUDIO=setOf("mp3","aac","flac","wav","m4a","ogg")
         private val SUBTITLE=setOf("srt","ass","ssa","vtt","sub")
         private val SIZE=Regex("size:([<>]=?)([0-9]+(?:\\.[0-9]+)?)(B|KB|MB|GB|TB)?",RegexOption.IGNORE_CASE)
+        // Operator patterns are compiled once for the process instead of on
+        // every parse() call (search re-parses on each keystroke).
+        private val EXTENSION=Regex("(?:^|\\s)extension:([^\\s]+)",RegexOption.IGNORE_CASE)
+        private val TYPE=Regex("(?:^|\\s)type:([^\\s]+)",RegexOption.IGNORE_CASE)
+        private val FOLDER=Regex("(?:^|\\s)folder:([^\\s]+)",RegexOption.IGNORE_CASE)
+        private val DATE=Regex("(?:^|\\s)date:(\\d{4})",RegexOption.IGNORE_CASE)
+        private val WHITESPACE=Regex("\\s+")
         fun parse(query:String):RemoteSearchSpec {
             var terms=query
             var ext:String?=null;var op:String?=null;var bytes:Long?=null;var type:String?=null;var folder:String?=null;var year:String?=null
-            Regex("(?:^|\\s)extension:([^\\s]+)",RegexOption.IGNORE_CASE).find(query)?.let{ext=it.groupValues[1].removePrefix(".");terms=terms.replace(it.value," ")}
+            EXTENSION.find(query)?.let{ext=it.groupValues[1].removePrefix(".");terms=terms.replace(it.value," ")}
             SIZE.find(query)?.let{m->op=m.groupValues[1];val value=m.groupValues[2].toDoubleOrNull()?:0.0;val factor=when(m.groupValues[3].uppercase()){"TB"->1L shl 40;"GB"->1L shl 30;"MB"->1L shl 20;"KB"->1L shl 10;else->1L};bytes=(value*factor).toLong();terms=terms.replace(m.value," ")}
-            Regex("(?:^|\\s)type:([^\\s]+)",RegexOption.IGNORE_CASE).find(query)?.let{type=it.groupValues[1].lowercase();terms=terms.replace(it.value," ")}
-            Regex("(?:^|\\s)folder:([^\\s]+)",RegexOption.IGNORE_CASE).find(query)?.let{folder=it.groupValues[1];terms=terms.replace(it.value," ")}
-            Regex("(?:^|\\s)date:(\\d{4})",RegexOption.IGNORE_CASE).find(query)?.let{year=it.groupValues[1];terms=terms.replace(it.value," ")}
-            return RemoteSearchSpec(terms.trim().replace(Regex("\\s+")," "),ext,op,bytes,type,folder,year)
+            TYPE.find(query)?.let{type=it.groupValues[1].lowercase();terms=terms.replace(it.value," ")}
+            FOLDER.find(query)?.let{folder=it.groupValues[1];terms=terms.replace(it.value," ")}
+            DATE.find(query)?.let{year=it.groupValues[1];terms=terms.replace(it.value," ")}
+            return RemoteSearchSpec(terms.trim().replace(WHITESPACE," "),ext,op,bytes,type,folder,year)
         }
     }
 }
