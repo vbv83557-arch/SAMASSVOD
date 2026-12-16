@@ -16,6 +16,7 @@ internal class ScanControlGate {
     private var scanner: RemoteLibraryScanner? = null
     private var pendingCancel = false
     private var pendingPause: Boolean? = null
+    private var pendingPauseStop = false
 
     /**
      * Publishes [next] as the run that external control now reaches and applies every request
@@ -32,6 +33,10 @@ internal class ScanControlGate {
             next.pause(value)
             pendingPause = null
         }
+        if (pendingPauseStop) {
+            pendingPauseStop = false
+            next.requestPauseStop()
+        }
         cancelledNow
     }
 
@@ -39,6 +44,18 @@ internal class ScanControlGate {
     fun pause(): Boolean = synchronized(lock) {
         pendingPause = true
         scanner?.pause(true)
+        scanner != null
+    }
+
+    /**
+     * Pause and end the foreground service: the live run unwinds at its next checkpoint
+     * (or the request is remembered for the run about to be published). True when a scanner
+     * is published.
+     */
+    fun pauseStop(): Boolean = synchronized(lock) {
+        pendingPause = true
+        pendingPauseStop = true
+        scanner?.requestPauseStop()
         scanner != null
     }
 
@@ -60,6 +77,7 @@ internal class ScanControlGate {
         scanner = null
         pendingCancel = false
         pendingPause = null
+        pendingPauseStop = false
     }
 
     fun current(): RemoteLibraryScanner? = synchronized(lock) { scanner }

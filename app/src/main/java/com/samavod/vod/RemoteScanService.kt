@@ -33,8 +33,16 @@ class RemoteScanService : Service() {
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         val action=intent?.action
         when(action){
-            ACTION_PAUSE->{control.pause();if(currentRunId>0)database?.setScanStatus(currentRunId,"Paused");publish();if(!running.get())stopSelf();return START_STICKY}
-            ACTION_RESUME->{control.resume();if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish();if(!running.get())stopSelf();return START_STICKY}
+            // Pause ends the foreground service (batch 3 task 4): a paused scan must not keep
+            // burning the dataSync quota parked in the checkpoint loop. The worker unwinds at
+            // its next checkpoint with progress saved, then runScan's finally stops the FGS.
+            ACTION_PAUSE->{val live=control.pauseStop();if(currentRunId>0)database?.setScanStatus(currentRunId,"Paused");if(!live||!running.get())finishService();return START_STICKY}
+            // Resume after a pause-stop restarts the service/run from the saved checkpoint;
+            // resume of a still-running (legacy parked) run just unpauses it. ACTION_RESUME
+            // always arrives via startForegroundService(), so startForeground() must run first
+            // in both cases or Android kills the service with
+            // ForegroundServiceDidNotStartInTimeException (publish() is only notify()).
+            ACTION_RESUME->{startForeground(NOTIFICATION_ID,notification("Preparing scan…"));if(running.get()){control.resume();if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish()}else{worker.submit{resumeSavedScan()}};return START_STICKY}
             ACTION_CANCEL->{control.cancel();if(!running.get()){database().resumableScan()?.let{database().finishScan(it.id,it.count,"Cancelled","Cancelled by user")};stopSelf()};return START_STICKY}
         }
         startForeground(NOTIFICATION_ID,notification("Preparing scan…"))
@@ -69,8 +77,8 @@ class RemoteScanService : Service() {
             db.finishScan(runId,result.size,"Completed",diff=scanner.lastDiff);if(taskId>0)db.updateTask(taskId,"Completed",1)
             done=true
         }catch(error:Exception){
-            val cancelled=error is InterruptedException||activeScanner?.isCancelled==true
-            val paused=runId>0&&db.resumableScan()?.status=="Paused"
+            val cancelled=error is InterruptedException&&error !is ScanPausedException||activeScanner?.isCancelled==true
+            val paused=error is ScanPausedException||activeScanner?.isPauseStopRequested==true||runId>0&&db.resumableScan()?.status=="Paused"
             when{paused->db.setScanStatus(runId,"Paused");cancelled->db.finishScan(runId,currentCount,"Cancelled","Cancelled by user");else->db.finishScan(runId,currentCount,"Failed",error.message?:"Scan failed")}
             if(taskId>0)db.updateTask(taskId,if(paused)"Paused" else if(cancelled)"Cancelled" else "Failed",error=error.message.orEmpty())
             AppLog.error("remote scan service",error)
@@ -78,7 +86,9 @@ class RemoteScanService : Service() {
             activeScanner=null;running.set(false)
             // A request that arrived for the run that just ended must not leak into the next one.
             control.detach()
-            if(done||activeScanner==null&&database().resumableScan()==null)finishService()else publish()
+            // A paused run ends the FGS too: its checkpoint is saved and resume restarts the
+            // service, so nothing may stay foreground while Paused.
+            if(done||database().resumableScan()?.status=="Paused"||database().resumableScan()==null)finishService()else publish()
         }
     }
 
@@ -110,7 +120,9 @@ class RemoteScanService : Service() {
         const val ACTION_CANCEL="com.samavod.vod.action.SCAN_CANCEL"
         const val ACTION_RECOVER="com.samavod.vod.action.SCAN_RECOVER"
         fun start(context:Context,id:Long,account:String,mode:String,root:String,taskId:Long=0L){val intent=Intent(context,RemoteScanService::class.java).setAction(ACTION_START).putExtra(EXTRA_RUN_ID,id).putExtra(EXTRA_ACCOUNT,account).putExtra(EXTRA_MODE,mode).putExtra(EXTRA_ROOT,root).putExtra(EXTRA_TASK_ID,taskId);if(Build.VERSION.SDK_INT>=26)context.startForegroundService(intent)else context.startService(intent)}
-        // Only ACTION_RECOVER calls startForeground(); pause/resume/cancel on a dead service would crash after startForegroundService().
-        fun control(context:Context,action:String){val intent=Intent(context,RemoteScanService::class.java).setAction(action);if(Build.VERSION.SDK_INT>=26&&action==ACTION_RECOVER)context.startForegroundService(intent)else context.startService(intent)}
+        // ACTION_RECOVER and ACTION_RESUME call startForeground() (resume restarts a pause-stopped
+        // service from its checkpoint), so both must arrive via startForegroundService(). Pause and
+        // cancel never promote a dead service, so they stay plain startService().
+        fun control(context:Context,action:String){val intent=Intent(context,RemoteScanService::class.java).setAction(action);if(Build.VERSION.SDK_INT>=26&&(action==ACTION_RECOVER||action==ACTION_RESUME))context.startForegroundService(intent)else context.startService(intent)}
     }
 }
