@@ -188,7 +188,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     fun recentFileEntries():List<RecentFileEntry>{val out=mutableListOf<RecentFileEntry>();readableDatabase.rawQuery("SELECT account_url,path,opened,label,kind FROM recent_files ORDER BY opened DESC LIMIT 50",null).use{while(it.moveToNext())out+=RecentFileEntry(it.getString(0),it.getString(1),it.getLong(2),it.getString(3).orEmpty().ifBlank{it.getString(1).substringAfterLast('/')},it.getString(4).orEmpty().ifBlank{"file"})};return out}
     @Synchronized fun clearRecentHistory(){val db=writableDatabase;db.transaction{db.delete("recent_files",null,null);db.delete("recent_locations",null,null)}}
     fun removeRecentFile(account:String,path:String){writableDatabase.delete("recent_files","account_url=? AND path=?",arrayOf(account,path))}
-    fun newTask(type:String,source:String,target:String,total:Int,resumePayload:String="",accountUrls:Collection<String> = emptyList(),accountScopeKnown:Boolean=accountUrls.isNotEmpty()):Long{val database=writableDatabase;return database.transaction{val now=System.currentTimeMillis();val id=database.insert("operation_queue",null,ContentValues().apply{put("type",type);put("source",source);put("target",target);put("total",total);put("completed",0);put("status","Waiting");put("error","");put("created",now);put("updated",now);put("resume_payload",resumePayload);put("account_scope_known",if(accountScopeKnown)1 else 0)});accountUrls.filter{it.isNotBlank()}.distinct().forEach{url->database.insertWithOnConflict("operation_accounts",null,ContentValues().apply{put("operation_id",id);put("account_url",url)},SQLiteDatabase.CONFLICT_IGNORE)};id}}
+    fun newTask(type:String,source:String,target:String,total:Int,resumePayload:String="",accountUrls:Collection<String> = emptyList(),accountScopeKnown:Boolean=accountUrls.isNotEmpty()):Long{val database=writableDatabase;database.beginTransaction();try{val now=System.currentTimeMillis();val id=database.insert("operation_queue",null,ContentValues().apply{put("type",type);put("source",source);put("target",target);put("total",total);put("completed",0);put("status","Waiting");put("error","");put("created",now);put("updated",now);put("resume_payload",resumePayload);put("account_scope_known",if(accountScopeKnown)1 else 0)});accountUrls.filter{it.isNotBlank()}.distinct().forEach{url->database.insertWithOnConflict("operation_accounts",null,ContentValues().apply{put("operation_id",id);put("account_url",url)},SQLiteDatabase.CONFLICT_IGNORE)};database.setTransactionSuccessful();return id}finally{database.endTransaction()}}
     private fun backfillOperationAccounts(database:SQLiteDatabase){
         val rows=mutableListOf<Pair<Long,String>>()
         database.rawQuery("SELECT id,resume_payload FROM operation_queue",null).use{while(it.moveToNext())rows+=it.getLong(0) to (it.getString(1)?:"")}
@@ -431,7 +431,8 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     fun replaceBackupCollections(root:JSONObject,groups:Set<String>):Set<Long>{
         val db=writableDatabase
         val insertedAccountIds=linkedSetOf<Long>()
-        db.transaction{
+        db.beginTransaction()
+        try{
             if("accounts" in groups){
                 val rows=root.optJSONArray("accounts")?:JSONArray()
                 for(i in 0 until rows.length())rows.optJSONObject(i)?.let{item->restoreAccountMetadata(db,item)?.let{insertedAccountIds.add(it)}}
@@ -561,8 +562,9 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
                     })
                 }
             }
-        }
-        return insertedAccountIds
+            db.setTransactionSuccessful()
+            return insertedAccountIds
+        }finally{db.endTransaction()}
     }
     fun scanTelemetry(runId:Long):String?=readableDatabase.rawQuery("SELECT requests_made,folders_skipped,requests_avoided,retry_count,status,error,started,finished,item_count FROM scan_runs WHERE id=?",arrayOf(runId.toString())).use{if(it.moveToFirst())listOf(it.getInt(0),it.getInt(1),it.getInt(2),it.getInt(3),it.getString(4),it.getString(5),it.getLong(6),it.getLong(7),it.getInt(8)).joinToString("|")else null}
     fun scanHistory(limit:Int=20):List<String>{val out=mutableListOf<String>();readableDatabase.rawQuery("SELECT account_url,mode,started,item_count,status,error,added_count,modified_count,deleted_count,requests_made,folders_skipped,requests_avoided,retry_count FROM scan_runs ORDER BY started DESC LIMIT ?",arrayOf(limit.coerceIn(1,100).toString())).use{while(it.moveToNext())out.add(listOf(it.getString(0),it.getString(1),it.getLong(2).toString(),it.getInt(3).toString(),it.getString(4),it.getString(5),it.getInt(6).toString(),it.getInt(7).toString(),it.getInt(8).toString(),it.getInt(9).toString(),it.getInt(10).toString(),it.getInt(11).toString(),it.getInt(12).toString()).joinToString("|"))};return out}
@@ -618,8 +620,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     /** Exact replacement for selected non-secret data groups, wrapped in one SQLite transaction. */
     fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{
         val db=writableDatabase
-        db.beginTransaction()
-        try{
+        return db.transaction{
             if("device" in groups)db.delete("media",null,null)
             if("cloud" in groups)db.delete("remote_inventory",null,null)
             if("favorites" in groups)db.delete("favorites",null,null)
@@ -627,17 +628,14 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
             if("saved" in groups){db.delete("saved_batch_commands",null,null);db.delete("automation_rules",null,null);db.delete("batch_workflows",null,null);db.delete("automation_rule_item_results",null,null)}
             if("scan" in groups){db.delete("scan_runs",null,null);db.delete("inventory_fingerprints",null,null)}
             if("activity" in groups)db.delete("operations",null,null)
-            val insertedAccountIds=restoreSnapshot(root,groups)
-            db.setTransactionSuccessful()
-            return insertedAccountIds
-        }finally{db.endTransaction()}
+            restoreSnapshot(root,groups)
+        }
     }
     fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf("device","accounts","cloud","favorites","paths","saved","scan")):Set<Long>{
         val db=writableDatabase
         val insertedAccountIds=linkedSetOf<Long>()
         fun included(group:String)=group in groups
-        db.beginTransaction()
-        try {
+        return db.transaction{
             if(included("device")){
                 val rows=root.optJSONArray("localFiles")?:JSONArray()
                 for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;val uri=item.optString("uri");if(uri.isBlank()||uri=="null")continue;put(item.optString("name"),uri,item.optLong("size"),item.optString("mime","application/octet-stream"),item.optLong("modified"),item.optString("hash"))}
@@ -682,9 +680,8 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
                 val fingerprints=root.optJSONArray("fingerprints")?:JSONArray();for(i in 0 until fingerprints.length()){val item=fingerprints.optJSONObject(i)?:continue;val account=item.optString("account");val path=item.optString("path");val value=item.optString("fingerprint");require(account.isNotBlank()&&path.isNotBlank()&&value.isNotBlank()){ "Invalid inventory fingerprint in backup" };insertRestoreRow(db,"inventory_fingerprints",ContentValues().apply{put("account_url",account);put("path",path);put("fingerprint",value);put("algorithm",item.optString("algorithm","SAMAVOD-META-SHA256-v1"));put("created",item.optLong("created",System.currentTimeMillis()))},SQLiteDatabase.CONFLICT_REPLACE)}
                 val runs=root.optJSONArray("scanRuns")?:JSONArray();for(i in 0 until runs.length()){val item=runs.optJSONObject(i)?:continue;val account=item.optString("account");val mode=item.optString("mode");if(account.isBlank()||mode.isBlank())continue;db.insertOrThrow("scan_runs",null,ContentValues().apply{put("account_url",account);put("mode",mode);put("started",item.optLong("started"));put("finished",item.optLong("finished"));put("item_count",item.optInt("items"));put("status",item.optString("status","Completed"));put("error",item.optString("error"));put("added_count",item.optInt("added"));put("modified_count",item.optInt("modified"));put("deleted_count",item.optInt("deleted"))})}
             }
-            db.setTransactionSuccessful()
-            return insertedAccountIds
-        } finally { db.endTransaction() }
+            insertedAccountIds
+        }
     }
     private fun mimeForName(name:String):String=when(name.substringAfterLast('.',"").lowercase()){"mkv","mp4","avi","mov","wmv","flv","webm","m4v","ts","mpg","mpeg"->"video/*";"srt","ass","ssa","vtt","sub"->"text/*";"mp3","aac","flac","wav","m4a"->"audio/*";else->"application/octet-stream"}
 }
