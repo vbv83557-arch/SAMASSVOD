@@ -88,21 +88,31 @@ internal object DashboardDataBuilder {
         operations: List<DashboardOperationInput>,
         nowMillis: Long,
         staleAfterMillis: Long
-    ): DashboardData = DashboardData(
-        account = accountState(accounts),
-        savedAccountCount = accounts.size,
-        savedAccountIds = accounts.map { it.id }.toList(),
-        session = session,
-        index = indexState(index, nowMillis, staleAfterMillis),
-        files = filesState(files),
-        operations = operationsState(operations),
-        storage = storageState(files)
-    )
-
-    private fun accountState(accounts: List<DashboardAccountInput>): DashboardAccountState {
-        if (accounts.isEmpty()) return DashboardAccountState.NoAccounts
-        val active = accounts.firstOrNull { it.active } ?: return DashboardAccountState.NoActiveAccount
-        return DashboardAccountState.Active(active.id, active.baseUrl, active.name)
+    ): DashboardData {
+        // One pass over the accounts collects the saved ids and the first
+        // active account, instead of mapping the ids and then rescanning
+        // for the active account.
+        val savedAccountIds = ArrayList<Long>(accounts.size)
+        var active: DashboardAccountInput? = null
+        for (account in accounts) {
+            savedAccountIds += account.id
+            if (active == null && account.active) active = account
+        }
+        val accountState = when {
+            accounts.isEmpty() -> DashboardAccountState.NoAccounts
+            active == null -> DashboardAccountState.NoActiveAccount
+            else -> DashboardAccountState.Active(active.id, active.baseUrl, active.name)
+        }
+        return DashboardData(
+            account = accountState,
+            savedAccountCount = accounts.size,
+            savedAccountIds = savedAccountIds,
+            session = session,
+            index = indexState(index, nowMillis, staleAfterMillis),
+            files = filesState(files),
+            operations = operationsState(operations),
+            storage = storageState(files)
+        )
     }
 
     private fun indexState(input: DashboardIndexInput, nowMillis: Long, staleAfterMillis: Long): DashboardIndexState = when {
@@ -133,12 +143,22 @@ internal object DashboardDataBuilder {
     }
 
     private fun operationsState(operations: List<DashboardOperationInput>): DashboardOperationsState {
-        return DashboardOperationsState(
-            runningCount = operations.count { it.status == "Running" },
-            waitingCount = operations.count { it.status == "Waiting" },
-            pausedCount = operations.count { it.status == "Paused" },
-            failedCount = operations.count { it.status == "Failed" },
-            completedCount = operations.count { it.status == "Completed" || it.status == "Retried" }
-        )
+        // One pass over the operation history instead of five count scans;
+        // unknown statuses are ignored exactly as before.
+        var running = 0
+        var waiting = 0
+        var paused = 0
+        var failed = 0
+        var completed = 0
+        for (operation in operations) {
+            when (operation.status) {
+                "Running" -> running++
+                "Waiting" -> waiting++
+                "Paused" -> paused++
+                "Failed" -> failed++
+                "Completed", "Retried" -> completed++
+            }
+        }
+        return DashboardOperationsState(running, waiting, paused, failed, completed)
     }
 }
