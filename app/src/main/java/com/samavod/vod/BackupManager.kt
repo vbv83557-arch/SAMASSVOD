@@ -41,8 +41,8 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
     private fun matchesBaselineState(base:JSONObject,current:JSONObject):Boolean{val baseLocal=objectArrayByKey(base.optJSONArray("localFiles"),"uri");val nowLocal=objectArrayByKey(current.optJSONArray("localFiles"),"uri");if(baseLocal.keys!=nowLocal.keys||baseLocal.any{(k,v)->v.toString()!=nowLocal[k]?.toString()})return false;val baseRemote=remoteByAccount(base.optJSONArray("remoteInventories"));val nowRemote=remoteByAccount(current.optJSONArray("remoteInventories"));if(baseRemote.keys!=nowRemote.keys||baseRemote.any{(account,rows)->rows.keys!=nowRemote[account]?.keys||rows.any{(path,item)->item.toString()!=nowRemote[account]?.get(path)?.toString()}})return false;for(key in listOf("accounts","favorites","recent","recentFiles","savedBatchCommands","automationRules","automationRuleItemResults","batchWorkflows","scanRuns","fingerprints","activity","appSettings")){if(base.opt(key)?.toString()!=current.opt(key)?.toString())return false};return true}
     private fun objectArrayByKey(array:JSONArray?,key:String):Map<String,JSONObject>{val out=linkedMapOf<String,JSONObject>();if(array!=null)for(i in 0 until array.length()){val obj=array.optJSONObject(i)?:continue;val id=obj.optString(key);if(id.isNotBlank())out[id]=obj};return out}
     private fun remoteByAccount(array:JSONArray?):Map<String,Map<String,JSONObject>>{val out=linkedMapOf<String,Map<String,JSONObject>>();if(array!=null)for(i in 0 until array.length()){val group=array.optJSONObject(i)?:continue;val account=group.optString("accountUrl");if(account.isBlank())continue;out[account]=objectArrayByKey(group.optJSONArray("files"),"path")};return out}
-    private fun baselineFile()=context?.let{java.io.File(it.filesDir,"samavod-incremental-baseline.json")}
-    private fun loadBaseline():JSONObject?=try{baselineFile()?.takeIf{it.isFile&&it.length()>0}?.readText(Charsets.UTF_8)?.let{JSONObject(it)}}catch(_:Exception){null}
+    private fun baselineFile()=context?.let{java.io.File(it.noBackupFilesDir,"samavod-incremental-baseline.json")}
+    private fun loadBaseline():JSONObject?=try{val current=baselineFile();val legacy=context?.let{java.io.File(it.filesDir,"samavod-incremental-baseline.json")};val source=current?.takeIf{it.isFile&&it.length()>0}?:legacy?.takeIf{it.isFile&&it.length()>0};val raw=source?.readText(Charsets.UTF_8);if(source!=null&&current!=null&&source!=current){baselineWriter(current,raw!!.toByteArray(Charsets.UTF_8));source.delete()};raw?.let{JSONObject(it)}}catch(_:Exception){null}
     private fun clearBaseline(){baselineFile()?.delete()}
     /** Persist only after a full backup has been saved/restored successfully. */
     fun rememberFullBaseline(raw:String){val json=JSONObject(raw);require(json.optString("format")=="samavod-library-backup"){"Only a Full Backup can establish a baseline"};preview(raw);val file=baselineFile()?:return;baselineWriter(file,raw.toByteArray(Charsets.UTF_8))}
@@ -114,7 +114,7 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         val priorBaseline=loadBaseline()?.toString(2)
         context?.let{app->
             val bytes=safety.toByteArray(Charsets.UTF_8)
-            val file=java.io.File(app.filesDir,"samavod-pre-restore-${System.currentTimeMillis()}.json")
+            val file=java.io.File(app.noBackupFilesDir,"samavod-pre-restore-${System.currentTimeMillis()}.json")
             // The Pre-Restore snapshot is the rollback source: write it atomically so an
             // interrupted write can never leave a truncated safety file behind.
             AtomicBackupFileWriter.write(file,bytes)

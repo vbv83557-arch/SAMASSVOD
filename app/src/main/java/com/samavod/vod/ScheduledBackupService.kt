@@ -191,7 +191,7 @@ class ScheduledBackupService : JobService() {
                         try {
                             val manager = BackupManager(db, applicationContext)
                             val raw = manager.export()
-                            val file = File(filesDir, "samavod-Scheduled-${System.currentTimeMillis()}.json")
+                            val file = File(noBackupFilesDir, "samavod-Scheduled-${System.currentTimeMillis()}.json")
                             val saved = persistScheduledBackup(
                                 raw = raw,
                                 destination = file,
