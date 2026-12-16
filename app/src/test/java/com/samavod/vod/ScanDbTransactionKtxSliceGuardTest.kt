@@ -18,9 +18,10 @@ import java.io.File
  * to the core-ktx transaction { } form. That extension defaults to an
  * exclusive transaction, marks it successful only when the body returns
  * normally, and always ends it, so rollback on exception is unchanged.
- * No converted body contains a non-local return. The remaining ten manual
- * sites (the six throwing sites and the four return-sensitive sites from
- * HANA-116) are deliberately untouched by this slice.
+ * No converted body contains a non-local return. Counts below reflect
+ * both slices together (HANA-119/PR #320 converted the six throwing
+ * sites); only the four return-sensitive sites from HANA-116 remain
+ * manual, deliberately untouched until their own slice.
  */
 class ScanDbTransactionKtxSliceGuardTest {
 
@@ -37,7 +38,8 @@ class ScanDbTransactionKtxSliceGuardTest {
     fun convertedSitesUseTransactionKtx() {
         val db = source()
         assertTrue(db.contains("import androidx.core.database.sqlite.transaction"))
-        assertEquals(10, Regex("""\.transaction\{""").findAll(db).count())
+        // 10 from this slice + 6 from the HANA-119 second slice (PR #320).
+        assertEquals(16, Regex("""\.transaction\{""").findAll(db).count())
         for (marker in listOf(
             "fun recoverInterruptedScans(){\n        val db=writableDatabase\n        db.transaction{",
             "fun replaceTemporaryScan(account:String,root:String,items:List<FileItem>){val db=writableDatabase;db.transaction{",
@@ -57,16 +59,14 @@ class ScanDbTransactionKtxSliceGuardTest {
     @Test
     fun remainingManualSitesStayUntouched() {
         val db = source()
-        // 20 manual sites before this slice, 10 converted, 10 remain.
-        assertEquals(10, Regex("""beginTransaction""").findAll(db).count())
-        assertEquals(10, Regex("""setTransactionSuccessful""").findAll(db).count())
-        assertEquals(10, Regex("""endTransaction""").findAll(db).count())
-        // The four return-sensitive sites and representative throwing sites
-        // from HANA-116 still use the manual form in this slice.
+        // 20 manual sites originally; 10 converted here and the six
+        // throwing sites in HANA-119 (PR #320), so only the four
+        // return-sensitive sites remain manual.
+        assertEquals(4, Regex("""beginTransaction""").findAll(db).count())
+        assertEquals(4, Regex("""setTransactionSuccessful""").findAll(db).count())
+        assertEquals(4, Regex("""endTransaction""").findAll(db).count())
         for (marker in listOf(
-            "database.beginTransaction();try{val now=System.currentTimeMillis();val id=database.insert(\"operation_queue\"",
-            "db.beginTransaction();try{items.forEach{item->if(db.insertWithOnConflict(\"remote_inventory\"",
-            "db.beginTransaction();try{db.delete(\"scan_stage\""
+            "database.beginTransaction();try{val now=System.currentTimeMillis();val id=database.insert(\"operation_queue\""
         )) {
             assertTrue("untouched site changed: $marker", db.contains(marker))
         }
