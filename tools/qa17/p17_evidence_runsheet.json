@@ -1,0 +1,706 @@
+{
+  "schema": "p17-evidence-runsheet/v1",
+  "live_status": "NOT_RUN",
+  "note": "قالب تسجيل أدلة فقط؛ لم يُنفذ أي بند حيًا. انسخ الملف لكل تشغيل حي واملأ الأدلة قبل أي حكم PASS/FAIL.",
+  "run": {
+    "main_sha": null,
+    "device_model": null,
+    "android_version": null,
+    "test_server": null,
+    "test_account": null,
+    "started_at": null,
+    "executor": null
+  },
+  "items": [
+    {
+      "id": 16,
+      "title": "دورة حياة التطبيق وprocess death والأداء وإمكانية الوصول",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 16 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 22,
+      "title": "التحقق البصري والوظيفي لكل عناصر Dashboard",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 22 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 23,
+      "title": "التحديث والتحميل والخطأ والحالات الفارغة في Dashboard",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 23 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 32,
+      "title": "UI end-to-end للتصفح والبحث والفرز والصفحات",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 32 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 33,
+      "title": "OpenList حي: رفع وتنزيل وبحث وتصفح وحذف على بيانات اختبار",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 33 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 34,
+      "title": "انتهاء الجلسة والصلاحيات وضعف الشبكة بصريًا",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17",
+          "#304 جلسة/صلاحيات منتهية"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 34 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 40,
+      "title": "الحذف الفعلي على خادم تجريبي وبقاء النسخة المحمية",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 40 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 41,
+      "title": "الواجهة مع مجموعات كبيرة وحالات فشل جزئي/شبكة",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17",
+          "#303 --library-count مكتبة كبيرة"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 41 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 48,
+      "title": "process death والاستئناف الفعلي على جهاز Android",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 48 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 49,
+      "title": "العمليات الطويلة والفشل الجزئي والإلغاء مع OpenList حي",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 49 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 50,
+      "title": "عدم تكرار التنفيذ أو فقدان حالة العملية بعد إعادة التشغيل",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 50 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 53,
+      "title": "كل وجهات More على الجهاز مع الرجوع وحالة الشاشة",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 53 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 54,
+      "title": "إمكانية الوصول وحجم الأهداف التفاعلية للقائمة الجانبية",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 54 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 60,
+      "title": "SAF فعلي على مزود ملفات Android وشجرة كبيرة",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 60 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 61,
+      "title": "دورة Full ثم تغيير/إضافة/حذف ثم Incremental ثم Restore ومقارنة النتائج",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17",
+          "#304 سلاسل نسخ مرحلية"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 61 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 62,
+      "title": "فشل النسخ/الاستعادة في المنتصف وrollback الحقيقي",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17",
+          "#304 نسخ تالفة/منقطعة"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 62 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 68,
+      "title": "stale-index وتبديل الحسابات بعد مسح جديد",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 68 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 69,
+      "title": "الأداء مع فهرس كبير وقياس زمن البحث والذاكرة على الهاتف",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17",
+          "#303 مكتبة كبيرة"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 69 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 73,
+      "title": "استعادة كاملة على جهاز حقيقي والتحقق بعد إعادة فتح التطبيق",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 73 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 74,
+      "title": "سلسلة incremental كاملة وترتيب baseline والتغييرات والحذف",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17",
+          "#304 سلسلة incremental"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 74 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 76,
+      "title": "الاستعادة مع فقد/تلف جزء من سلسلة النسخ ورسالة مفهومة",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17",
+          "#304 فقد/تلف جزء من السلسلة"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 76 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 80,
+      "title": "العرض والفتح والتشغيل/التعامل مع ملفات فعلية على الهاتف",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 80 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 81,
+      "title": "أسماء عربية وإنجليزية ومجلدات مواسم وحلقات وترجمات متنوعة",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17",
+          "#303 مواسم/حلقات وترجمات"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 81 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 86,
+      "title": "كل الفلاتر ومخططات التحليلات على الهاتف بعد الإصلاح",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 86 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 87,
+      "title": "اتجاهات تاريخية وفق البيانات المسجلة فعلًا دون اختلاق تاريخ",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 87 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 95,
+      "title": "UI لمحددات الحسابات وFull scan ومقارنة الفهارس على الهاتف",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 95 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 96,
+      "title": "المقارنة والنسخ المقترح مع OpenList حي وحسابين تجريبيين",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 96 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 115,
+      "title": "النقل والنسخ الفعليان على OpenList: نفس الحساب وعبر حسابين",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 115 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 116,
+      "title": "الفشل الجزئي والإلغاء ونتيجة كل عنصر وعدم فقد الملفات",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 116 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 122,
+      "title": "عزل الحسابات وتغير المسارات والعناصر المحذوفة/غير المتاحة",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 122 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    },
+    {
+      "id": 139,
+      "title": "حفظ الإعدادات واستعادتها وتأثيرها على الشاشات فعليًا",
+      "requirements": {
+        "device": "جهاز Android فعلي تجريبي",
+        "server": "خادم OpenList تجريبي بحساب تجريبي وبيانات قابلة للحذف",
+        "prep_data": [
+          "#302 مصفوفة تحضير P17"
+        ]
+      },
+      "steps_ref": "tools/qa17/PROMPT17_SCENARIOS_AR.md — بند 139 (شروط مسبقة/خطوات/نتيجة متوقعة/أدلة خاصة)",
+      "success_criterion": "كل «النتيجة المتوقعة» في البند لوحظت كما هي والأدلة مرفقة ولا crash/ANR؛ أي انحراف = FAIL، وتعذر البيئة = يبقى NOT_RUN",
+      "verdict": "NOT_RUN",
+      "evidence": {
+        "screenshots": [],
+        "log": null,
+        "executed_at": null,
+        "app_version": null,
+        "main_sha": null,
+        "notes": ""
+      }
+    }
+  ]
+}
