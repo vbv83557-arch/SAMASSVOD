@@ -23,6 +23,8 @@ SEED_LABEL = "samavod-qa17-v1"
 FIXED_MTIME = 1_700_000_000  # pinned so directory listings are reproducible
 LARGE_SIZE = 2 * 1024 * 1024  # 2 MiB: "relatively large" without bloating QA runs
 MEDIUM_BINARY_SIZE = 64 * 1024
+MAX_LIBRARY_COUNT = 20_000  # hard cap: preparation data must not fill a disk
+EPISODE_DUMMY_SIZE = 512  # tiny ftyp-headed dummy; NOT playable media
 
 
 def deterministic_bytes(label: str, size: int) -> bytes:
@@ -44,7 +46,7 @@ def text_bytes(lines: list[str]) -> bytes:
 # Each spec: (relative path, kind, purpose, content factory).
 # Paths deliberately cover Arabic names, spaces, nesting, hidden files,
 # missing/uppercase extensions, and duplicate content under different names.
-def build_specs() -> list[tuple[str, str, str, bytes]]:
+def build_specs(library_count: int = 0) -> list[tuple[str, str, str, bytes]]:
     arabic_lines = [
         "هذا ملف نصي عربي لاختبارات QA17.",
         "يتحقق من الترميز UTF-8 واتجاه النص من اليمين إلى اليسار.",
@@ -151,14 +153,81 @@ def build_specs() -> list[tuple[str, str, str, bytes]]:
                 text_bytes([f"QA17 numbered file {index:02d} of 20."]),
             )
         )
+    specs.extend(series_specs())
+    specs.extend(library_specs(library_count))
     return specs
+
+
+def series_specs() -> list[tuple[str, str, str, bytes]]:
+    """Seasons/episodes tree (Prompt 17 item 81 preparation only).
+
+    Dummy episodes are tiny ftyp-headed files, explicitly NOT playable
+    media; each has an Arabic .srt sidecar. Includes a special (S00),
+    Arabic and English titles, and a deliberate episode gap (S02E03
+    absent) so grouping/sorting code sees a non-contiguous season.
+    """
+    specs: list[tuple[str, str, str, bytes]] = []
+    seasons = [
+        (0, "Specials", [1]),
+        (1, "Season 01", [1, 2, 3, 4]),
+        (2, "Season 02 - الموسم الثاني", [1, 2, 4]),  # E03 deliberately absent
+    ]
+    for season, folder, episodes in seasons:
+        for episode in episodes:
+            stem = f"مسلسل تجريبي S{season:02d}E{episode:02d}"
+            specs.append(
+                (
+                    f"series/{folder}/{stem}.mp4",
+                    "episode-dummy",
+                    f"Dummy episode S{season:02d}E{episode:02d}: ftyp header + "
+                    "deterministic payload; NOT playable media, preparation only.",
+                    b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"
+                    + deterministic_bytes(f"episode-s{season:02d}e{episode:02d}",
+                                          EPISODE_DUMMY_SIZE),
+                )
+            )
+            specs.append(
+                (
+                    f"series/{folder}/{stem}.ar.srt",
+                    "subtitle",
+                    f"Arabic subtitle sidecar for S{season:02d}E{episode:02d}.",
+                    text_bytes(
+                        ["1", "00:00:01,000 --> 00:00:03,000",
+                         f"حلقة تجريبية S{season:02d}E{episode:02d}", ""]
+                    ),
+                )
+            )
+    return specs
+
+
+def library_specs(library_count: int) -> list[tuple[str, str, str, bytes]]:
+    """Configurable large-library filler (items 41/69 preparation only).
+
+    `library_count` tiny deterministic text files sharded 1,000 per
+    directory, so a thousands-strong listing/index can be prepared
+    locally without committing the files or claiming a live run.
+    """
+    if not 0 <= library_count <= MAX_LIBRARY_COUNT:
+        raise ValueError(
+            f"library_count must be between 0 and {MAX_LIBRARY_COUNT}, "
+            f"got {library_count}"
+        )
+    return [
+        (
+            f"library/{(index - 1) // 1000:03d}/item-{index:05d}.txt",
+            "library-dummy",
+            f"Large-library dummy {index}/{library_count}: preparation only.",
+            text_bytes([f"QA17 library dummy {index} of {library_count}."]),
+        )
+        for index in range(1, library_count + 1)
+    ]
 
 
 def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def generate(output: Path, force: bool) -> dict:
+def generate(output: Path, force: bool, library_count: int = 0) -> dict:
     if output.exists() and any(output.iterdir()):
         if not force:
             raise SystemExit(
@@ -171,7 +240,7 @@ def generate(output: Path, force: bool) -> dict:
     output.mkdir(parents=True, exist_ok=True)
 
     entries = []
-    for relative, kind, purpose, content in sorted(build_specs(), key=lambda s: s[0]):
+    for relative, kind, purpose, content in sorted(build_specs(library_count), key=lambda s: s[0]):
         target = output / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(content)
@@ -191,6 +260,11 @@ def generate(output: Path, force: bool) -> dict:
         "seed": SEED_LABEL,
         "generator": "tools/qa17/generate_seed.py",
         "live_execution": "NOT_RUN",
+        "preparation_only": True,
+        "library_count": library_count,
+        "series_episode_count": sum(
+            1 for e in entries if e["kind"] == "episode-dummy"
+        ),
         "file_count": len(entries),
         "total_size": sum(e["size"] for e in entries),
         "files": entries,
@@ -213,6 +287,28 @@ def verify(output: Path) -> list[str]:
         return [f"missing manifest: {manifest_path}"]
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     problems: list[str] = []
+    if manifest.get("live_execution") != "NOT_RUN":
+        problems.append("live_execution must remain NOT_RUN (preparation only)")
+    if manifest.get("file_count") != len(manifest.get("files", [])):
+        problems.append("file_count does not match files list")
+    library_entries = [
+        e for e in manifest.get("files", []) if e.get("kind") == "library-dummy"
+    ]
+    if "library_count" in manifest and len(library_entries) != manifest["library_count"]:
+        problems.append(
+            f"library_count mismatch: manifest says {manifest['library_count']}, "
+            f"files list has {len(library_entries)}"
+        )
+    episode_entries = [
+        e for e in manifest.get("files", []) if e.get("kind") == "episode-dummy"
+    ]
+    if "series_episode_count" in manifest and (
+        len(episode_entries) != manifest["series_episode_count"]
+    ):
+        problems.append(
+            f"series_episode_count mismatch: manifest says "
+            f"{manifest['series_episode_count']}, files list has {len(episode_entries)}"
+        )
     listed = set()
     for entry in manifest.get("files", []):
         relative = entry["path"]
@@ -249,6 +345,15 @@ def main(argv: list[str] | None = None) -> int:
         help="replace the output directory if it exists and is not empty",
     )
     parser.add_argument(
+        "--library-count",
+        type=int,
+        default=0,
+        help=(
+            "also generate this many tiny large-library dummy files "
+            f"(0-{MAX_LIBRARY_COUNT}, default 0; items 41/69 preparation)"
+        ),
+    )
+    parser.add_argument(
         "--verify-only",
         action="store_true",
         help="only verify an existing bundle against its manifest.json",
@@ -256,7 +361,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if not args.verify_only:
-        manifest = generate(args.output, args.force)
+        try:
+            manifest = generate(args.output, args.force, args.library_count)
+        except ValueError as error:
+            parser.error(str(error))
         print(
             f"generated {manifest['file_count']} files "
             f"({manifest['total_size']} bytes) in {args.output}"
