@@ -311,11 +311,17 @@ internal object HelpCenterCatalog {
         )
     )
 
+    // Guides are static versioned content, so their searchable text and the
+    // id index are built once when the catalog is first touched instead of
+    // being rebuilt for every search keystroke and every related() call.
+    private val searchableTexts: List<String> = guides.map { it.searchableText() }
+    private val guidesById: Map<String, HelpGuide> = guides.associateBy { it.id }
+
     fun search(query: String): List<HelpGuide> {
         val term = query.trim()
         if (term.isEmpty()) return guides
-        return guides.filter { guide ->
-            guide.searchableText().contains(term, ignoreCase = true)
+        return guides.filterIndexed { index, _ ->
+            searchableTexts[index].contains(term, ignoreCase = true)
         }
     }
 
@@ -375,10 +381,8 @@ internal object HelpCenterCatalog {
         "settings" to "🎛️"
     )
 
-    fun related(guide: HelpGuide): List<HelpGuide> {
-        val byId = guides.associateBy { it.id }
-        return relatedTopicIds[guide.id].orEmpty().mapNotNull(byId::get)
-    }
+    fun related(guide: HelpGuide): List<HelpGuide> =
+        relatedTopicIds[guide.id].orEmpty().mapNotNull(guidesById::get)
 
     fun icon(guide: HelpGuide): String = topicIcons[guide.id] ?: "📘"
 

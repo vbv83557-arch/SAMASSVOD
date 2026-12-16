@@ -21,12 +21,17 @@ internal data class BulkTransferPreflight(
 internal object BulkTransferPreflightPolicy {
     fun evaluate(items: List<RemoteEntry>, existingNames: Set<String>): BulkTransferPreflight {
         val existing = existingNames.mapTo(mutableSetOf()) { it.lowercase(Locale.ROOT) }
-        val counts = items.groupingBy { it.name.lowercase(Locale.ROOT) }.eachCount()
+        // Lowercase each selected name once and reuse it for both the
+        // duplicate counts and the classification pass below, instead of
+        // lowercasing every name twice (groupingBy, then the loop).
+        val names = items.map { it.name.lowercase(Locale.ROOT) }
+        val counts = mutableMapOf<String, Int>()
+        for (name in names) counts[name] = (counts[name] ?: 0) + 1
         val allowed = mutableListOf<RemoteEntry>()
         val conflicts = mutableListOf<BulkTransferConflict>()
 
-        items.forEach { item ->
-            val name = item.name.lowercase(Locale.ROOT)
+        items.forEachIndexed { index, item ->
+            val name = names[index]
             when {
                 name in existing -> conflicts += BulkTransferConflict(item, BulkTransferConflictReason.DESTINATION_EXISTS)
                 (counts[name] ?: 0) > 1 -> conflicts += BulkTransferConflict(item, BulkTransferConflictReason.DUPLICATE_SELECTION)
