@@ -15,7 +15,7 @@ val hasReleaseSigning = listOf(
 
 android {
     namespace = "com.samavod.vod"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.samavod.vod"
         minSdk = 26
@@ -55,7 +55,7 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.core:core-ktx:1.19.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
 }
