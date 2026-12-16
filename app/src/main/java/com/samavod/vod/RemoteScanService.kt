@@ -29,12 +29,51 @@ class RemoteScanService : Service() {
     // notification; any richer UI display is left to the project lead.
     private var quota:FgsQuotaCounter?=null
     private var quotaSessionStartMs=0L
+    private var quotaSessionLastSeenMs=0L
     private fun quotaCounter():FgsQuotaCounter=quota?:FgsQuotaCounter.decode(getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE).getString(QUOTA_KEY,null)).also{quota=it}
     // A repeated start while a session is already open keeps the earliest start: the FGS
     // stayed foreground throughout, so overwriting would erase the earlier slice (batch 7 task 2).
-    private fun quotaSessionStarted(){if(quotaSessionStartMs<=0)quotaSessionStartMs=System.currentTimeMillis()}
+    // Batch 8 task 1: the open start is persisted synchronously (commit, not apply) before
+    // foreground work begins, so a process kill without onDestroy no longer loses the slice.
+    // A persisted open value found here belongs to a killed process: recover it (closed at
+    // its last heartbeat, see FgsOpenSession) and replace it with the new session in the
+    // same commit that stores the recovered sessions, so it cannot be recovered twice.
+    private fun quotaSessionStarted(){
+        if(quotaSessionStartMs>0)return
+        val prefs=getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE)
+        val counter=quotaCounter()
+        val now=System.currentTimeMillis()
+        FgsOpenSession.recover(counter,prefs.getString(QUOTA_OPEN_KEY,null),now)
+        quotaSessionStartMs=now;quotaSessionLastSeenMs=now
+        prefs.edit().putString(QUOTA_KEY,counter.encode()).putString(QUOTA_OPEN_KEY,FgsOpenSession.encode(now,now)).commit()
+    }
+    // Throttled heartbeat from publish(): bounds the slice lost to a kill to the time
+    // since the last heartbeat. apply() is enough here; the durable anchor is the
+    // committed open start, and a lost heartbeat only undercounts, never fabricates.
+    private fun quotaSessionHeartbeat(){
+        if(quotaSessionStartMs<=0)return
+        val now=System.currentTimeMillis()
+        if(now-quotaSessionLastSeenMs<QUOTA_HEARTBEAT_MS)return
+        quotaSessionLastSeenMs=now
+        getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE).edit().putString(QUOTA_OPEN_KEY,FgsOpenSession.encode(quotaSessionStartMs,now)).apply()
+    }
     private fun quotaSessionEnded(){
-        if(quotaSessionStartMs>0){val counter=quotaCounter();counter.record(quotaSessionStartMs,System.currentTimeMillis());getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE).edit().putString(QUOTA_KEY,counter.encode()).apply();quotaSessionStartMs=0L}
+        val prefs=getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE)
+        if(quotaSessionStartMs>0){
+            val counter=quotaCounter();counter.record(quotaSessionStartMs,System.currentTimeMillis())
+            // Record + clear the open value in one commit: a kill between the two would
+            // otherwise recover an already-recorded slice (harmless, usedMs merges, but
+            // the persisted state should say the session ended).
+            prefs.edit().putString(QUOTA_KEY,counter.encode()).remove(QUOTA_OPEN_KEY).commit()
+            quotaSessionStartMs=0L;quotaSessionLastSeenMs=0L
+        }else{
+            // No session opened in this process (e.g. cancel/destroy after a kill-restart):
+            // a persisted open value is a killed session, recover it instead of dropping it.
+            val encoded=prefs.getString(QUOTA_OPEN_KEY,null)?:return
+            val counter=quotaCounter()
+            FgsOpenSession.recover(counter,encoded,System.currentTimeMillis())
+            prefs.edit().putString(QUOTA_KEY,counter.encode()).remove(QUOTA_OPEN_KEY).commit()
+        }
     }
     private fun quotaWarningText():String{
         val open=if(quotaSessionStartMs>0)quotaSessionStartMs else null
@@ -129,7 +168,7 @@ class RemoteScanService : Service() {
     private fun database()=database?:ScanDatabase(this).also{database=it}
     private fun finishService(){quotaSessionEnded();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
     private fun ensureChannel(){if(Build.VERSION.SDK_INT>=26){getSystemService(NotificationManager::class.java)?.createNotificationChannel(NotificationChannel(CHANNEL_ID,"Library scan",NotificationManager.IMPORTANCE_LOW).apply{description="Shows ongoing OpenList scan progress"})}}
-    private fun publish(){if(running.get())getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID,notification("$currentMode • $currentCount items • $currentPath"+quotaWarningText()))}
+    private fun publish(){quotaSessionHeartbeat();if(running.get())getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID,notification("$currentMode • $currentCount items • $currentPath"+quotaWarningText()))}
     @Suppress("DEPRECATION")
     private fun notification(text:String):Notification{
         val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -144,6 +183,8 @@ class RemoteScanService : Service() {
         private const val CHANNEL_ID="samavod_remote_scan"
         private const val QUOTA_PREFS="fgs_quota"
         private const val QUOTA_KEY="sessions"
+        private const val QUOTA_OPEN_KEY="open_session"
+        private const val QUOTA_HEARTBEAT_MS=60_000L
         private const val NOTIFICATION_ID=73115
         private const val EXTRA_RUN_ID="run_id"
         private const val EXTRA_TASK_ID="task_id"

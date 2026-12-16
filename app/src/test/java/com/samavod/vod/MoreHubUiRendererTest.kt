@@ -16,7 +16,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE)
+@Config(sdk = [35], application = SamavodApp::class)
 class MoreHubUiRendererTest {
     private fun feature(
         id: String,
