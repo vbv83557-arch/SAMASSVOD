@@ -113,3 +113,19 @@ Likewise `validate_fgs_scenarios.py` dry-run-checks `FGS_SCENARIOS_AR.md`:
 python3 tools/qa17/validate_fgs_scenarios.py
 python3 tools/qa17/test_validate_fgs_scenarios.py
 ```
+
+## Unified QA17 dry-run entry point
+
+`validate_qa17.py` runs both dry-run validators above (FGS and Prompt 17)
+in one command and aggregates their verdicts into a single exit code
+(`0` = both documents complete, `1` = problems in either). Both checks
+always run, so a failure in one never hides the other's verdict:
+
+```bash
+python3 tools/qa17/validate_qa17.py
+python3 tools/qa17/test_validate_qa17.py
+```
+
+Optional `--fgs`, `--prompt17`, and `--matrix` paths override the default
+document locations. This remains a dry-run only: live execution of
+FGS-1..FGS-6 and of all 31 Prompt 17 items stays **NOT_RUN**.
