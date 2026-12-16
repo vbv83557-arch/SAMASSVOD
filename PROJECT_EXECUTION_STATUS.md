@@ -131,7 +131,7 @@
 - `versionName = 3.3`، `versionCode = 8`.
 - `minSdk = 26`، `compileSdk = 36`، `targetSdk = 36`.
 - SQLite schema version على main: 19؛ PR #52 أضاف ترحيلاً آمناً من 17 إلى 18 لملكية العمليات، وPR #57 أضاف ترحيلاً آمناً من 18 إلى 19 لقواعد التنظيم.
-- CI: JDK 21، Gradle 9.9.3، Android SDK 36، Build Tools 36.0.0.
+- CI: JDK 21، Gradle 9.9.4، Android SDK 36، Build Tools 36.0.0.
 
 ## الإنجازات المثبتة في المستودع
 
