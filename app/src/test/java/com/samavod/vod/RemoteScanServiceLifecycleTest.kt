@@ -70,6 +70,21 @@ class RemoteScanServiceLifecycleTest {
         assertTrue("service must stop itself", shadow.isStoppedBySelf)
     }
 
+
+    // Batch 7 task 2: quota-session wiring. The open-session start is private
+    // state; seeding it directly keeps these tests deterministic without a
+    // live scan (reflection precedent exists in DashboardMoreUiTest).
+    private fun openQuotaSessionAt(service: RemoteScanService, startMs: Long) {
+        val field = RemoteScanService::class.java
+            .getDeclaredField("quotaSessionStartMs")
+        field.isAccessible = true
+        field.setLong(service, startMs)
+    }
+
+    private fun recordedQuotaSessions(): String? = context
+        .getSharedPreferences("fgs_quota", Context.MODE_PRIVATE)
+        .getString("sessions", null)
+
     @Test
     fun onCreateCreatesLowImportanceScanChannel() {
         service()
@@ -151,6 +166,69 @@ class RemoteScanServiceLifecycleTest {
         assertEquals(
             RemoteScanService::class.java.name,
             started.component?.className
+        )
+    }
+
+    @Test
+    fun resumeWithNoSavedScanRecordsQuotaSessionAndStops() {
+        // Defect 1 (batch 6 task 7): ACTION_RESUME restarted the FGS without
+        // opening a quota session, so resumed time was never counted.
+        val service = service()
+        service.onStartCommand(action(RemoteScanService.ACTION_RESUME), 0, 1)
+        awaitStopped(service)
+        assertNotNull(
+            "resume must open a quota session that finishService records",
+            recordedQuotaSessions()
+        )
+    }
+
+    @Test
+    fun repeatedStartKeepsEarliestOpenQuotaSessionStart() {
+        // Defect 3: a second start overwrote the open session start and
+        // erased the earlier foreground slice.
+        val service = service()
+        val earliest = System.currentTimeMillis() - 60_000
+        openQuotaSessionAt(service, earliest)
+        service.onStartCommand(action(RemoteScanService.ACTION_RECOVER), 0, 1)
+        awaitStopped(service)
+        val recorded = recordedQuotaSessions()
+        assertNotNull(recorded)
+        assertTrue(
+            "recorded session must keep the earliest start $earliest, was $recorded",
+            recorded!!.startsWith("$earliest:")
+        )
+    }
+
+    @Test
+    fun cancelWithNoLiveRunEndsOpenQuotaSession() {
+        // Defect 2: cancel with no live run called stopSelf() directly and
+        // lost the open session.
+        val service = service()
+        val start = System.currentTimeMillis() - 60_000
+        openQuotaSessionAt(service, start)
+        service.onStartCommand(action(RemoteScanService.ACTION_CANCEL), 0, 1)
+        awaitStopped(service)
+        val recorded = recordedQuotaSessions()
+        assertNotNull(recorded)
+        assertTrue(
+            "cancel must record the open session from $start, was $recorded",
+            recorded!!.startsWith("$start:")
+        )
+    }
+
+    @Test
+    fun onDestroyEndsOpenQuotaSession() {
+        // Defect 2: onDestroy never ended the session, so a destroyed
+        // service lost its whole foreground slice.
+        val service = service()
+        val start = System.currentTimeMillis() - 60_000
+        openQuotaSessionAt(service, start)
+        controller!!.destroy()
+        val recorded = recordedQuotaSessions()
+        assertNotNull(recorded)
+        assertTrue(
+            "onDestroy must record the open session from $start, was $recorded",
+            recorded!!.startsWith("$start:")
         )
     }
 }
