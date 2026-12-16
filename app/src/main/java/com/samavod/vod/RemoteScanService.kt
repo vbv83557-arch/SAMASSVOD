@@ -24,6 +24,25 @@ class RemoteScanService : Service() {
     private var currentMode="FULL"
     private var currentCount=0
     private var currentPath="/"
+    // dataSync quota accounting (batch 3 task 6): approximate local counter, persisted across
+    // service restarts; the system timer stays authoritative. Warning surfaces in the scan
+    // notification; any richer UI display is left to the project lead.
+    private var quota:FgsQuotaCounter?=null
+    private var quotaSessionStartMs=0L
+    private fun quotaCounter():FgsQuotaCounter=quota?:FgsQuotaCounter.decode(getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE).getString(QUOTA_KEY,null)).also{quota=it}
+    private fun quotaSessionStarted(){quotaSessionStartMs=System.currentTimeMillis()}
+    private fun quotaSessionEnded(){
+        if(quotaSessionStartMs>0){val counter=quotaCounter();counter.record(quotaSessionStartMs,System.currentTimeMillis());getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE).edit().putString(QUOTA_KEY,counter.encode()).apply();quotaSessionStartMs=0L}
+    }
+    private fun quotaWarningText():String{
+        val open=if(quotaSessionStartMs>0)quotaSessionStartMs else null
+        val remainingMin=quotaCounter().remainingMs(System.currentTimeMillis(),open)/60000
+        return when(quotaCounter().warning(System.currentTimeMillis(),open)){
+            FgsQuotaCounter.Warning.CRITICAL->" • ⚠ dataSync quota nearly exhausted (~$remainingMin min left today)"
+            FgsQuotaCounter.Warning.WARN->" • dataSync quota low (~$remainingMin min left today)"
+            FgsQuotaCounter.Warning.NONE->""
+        }
+    }
 
     override fun onCreate(){super.onCreate();ensureChannel()}
     override fun onBind(intent:Intent?):IBinder?=null
@@ -37,7 +56,7 @@ class RemoteScanService : Service() {
             ACTION_RESUME->{control.resume();if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish();if(!running.get())stopSelf();return START_STICKY}
             ACTION_CANCEL->{control.cancel();if(!running.get()){database().resumableScan()?.let{database().finishScan(it.id,it.count,"Cancelled","Cancelled by user")};stopSelf()};return START_STICKY}
         }
-        startForeground(NOTIFICATION_ID,notification("Preparing scan…"))
+        quotaSessionStarted();startForeground(NOTIFICATION_ID,notification("Preparing scan…"))
         if(action==ACTION_START){val id=intent.getLongExtra(EXTRA_RUN_ID,0L);val account=intent.getStringExtra(EXTRA_ACCOUNT).orEmpty();val mode=intent.getStringExtra(EXTRA_MODE).orEmpty();val root=intent.getStringExtra(EXTRA_ROOT).orEmpty();val taskId=intent.getLongExtra(EXTRA_TASK_ID,0L);worker.submit{runScan(id,account,mode,root,taskId)}}
         else worker.submit{resumeSavedScan()}
         return START_STICKY
@@ -83,9 +102,9 @@ class RemoteScanService : Service() {
     }
 
     private fun database()=database?:ScanDatabase(this).also{database=it}
-    private fun finishService(){stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
+    private fun finishService(){quotaSessionEnded();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
     private fun ensureChannel(){if(Build.VERSION.SDK_INT>=26){getSystemService(NotificationManager::class.java)?.createNotificationChannel(NotificationChannel(CHANNEL_ID,"Library scan",NotificationManager.IMPORTANCE_LOW).apply{description="Shows ongoing OpenList scan progress"})}}
-    private fun publish(){if(running.get())getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID,notification("$currentMode • $currentCount items • $currentPath"))}
+    private fun publish(){if(running.get())getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID,notification("$currentMode • $currentCount items • $currentPath"+quotaWarningText()))}
     @Suppress("DEPRECATION")
     private fun notification(text:String):Notification{
         val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -98,6 +117,8 @@ class RemoteScanService : Service() {
 
     companion object{
         private const val CHANNEL_ID="samavod_remote_scan"
+        private const val QUOTA_PREFS="fgs_quota"
+        private const val QUOTA_KEY="sessions"
         private const val NOTIFICATION_ID=73115
         private const val EXTRA_RUN_ID="run_id"
         private const val EXTRA_TASK_ID="task_id"
