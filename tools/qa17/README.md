@@ -72,3 +72,13 @@ python3 tools/qa17/test_generate_seed.py
 
 These tests exercise only the local generator. Live/device execution of
 Prompt 17 remains **NOT_RUN**.
+
+## FGS live scenarios (documentation only)
+
+`FGS_SCENARIOS_AR.md` contains executable step-by-step live scenarios for
+the foreground-service cases FGS-1..FGS-6 defined in
+`docs/PROMPT_17_QA_MATRIX_AR.md` (pause/resume/cancel, Android 15+ dataSync
+timeout and quota warning, Android 13+ notification permission). Every
+scenario remains **NOT_RUN** until executed on a real device with a test
+OpenList server and documented with evidence; this file is documentation,
+not a run.
