@@ -52,13 +52,14 @@ class SettingsUseKtxOperationalSliceGuardTest {
     }
 
     @Test
-    fun themeSetterStaysForItsOwnSlice() {
+    fun themeSetterKeepsKtxFormAfterClosingSlice() {
         val settings = source()
-        // setThemeMode still syncs the legacy key in one editor with apply().
-        assertTrue(settings.contains(".putBoolean(KEY_DARK,"))
+        // setThemeMode syncs the legacy key in one KTX editor (HANA-123).
+        assertTrue(settings.contains("putBoolean(KEY_DARK,"))
         assertTrue(
-            Regex("""fun setThemeMode[\s\S]*?\.apply\(\)""").containsMatchIn(settings)
+            Regex("""fun setThemeMode[\s\S]*?prefs\.edit\{""").containsMatchIn(settings)
         )
+        assertFalse(settings.contains(".apply()"))
         // No checked commit() result exists in this file to preserve.
         assertFalse(settings.contains(".commit()"))
     }
