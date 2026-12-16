@@ -20,6 +20,7 @@ object BackupScheduler {
     private const val JOB_ID = 73104
     const val DAILY = 24L * 60 * 60 * 1000
     const val WEEKLY = 7L * DAILY
+    const val BACKOFF_INITIAL_MS = 30L * 60 * 1000
 
     fun setInterval(context: Context, intervalMs: Long): Boolean {
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return false
@@ -37,6 +38,12 @@ object BackupScheduler {
                 )
                     .setPersisted(true)
                     .setRequiresBatteryNotLow(true)
+                    // Explicit retry backoff for jobFinished(wantsReschedule)
+                    // (batch 11 task 102): the platform default starts at
+                    // 30s, which would hammer a failing daily/weekly backup
+                    // in a tight loop; 30min exponential bounds the retry
+                    // rate while still recovering inside the same period.
+                    .setBackoffCriteria(BACKOFF_INITIAL_MS, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
                     .setPeriodic(intervalMs)
                     .build()
                 scheduler.schedule(info) == JobScheduler.RESULT_SUCCESS
@@ -235,6 +242,36 @@ internal fun scheduledBackupWantsReschedule(outcome: ScheduledBackupOutcome): Bo
     outcome == ScheduledBackupOutcome.TRANSIENT_FAILURE
 
 /**
+ * Error-typed classification (batch 11 task 102). The Boolean form above
+ * treated every failure as transient, so a deterministic failure — backup
+ * too large or failing its own integrity preview (IllegalArgumentException
+ * from require), corrupt JSON, a security refusal, an OutOfMemoryError on
+ * the same oversized export — retried with backoff forever instead of
+ * waiting for the next period / a data change. Those are permanent here.
+ * I/O and interruption are transient, and an unrecognized exception stays
+ * transient: retrying an unknown failure is bounded by the backoff, while
+ * silently dropping a recoverable one loses the period's backup. The cause
+ * chain is walked so a wrapped permanent failure is not retried either.
+ */
+internal fun scheduledBackupOutcome(intervalMs: Long, error: Throwable?): ScheduledBackupOutcome {
+    if (intervalMs <= 0L) return ScheduledBackupOutcome.PERMANENT_FAILURE
+    if (error == null) return ScheduledBackupOutcome.SUCCESS
+    var current: Throwable? = error
+    while (current != null) {
+        when (current) {
+            is IllegalArgumentException, is IllegalStateException,
+            is SecurityException, is org.json.JSONException,
+            is VirtualMachineError ->
+                return ScheduledBackupOutcome.PERMANENT_FAILURE
+            is IOException, is InterruptedException ->
+                return ScheduledBackupOutcome.TRANSIENT_FAILURE
+        }
+        current = current.cause
+    }
+    return ScheduledBackupOutcome.TRANSIENT_FAILURE
+}
+
+/**
  * Single-run guard for scheduled backups. Each accepted run ends exactly once: by
  * [stop] when the worker never started, or by the worker's [finish] after cleanup.
  *
@@ -242,6 +279,8 @@ internal fun scheduledBackupWantsReschedule(outcome: ScheduledBackupOutcome): Bo
  * never calls jobFinished: Android forbids it after onStopJob. [finish] therefore reports
  * to [onFinish] only when the run ended on its own.
  */
+internal enum class ScheduledBackupStartResult { ACCEPTED, BUSY, REJECTED }
+
 internal class ScheduledBackupRunCoordinator {
     private val lock = Any()
     private var activeToken = 0L
@@ -258,9 +297,23 @@ internal class ScheduledBackupRunCoordinator {
         taskFactory: (Long) -> Runnable,
         submit: (Runnable) -> Future<*>,
         onFinish: (Boolean) -> Unit
-    ): Boolean {
+    ): Boolean = startWithResult(taskFactory, submit, onFinish) ==
+        ScheduledBackupStartResult.ACCEPTED
+
+    /**
+     * Like [start], but distinguishes a busy guard (another run owns the
+     * backup; this delivery completes) from a rejected submission (executor
+     * failure before any work ran; transient, so the caller can ask
+     * JobScheduler to reschedule instead of silently losing the period —
+     * batch 11 task 102).
+     */
+    fun startWithResult(
+        taskFactory: (Long) -> Runnable,
+        submit: (Runnable) -> Future<*>,
+        onFinish: (Boolean) -> Unit
+    ): ScheduledBackupStartResult {
         synchronized(lock) {
-            if (activeToken != 0L) return false
+            if (activeToken != 0L) return ScheduledBackupStartResult.BUSY
             val token = ++nextToken
             activeToken = token
             started = false
@@ -276,9 +329,9 @@ internal class ScheduledBackupRunCoordinator {
                 started = false
                 finishAction = null
                 AppLog.error("scheduled backup", error)
-                return false
+                return ScheduledBackupStartResult.REJECTED
             }
-            return true
+            return ScheduledBackupStartResult.ACCEPTED
         }
     }
 
@@ -351,14 +404,17 @@ class ScheduledBackupService : JobService() {
         // A second onStartJob must not queue a duplicate backup behind the first.
         // Returning false completes this job immediately (no jobFinished owed);
         // the first run keeps ownership of its own params inside the coordinator.
-        return coordinator.start(
+        // A rejected submission is different (batch 11 task 102): no work ran,
+        // so ask JobScheduler to reschedule with backoff via
+        // jobFinished(params, true) instead of silently losing the period.
+        val startResult = coordinator.startWithResult(
             taskFactory = { token ->
                 Runnable {
                     // If onStopJob claimed this run before the worker began, the
                     // coordinator already finished it exactly once: never start the
                     // backup (and never finish it a second time).
                     if (!coordinator.markStarted(token)) return@Runnable
-                    var failed = false
+                    var failure: Throwable? = null
                     try {
                         val db = ScanDatabase(this)
                         try {
@@ -403,8 +459,14 @@ class ScheduledBackupService : JobService() {
                         } finally {
                             db.close()
                         }
-                    } catch (error: Exception) {
-                        failed = true
+                    } catch (error: Throwable) {
+                        // Throwable, not Exception (batch 11 task 102): an
+                        // Error (e.g. OutOfMemoryError exporting a huge
+                        // library) used to escape with failed=false, so the
+                        // run finished as a success with no reschedule and
+                        // the executor thread died. It is classified by
+                        // scheduledBackupOutcome like any other failure.
+                        failure = error
                         AppLog.error("scheduled backup", error)
                     } finally {
                         // Release the guard only after cleanup; finish() calls jobFinished
@@ -416,7 +478,7 @@ class ScheduledBackupService : JobService() {
                         coordinator.finish(
                             token,
                             scheduledBackupWantsReschedule(
-                                scheduledBackupOutcome(intervalNow, failed)
+                                scheduledBackupOutcome(intervalNow, failure)
                             )
                         )
                     }
@@ -425,6 +487,14 @@ class ScheduledBackupService : JobService() {
             submit = { runnable -> sharedExecutor().submit(runnable) },
             onFinish = { wantsReschedule -> jobFinished(params, wantsReschedule) }
         )
+        return when (startResult) {
+            ScheduledBackupStartResult.ACCEPTED -> true
+            ScheduledBackupStartResult.BUSY -> false
+            ScheduledBackupStartResult.REJECTED -> {
+                jobFinished(params, true)
+                true
+            }
+        }
     }
 
     override fun onStopJob(params: JobParameters): Boolean {

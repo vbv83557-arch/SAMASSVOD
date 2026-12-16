@@ -18,8 +18,8 @@ import org.robolectric.annotation.Config
  * Pins the actual JobInfo constraints built by [BackupScheduler.setInterval]
  * (ScheduledBackupService.kt) without touching MainActivity. These tests
  * document current behaviour, including the absence of network/charging/idle
- * constraints and of any explicit backoff criteria; changing a constraint
- * should be a deliberate edit here as well.
+ * constraints and the explicit exponential backoff criteria; changing a
+ * constraint should be a deliberate edit here as well.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -79,10 +79,11 @@ class ScheduledBackupConstraintsTest {
         assertEquals(0L, job.minLatencyMillis)
         assertEquals(0L, job.maxExecutionDelayMillis)
 
-        // No setBackoffCriteria call: platform defaults apply to any
-        // reschedule requested via onStopJob returning true.
+        // Explicit backoff criteria (batch 11 task 102): a transient
+        // failure reschedules with a 30-minute exponential backoff, not
+        // the 30-second platform default.
         assertEquals(JobInfo.BACKOFF_POLICY_EXPONENTIAL, job.backoffPolicy)
-        assertEquals(30_000L, job.initialBackoffMillis)
+        assertEquals(BackupScheduler.BACKOFF_INITIAL_MS, job.initialBackoffMillis)
 
         assertEquals(
             BackupScheduler.DAILY,
