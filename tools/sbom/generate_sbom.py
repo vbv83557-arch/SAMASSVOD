@@ -23,6 +23,8 @@ import argparse
 import json
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 
 # Lines in `gradle dependencies` output look like:
@@ -36,6 +38,19 @@ DEP_RE = re.compile(
 )
 
 OSV_QUERYBATCH_URL = "https://api.osv.dev/v1/querybatch"
+
+# Bounded retry for the (single, opt-in) OSV querybatch request. A first
+# attempt that times out or hits a transient 429/5xx must not abort an
+# otherwise successful SBOM run with a raw traceback, but retrying forever
+# would hang CI; so: few attempts, short exponential backoff, clear error.
+OSV_DEFAULT_TIMEOUT_SECONDS = 30.0
+OSV_DEFAULT_MAX_ATTEMPTS = 3
+OSV_BACKOFF_BASE_SECONDS = 1.0
+OSV_RETRYABLE_HTTP_CODES = frozenset({429, 500, 502, 503, 504})
+
+
+class OsvQueryError(RuntimeError):
+    """OSV lookup failed after bounded retries (or non-retryably)."""
 
 
 def parse_dependencies(text):
@@ -90,8 +105,34 @@ def build_sbom(components, app_name="SAMAVOD", app_version=None):
     }
 
 
-def query_osv(components, opener=None):
-    """Query OSV querybatch; return {purl: [vuln_id, ...]} for hits only."""
+def _is_retryable_osv_error(exc):
+    """True only for transient failures worth one more attempt.
+
+    Timeouts / connection errors and HTTP 429/5xx are transient. Other
+    HTTP codes (e.g. 400 for a malformed query) and malformed JSON will
+    fail identically on retry, so they are not retried.
+    """
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code in OSV_RETRYABLE_HTTP_CODES
+    # URLError covers DNS/connect failures; TimeoutError and the wider
+    # OSError cover socket read timeouts mid-response.
+    return isinstance(exc, (urllib.error.URLError, TimeoutError, OSError))
+
+
+def query_osv(components, opener=None, timeout=OSV_DEFAULT_TIMEOUT_SECONDS,
+              max_attempts=OSV_DEFAULT_MAX_ATTEMPTS, sleep=time.sleep):
+    """Query OSV querybatch; return {purl: [vuln_id, ...]} for hits only.
+
+    Retries transient failures (timeout, connection error, HTTP 429/5xx)
+    up to ``max_attempts`` total attempts with exponential backoff
+    (1s, 2s, ... between attempts). ``sleep`` is injectable for tests.
+    Raises OsvQueryError with the attempt count and cause instead of
+    leaking a urllib traceback to the caller.
+    """
+    if timeout <= 0:
+        raise ValueError("OSV timeout must be positive")
+    if max_attempts < 1:
+        raise ValueError("OSV max_attempts must be at least 1")
     queries = [
         {
             "package": {"ecosystem": "Maven", "name": f"{group}:{name}"},
@@ -99,15 +140,29 @@ def query_osv(components, opener=None):
         }
         for group, name, version in components
     ]
-    request = urllib.request.Request(
-        OSV_QUERYBATCH_URL,
-        data=json.dumps({"queries": queries}).encode(),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+    body = json.dumps({"queries": queries}).encode()
     open_fn = opener or urllib.request.urlopen
-    with open_fn(request, timeout=60) as response:
-        payload = json.loads(response.read().decode())
+    last_exc = None
+    for attempt in range(1, max_attempts + 1):
+        # A fresh Request per attempt: request bodies are one-shot.
+        request = urllib.request.Request(
+            OSV_QUERYBATCH_URL,
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with open_fn(request, timeout=timeout) as response:
+                payload = json.loads(response.read().decode())
+            break
+        except Exception as exc:  # classified below; re-raised wrapped
+            last_exc = exc
+            if not _is_retryable_osv_error(exc) or attempt == max_attempts:
+                raise OsvQueryError(
+                    f"OSV query failed after {attempt} attempt(s) "
+                    f"(timeout {timeout:g}s per attempt): {exc}"
+                ) from exc
+            sleep(OSV_BACKOFF_BASE_SECONDS * (2 ** (attempt - 1)))
     hits = {}
     for (group, name, version), result in zip(
         components, payload.get("results", [])
@@ -130,6 +185,14 @@ def main(argv=None):
                         help="also query OSV.dev for known vulnerabilities")
     parser.add_argument("--fail-on-vuln", action="store_true",
                         help="exit 2 if OSV reports any vulnerability")
+    parser.add_argument("--osv-timeout", type=float,
+                        default=OSV_DEFAULT_TIMEOUT_SECONDS,
+                        help="per-attempt OSV timeout in seconds "
+                             f"(default {OSV_DEFAULT_TIMEOUT_SECONDS:g})")
+    parser.add_argument("--osv-attempts", type=int,
+                        default=OSV_DEFAULT_MAX_ATTEMPTS,
+                        help="max OSV attempts incl. retries on transient "
+                             f"failure (default {OSV_DEFAULT_MAX_ATTEMPTS})")
     args = parser.parse_args(argv)
 
     text = sys.stdin.read() if args.input == "-" else open(
@@ -151,7 +214,15 @@ def main(argv=None):
     print(f"components: {len(components)}", file=sys.stderr)
 
     if args.osv:
-        hits = query_osv(components)
+        try:
+            hits = query_osv(components, timeout=args.osv_timeout,
+                             max_attempts=args.osv_attempts)
+        except (OsvQueryError, ValueError) as exc:
+            # The SBOM above is already written; only the vulnerability
+            # check failed. Exit 3 keeps that distinct from "no input
+            # parsed" (1) and "vulnerabilities found" (2) for CI.
+            print(f"error: {exc}", file=sys.stderr)
+            return 3
         for purl, ids in sorted(hits.items()):
             print(f"OSV {purl}: {', '.join(ids)}", file=sys.stderr)
         if not hits:
