@@ -66,7 +66,7 @@
 1. فحص عدم وجود تكامل AppMama غير مرغوب في app/src/main.
 2. إعداد JDK 21.
 3. تثبيت Android platform 36 وBuild Tools 36.0.0.
-4. إعداد Gradle 9.9.3.
+4. إعداد Gradle 9.9.4.
 5. تشغيل gradle lintDebug.
 6. تشغيل gradle testDebugUnitTest assembleDebug --continue.
 7. رفع APK Debug وتقارير الاختبار وLint كـ artifacts لمدة 30 يوماً.
