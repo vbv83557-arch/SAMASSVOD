@@ -32,10 +32,21 @@ object Connection {
 
     /** HTTPS is mandatory for remote hosts. Plain HTTP is permitted only for loopback development endpoints. */
     internal fun isSecureUrl(value:String):Boolean=try{
-        val url=URL(value.trim())
+        isSecureParsed(URL(value.trim()))
+    }catch(_:Exception){false}
+
+    // Single-parse helpers: validateBaseUrl runs on every API request and used
+    // to parse the same base URL twice (once inside requireSecureUrl, once for
+    // the userinfo check); isSecureDownloadUrl parsed its target up to three
+    // times. Parsing once and judging the parsed URL keeps every accept/reject
+    // decision and message identical -- no validation result is cached, so a
+    // changed configuration is always revalidated from scratch.
+    private fun isSecureParsed(url:URL):Boolean=
         url.protocol.equals("https",true) ||
             (url.protocol.equals("http",true) && isLoopbackHost(url.host))
-    }catch(_:Exception){false}
+
+    private fun isLoopbackHttpParsed(url:URL):Boolean=
+        url.protocol.equals("http",true) && isLoopbackHost(url.host)
 
     internal fun requireSecureUrl(value:String){
         require(isSecureUrl(value)){ "OpenList connections must use HTTPS. HTTP is allowed only for localhost." }
@@ -49,10 +60,14 @@ object Connection {
      * this check applies to the base URL only, never to download source URLs.
      */
     internal fun validateBaseUrl(value:String){
-        requireSecureUrl(value)
         val trimmed=value.trim()
+        // An unparseable base URL failed requireSecureUrl first, so it keeps
+        // that exact rejection message here.
         val url=try{URL(trimmed)}catch(_:Exception){
-            throw IllegalArgumentException("OpenList base URL is not a valid URL.")
+            throw IllegalArgumentException("OpenList connections must use HTTPS. HTTP is allowed only for localhost.")
+        }
+        require(isSecureParsed(url)){
+            "OpenList connections must use HTTPS. HTTP is allowed only for localhost."
         }
         require(url.userInfo.isNullOrEmpty()){
             "OpenList base URL must not contain embedded credentials (userinfo); use the token field instead."
@@ -67,8 +82,7 @@ object Connection {
 
     /** True only for plain-HTTP loopback URLs (localhost / 127.0.0.1 / [::1]). */
     internal fun isLoopbackHttpUrl(value:String):Boolean=try{
-        val url=URL(value.trim())
-        url.protocol.equals("http",true) && isLoopbackHost(url.host)
+        isLoopbackHttpParsed(URL(value.trim()))
     }catch(_:Exception){false}
 
     /**
@@ -80,7 +94,7 @@ object Connection {
     internal fun isSecureDownloadUrl(baseUrl:String,target:String):Boolean=try{
         val url=URL(target.trim())
         url.protocol.equals("https",true) ||
-            (isLoopbackHttpUrl(target) && isLoopbackHttpUrl(baseUrl))
+            (isLoopbackHttpParsed(url) && isLoopbackHttpUrl(baseUrl))
     }catch(_:Exception){false}
 
     internal fun requireSecureDownloadUrl(baseUrl:String,target:String){
@@ -190,7 +204,7 @@ object Connection {
                     continue
                 }
                 val stream=if(code in 200..299)conn.inputStream else conn.errorStream
-                val result=stream?.use{readBounded(it,16L*1024*1024,deadlineNanos,totalTimeoutMs)}.orEmpty()
+                val result=stream?.use{readBounded(it,16L*1024*1024,deadlineNanos,totalTimeoutMs,expectedBytes=conn.contentLengthLong)}.orEmpty()
                 cancellation?.throwIfCancelled()
                 if(code !in 200..299)throw IllegalStateException("HTTP $code: ${result.take(300)}")
                 return result
@@ -231,8 +245,20 @@ object Connection {
      * after it, so a response that drips bytes slowly is aborted once the deadline
      * passes instead of only being bounded by the per-read socket timeout.
      */
-    internal fun readBounded(input:java.io.InputStream,maxBytes:Long,deadlineNanos:Long,totalTimeoutMs:Long,clock:()->Long={System.nanoTime()}):String{
-        val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(32*1024);var total=0L
+    /**
+     * Initial capacity for a bounded read. A known Content-Length presizes the
+     * buffer so a large listing body is not recopied at every doubling from
+     * the 32-byte default; the presize is capped at 1 MiB (and at [maxBytes])
+     * so a lying or oversized header cannot force a huge allocation for a
+     * small body. Unknown length keeps a modest 8 KiB start.
+     */
+    internal fun boundedReadInitialCapacity(expectedBytes:Long,maxBytes:Long):Int{
+        if(expectedBytes<=0L||maxBytes<=0L)return 8192
+        return minOf(expectedBytes,maxBytes,1024L*1024L).toInt().coerceAtLeast(32)
+    }
+
+    internal fun readBounded(input:java.io.InputStream,maxBytes:Long,deadlineNanos:Long,totalTimeoutMs:Long,clock:()->Long={System.nanoTime()},expectedBytes:Long=-1L):String{
+        val out=java.io.ByteArrayOutputStream(boundedReadInitialCapacity(expectedBytes,maxBytes));val buffer=ByteArray(32*1024);var total=0L
         while(true){
             requireBeforeDeadline(deadlineNanos,totalTimeoutMs,clock())
             val read=input.read(buffer)
@@ -250,9 +276,11 @@ object Connection {
      * more than [maxBytes]. A null [maxBytes] (the default) preserves the unbounded
      * behaviour; a non-positive [maxBytes] is rejected before any byte is read.
      */
+    /** Chunk size for whole-file download/upload copies; matches SafDownload's large-copy buffer. */
+    internal const val COPY_BUFFER_BYTES:Int=128*1024
     internal fun copyCancellable(input:java.io.InputStream,output:java.io.OutputStream,cancellation:RequestCancellation?,maxBytes:Long?=null){
         require(maxBytes==null||maxBytes>0){"maxBytes must be positive when set, was $maxBytes"}
-        val buffer=ByteArray(32*1024)
+        val buffer=ByteArray(COPY_BUFFER_BYTES)
         var total=0L
         while(true){
             cancellation?.throwIfCancelled()
