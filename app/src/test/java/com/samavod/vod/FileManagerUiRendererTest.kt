@@ -17,7 +17,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, packageName = "com.samavod.vod")
+@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE)
 class FileManagerUiRendererTest {
     private val file = RemoteEntry("movie.mp4", "/Movies/movie.mp4", false, 2048L, "2026-12-01")
     private val folder = RemoteEntry("Movies", "/Movies", true, 0L, "")
