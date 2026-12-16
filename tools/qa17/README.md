@@ -59,3 +59,16 @@ Coverage includes:
 Commit only `generate_seed.py` and this README. The generated bundle
 (including the 2 MiB file) is reproducible on demand and should not be
 committed to the repository.
+
+## Generator tests
+
+`test_generate_seed.py` proves determinism (byte-identical bundles and
+manifest), tamper/missing/unlisted-file detection, and refusal to overwrite a
+non-empty directory without `--force`:
+
+```bash
+python3 tools/qa17/test_generate_seed.py
+```
+
+These tests exercise only the local generator. Live/device execution of
+Prompt 17 remains **NOT_RUN**.
