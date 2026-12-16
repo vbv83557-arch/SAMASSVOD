@@ -301,6 +301,11 @@ object Connection {
      * normal response is unaffected); truncation is surfaced in the error message on failure.
      */
     fun upload(config:ConnectionConfig,path:String,input:java.io.InputStream,length:Long,mime:String="application/octet-stream",cancellation:RequestCancellation?=null):String{
+      // This function owns [input] (callers hand over a freshly opened stream and
+      // never close it themselves), so it must close it on every path -- including
+      // validation/cancellation failures before the copy starts. Closing twice is
+      // harmless for the stream types used here.
+      try{
         validateBaseUrl(config.baseUrl)
         cancellation?.throwIfCancelled()
         val conn=(URL(config.baseUrl.trimEnd('/')+"/api/fs/put").openConnection() as HttpURLConnection)
@@ -328,5 +333,6 @@ object Connection {
             if(code !in 200..299)throw IllegalStateException(formatUploadError(code,body))
             return body.text
         }finally{cancellation?.detach(conn);conn.disconnect()}
+      }finally{try{input.close()}catch(_:Exception){}}
     }
 }
