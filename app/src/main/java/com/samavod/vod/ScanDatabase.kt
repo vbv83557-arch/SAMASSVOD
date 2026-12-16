@@ -188,7 +188,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     fun recentFileEntries():List<RecentFileEntry>{val out=mutableListOf<RecentFileEntry>();readableDatabase.rawQuery("SELECT account_url,path,opened,label,kind FROM recent_files ORDER BY opened DESC LIMIT 50",null).use{while(it.moveToNext())out+=RecentFileEntry(it.getString(0),it.getString(1),it.getLong(2),it.getString(3).orEmpty().ifBlank{it.getString(1).substringAfterLast('/')},it.getString(4).orEmpty().ifBlank{"file"})};return out}
     @Synchronized fun clearRecentHistory(){val db=writableDatabase;db.transaction{db.delete("recent_files",null,null);db.delete("recent_locations",null,null)}}
     fun removeRecentFile(account:String,path:String){writableDatabase.delete("recent_files","account_url=? AND path=?",arrayOf(account,path))}
-    fun newTask(type:String,source:String,target:String,total:Int,resumePayload:String="",accountUrls:Collection<String> = emptyList(),accountScopeKnown:Boolean=accountUrls.isNotEmpty()):Long{val database=writableDatabase;database.beginTransaction();try{val now=System.currentTimeMillis();val id=database.insert("operation_queue",null,ContentValues().apply{put("type",type);put("source",source);put("target",target);put("total",total);put("completed",0);put("status","Waiting");put("error","");put("created",now);put("updated",now);put("resume_payload",resumePayload);put("account_scope_known",if(accountScopeKnown)1 else 0)});accountUrls.filter{it.isNotBlank()}.distinct().forEach{url->database.insertWithOnConflict("operation_accounts",null,ContentValues().apply{put("operation_id",id);put("account_url",url)},SQLiteDatabase.CONFLICT_IGNORE)};database.setTransactionSuccessful();return id}finally{database.endTransaction()}}
+    fun newTask(type:String,source:String,target:String,total:Int,resumePayload:String="",accountUrls:Collection<String> = emptyList(),accountScopeKnown:Boolean=accountUrls.isNotEmpty()):Long{val database=writableDatabase;return database.transaction{val now=System.currentTimeMillis();val id=database.insert("operation_queue",null,ContentValues().apply{put("type",type);put("source",source);put("target",target);put("total",total);put("completed",0);put("status","Waiting");put("error","");put("created",now);put("updated",now);put("resume_payload",resumePayload);put("account_scope_known",if(accountScopeKnown)1 else 0)});accountUrls.filter{it.isNotBlank()}.distinct().forEach{url->database.insertWithOnConflict("operation_accounts",null,ContentValues().apply{put("operation_id",id);put("account_url",url)},SQLiteDatabase.CONFLICT_IGNORE)};id}}
     private fun backfillOperationAccounts(database:SQLiteDatabase){
         val rows=mutableListOf<Pair<Long,String>>()
         database.rawQuery("SELECT id,resume_payload FROM operation_queue",null).use{while(it.moveToNext())rows+=it.getLong(0) to (it.getString(1)?:"")}
@@ -431,8 +431,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     fun replaceBackupCollections(root:JSONObject,groups:Set<String>):Set<Long>{
         val db=writableDatabase
         val insertedAccountIds=linkedSetOf<Long>()
-        db.beginTransaction()
-        try{
+        db.transaction{
             if("accounts" in groups){
                 val rows=root.optJSONArray("accounts")?:JSONArray()
                 for(i in 0 until rows.length())rows.optJSONObject(i)?.let{item->restoreAccountMetadata(db,item)?.let{insertedAccountIds.add(it)}}
@@ -562,9 +561,8 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
                     })
                 }
             }
-            db.setTransactionSuccessful()
-            return insertedAccountIds
-        }finally{db.endTransaction()}
+        }
+        return insertedAccountIds
     }
     fun scanTelemetry(runId:Long):String?=readableDatabase.rawQuery("SELECT requests_made,folders_skipped,requests_avoided,retry_count,status,error,started,finished,item_count FROM scan_runs WHERE id=?",arrayOf(runId.toString())).use{if(it.moveToFirst())listOf(it.getInt(0),it.getInt(1),it.getInt(2),it.getInt(3),it.getString(4),it.getString(5),it.getLong(6),it.getLong(7),it.getInt(8)).joinToString("|")else null}
     fun scanHistory(limit:Int=20):List<String>{val out=mutableListOf<String>();readableDatabase.rawQuery("SELECT account_url,mode,started,item_count,status,error,added_count,modified_count,deleted_count,requests_made,folders_skipped,requests_avoided,retry_count FROM scan_runs ORDER BY started DESC LIMIT ?",arrayOf(limit.coerceIn(1,100).toString())).use{while(it.moveToNext())out.add(listOf(it.getString(0),it.getString(1),it.getLong(2).toString(),it.getInt(3).toString(),it.getString(4),it.getString(5),it.getInt(6).toString(),it.getInt(7).toString(),it.getInt(8).toString(),it.getInt(9).toString(),it.getInt(10).toString(),it.getInt(11).toString(),it.getInt(12).toString()).joinToString("|"))};return out}
