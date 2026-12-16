@@ -82,3 +82,34 @@ timeout and quota warning, Android 13+ notification permission). Every
 scenario remains **NOT_RUN** until executed on a real device with a test
 OpenList server and documented with evidence; this file is documentation,
 not a run.
+
+## Full Prompt 17 checklist scenarios (documentation only)
+
+`PROMPT17_SCENARIOS_AR.md` contains executable step-by-step live scenarios
+for all 31 Prompt 17 items defined in `docs/PROMPT_17_QA_MATRIX_AR.md`
+(items 16, 22, 23, 32, 33, 34, 40, 41, 48, 49, 50, 53, 54, 60, 61, 62,
+68, 69, 73, 74, 76, 80, 81, 86, 87, 95, 96, 115, 116, 122, 139), each
+with its matrix definition verbatim, preconditions, numbered steps, an
+expected result, item-specific evidence, and pass/fail criteria. Every
+item remains **NOT_RUN** until executed on a real device with a test
+OpenList server and documented with evidence; this file is documentation,
+not a run.
+
+`validate_prompt17_scenarios.py` is a dry-run completeness validator for
+that document: it statically checks that all 31 items are present in
+matrix order, each explicitly `NOT_RUN` with steps and an expected
+result, and cross-checks each definition against
+`docs/PROMPT_17_QA_MATRIX_AR.md` so the two cannot silently drift. It
+executes no scenario and can never turn an item PASS:
+
+```bash
+python3 tools/qa17/validate_prompt17_scenarios.py
+python3 tools/qa17/test_validate_prompt17_scenarios.py
+```
+
+Likewise `validate_fgs_scenarios.py` dry-run-checks `FGS_SCENARIOS_AR.md`:
+
+```bash
+python3 tools/qa17/validate_fgs_scenarios.py
+python3 tools/qa17/test_validate_fgs_scenarios.py
+```
