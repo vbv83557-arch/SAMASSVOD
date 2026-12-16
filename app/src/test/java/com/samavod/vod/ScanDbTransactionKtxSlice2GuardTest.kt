@@ -24,8 +24,8 @@ import java.io.File
  * Rebased over the merged HANA-117 slice (PR #318) in HANA-125, so
  * counts now assert both slices together; markers stay keyed by
  * function name.
- * The four return-sensitive sites (newTask, replaceBackupCollections,
- * restoreSnapshotReplacing and restoreSnapshot) stay untouched.
+ * HANA-127 converted newTask and replaceBackupCollections; only the
+ * nested restoreSnapshotReplacing/restoreSnapshot pair stays untouched.
  */
 class ScanDbTransactionKtxSlice2GuardTest {
 
@@ -42,12 +42,12 @@ class ScanDbTransactionKtxSlice2GuardTest {
     fun sixThrowingSitesUseTransactionKtx() {
         val db = source()
         assertTrue(db.contains("import androidx.core.database.sqlite.transaction"))
-        // Both slices together: 10 (HANA-117) + 6 here = 16 converted,
-        // and only the four return-sensitive manual sites remain.
-        assertEquals(16, Regex("""\.transaction\{""").findAll(db).count())
-        assertEquals(4, Regex("""beginTransaction""").findAll(db).count())
-        assertEquals(4, Regex("""setTransactionSuccessful""").findAll(db).count())
-        assertEquals(4, Regex("""endTransaction""").findAll(db).count())
+        // All slices together: 10 (HANA-117) + 6 here + 2 (HANA-127)
+        // = 18 converted, and only the nested restore pair remains manual.
+        assertEquals(18, Regex("""\.transaction\{""").findAll(db).count())
+        assertEquals(2, Regex("""beginTransaction""").findAll(db).count())
+        assertEquals(2, Regex("""setTransactionSuccessful""").findAll(db).count())
+        assertEquals(2, Regex("""endTransaction""").findAll(db).count())
         for (marker in listOf(
             "fun completeRetriedTask(retryId:Long,originId:Long,total:Int){\n        val database=writableDatabase\n        database.transaction{",
             "fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{",
@@ -91,16 +91,24 @@ class ScanDbTransactionKtxSlice2GuardTest {
     }
 
     @Test
-    fun fourSensitiveSitesStayUntouched() {
+    fun sensitiveSliceConvertedAndNestedPairStaysUntouched() {
         val db = source()
+        // HANA-127: newTask returns the transaction lambda value (id as
+        // the last expression, no return inside the lambda), and
+        // replaceBackupCollections returns after the transaction closes.
         for (marker in listOf(
-            "fun newTask(type:String",
-            "database.beginTransaction();try{val now=System.currentTimeMillis();val id=database.insert(\"operation_queue\"",
-            "fun replaceBackupCollections(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        db.beginTransaction()",
+            "):Long{val database=writableDatabase;return database.transaction{val now=System.currentTimeMillis();val id=database.insert(\"operation_queue\"",
+            "fun replaceBackupCollections(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        db.transaction{",
+            "        }\n        return insertedAccountIds\n    }\n    fun scanTelemetry"
+        )) {
+            assertTrue("converted sensitive site missing: $marker", db.contains(marker))
+        }
+        // The nested pair stays manual until its own final slice.
+        for (marker in listOf(
             "fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        db.beginTransaction()",
             "fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf(\"device\",\"accounts\",\"cloud\",\"favorites\",\"paths\",\"saved\",\"scan\")):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        fun included(group:String)=group in groups\n        db.beginTransaction()"
         )) {
-            assertTrue("sensitive site changed: $marker", db.contains(marker))
+            assertTrue("nested pair changed: $marker", db.contains(marker))
         }
     }
 }
