@@ -212,14 +212,12 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     /** Atomically records a successful retry and makes its failed origin non-retryable. */
     fun completeRetriedTask(retryId:Long,originId:Long,total:Int){
         val database=writableDatabase
-        database.beginTransaction()
-        try{
+        database.transaction{
             val retryUpdated=database.update("operation_queue",ContentValues().apply{put("status","Completed");put("completed",total);put("updated",System.currentTimeMillis());put("error","")},"id=?",arrayOf(retryId.toString()))
             check(retryUpdated==1){"Retry task $retryId no longer exists"}
             val originUpdated=database.update("operation_queue",ContentValues().apply{put("status","Retried");put("updated",System.currentTimeMillis());put("error","Superseded by successful retry #$retryId")},"id=?",arrayOf(originId.toString()))
             check(originUpdated==1){"Original task $originId no longer exists"}
-            database.setTransactionSuccessful()
-        }finally{database.endTransaction()}
+        }
     }
     fun tasks():List<FileOperation>{val out=mutableListOf<FileOperation>();readableDatabase.rawQuery("SELECT id,type,source,target,total,completed,status,error,created,updated,resume_payload FROM operation_queue ORDER BY id DESC LIMIT 200",null).use{while(it.moveToNext())out+=FileOperation(it.getLong(0),it.getString(1)?:"",it.getString(2)?:"",it.getString(3)?:"",it.getInt(4),it.getInt(5),it.getString(6)?:"",it.getString(7)?:"",it.getLong(8),it.getLong(9),it.getString(10)?:"")};return out}
     fun markInterruptedTasks(){writableDatabase.execSQL("UPDATE operation_queue SET status='Failed',error='App closed before the operation finished; check the remote files before retrying',updated=? WHERE status IN ('Waiting','Running','Paused')",arrayOf(System.currentTimeMillis()))}
@@ -251,10 +249,10 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     fun updateWorkflow(workflow:SavedWorkflow){writableDatabase.update("batch_workflows",ContentValues().apply{put("name",workflow.name);put("extension",workflow.extension);put("contains_text",workflow.containsText);put("rename_mode",workflow.renameMode);put("first_arg",workflow.first);put("second_arg",workflow.second);put("action",workflow.action);put("target_path",workflow.targetPath)},"id=?",arrayOf(workflow.id.toString()))}
     fun workflows():List<SavedWorkflow>{val out=mutableListOf<SavedWorkflow>();readableDatabase.rawQuery("SELECT id,name,extension,contains_text,rename_mode,first_arg,second_arg,action,target_path FROM batch_workflows ORDER BY name COLLATE NOCASE",null).use{while(it.moveToNext())out+=SavedWorkflow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getInt(4),it.getString(5),it.getString(6),it.getString(7),it.getString(8))};return out}
     fun removeWorkflow(id:Long){writableDatabase.delete("batch_workflows","id=?",arrayOf(id.toString()))}
-    fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.beginTransaction();try{items.forEach{item->if(db.insertWithOnConflict("remote_inventory",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)==-1L)throw IllegalStateException("Failed to restore remote inventory row: ${item.path}")};db.setTransactionSuccessful()}finally{db.endTransaction()}}
+    fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{items.forEach{item->if(db.insertWithOnConflict("remote_inventory",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)==-1L)throw IllegalStateException("Failed to restore remote inventory row: ${item.path}")}}}
     fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{db.delete("remote_inventory","account_url=?",arrayOf(account));items.forEach{item->db.insertWithOnConflict("remote_inventory",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)}}}
     /** Commit only a fully fetched inventory. A failed or cancelled scan never touches the live index. */
-    @Synchronized fun commitRemoteScan(account:String,items:List<FileItem>,replace:Boolean,folderFingerprints:Map<String,String> = emptyMap()):InventoryDiff{val db=writableDatabase;val before=remoteInventory(account).associateBy{it.path};val seen=items.mapTo(HashSet()){it.path};var changed=0;var added=0;var deleted=0;db.beginTransaction();try{db.delete("scan_stage","account_url=?",arrayOf(account));val now=System.currentTimeMillis();items.forEach{item->val fp=inventoryFingerprint(item);val old=before[item.path];if(old==null)added++ else if(inventoryFingerprint(old)!=fp)changed++;val v=ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",now)};db.insertWithOnConflict("scan_stage",null,v,SQLiteDatabase.CONFLICT_REPLACE)};deleted=if(replace)before.keys.count{it !in seen} else 0;if(replace)db.delete("remote_inventory","account_url=?",arrayOf(account));db.execSQL("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned) SELECT account_url,path,name,is_dir,size,modified,mime,hash,scanned FROM scan_stage WHERE account_url=?",arrayOf(account));db.delete("inventory_fingerprints","account_url=?",arrayOf(account));items.forEach{item->db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("fingerprint",inventoryFingerprint(item));put("algorithm","SAMAVOD-META-SHA256-v1");put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};folderFingerprints.forEach{(path,fingerprint)->db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path","folder:$path");put("fingerprint",fingerprint);put("algorithm","SAMAVOD-FOLDER-META-SHA256-v1");put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};db.delete("scan_stage","account_url=?",arrayOf(account));db.setTransactionSuccessful()}finally{db.endTransaction()};return InventoryDiff(added,changed,deleted)}
+    @Synchronized fun commitRemoteScan(account:String,items:List<FileItem>,replace:Boolean,folderFingerprints:Map<String,String> = emptyMap()):InventoryDiff{val db=writableDatabase;val before=remoteInventory(account).associateBy{it.path};val seen=items.mapTo(HashSet()){it.path};var changed=0;var added=0;var deleted=0;db.transaction{db.delete("scan_stage","account_url=?",arrayOf(account));val now=System.currentTimeMillis();items.forEach{item->val fp=inventoryFingerprint(item);val old=before[item.path];if(old==null)added++ else if(inventoryFingerprint(old)!=fp)changed++;val v=ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",now)};db.insertWithOnConflict("scan_stage",null,v,SQLiteDatabase.CONFLICT_REPLACE)};deleted=if(replace)before.keys.count{it !in seen} else 0;if(replace)db.delete("remote_inventory","account_url=?",arrayOf(account));db.execSQL("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned) SELECT account_url,path,name,is_dir,size,modified,mime,hash,scanned FROM scan_stage WHERE account_url=?",arrayOf(account));db.delete("inventory_fingerprints","account_url=?",arrayOf(account));items.forEach{item->db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("fingerprint",inventoryFingerprint(item));put("algorithm","SAMAVOD-META-SHA256-v1");put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};folderFingerprints.forEach{(path,fingerprint)->db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path","folder:$path");put("fingerprint",fingerprint);put("algorithm","SAMAVOD-FOLDER-META-SHA256-v1");put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};db.delete("scan_stage","account_url=?",arrayOf(account))};return InventoryDiff(added,changed,deleted)}
     /**
      * Atomically replaces one completed Path Scan root and its inventory/folder fingerprints.
      * Rows and fingerprints outside the requested root are preserved. The root directory row
@@ -282,8 +280,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
         val deleted=existingUnderRoot.count{it !in foundByPath}
         val db=writableDatabase
         val now=System.currentTimeMillis()
-        db.beginTransaction()
-        try{
+        db.transaction{
             db.delete(
                 "remote_inventory",
                 "account_url=? AND substr(path,1,?)=?",
@@ -326,8 +323,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
                     throw IllegalStateException("Failed to publish Path Scan folder fingerprint: $path")
                 }
             }
-            db.setTransactionSuccessful()
-        }finally{db.endTransaction()}
+        }
         return InventoryDiff(added,modified,deleted)
     }
     fun folderFingerprint(account:String,path:String):String?=readableDatabase.rawQuery("SELECT fingerprint FROM inventory_fingerprints WHERE account_url=? AND path=? AND algorithm='SAMAVOD-FOLDER-META-SHA256-v1'",arrayOf(account,"folder:$path")).use{if(it.moveToFirst())it.getString(0)else null}
@@ -399,8 +395,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
      */
     fun rollbackRestoredAccounts(snapshot:List<AccountRestoreState>,insertedAccountIds:Set<Long>){
         val db=writableDatabase
-        db.beginTransaction()
-        try{
+        db.transaction{
             insertedAccountIds.forEach{id->
                 db.delete(
                     "sources",
@@ -427,8 +422,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
                     throw IllegalStateException("Pre-restore account disappeared during rollback: ${account.url}")
                 }
             }
-            db.setTransactionSuccessful()
-        }finally{db.endTransaction()}
+        }
     }
     private fun insertRestoreRow(db:SQLiteDatabase,table:String,values:ContentValues,conflict:Int=SQLiteDatabase.CONFLICT_ABORT){
         if(db.insertWithOnConflict(table,null,values,conflict)==-1L)throw IllegalStateException("Failed to restore row in $table")
@@ -595,8 +589,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     fun hasActiveScan(account:String):Boolean=readableDatabase.rawQuery("SELECT 1 FROM scan_runs WHERE account_url=? AND finished=0 AND status IN ('Running','Paused','Interrupted') LIMIT 1",arrayOf(account)).use{it.moveToFirst()}
     fun clearRemoteIndex(account:String){
         val db=writableDatabase
-        db.beginTransaction()
-        try{
+        db.transaction{
             if(db.rawQuery("SELECT 1 FROM scan_runs WHERE account_url=? AND finished=0 AND status IN ('Running','Paused','Interrupted') LIMIT 1",arrayOf(account)).use{it.moveToFirst()})throw IllegalStateException("Cannot delete an index while a scan is active")
             val runIds=mutableListOf<Long>()
             db.rawQuery("SELECT id FROM scan_runs WHERE account_url=?",arrayOf(account)).use{cursor->while(cursor.moveToNext())runIds+=cursor.getLong(0)}
@@ -611,8 +604,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
             db.delete("inventory_fingerprints","account_url=?",arrayOf(account))
             db.delete("temporary_scan","account_url=?",arrayOf(account))
             db.delete("scan_runs","account_url=?",arrayOf(account))
-            db.setTransactionSuccessful()
-        }finally{db.endTransaction()}
+        }
     }
     fun removeRemoteInventory(account:String,path:String){writableDatabase.delete("remote_inventory","account_url=? AND path=?",arrayOf(account,path))}
     fun removeRemoteInventoryTree(account:String,path:String){writableDatabase.delete("remote_inventory","account_url=? AND (path=? OR substr(path,1,length(?)+1)=?||'/')",arrayOf(account,path,path,path))}
