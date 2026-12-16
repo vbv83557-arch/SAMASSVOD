@@ -9,13 +9,9 @@ import android.os.Build
 
 object OperationNotifications {
     const val CHANNEL="samavod_operations"
-    fun enabled(context:Context)=SettingsRepository(context).read().operationNotifications
-    fun shouldNotify(context:Context,status:String):Boolean{
-        val settings=SettingsRepository(context).read()
-        return SettingsPolicy.shouldNotifyOperation(
-            status,settings.operationNotifications,settings.operationNotificationProgress,
-            settings.operationNotificationCompletion,settings.operationNotificationFailure)
-    }
+    fun enabled(context:Context)=SettingsRepository(context).operationNotificationsEnabled()
+    fun shouldNotify(context:Context,status:String):Boolean=
+        SettingsRepository(context).shouldNotifyOperation(status)
     fun permissionGranted(context:Context)=Build.VERSION.SDK_INT<33||context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
     // Operation notification IDs live in their own range so they can never
     // collide with the RemoteScanService foreground notification (73115):
