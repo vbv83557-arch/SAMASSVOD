@@ -24,8 +24,11 @@ import java.io.File
  * Rebased over the merged HANA-117 slice (PR #318) in HANA-125, so
  * counts now assert both slices together; markers stay keyed by
  * function name.
- * HANA-127 converted newTask and replaceBackupCollections; only the
- * nested restoreSnapshotReplacing/restoreSnapshot pair stays untouched.
+ * HANA-129 converted the nested restoreSnapshotReplacing/restoreSnapshot
+ * pair together as the final slice (per the HANA-122 design), built over
+ * main before PR #322 (HANA-127: newTask and replaceBackupCollections)
+ * merges, so those two sites are still manual here; once #322 and this
+ * slice are both merged the closure counts are 20 converted and 0 manual.
  */
 class ScanDbTransactionKtxSlice2GuardTest {
 
@@ -42,8 +45,10 @@ class ScanDbTransactionKtxSlice2GuardTest {
     fun sixThrowingSitesUseTransactionKtx() {
         val db = source()
         assertTrue(db.contains("import androidx.core.database.sqlite.transaction"))
-        // All slices together: 10 (HANA-117) + 6 here + 2 (HANA-127)
-        // = 18 converted, and only the nested restore pair remains manual.
+        // All slices on this branch: 10 (HANA-117) + 6 here + 2 (HANA-129
+        // nested restore pair) = 18 converted, and only newTask and
+        // replaceBackupCollections (PR #322) remain manual. Closure after
+        // #322 merges: 20 converted, 0 manual.
         assertEquals(18, Regex("""\.transaction\{""").findAll(db).count())
         assertEquals(2, Regex("""beginTransaction""").findAll(db).count())
         assertEquals(2, Regex("""setTransactionSuccessful""").findAll(db).count())
@@ -91,24 +96,35 @@ class ScanDbTransactionKtxSlice2GuardTest {
     }
 
     @Test
-    fun sensitiveSliceConvertedAndNestedPairStaysUntouched() {
+    fun nestedPairConvertedAndSensitivePairStaysUntouched() {
         val db = source()
-        // HANA-127: newTask returns the transaction lambda value (id as
-        // the last expression, no return inside the lambda), and
-        // replaceBackupCollections returns after the transaction closes.
+        // HANA-129: both nested sites return the transaction lambda value
+        // (restoreSnapshot(...) / insertedAccountIds as the last
+        // expression, no return inside either lambda), preserving the
+        // begin/end nesting order and rollback semantics.
         for (marker in listOf(
-            "):Long{val database=writableDatabase;return database.transaction{val now=System.currentTimeMillis();val id=database.insert(\"operation_queue\"",
-            "fun replaceBackupCollections(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        db.transaction{",
-            "        }\n        return insertedAccountIds\n    }\n    fun scanTelemetry"
+            "fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        return db.transaction{",
+            "            restoreSnapshot(root,groups)\n        }\n    }\n    fun restoreSnapshot(",
+            "fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf(\"device\",\"accounts\",\"cloud\",\"favorites\",\"paths\",\"saved\",\"scan\")):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        fun included(group:String)=group in groups\n        return db.transaction{",
+            "            insertedAccountIds\n        }\n    }"
         )) {
-            assertTrue("converted sensitive site missing: $marker", db.contains(marker))
+            assertTrue("converted nested site missing: $marker", db.contains(marker))
         }
-        // The nested pair stays manual until its own final slice.
+        // Manual forms of the nested pair are gone.
         for (marker in listOf(
             "fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        db.beginTransaction()",
-            "fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf(\"device\",\"accounts\",\"cloud\",\"favorites\",\"paths\",\"saved\",\"scan\")):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        fun included(group:String)=group in groups\n        db.beginTransaction()"
+            "fun included(group:String)=group in groups\n        db.beginTransaction()"
         )) {
-            assertTrue("nested pair changed: $marker", db.contains(marker))
+            assertFalse("manual nested site remains: $marker", db.contains(marker))
+        }
+        // newTask and replaceBackupCollections stay manual on this
+        // branch's base; PR #322 (HANA-127) converts them.
+        for (marker in listOf(
+            "fun newTask(type:String",
+            "database.beginTransaction();try{val now=System.currentTimeMillis();val id=database.insert(\"operation_queue\"",
+            "fun replaceBackupCollections(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        db.beginTransaction()"
+        )) {
+            assertTrue("sensitive site changed: $marker", db.contains(marker))
         }
     }
 }
