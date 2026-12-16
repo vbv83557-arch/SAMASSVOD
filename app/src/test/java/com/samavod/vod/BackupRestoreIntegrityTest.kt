@@ -589,7 +589,7 @@ class BackupRestoreIntegrityTest {
         assertEquals(listOf("content://media/old"), db.items().map { it.uri })
         assertTrue(context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE).getBoolean("dark", false))
         assertEquals(200, context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE).getInt("page_size", 0))
-        assertEquals(oldBaseline, java.io.File(context.filesDir, "samavod-incremental-baseline.json").readText())
+        assertEquals(oldBaseline, java.io.File(context.noBackupFilesDir, "samavod-incremental-baseline.json").readText())
     }
 
     @Test
@@ -625,7 +625,7 @@ class BackupRestoreIntegrityTest {
         assertEquals(listOf("content://media/base"), db.items().map { it.uri })
         assertTrue(context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE).getBoolean("dark", false))
         assertEquals(200, context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE).getInt("page_size", 0))
-        assertEquals(oldBaseline, java.io.File(context.filesDir, "samavod-incremental-baseline.json").readText())
+        assertEquals(oldBaseline, java.io.File(context.noBackupFilesDir, "samavod-incremental-baseline.json").readText())
     }
 
     @Test
@@ -818,7 +818,7 @@ class BackupRestoreIntegrityTest {
         assertEquals("name", prefs.getString("file_sort_order", null))
         assertEquals("preserve-me", prefs.getString("outside_backup_whitelist", null))
         assertEquals(listOf("content://media/keep"), db.items().map { it.uri })
-        assertEquals(previousBaseline, java.io.File(context.filesDir, "samavod-incremental-baseline.json").readText())
+        assertEquals(previousBaseline, java.io.File(context.noBackupFilesDir, "samavod-incremental-baseline.json").readText())
     }
 
 
@@ -905,7 +905,7 @@ class BackupRestoreIntegrityTest {
 
         assertTrue("Incremental backup-created account must be removed on rollback", db.accounts().none { it.baseUrl == importedUrl })
         assertEquals(previousLocalState, sourceState(db, localUrl))
-        assertEquals(base, java.io.File(context.filesDir, "samavod-incremental-baseline.json").readText())
+        assertEquals(base, java.io.File(context.noBackupFilesDir, "samavod-incremental-baseline.json").readText())
     }
 
     private fun sourceState(db: ScanDatabase, url: String): List<String> =
