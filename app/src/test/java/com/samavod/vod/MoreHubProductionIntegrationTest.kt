@@ -21,7 +21,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, packageName = "com.samavod.vod")
+@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE)
 class MoreHubProductionIntegrationTest {
     private var controller: org.robolectric.android.controller.ActivityController<MainActivity>? = null
     private lateinit var activity: MainActivity
