@@ -38,8 +38,11 @@ class RemoteScanService : Service() {
             // its next checkpoint with progress saved, then runScan's finally stops the FGS.
             ACTION_PAUSE->{val live=control.pauseStop();if(currentRunId>0)database?.setScanStatus(currentRunId,"Paused");if(!live||!running.get())finishService();return START_STICKY}
             // Resume after a pause-stop restarts the service/run from the saved checkpoint;
-            // resume of a still-running (legacy parked) run just unpauses it.
-            ACTION_RESUME->{if(running.get()){control.resume();if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish()}else{startForeground(NOTIFICATION_ID,notification("Preparing scan…"));worker.submit{resumeSavedScan()}};return START_STICKY}
+            // resume of a still-running (legacy parked) run just unpauses it. ACTION_RESUME
+            // always arrives via startForegroundService(), so startForeground() must run first
+            // in both cases or Android kills the service with
+            // ForegroundServiceDidNotStartInTimeException (publish() is only notify()).
+            ACTION_RESUME->{startForeground(NOTIFICATION_ID,notification("Preparing scan…"));if(running.get()){control.resume();if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish()}else{worker.submit{resumeSavedScan()}};return START_STICKY}
             ACTION_CANCEL->{control.cancel();if(!running.get()){database().resumableScan()?.let{database().finishScan(it.id,it.count,"Cancelled","Cancelled by user")};stopSelf()};return START_STICKY}
         }
         startForeground(NOTIFICATION_ID,notification("Preparing scan…"))
