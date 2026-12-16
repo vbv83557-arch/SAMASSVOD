@@ -30,7 +30,9 @@ class RemoteScanService : Service() {
     private var quota:FgsQuotaCounter?=null
     private var quotaSessionStartMs=0L
     private fun quotaCounter():FgsQuotaCounter=quota?:FgsQuotaCounter.decode(getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE).getString(QUOTA_KEY,null)).also{quota=it}
-    private fun quotaSessionStarted(){quotaSessionStartMs=System.currentTimeMillis()}
+    // A repeated start while a session is already open keeps the earliest start: the FGS
+    // stayed foreground throughout, so overwriting would erase the earlier slice (batch 7 task 2).
+    private fun quotaSessionStarted(){if(quotaSessionStartMs<=0)quotaSessionStartMs=System.currentTimeMillis()}
     private fun quotaSessionEnded(){
         if(quotaSessionStartMs>0){val counter=quotaCounter();counter.record(quotaSessionStartMs,System.currentTimeMillis());getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE).edit().putString(QUOTA_KEY,counter.encode()).apply();quotaSessionStartMs=0L}
     }
@@ -70,8 +72,8 @@ class RemoteScanService : Service() {
             // always arrives via startForegroundService(), so startForeground() must run first
             // in both cases or Android kills the service with
             // ForegroundServiceDidNotStartInTimeException (publish() is only notify()).
-            ACTION_RESUME->{startForeground(NOTIFICATION_ID,notification("Preparing scan…"));if(running.get()){control.resume();if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish()}else{worker.submit{resumeSavedScan()}};return START_STICKY}
-            ACTION_CANCEL->{control.cancel();if(!running.get()){database().resumableScan()?.let{database().finishScan(it.id,it.count,"Cancelled","Cancelled by user")};stopSelf()};return START_STICKY}
+            ACTION_RESUME->{quotaSessionStarted();startForeground(NOTIFICATION_ID,notification("Preparing scan…"));if(running.get()){control.resume();if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish()}else{worker.submit{resumeSavedScan()}};return START_STICKY}
+            ACTION_CANCEL->{control.cancel();if(!running.get()){database().resumableScan()?.let{database().finishScan(it.id,it.count,"Cancelled","Cancelled by user")};quotaSessionEnded();stopSelf()};return START_STICKY}
         }
         quotaSessionStarted();startForeground(NOTIFICATION_ID,notification("Preparing scan…"))
         if(action==ACTION_START){val id=intent.getLongExtra(EXTRA_RUN_ID,0L);val account=intent.getStringExtra(EXTRA_ACCOUNT).orEmpty();val mode=intent.getStringExtra(EXTRA_MODE).orEmpty();val root=intent.getStringExtra(EXTRA_ROOT).orEmpty();val taskId=intent.getLongExtra(EXTRA_TASK_ID,0L);worker.submit{runScan(id,account,mode,root,taskId)}}
@@ -136,7 +138,7 @@ class RemoteScanService : Service() {
         return builder.setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle("SAMAVOD • OpenList scan").setContentText(text.take(150)).setContentIntent(open).setOngoing(running.get()).addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.ic_media_pause),"Cancel",cancel).build()).build()
     }
 
-    override fun onDestroy(){activeScanner?.cancel();worker.shutdownNow();database?.close();database=null;super.onDestroy()}
+    override fun onDestroy(){quotaSessionEnded();activeScanner?.cancel();worker.shutdownNow();database?.close();database=null;super.onDestroy()}
 
     companion object{
         private const val CHANNEL_ID="samavod_remote_scan"
