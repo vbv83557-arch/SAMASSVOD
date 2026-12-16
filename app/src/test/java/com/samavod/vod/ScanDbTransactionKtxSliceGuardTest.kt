@@ -19,10 +19,11 @@ import java.io.File
  * exclusive transaction, marks it successful only when the body returns
  * normally, and always ends it, so rollback on exception is unchanged.
  * No converted body contains a non-local return. Counts below reflect
- * all slices together (HANA-119/PR #320 converted the six throwing
- * sites, and HANA-127 converted newTask and replaceBackupCollections);
- * only the nested restoreSnapshotReplacing/restoreSnapshot pair from
- * HANA-116 remains manual, deliberately untouched until its own slice.
+ * all slices together at closure: HANA-119/PR #320 converted the six
+ * throwing sites, HANA-127/PR #322 converted newTask and
+ * replaceBackupCollections, and HANA-129 converted the nested
+ * restoreSnapshotReplacing/restoreSnapshot pair together as the final
+ * slice (per the HANA-122 design). No manual site remains.
  */
 class ScanDbTransactionKtxSliceGuardTest {
 
@@ -40,8 +41,9 @@ class ScanDbTransactionKtxSliceGuardTest {
         val db = source()
         assertTrue(db.contains("import androidx.core.database.sqlite.transaction"))
         // 10 from this slice + 6 from the HANA-119 second slice (PR #320)
-        // + 2 from the HANA-127 sensitive slice.
-        assertEquals(18, Regex("""\.transaction\{""").findAll(db).count())
+        // + 2 from the HANA-127 sensitive slice (PR #322)
+        // + 2 from the HANA-129 nested restore pair = 20 at closure.
+        assertEquals(20, Regex("""\.transaction\{""").findAll(db).count())
         for (marker in listOf(
             "fun recoverInterruptedScans(){\n        val db=writableDatabase\n        db.transaction{",
             "fun replaceTemporaryScan(account:String,root:String,items:List<FileItem>){val db=writableDatabase;db.transaction{",
@@ -59,20 +61,24 @@ class ScanDbTransactionKtxSliceGuardTest {
     }
 
     @Test
-    fun remainingManualSitesStayUntouched() {
+    fun noManualSitesRemainAtClosure() {
         val db = source()
-        // 20 manual sites originally; 10 converted here, the six
-        // throwing sites in HANA-119 (PR #320), and newTask plus
-        // replaceBackupCollections in HANA-127, so only the nested
-        // restoreSnapshotReplacing/restoreSnapshot pair remains manual.
-        assertEquals(2, Regex("""beginTransaction""").findAll(db).count())
-        assertEquals(2, Regex("""setTransactionSuccessful""").findAll(db).count())
-        assertEquals(2, Regex("""endTransaction""").findAll(db).count())
+        // 20 manual sites originally; all 20 are converted at closure
+        // (10 here, 6 in HANA-119/PR #320, newTask and
+        // replaceBackupCollections in HANA-127/PR #322, and the nested
+        // restore pair in HANA-129), so the manual pattern is absent.
+        assertEquals(0, Regex("""beginTransaction""").findAll(db).count())
+        assertEquals(0, Regex("""setTransactionSuccessful""").findAll(db).count())
+        assertEquals(0, Regex("""endTransaction""").findAll(db).count())
+        // HANA-129: both nested sites return the transaction lambda
+        // value; no return inside either lambda.
         for (marker in listOf(
-            "fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        db.beginTransaction()",
-            "fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf(\"device\",\"accounts\",\"cloud\",\"favorites\",\"paths\",\"saved\",\"scan\")):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        fun included(group:String)=group in groups\n        db.beginTransaction()"
+            "fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        return db.transaction{",
+            "            restoreSnapshot(root,groups)\n        }\n    }\n    fun restoreSnapshot(",
+            "fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf(\"device\",\"accounts\",\"cloud\",\"favorites\",\"paths\",\"saved\",\"scan\")):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        fun included(group:String)=group in groups\n        return db.transaction{",
+            "            insertedAccountIds\n        }\n    }"
         )) {
-            assertTrue("untouched site changed: $marker", db.contains(marker))
+            assertTrue("converted nested site missing: $marker", db.contains(marker))
         }
     }
 }

@@ -618,8 +618,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     /** Exact replacement for selected non-secret data groups, wrapped in one SQLite transaction. */
     fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{
         val db=writableDatabase
-        db.beginTransaction()
-        try{
+        return db.transaction{
             if("device" in groups)db.delete("media",null,null)
             if("cloud" in groups)db.delete("remote_inventory",null,null)
             if("favorites" in groups)db.delete("favorites",null,null)
@@ -627,17 +626,14 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
             if("saved" in groups){db.delete("saved_batch_commands",null,null);db.delete("automation_rules",null,null);db.delete("batch_workflows",null,null);db.delete("automation_rule_item_results",null,null)}
             if("scan" in groups){db.delete("scan_runs",null,null);db.delete("inventory_fingerprints",null,null)}
             if("activity" in groups)db.delete("operations",null,null)
-            val insertedAccountIds=restoreSnapshot(root,groups)
-            db.setTransactionSuccessful()
-            return insertedAccountIds
-        }finally{db.endTransaction()}
+            restoreSnapshot(root,groups)
+        }
     }
     fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf("device","accounts","cloud","favorites","paths","saved","scan")):Set<Long>{
         val db=writableDatabase
         val insertedAccountIds=linkedSetOf<Long>()
         fun included(group:String)=group in groups
-        db.beginTransaction()
-        try {
+        return db.transaction{
             if(included("device")){
                 val rows=root.optJSONArray("localFiles")?:JSONArray()
                 for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;val uri=item.optString("uri");if(uri.isBlank()||uri=="null")continue;put(item.optString("name"),uri,item.optLong("size"),item.optString("mime","application/octet-stream"),item.optLong("modified"),item.optString("hash"))}
@@ -682,9 +678,8 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
                 val fingerprints=root.optJSONArray("fingerprints")?:JSONArray();for(i in 0 until fingerprints.length()){val item=fingerprints.optJSONObject(i)?:continue;val account=item.optString("account");val path=item.optString("path");val value=item.optString("fingerprint");require(account.isNotBlank()&&path.isNotBlank()&&value.isNotBlank()){ "Invalid inventory fingerprint in backup" };insertRestoreRow(db,"inventory_fingerprints",ContentValues().apply{put("account_url",account);put("path",path);put("fingerprint",value);put("algorithm",item.optString("algorithm","SAMAVOD-META-SHA256-v1"));put("created",item.optLong("created",System.currentTimeMillis()))},SQLiteDatabase.CONFLICT_REPLACE)}
                 val runs=root.optJSONArray("scanRuns")?:JSONArray();for(i in 0 until runs.length()){val item=runs.optJSONObject(i)?:continue;val account=item.optString("account");val mode=item.optString("mode");if(account.isBlank()||mode.isBlank())continue;db.insertOrThrow("scan_runs",null,ContentValues().apply{put("account_url",account);put("mode",mode);put("started",item.optLong("started"));put("finished",item.optLong("finished"));put("item_count",item.optInt("items"));put("status",item.optString("status","Completed"));put("error",item.optString("error"));put("added_count",item.optInt("added"));put("modified_count",item.optInt("modified"));put("deleted_count",item.optInt("deleted"))})}
             }
-            db.setTransactionSuccessful()
-            return insertedAccountIds
-        } finally { db.endTransaction() }
+            insertedAccountIds
+        }
     }
     private fun mimeForName(name:String):String=when(name.substringAfterLast('.',"").lowercase()){"mkv","mp4","avi","mov","wmv","flv","webm","m4v","ts","mpg","mpeg"->"video/*";"srt","ass","ssa","vtt","sub"->"text/*";"mp3","aac","flac","wav","m4a"->"audio/*";else->"application/octet-stream"}
 }
