@@ -3,6 +3,7 @@ package com.samavod.vod
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import androidx.core.content.edit
 import java.util.Locale
 
 internal enum class ThemeMode(val storedValue:String) {
@@ -186,22 +187,22 @@ internal class SettingsRepository(context:Context) {
     }
 
     fun setLanguage(value:String) {
-        prefs.edit().putString(KEY_LANGUAGE,SettingsPolicy.language(value)).apply()
+        prefs.edit{putString(KEY_LANGUAGE,SettingsPolicy.language(value))}
     }
 
-    fun setTextScale(value:Float) { prefs.edit().putFloat(KEY_TEXT_SCALE,SettingsPolicy.textScale(value)).apply() }
-    fun setIconScale(value:Float) { prefs.edit().putFloat(KEY_ICON_SCALE,SettingsPolicy.iconScale(value)).apply() }
-    fun setPageSize(value:Int) { prefs.edit().putInt(KEY_PAGE_SIZE,SettingsPolicy.pageSize(value)).apply() }
-    fun setAnimationsEnabled(value:Boolean) { prefs.edit().putBoolean(KEY_ANIMATIONS,value).apply() }
-    fun setHighContrast(value:Boolean) { prefs.edit().putBoolean(KEY_HIGH_CONTRAST,value).apply() }
-    fun setOperationNotifications(value:Boolean) { prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATIONS,value).apply() }
-    fun setGridView(value:Boolean) { prefs.edit().putBoolean(KEY_GRID_VIEW,value).apply() }
-    fun setSortOrder(value:String) { prefs.edit().putString(KEY_SORT_ORDER,SettingsPolicy.sortOrder(value)).apply() }
-    fun setSortDescending(value:Boolean) { prefs.edit().putBoolean(KEY_SORT_DESCENDING,value).apply() }
-    fun setShowFileSize(value:Boolean) { prefs.edit().putBoolean(KEY_SHOW_FILE_SIZE,value).apply() }
-    fun setShowFileModified(value:Boolean) { prefs.edit().putBoolean(KEY_SHOW_FILE_MODIFIED,value).apply() }
-    fun setDateFormat(value:DateFormatPreference) { prefs.edit().putString(KEY_DATE_FORMAT,value.storedValue).apply() }
-    fun setFoldersFirst(value:Boolean) { prefs.edit().putBoolean(KEY_FOLDERS_FIRST,value).apply() }
+    fun setTextScale(value:Float) { prefs.edit{putFloat(KEY_TEXT_SCALE,SettingsPolicy.textScale(value))} }
+    fun setIconScale(value:Float) { prefs.edit{putFloat(KEY_ICON_SCALE,SettingsPolicy.iconScale(value))} }
+    fun setPageSize(value:Int) { prefs.edit{putInt(KEY_PAGE_SIZE,SettingsPolicy.pageSize(value))} }
+    fun setAnimationsEnabled(value:Boolean) { prefs.edit{putBoolean(KEY_ANIMATIONS,value)} }
+    fun setHighContrast(value:Boolean) { prefs.edit{putBoolean(KEY_HIGH_CONTRAST,value)} }
+    fun setOperationNotifications(value:Boolean) { prefs.edit{putBoolean(KEY_OPERATION_NOTIFICATIONS,value)} }
+    fun setGridView(value:Boolean) { prefs.edit{putBoolean(KEY_GRID_VIEW,value)} }
+    fun setSortOrder(value:String) { prefs.edit{putString(KEY_SORT_ORDER,SettingsPolicy.sortOrder(value))} }
+    fun setSortDescending(value:Boolean) { prefs.edit{putBoolean(KEY_SORT_DESCENDING,value)} }
+    fun setShowFileSize(value:Boolean) { prefs.edit{putBoolean(KEY_SHOW_FILE_SIZE,value)} }
+    fun setShowFileModified(value:Boolean) { prefs.edit{putBoolean(KEY_SHOW_FILE_MODIFIED,value)} }
+    fun setDateFormat(value:DateFormatPreference) { prefs.edit{putString(KEY_DATE_FORMAT,value.storedValue)} }
+    fun setFoldersFirst(value:Boolean) { prefs.edit{putBoolean(KEY_FOLDERS_FIRST,value)} }
     fun setCacheEnabled(value:Boolean) { prefs.edit().putBoolean(KEY_CACHE_ENABLED,value).apply() }
     fun setCacheTtlMinutes(value:Int) {
         prefs.edit().putInt(KEY_CACHE_TTL_MINUTES,SettingsPolicy.cacheTtlMinutes(value)).apply()
