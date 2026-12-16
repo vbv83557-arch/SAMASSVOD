@@ -64,16 +64,16 @@ class ScheduledBackupRescheduleTest {
             taskFactory = { token ->
                 Runnable {
                     if (!coordinator.markStarted(token)) return@Runnable
-                    var failed = false
+                    var failure: Throwable? = null
                     try {
                         body()
-                    } catch (_: Exception) {
-                        failed = true
+                    } catch (error: Throwable) {
+                        failure = error
                     } finally {
                         coordinator.finish(
                             token,
                             scheduledBackupWantsReschedule(
-                                scheduledBackupOutcome(intervalAtFinishMs, failed)
+                                scheduledBackupOutcome(intervalAtFinishMs, failure)
                             )
                         )
                     }
@@ -201,5 +201,120 @@ class ScheduledBackupRescheduleTest {
         // reschedule, must not report jobFinished a second time.
         coordinator.finish(firstToken, wantsReschedule = true)
         assertEquals(listOf(false), calls)
+    }
+
+    @Test
+    fun errorTypedClassificationDistinguishesPermanentFromTransient() {
+        // Batch 11 task 102: deterministic failures must not retry forever.
+        assertEquals(
+            ScheduledBackupOutcome.SUCCESS,
+            scheduledBackupOutcome(BackupScheduler.DAILY, null)
+        )
+        assertEquals(
+            ScheduledBackupOutcome.TRANSIENT_FAILURE,
+            scheduledBackupOutcome(BackupScheduler.DAILY, IOException("disk busy"))
+        )
+        assertEquals(
+            ScheduledBackupOutcome.TRANSIENT_FAILURE,
+            scheduledBackupOutcome(BackupScheduler.DAILY, InterruptedException("stopped"))
+        )
+        // Unknown exceptions stay transient (bounded by backoff).
+        assertEquals(
+            ScheduledBackupOutcome.TRANSIENT_FAILURE,
+            scheduledBackupOutcome(BackupScheduler.DAILY, RuntimeException("unknown"))
+        )
+        for (permanent in listOf<Throwable>(
+            IllegalArgumentException("Backup is too large"),
+            IllegalStateException("no baseline"),
+            SecurityException("refused"),
+            org.json.JSONException("corrupt"),
+            OutOfMemoryError("export too large")
+        )) {
+            assertEquals(
+                permanent.javaClass.simpleName,
+                ScheduledBackupOutcome.PERMANENT_FAILURE,
+                scheduledBackupOutcome(BackupScheduler.DAILY, permanent)
+            )
+        }
+        // A wrapped permanent failure is still permanent; a wrapped I/O
+        // failure is still transient.
+        assertEquals(
+            ScheduledBackupOutcome.PERMANENT_FAILURE,
+            scheduledBackupOutcome(
+                BackupScheduler.DAILY,
+                RuntimeException("wrap", IllegalArgumentException("too large"))
+            )
+        )
+        assertEquals(
+            ScheduledBackupOutcome.TRANSIENT_FAILURE,
+            scheduledBackupOutcome(
+                BackupScheduler.DAILY,
+                RuntimeException("wrap", IOException("disk busy"))
+            )
+        )
+        // Disabled interval stays permanent even for a transient error.
+        assertEquals(
+            ScheduledBackupOutcome.PERMANENT_FAILURE,
+            scheduledBackupOutcome(0L, IOException("disk busy"))
+        )
+    }
+
+    @Test
+    fun permanentFailureFinishesWithoutRescheduleRequest() {
+        val calls = runBackup(BackupScheduler.DAILY) {
+            throw IllegalArgumentException("Backup is too large")
+        }
+        assertEquals(listOf(false), calls)
+    }
+
+    @Test
+    fun errorFailureIsClassifiedInsteadOfFinishingAsSuccess() {
+        // An Error escaping the worker used to finish as success.
+        val calls = runBackup(BackupScheduler.DAILY) {
+            throw OutOfMemoryError("export too large")
+        }
+        assertEquals(listOf(false), calls)
+    }
+
+    @Test
+    fun rejectedSubmissionIsDistinguishedFromBusy() {
+        val coordinator = ScheduledBackupRunCoordinator()
+        val calls = mutableListOf<Boolean>()
+        // Executor rejection: no work ran, caller reschedules (transient).
+        val rejected = coordinator.startWithResult(
+            taskFactory = { Runnable { } },
+            submit = { throw java.util.concurrent.RejectedExecutionException("shutdown") },
+            onFinish = { calls += it }
+        )
+        assertEquals(ScheduledBackupStartResult.REJECTED, rejected)
+        assertEquals(emptyList<Boolean>(), calls)
+        assertFalse("guard released after rejection", coordinator.isBusy)
+
+        // Busy guard: another run owns the backup, this delivery completes.
+        val submitter = CapturingSubmitter()
+        assertEquals(
+            ScheduledBackupStartResult.ACCEPTED,
+            coordinator.startWithResult(
+                taskFactory = { token ->
+                    Runnable {
+                        if (!coordinator.markStarted(token)) return@Runnable
+                        coordinator.finish(token, wantsReschedule = false)
+                    }
+                },
+                submit = submitter::submit,
+                onFinish = { calls += it }
+            )
+        )
+        assertEquals(
+            ScheduledBackupStartResult.BUSY,
+            coordinator.startWithResult(
+                taskFactory = { Runnable { } },
+                submit = submitter::submit,
+                onFinish = { calls += it }
+            )
+        )
+        submitter.runAll()
+        assertEquals(listOf(false), calls)
+        assertFalse(coordinator.isBusy)
     }
 }
