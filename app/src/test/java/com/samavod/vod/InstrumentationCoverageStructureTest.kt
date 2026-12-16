@@ -33,6 +33,13 @@ class InstrumentationCoverageStructureTest {
                 "testInstrumentationRunner = \"androidx.test.runner.AndroidJUnitRunner\""
             )
         )
+        // HANA-128: ext:junit upgraded in isolation 1.2.1 -> 1.3.0;
+        // core/runner stay pinned separately until their own slices.
+        assertTrue(
+            gradle.contains(
+                "androidTestImplementation(\"androidx.test.ext:junit:1.3.0\")"
+            )
+        )
         for (dependency in listOf(
             "androidx.test.ext:junit:",
             "androidx.test:core:",
