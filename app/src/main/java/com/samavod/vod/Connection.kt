@@ -22,12 +22,19 @@ class RequestCancellation {
     fun throwIfCancelled(){if(isCancelled||Thread.currentThread().isInterrupted)throw InterruptedException("Request cancelled")}
 }
 object Connection {
+    /**
+     * Literal loopback host allowlist for plain HTTP. Exact strings only: no DNS names that
+     * might resolve locally, no expanded IPv6 forms, no link-local/ULA addresses. `::1` is the
+     * IPv6 loopback and never leaves the device, exactly like `127.0.0.1`.
+     */
+    private val loopbackHosts=setOf("localhost","127.0.0.1","::1")
+    internal fun isLoopbackHost(host:String):Boolean=host.trim('[',']').lowercase() in loopbackHosts
+
     /** HTTPS is mandatory for remote hosts. Plain HTTP is permitted only for loopback development endpoints. */
     internal fun isSecureUrl(value:String):Boolean=try{
         val url=URL(value.trim())
-        val host=url.host.trim('[',']')
         url.protocol.equals("https",true) ||
-            (url.protocol.equals("http",true) && (host.equals("localhost",true)||host=="127.0.0.1"))
+            (url.protocol.equals("http",true) && isLoopbackHost(url.host))
     }catch(_:Exception){false}
 
     internal fun requireSecureUrl(value:String){
@@ -58,11 +65,10 @@ object Connection {
         }
     }
 
-    /** True only for plain-HTTP loopback URLs (localhost / 127.0.0.1). */
+    /** True only for plain-HTTP loopback URLs (localhost / 127.0.0.1 / [::1]). */
     internal fun isLoopbackHttpUrl(value:String):Boolean=try{
         val url=URL(value.trim())
-        val host=url.host.trim('[',']')
-        url.protocol.equals("http",true) && (host.equals("localhost",true)||host=="127.0.0.1")
+        url.protocol.equals("http",true) && isLoopbackHost(url.host)
     }catch(_:Exception){false}
 
     /**
