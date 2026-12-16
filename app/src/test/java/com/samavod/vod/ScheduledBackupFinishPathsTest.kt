@@ -190,10 +190,9 @@ class ScheduledBackupFinishPathsTest {
 
     @Test
     fun stopWhenIdleOrAfterFinishReturnsFalseAndReportsNothing() {
-        // Note: ScheduledBackupService.onStopJob ignores this result and
-        // always returns true (reschedule requested) even when stop()
-        // reports that nothing was running. That service-level behaviour
-        // is documented in the task report, not pinned here.
+        // Note: ScheduledBackupService.onStopJob feeds this result into
+        // scheduledBackupStopWantsReschedule, so an idle stop no longer
+        // requests a reschedule (batch 8 task 3).
         val coordinator = ScheduledBackupRunCoordinator()
         val submitter = CapturingSubmitter()
         val finishes = AtomicInteger(0)
@@ -298,13 +297,11 @@ class ScheduledBackupFinishPathsTest {
     }
 
     @Test
-    fun recordFailureLeavesPromotedFileBehindWithoutRollback() {
-        // Current behaviour, pinned deliberately: if recording history
-        // fails after the file was promoted, the exception propagates
-        // (the service logs it and still calls jobFinished(params, false))
-        // but the complete backup file stays on disk with no history
-        // entry and no cleanup. Whether to delete it, retry recording,
-        // or reconcile it later is a policy decision for review.
+    fun recordFailureRollsBackPromotedFileInsteadOfLeavingOrphan() {
+        // Batch 8 task 3: if recording history fails after the file was
+        // promoted, the exception propagates (so the run is reported as
+        // failed) and the unrecorded file is removed instead of staying
+        // on disk as an orphan no history entry points at.
         val directory = Files.createTempDirectory("samavod-scheduled-record").toFile()
         try {
             val destination = File(directory, "scheduled.json")
@@ -320,10 +317,90 @@ class ScheduledBackupFinishPathsTest {
             }
 
             assertEquals("injected history failure", failure.message)
-            assertTrue("promoted file remains (no rollback today)", destination.isFile)
-            assertEquals(rawBackup, destination.readText())
+            assertFalse("unrecorded promoted file is rolled back", destination.exists())
+            assertTrue(
+                "no orphan files remain",
+                directory.listFiles().isNullOrEmpty()
+            )
         } finally {
             directory.deleteRecursively()
         }
+    }
+
+    @Test
+    fun verificationFailureRemovesTruncatedFile() {
+        val directory = Files.createTempDirectory("samavod-scheduled-truncated").toFile()
+        try {
+            val destination = File(directory, "scheduled.json")
+            var recordCalled = false
+
+            assertThrows(IOException::class.java) {
+                persistScheduledBackup(
+                    raw = rawBackup,
+                    destination = destination,
+                    validate = {},
+                    // Returns normally but leaves a truncated file behind.
+                    write = { target, _ ->
+                        target.writeText("{}")
+                        target
+                    },
+                    record = { recordCalled = true }
+                )
+            }
+
+            assertFalse(recordCalled)
+            assertFalse("truncated file is removed", destination.exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun periodAlreadyDoneOnlyWithinHalfIntervalAfterSuccess() {
+        val daily = BackupScheduler.DAILY
+        val lastSuccess = 10L * daily
+
+        assertFalse(
+            "no recorded success yet",
+            isScheduledBackupPeriodAlreadyDone(0L, lastSuccess, daily)
+        )
+        assertTrue(
+            "redelivery minutes later is the same period",
+            isScheduledBackupPeriodAlreadyDone(lastSuccess, lastSuccess + 60_000L, daily)
+        )
+        assertTrue(
+            "just inside half the interval is still the same period",
+            isScheduledBackupPeriodAlreadyDone(lastSuccess, lastSuccess + daily / 2 - 1, daily)
+        )
+        assertFalse(
+            "half the interval later a new period may run",
+            isScheduledBackupPeriodAlreadyDone(lastSuccess, lastSuccess + daily / 2, daily)
+        )
+        assertFalse(
+            "a full interval later is the next period",
+            isScheduledBackupPeriodAlreadyDone(lastSuccess, lastSuccess + daily, daily)
+        )
+        assertFalse(
+            "disabled interval never dedupes",
+            isScheduledBackupPeriodAlreadyDone(lastSuccess, lastSuccess + 1L, 0L)
+        )
+        assertFalse(
+            "backwards clock never suppresses a run",
+            isScheduledBackupPeriodAlreadyDone(lastSuccess, lastSuccess - 1L, daily)
+        )
+    }
+
+    @Test
+    fun stopWantsRescheduleOnlyForStoppedRunWithEnabledSchedule() {
+        assertTrue(scheduledBackupStopWantsReschedule(true, BackupScheduler.DAILY))
+        assertFalse(
+            "idle/already-finished stop manufactures no redelivery",
+            scheduledBackupStopWantsReschedule(false, BackupScheduler.DAILY)
+        )
+        assertFalse(
+            "disabled schedule is not rescheduled",
+            scheduledBackupStopWantsReschedule(true, 0L)
+        )
+        assertFalse(scheduledBackupStopWantsReschedule(false, 0L))
     }
 }

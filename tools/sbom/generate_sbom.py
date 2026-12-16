@@ -53,6 +53,19 @@ class OsvQueryError(RuntimeError):
     """OSV lookup failed after bounded retries (or non-retryably)."""
 
 
+class OsvResultCountError(RuntimeError):
+    """OSV querybatch returned a result count != the component count.
+
+    querybatch answers positionally: result i belongs to component i.
+    A short or long ``results`` list therefore cannot be mapped safely --
+    zipping it would silently drop trailing components (a false "no
+    known vulnerabilities" for them) or ignore extra results. This is
+    a protocol violation, not a transient failure, so it is not retried
+    and main() reports it with its own exit code (4), distinct from a
+    failed lookup (3).
+    """
+
+
 def parse_dependencies(text):
     """Return sorted unique (group, name, resolved_version) tuples."""
     found = set()
@@ -163,10 +176,27 @@ def query_osv(components, opener=None, timeout=OSV_DEFAULT_TIMEOUT_SECONDS,
                     f"(timeout {timeout:g}s per attempt): {exc}"
                 ) from exc
             sleep(OSV_BACKOFF_BASE_SECONDS * (2 ** (attempt - 1)))
+    results = payload.get("results") if isinstance(payload, dict) else None
+    if not isinstance(results, list) or len(results) != len(components):
+        if isinstance(results, list):
+            got = len(results)
+            direction = "fewer" if got < len(components) else "more"
+        else:
+            got, direction = "no", "missing or not a list"
+        raise OsvResultCountError(
+            f"OSV querybatch result count mismatch: expected "
+            f"{len(components)} result(s) for {len(components)} "
+            f"component(s), got {got} ({direction}); refusing to map "
+            f"results positionally, as that would silently misattribute "
+            f"or drop vulnerability data"
+        )
     hits = {}
-    for (group, name, version), result in zip(
-        components, payload.get("results", [])
-    ):
+    for (group, name, version), result in zip(components, results):
+        if not isinstance(result, dict):
+            raise OsvResultCountError(
+                "OSV querybatch result entry is not an object: "
+                f"{result!r}; refusing to map results positionally"
+            )
         vulns = result.get("vulns") or []
         if vulns:
             hits[f"pkg:maven/{group}/{name}@{version}"] = [
@@ -217,6 +247,11 @@ def main(argv=None):
         try:
             hits = query_osv(components, timeout=args.osv_timeout,
                              max_attempts=args.osv_attempts)
+        except OsvResultCountError as exc:
+            # Distinct exit 4: OSV answered, but its answer cannot be
+            # trusted positionally. The SBOM above is already written.
+            print(f"error: {exc}", file=sys.stderr)
+            return 4
         except (OsvQueryError, ValueError) as exc:
             # The SBOM above is already written; only the vulnerability
             # check failed. Exit 3 keeps that distinct from "no input
