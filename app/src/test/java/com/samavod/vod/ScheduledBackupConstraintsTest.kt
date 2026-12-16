@@ -6,7 +6,6 @@ import android.content.Context
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -135,10 +134,10 @@ class ScheduledBackupConstraintsTest {
     }
 
     @Test
-    fun ensureLeavesExistingJobUntouchedEvenIfPreferenceChanged() {
-        // Documents current behaviour: ensure() only fills a missing job; it
-        // never reconciles a pending job whose interval no longer matches
-        // the stored preference.
+    fun ensureReconcilesExistingJobWhenPreferenceChanged() {
+        // Batch 8 task 4: ensure() reconciles, not just fills a missing
+        // job — a pending job whose interval no longer matches the stored
+        // preference is rescheduled to the preference.
         assertTrue(BackupScheduler.setInterval(context, BackupScheduler.WEEKLY))
         prefs.edit()
             .putLong(BackupScheduler.PREF_INTERVAL, BackupScheduler.DAILY)
@@ -146,20 +145,167 @@ class ScheduledBackupConstraintsTest {
 
         BackupScheduler.ensure(context)
 
-        assertEquals(BackupScheduler.WEEKLY, onlyPendingJob().intervalMillis)
+        assertEquals(BackupScheduler.DAILY, onlyPendingJob().intervalMillis)
     }
 
     @Test
-    fun ensureWithDisabledPreferenceDoesNotCancelExistingJob() {
-        // Documents current behaviour: a zero preference makes ensure() a
-        // no-op; the pending periodic job survives (onStartJob then returns
-        // false without backing up) until setInterval(0) cancels it.
+    fun ensureWithDisabledPreferenceCancelsExistingJob() {
+        // Batch 8 task 4: a zero preference cancels a leftover pending job
+        // instead of leaving it to fire and return false every period.
         assertTrue(BackupScheduler.setInterval(context, BackupScheduler.DAILY))
         prefs.edit().putLong(BackupScheduler.PREF_INTERVAL, 0L).commit()
 
         BackupScheduler.ensure(context)
 
-        assertNotNull(scheduler.getPendingJob(73104))
+        assertTrue("leftover job cancelled", scheduler.allPendingJobs.isEmpty())
+    }
+
+    @Test
+    fun ensureActionCoversMissingMatchingMismatchedAndDisabled() {
+        val daily = BackupScheduler.DAILY
+        val weekly = BackupScheduler.WEEKLY
+        val minPeriod = 15L * 60 * 1000
+
+        assertEquals(
+            ScheduledBackupEnsureAction.SCHEDULE,
+            scheduledBackupEnsureAction(daily, null, minPeriod)
+        )
+        assertEquals(
+            ScheduledBackupEnsureAction.NONE,
+            scheduledBackupEnsureAction(daily, daily, minPeriod)
+        )
+        assertEquals(
+            ScheduledBackupEnsureAction.SCHEDULE,
+            scheduledBackupEnsureAction(daily, weekly, minPeriod)
+        )
+        assertEquals(
+            ScheduledBackupEnsureAction.CANCEL,
+            scheduledBackupEnsureAction(0L, daily, minPeriod)
+        )
+        assertEquals(
+            ScheduledBackupEnsureAction.NONE,
+            scheduledBackupEnsureAction(0L, null, minPeriod)
+        )
+        // A job clamped to the platform minimum already matches a smaller
+        // preference and must not be rescheduled on every app start.
+        assertEquals(
+            ScheduledBackupEnsureAction.NONE,
+            scheduledBackupEnsureAction(60_000L, minPeriod, minPeriod)
+        )
+    }
+
+    @Test
+    fun intervalChangePersistsPreferenceOnlyAfterSchedulingSucceeds() {
+        val events = mutableListOf<String>()
+
+        val accepted = applyScheduledBackupIntervalChange(
+            intervalMs = BackupScheduler.DAILY,
+            schedule = { events += "schedule"; true },
+            cancel = { events += "cancel" },
+            persist = { events += "persist:$it"; true }
+        )
+
+        assertTrue(accepted)
+        assertEquals(listOf("schedule", "persist:${BackupScheduler.DAILY}"), events)
+
+        events.clear()
+        val rejected = applyScheduledBackupIntervalChange(
+            intervalMs = BackupScheduler.WEEKLY,
+            schedule = { events += "schedule"; false },
+            cancel = { events += "cancel" },
+            persist = { events += "persist:$it"; true }
+        )
+
+        assertFalse("rejected schedule reports failure", rejected)
+        assertEquals(
+            "preference is never written for a rejected schedule",
+            listOf("schedule"),
+            events
+        )
+    }
+
+    @Test
+    fun intervalChangeCancelAndPersistFailurePaths() {
+        val events = mutableListOf<String>()
+
+        assertTrue(
+            applyScheduledBackupIntervalChange(
+                intervalMs = 0L,
+                schedule = { events += "schedule"; true },
+                cancel = { events += "cancel" },
+                persist = { events += "persist:$it"; true }
+            )
+        )
+        assertEquals(listOf("cancel", "persist:0"), events)
+
+        // Schedule accepted but preference commit failed: reported as
+        // failure; ensure() reconciles the divergence on its next run.
+        assertFalse(
+            applyScheduledBackupIntervalChange(
+                intervalMs = BackupScheduler.DAILY,
+                schedule = { true },
+                cancel = {},
+                persist = { false }
+            )
+        )
+    }
+
+    @Test
+    fun scheduledBackupFileNameIsUniqueWithinSameMillisecond() {
+        val first = scheduledBackupFileName(1_700_000_000_000L, "id-a")
+        val second = scheduledBackupFileName(1_700_000_000_000L, "id-b")
+
+        assertEquals("samavod-Scheduled-1700000000000-id-a.json", first)
+        assertFalse("same millisecond, different names", first == second)
+    }
+
+    @Test
+    fun guardAndExecutorAreSharedAcrossServiceInstances() {
+        // Android may instantiate a second JobService while a run from the
+        // first is active; both must share one guard and one executor.
+        val first = ScheduledBackupService()
+        val second = ScheduledBackupService()
+        // A run accepted through the shared guard blocks any second run,
+        // whichever service instance asks.
+        val coordinator = ScheduledBackupService.sharedCoordinator
+        var acceptedToken = -1L
+        try {
+            assertTrue(
+                coordinator.start(
+                    taskFactory = { token ->
+                        acceptedToken = token
+                        Runnable {}
+                    },
+                    submit = { runnable ->
+                        java.util.concurrent.CompletableFuture.completedFuture(runnable)
+                    },
+                    onFinish = {}
+                )
+            )
+            assertTrue(coordinator.isBusy)
+            assertFalse(
+                "second concurrent run is rejected by the shared guard",
+                coordinator.start(
+                    taskFactory = { Runnable {} },
+                    submit = { runnable ->
+                        java.util.concurrent.CompletableFuture.completedFuture(runnable)
+                    },
+                    onFinish = {}
+                )
+            )
+        } finally {
+            coordinator.finish(acceptedToken)
+        }
+        assertFalse(coordinator.isBusy)
+        val executor = ScheduledBackupService.sharedExecutor()
+        assertTrue(executor === ScheduledBackupService.sharedExecutor())
+
+        // Destroying one instance must not shut the shared executor down
+        // for the next instance.
+        first.onDestroy()
+        second.onDestroy()
+        assertFalse("shared executor survives onDestroy", executor.isShutdown)
+        assertTrue(executor === ScheduledBackupService.sharedExecutor())
     }
 
     @Test

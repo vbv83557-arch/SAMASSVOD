@@ -24,10 +24,11 @@ import org.robolectric.annotation.Config
  * left behind when history recording fails) the test name says so instead
  * of silently blessing it.
  *
- * The coordinator's onFinish is the service's jobFinished(params, false)
- * call, so "finishes" below counts jobFinished invocations. The
- * wantsReschedule=false argument itself lives in ScheduledBackupService
- * and is not reachable from here.
+ * The coordinator's onFinish is the service's jobFinished(params,
+ * wantsReschedule) call, so "finishes" below counts jobFinished
+ * invocations. Which wantsReschedule value each outcome produces is
+ * pinned by ScheduledBackupRescheduleTest (batch 8 task 2); the helper
+ * below finishes with the coordinator default (false).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -118,10 +119,10 @@ class ScheduledBackupFinishPathsTest {
     @Test
     fun workerFailureStillReportsJobFinishedExactlyOnce() {
         // The service catches backup exceptions and its finally still calls
-        // finish(), whose onFinish is jobFinished(params, false): a failed
-        // backup therefore requests no reschedule/backoff retry and waits
-        // for the next periodic window. Pin that here so changing it to a
-        // retry is a deliberate, reviewed edit.
+        // finish() exactly once. Since batch 8 task 2 that finish carries
+        // wantsReschedule=true for a transient failure (pinned in
+        // ScheduledBackupRescheduleTest); here only the exactly-once
+        // jobFinished reporting is pinned.
         val coordinator = ScheduledBackupRunCoordinator()
         val submitter = CapturingSubmitter()
         val finishes = AtomicInteger(0)
