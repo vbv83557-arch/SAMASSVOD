@@ -13,11 +13,12 @@ import java.io.File
  * Fourteen display/appearance setters were converted from
  * prefs.edit().putX(...).apply() to the core-ktx prefs.edit { putX(...) }
  * form, which is apply()-style and returns Unit exactly like the unchecked
- * calls it replaces. Eleven sites deliberately remain for later slices:
- * setThemeMode (multi-put with the legacy dark-key sync) and the ten
- * cache/notification/backup/history/diagnostic/delete setters. None of
- * the 25 sites in this file checks a commit() result, so no failure
- * signal is lost by the conversion.
+ * calls it replaces. HANA-121 rebased the HANA-115 operational slice (the
+ * ten cache/notification/backup/history/diagnostic/delete setters) onto
+ * this slice, so 24 sites now use the KTX form and only setThemeMode
+ * (multi-put with the legacy dark-key sync) still uses apply(), pending
+ * its own slice. None of the 25 sites in this file checks a commit()
+ * result, so no failure signal is lost by the conversion.
  */
 class SettingsUseKtxSliceGuardTest {
 
@@ -34,7 +35,7 @@ class SettingsUseKtxSliceGuardTest {
     fun convertedSettersKeepKtxForm() {
         val settings = source()
         assertTrue(settings.contains("import androidx.core.content.edit"))
-        assertEquals(14, Regex("""prefs\.edit\{""").findAll(settings).count())
+        assertEquals(24, Regex("""prefs\.edit\{""").findAll(settings).count())
         for (key in listOf(
             "KEY_LANGUAGE", "KEY_TEXT_SCALE", "KEY_ICON_SCALE", "KEY_PAGE_SIZE",
             "KEY_ANIMATIONS", "KEY_HIGH_CONTRAST", "KEY_OPERATION_NOTIFICATIONS",
@@ -52,8 +53,8 @@ class SettingsUseKtxSliceGuardTest {
     @Test
     fun remainingSitesStayForLaterSlices() {
         val settings = source()
-        // setThemeMode plus the ten operational setters not in this slice.
-        assertEquals(11, Regex("""\.apply\(\)""").findAll(settings).count())
+        // Only setThemeMode remains on apply() after HANA-115/HANA-121.
+        assertEquals(1, Regex("""\.apply\(\)""").findAll(settings).count())
         // The theme setter still syncs the legacy key in one editor.
         assertTrue(settings.contains(".putBoolean(KEY_DARK,"))
         // No checked commit() result exists in this file to preserve.
