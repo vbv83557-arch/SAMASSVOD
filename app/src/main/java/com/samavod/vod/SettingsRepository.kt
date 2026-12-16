@@ -175,15 +175,15 @@ internal class SettingsRepository(context:Context) {
         int(KEY_CACHE_TTL_MINUTES,SettingsPolicy.DEFAULT_CACHE_TTL_MINUTES))*60_000L
 
     fun setThemeMode(mode:ThemeMode,systemDark:Boolean) {
-        prefs.edit()
-            .putString(KEY_THEME_MODE,mode.storedValue)
+        prefs.edit{
+            putString(KEY_THEME_MODE,mode.storedValue)
             // Keep the legacy key in sync for older code and downgrade compatibility.
-            .putBoolean(KEY_DARK,when(mode) {
+            putBoolean(KEY_DARK,when(mode) {
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
                 ThemeMode.SYSTEM -> systemDark
             })
-            .apply()
+        }
     }
 
     fun setLanguage(value:String) {

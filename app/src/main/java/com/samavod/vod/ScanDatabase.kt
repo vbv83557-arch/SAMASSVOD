@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import androidx.core.database.sqlite.transaction
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -71,17 +72,15 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     private fun createTemporaryScanSupport(db:SQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS temporary_scan(account_url TEXT NOT NULL, path TEXT NOT NULL, name TEXT, is_dir INTEGER, size INTEGER, modified TEXT, hash TEXT, root TEXT NOT NULL DEFAULT '/', created INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(account_url,path))")}
     fun recoverInterruptedScans(){
         val db=writableDatabase
-        db.beginTransaction()
-        try{
+        db.transaction{
             db.execSQL("UPDATE scan_runs SET status='Interrupted',error='App restarted; scan can resume from its saved folder and page' WHERE status='Running' AND finished=0 AND id IN (SELECT run_id FROM remote_scan_checkpoint)")
             db.execSQL("UPDATE scan_runs SET status='Failed',finished=?,error='App stopped before a resumable scan checkpoint was saved' WHERE status='Running' AND finished=0 AND id NOT IN (SELECT run_id FROM remote_scan_checkpoint)",arrayOf(System.currentTimeMillis()))
-            db.setTransactionSuccessful()
-        }finally{db.endTransaction()}
+        }
     }
     fun resumableScan():ResumableScan?=readableDatabase.rawQuery("SELECT r.id,r.account_url,r.mode,c.root,COALESCE(NULLIF(r.current_path,''),NULLIF(c.active_path,''),c.root),r.status,r.item_count FROM scan_runs r JOIN remote_scan_checkpoint c ON c.run_id=r.id WHERE r.status IN ('Running','Paused','Interrupted') AND r.finished=0 ORDER BY r.started DESC LIMIT 1",null).use{if(it.moveToFirst())ResumableScan(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getString(4).orEmpty(),it.getString(5),it.getInt(6))else null}
     fun noteScanInterrupted(id:Long,error:String){writableDatabase.update("scan_runs",ContentValues().apply{put("status","Interrupted");put("error",error.take(300))},"id=? AND finished=0",arrayOf(id.toString()))}
     fun supersedeUnfinishedScans(except:Long){val ids=mutableListOf<Long>();readableDatabase.rawQuery("SELECT id FROM scan_runs WHERE finished=0 AND id<>?",arrayOf(except.toString())).use{while(it.moveToNext())ids+=it.getLong(0)};ids.forEach{finishScan(it,0,"Cancelled","Replaced by a newer scan");clearRemoteScanCheckpoint(it)}}
-    @Synchronized fun replaceTemporaryScan(account:String,root:String,items:List<FileItem>){val db=writableDatabase;db.beginTransaction();try{db.delete("temporary_scan","account_url=?",arrayOf(account));val now=System.currentTimeMillis();items.forEach{item->db.insertWithOnConflict("temporary_scan",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("hash",item.hash);put("root",root);put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};db.setTransactionSuccessful()}finally{db.endTransaction()}}
+    @Synchronized fun replaceTemporaryScan(account:String,root:String,items:List<FileItem>){val db=writableDatabase;db.transaction{db.delete("temporary_scan","account_url=?",arrayOf(account));val now=System.currentTimeMillis();items.forEach{item->db.insertWithOnConflict("temporary_scan",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("hash",item.hash);put("root",root);put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)}}}
     fun temporaryScan(account:String):List<FileItem>{val out=mutableListOf<FileItem>();readableDatabase.rawQuery("SELECT name,path,is_dir,size,modified,hash FROM temporary_scan WHERE account_url=? ORDER BY path",arrayOf(account)).use{while(it.moveToNext())out+=FileItem(it.getString(0)?:"",it.getString(1)?:"",it.getInt(2)!=0,it.getLong(3),it.getString(4).orEmpty(),hash=it.getString(5))};return out}
     fun liveScanTelemetry(id:Long):String?=readableDatabase.rawQuery("SELECT status,item_count,current_path,started,requests_made,folders_skipped,requests_avoided,retry_count,mode,account_url FROM scan_runs WHERE id=?",arrayOf(id.toString())).use{if(!it.moveToFirst())return null;val account=it.getString(9);val mode=it.getString(8);val baseline=readableDatabase.rawQuery("SELECT item_count FROM scan_runs WHERE account_url=? AND mode=? AND status='Completed' AND id<>? ORDER BY id DESC LIMIT 1",arrayOf(account,mode,id.toString())).use{c->if(c.moveToFirst())c.getInt(0)else 0};listOf(it.getString(0),it.getInt(1).toString(),it.getString(2).orEmpty(),it.getLong(3).toString(),it.getInt(4).toString(),it.getInt(5).toString(),it.getInt(6).toString(),it.getInt(7).toString(),baseline.toString()).joinToString("|")}
     fun updateScanProgress(id:Long,count:Int,path:String){writableDatabase.update("scan_runs",ContentValues().apply{put("item_count",count);put("current_path",path)},"id=? AND finished=0",arrayOf(id.toString()))}
@@ -92,29 +91,27 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     }
     fun remoteScanPageCursor(runId:Long):RemoteScanPageCursor=readableDatabase.rawQuery("SELECT active_path,next_page,page_total,first_page_fingerprint FROM remote_scan_checkpoint WHERE run_id=?",arrayOf(runId.toString())).use{if(it.moveToFirst())RemoteScanPageCursor(it.getString(0).orEmpty(),it.getInt(1).coerceAtLeast(1),it.getInt(2),it.getString(3).orEmpty())else RemoteScanPageCursor("",1,0,"")}
     @Synchronized fun saveRemoteScanPage(runId:Long,path:String,page:Int,total:Int,firstPageFingerprint:String,items:List<FileItem>){
-        val db=writableDatabase;db.beginTransaction();try{
+        val db=writableDatabase;db.transaction{
             items.forEach{item->db.insertWithOnConflict("remote_scan_page_items",null,ContentValues().apply{put("run_id",runId);put("folder_path",path);put("page_num",page);put("item_path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash)},SQLiteDatabase.CONFLICT_REPLACE)}
             db.execSQL("UPDATE remote_scan_checkpoint SET active_path=?,next_page=?,page_total=?,first_page_fingerprint=CASE WHEN ?=1 THEN ? ELSE first_page_fingerprint END WHERE run_id=?",arrayOf<Any?>(path,page+1,total,page,firstPageFingerprint,runId))
-            db.setTransactionSuccessful()
-        }finally{db.endTransaction()}
+        }
     }
     fun remoteScanPageItems(runId:Long,path:String):List<FileItem>{val out=mutableListOf<FileItem>();readableDatabase.rawQuery("SELECT name,item_path,is_dir,size,modified,hash FROM remote_scan_page_items WHERE run_id=? AND folder_path=? ORDER BY page_num,item_path",arrayOf(runId.toString(),path)).use{while(it.moveToNext()){val itemPath=it.getString(1).orEmpty();out+=FileItem(it.getString(0)?:itemPath.substringAfterLast('/'),itemPath,it.getInt(2)!=0,it.getLong(3),it.getString(4).orEmpty(),hash=it.getString(5))}};return out}
-    @Synchronized fun resetRemoteScanPages(runId:Long,path:String){val db=writableDatabase;db.beginTransaction();try{db.delete("remote_scan_page_items","run_id=? AND folder_path=?",arrayOf(runId.toString(),path));db.execSQL("UPDATE remote_scan_checkpoint SET active_path=?,next_page=1,page_total=0,first_page_fingerprint='' WHERE run_id=?",arrayOf<Any?>(path,runId));db.setTransactionSuccessful()}finally{db.endTransaction()}}
+    @Synchronized fun resetRemoteScanPages(runId:Long,path:String){val db=writableDatabase;db.transaction{db.delete("remote_scan_page_items","run_id=? AND folder_path=?",arrayOf(runId.toString(),path));db.execSQL("UPDATE remote_scan_checkpoint SET active_path=?,next_page=1,page_total=0,first_page_fingerprint='' WHERE run_id=?",arrayOf<Any?>(path,runId))}}
     @Synchronized fun beginRemoteScanCheckpoint(runId:Long,account:String,mode:String,root:String){
         val db=writableDatabase
         db.rawQuery("SELECT account_url,mode,root FROM remote_scan_checkpoint WHERE run_id=?",arrayOf(runId.toString())).use{if(it.moveToFirst()){if(it.getString(0)!=account||it.getString(1)!=mode||it.getString(2)!=root)throw IllegalStateException("Scan checkpoint does not match this run");return}}
-        db.beginTransaction();try{db.insert("remote_scan_checkpoint",null,ContentValues().apply{put("run_id",runId);put("account_url",account);put("mode",mode);put("root",root);put("created",System.currentTimeMillis())});db.insert("remote_scan_pending",null,ContentValues().apply{put("run_id",runId);put("path",root)});db.setTransactionSuccessful()}finally{db.endTransaction()}
+        db.transaction{db.insert("remote_scan_checkpoint",null,ContentValues().apply{put("run_id",runId);put("account_url",account);put("mode",mode);put("root",root);put("created",System.currentTimeMillis())});db.insert("remote_scan_pending",null,ContentValues().apply{put("run_id",runId);put("path",root)})}
     }
     fun nextRemoteScanFolder(runId:Long):String?=readableDatabase.rawQuery("SELECT path FROM remote_scan_pending WHERE run_id=? ORDER BY id LIMIT 1",arrayOf(runId.toString())).use{if(it.moveToFirst())it.getString(0)else null}
     @Synchronized fun recordRemoteScanFolder(runId:Long,path:String,items:List<FileItem>,children:List<String>,fingerprint:String,retainedFingerprints:Map<String,String>){
-        val db=writableDatabase;db.beginTransaction();try{
+        val db=writableDatabase;db.transaction{
             items.forEach{item->db.insertWithOnConflict("remote_scan_items",null,ContentValues().apply{put("run_id",runId);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash)},SQLiteDatabase.CONFLICT_REPLACE)}
             db.insertWithOnConflict("remote_scan_visited",null,ContentValues().apply{put("run_id",runId);put("path",path)},SQLiteDatabase.CONFLICT_REPLACE)
             db.delete("remote_scan_pending","run_id=? AND path=?",arrayOf(runId.toString(),path));db.delete("remote_scan_page_items","run_id=? AND folder_path=?",arrayOf(runId.toString(),path));db.execSQL("UPDATE remote_scan_checkpoint SET active_path='',next_page=1,page_total=0,first_page_fingerprint='' WHERE run_id=?",arrayOf(runId))
             children.forEach{child->val seen=db.rawQuery("SELECT 1 FROM remote_scan_visited WHERE run_id=? AND path=? LIMIT 1",arrayOf(runId.toString(),child)).use{it.moveToFirst()};if(!seen)db.insertWithOnConflict("remote_scan_pending",null,ContentValues().apply{put("run_id",runId);put("path",child)},SQLiteDatabase.CONFLICT_IGNORE)}
             val all=LinkedHashMap<String,String>();all[path]=fingerprint;all.putAll(retainedFingerprints);all.forEach{(folder,value)->db.insertWithOnConflict("remote_scan_fingerprints",null,ContentValues().apply{put("run_id",runId);put("path","folder:$folder");put("fingerprint",value)},SQLiteDatabase.CONFLICT_REPLACE)}
-            db.setTransactionSuccessful()
-        }finally{db.endTransaction()}
+        }
     }
     fun remoteScanCheckpointItems(runId:Long):List<FileItem>{
         val out=mutableListOf<FileItem>()
@@ -178,7 +175,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     fun sources():List<Pair<String,String>> {val a=mutableListOf<Pair<String,String>>();readableDatabase.rawQuery("SELECT url,token FROM sources",null).use{while(it.moveToNext())a+=it.getString(0) to ""};return a}
     fun accounts():List<AccountProfile>{val a=mutableListOf<AccountProfile>();readableDatabase.rawQuery("SELECT id,account_name,url,tier,protected,active FROM sources ORDER BY account_name COLLATE NOCASE",null).use{while(it.moveToNext()){val name=it.getString(1);val completed=AccountSafety.isCompleted(name);a+=AccountProfile(it.getLong(0),name,it.getString(2),AccountTokenKey.current(it.getString(2)),AccountSafety.tierFor(name,it.getString(3)),it.getInt(4)!=0||completed,it.getInt(5)!=0)}};return a}
     fun setAccount(url:String,name:String,tier:String,protected:Boolean){writableDatabase.update("sources",ContentValues().apply{put("account_name",name);put("tier",tier);put("protected",if(protected)1 else 0)},"url=?",arrayOf(url))}
-    fun activateAccount(url:String){writableDatabase.beginTransaction();try{writableDatabase.execSQL("UPDATE sources SET active=0");writableDatabase.update("sources",ContentValues().apply{put("active",1)},"url=?",arrayOf(url));writableDatabase.setTransactionSuccessful()}finally{writableDatabase.endTransaction()}}
+    fun activateAccount(url:String){writableDatabase.transaction{writableDatabase.execSQL("UPDATE sources SET active=0");writableDatabase.update("sources",ContentValues().apply{put("active",1)},"url=?",arrayOf(url))}}
     fun removeAccount(url:String):Boolean{ return writableDatabase.delete("sources","url=?",arrayOf(url))>0 }
     fun favorite(account:String,path:String,label:String,kind:String){writableDatabase.insertWithOnConflict("favorites",null,ContentValues().apply{put("account_url",account);put("path",path);put("label",label);put("kind",kind)},SQLiteDatabase.CONFLICT_REPLACE)}
     fun favorites():List<Triple<String,String,String>>{val a=mutableListOf<Triple<String,String,String>>();readableDatabase.rawQuery("SELECT account_url,path,label FROM favorites ORDER BY label COLLATE NOCASE",null).use{while(it.moveToNext())a+=Triple(it.getString(0),it.getString(1),it.getString(2))};return a}
@@ -189,7 +186,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     fun addRecentFile(account:String,path:String,label:String=path.substringAfterLast('/'),kind:String="file"){writableDatabase.insertWithOnConflict("recent_files",null,ContentValues().apply{put("account_url",account);put("path",path);put("opened",System.currentTimeMillis());put("label",label);put("kind",kind)},SQLiteDatabase.CONFLICT_REPLACE)}
     fun recentFiles():List<Triple<String,String,Long>>{val a=mutableListOf<Triple<String,String,Long>>();readableDatabase.rawQuery("SELECT account_url,path,opened FROM recent_files ORDER BY opened DESC LIMIT 50",null).use{while(it.moveToNext())a+=Triple(it.getString(0),it.getString(1),it.getLong(2))};return a}
     fun recentFileEntries():List<RecentFileEntry>{val out=mutableListOf<RecentFileEntry>();readableDatabase.rawQuery("SELECT account_url,path,opened,label,kind FROM recent_files ORDER BY opened DESC LIMIT 50",null).use{while(it.moveToNext())out+=RecentFileEntry(it.getString(0),it.getString(1),it.getLong(2),it.getString(3).orEmpty().ifBlank{it.getString(1).substringAfterLast('/')},it.getString(4).orEmpty().ifBlank{"file"})};return out}
-    @Synchronized fun clearRecentHistory(){val db=writableDatabase;db.beginTransaction();try{db.delete("recent_files",null,null);db.delete("recent_locations",null,null);db.setTransactionSuccessful()}finally{db.endTransaction()}}
+    @Synchronized fun clearRecentHistory(){val db=writableDatabase;db.transaction{db.delete("recent_files",null,null);db.delete("recent_locations",null,null)}}
     fun removeRecentFile(account:String,path:String){writableDatabase.delete("recent_files","account_url=? AND path=?",arrayOf(account,path))}
     fun newTask(type:String,source:String,target:String,total:Int,resumePayload:String="",accountUrls:Collection<String> = emptyList(),accountScopeKnown:Boolean=accountUrls.isNotEmpty()):Long{val database=writableDatabase;database.beginTransaction();try{val now=System.currentTimeMillis();val id=database.insert("operation_queue",null,ContentValues().apply{put("type",type);put("source",source);put("target",target);put("total",total);put("completed",0);put("status","Waiting");put("error","");put("created",now);put("updated",now);put("resume_payload",resumePayload);put("account_scope_known",if(accountScopeKnown)1 else 0)});accountUrls.filter{it.isNotBlank()}.distinct().forEach{url->database.insertWithOnConflict("operation_accounts",null,ContentValues().apply{put("operation_id",id);put("account_url",url)},SQLiteDatabase.CONFLICT_IGNORE)};database.setTransactionSuccessful();return id}finally{database.endTransaction()}}
     private fun backfillOperationAccounts(database:SQLiteDatabase){
@@ -215,18 +212,16 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     /** Atomically records a successful retry and makes its failed origin non-retryable. */
     fun completeRetriedTask(retryId:Long,originId:Long,total:Int){
         val database=writableDatabase
-        database.beginTransaction()
-        try{
+        database.transaction{
             val retryUpdated=database.update("operation_queue",ContentValues().apply{put("status","Completed");put("completed",total);put("updated",System.currentTimeMillis());put("error","")},"id=?",arrayOf(retryId.toString()))
             check(retryUpdated==1){"Retry task $retryId no longer exists"}
             val originUpdated=database.update("operation_queue",ContentValues().apply{put("status","Retried");put("updated",System.currentTimeMillis());put("error","Superseded by successful retry #$retryId")},"id=?",arrayOf(originId.toString()))
             check(originUpdated==1){"Original task $originId no longer exists"}
-            database.setTransactionSuccessful()
-        }finally{database.endTransaction()}
+        }
     }
     fun tasks():List<FileOperation>{val out=mutableListOf<FileOperation>();readableDatabase.rawQuery("SELECT id,type,source,target,total,completed,status,error,created,updated,resume_payload FROM operation_queue ORDER BY id DESC LIMIT 200",null).use{while(it.moveToNext())out+=FileOperation(it.getLong(0),it.getString(1)?:"",it.getString(2)?:"",it.getString(3)?:"",it.getInt(4),it.getInt(5),it.getString(6)?:"",it.getString(7)?:"",it.getLong(8),it.getLong(9),it.getString(10)?:"")};return out}
     fun markInterruptedTasks(){writableDatabase.execSQL("UPDATE operation_queue SET status='Failed',error='App closed before the operation finished; check the remote files before retrying',updated=? WHERE status IN ('Waiting','Running','Paused')",arrayOf(System.currentTimeMillis()))}
-    fun saveClipboard(account:String,path:String,operation:String,items:List<RemoteEntry>){val db=writableDatabase;db.beginTransaction();try{db.delete("app_clipboard",null,null);val now=System.currentTimeMillis();items.forEachIndexed{index,item->db.insert("app_clipboard",null,ContentValues().apply{put("item_order",index);put("source_account",account);put("source_path",path);put("operation",operation);put("created",now);put("name",item.name);put("path",item.path);put("is_dir",if(item.isDir)1 else 0);put("size",item.size);put("modified",item.modified);put("url",item.url);put("type",item.type);put("hash",item.hash)})};db.setTransactionSuccessful()}finally{db.endTransaction()}}
+    fun saveClipboard(account:String,path:String,operation:String,items:List<RemoteEntry>){val db=writableDatabase;db.transaction{db.delete("app_clipboard",null,null);val now=System.currentTimeMillis();items.forEachIndexed{index,item->db.insert("app_clipboard",null,ContentValues().apply{put("item_order",index);put("source_account",account);put("source_path",path);put("operation",operation);put("created",now);put("name",item.name);put("path",item.path);put("is_dir",if(item.isDir)1 else 0);put("size",item.size);put("modified",item.modified);put("url",item.url);put("type",item.type);put("hash",item.hash)})}}}
     fun clipboard():ClipboardSnapshot?{val items=mutableListOf<RemoteEntry>();var account="";var path="/";var operation="COPY";var created=0L;readableDatabase.rawQuery("SELECT source_account,source_path,operation,created,name,path,is_dir,size,modified,url,type,hash FROM app_clipboard ORDER BY item_order",null).use{while(it.moveToNext()){account=it.getString(0)?:"";path=it.getString(1)?:"/";operation=it.getString(2)?:"COPY";created=it.getLong(3);items+=RemoteEntry(it.getString(4)?:"",it.getString(5)?:"",it.getInt(6)!=0,it.getLong(7),it.getString(8)?:"",it.getString(9)?:"",it.getInt(10),it.getString(11))}};return if(items.isEmpty())null else ClipboardSnapshot(account,path,operation,created,items)}
     fun clearClipboard(){writableDatabase.delete("app_clipboard",null,null)}
     fun saveBatchCommand(name:String,mode:Int,first:String,second:String):Long=writableDatabase.insert("saved_batch_commands",null,ContentValues().apply{put("name",name);put("mode",mode);put("first_arg",first);put("second_arg",second);put("created",System.currentTimeMillis())})
@@ -254,10 +249,10 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     fun updateWorkflow(workflow:SavedWorkflow){writableDatabase.update("batch_workflows",ContentValues().apply{put("name",workflow.name);put("extension",workflow.extension);put("contains_text",workflow.containsText);put("rename_mode",workflow.renameMode);put("first_arg",workflow.first);put("second_arg",workflow.second);put("action",workflow.action);put("target_path",workflow.targetPath)},"id=?",arrayOf(workflow.id.toString()))}
     fun workflows():List<SavedWorkflow>{val out=mutableListOf<SavedWorkflow>();readableDatabase.rawQuery("SELECT id,name,extension,contains_text,rename_mode,first_arg,second_arg,action,target_path FROM batch_workflows ORDER BY name COLLATE NOCASE",null).use{while(it.moveToNext())out+=SavedWorkflow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getInt(4),it.getString(5),it.getString(6),it.getString(7),it.getString(8))};return out}
     fun removeWorkflow(id:Long){writableDatabase.delete("batch_workflows","id=?",arrayOf(id.toString()))}
-    fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.beginTransaction();try{items.forEach{item->if(db.insertWithOnConflict("remote_inventory",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)==-1L)throw IllegalStateException("Failed to restore remote inventory row: ${item.path}")};db.setTransactionSuccessful()}finally{db.endTransaction()}}
-    fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.beginTransaction();try{db.delete("remote_inventory","account_url=?",arrayOf(account));items.forEach{item->db.insertWithOnConflict("remote_inventory",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)};db.setTransactionSuccessful()}finally{db.endTransaction()}}
+    fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{items.forEach{item->if(db.insertWithOnConflict("remote_inventory",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)==-1L)throw IllegalStateException("Failed to restore remote inventory row: ${item.path}")}}}
+    fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{db.delete("remote_inventory","account_url=?",arrayOf(account));items.forEach{item->db.insertWithOnConflict("remote_inventory",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)}}}
     /** Commit only a fully fetched inventory. A failed or cancelled scan never touches the live index. */
-    @Synchronized fun commitRemoteScan(account:String,items:List<FileItem>,replace:Boolean,folderFingerprints:Map<String,String> = emptyMap()):InventoryDiff{val db=writableDatabase;val before=remoteInventory(account).associateBy{it.path};val seen=items.mapTo(HashSet()){it.path};var changed=0;var added=0;var deleted=0;db.beginTransaction();try{db.delete("scan_stage","account_url=?",arrayOf(account));val now=System.currentTimeMillis();items.forEach{item->val fp=inventoryFingerprint(item);val old=before[item.path];if(old==null)added++ else if(inventoryFingerprint(old)!=fp)changed++;val v=ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",now)};db.insertWithOnConflict("scan_stage",null,v,SQLiteDatabase.CONFLICT_REPLACE)};deleted=if(replace)before.keys.count{it !in seen} else 0;if(replace)db.delete("remote_inventory","account_url=?",arrayOf(account));db.execSQL("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned) SELECT account_url,path,name,is_dir,size,modified,mime,hash,scanned FROM scan_stage WHERE account_url=?",arrayOf(account));db.delete("inventory_fingerprints","account_url=?",arrayOf(account));items.forEach{item->db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("fingerprint",inventoryFingerprint(item));put("algorithm","SAMAVOD-META-SHA256-v1");put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};folderFingerprints.forEach{(path,fingerprint)->db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path","folder:$path");put("fingerprint",fingerprint);put("algorithm","SAMAVOD-FOLDER-META-SHA256-v1");put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};db.delete("scan_stage","account_url=?",arrayOf(account));db.setTransactionSuccessful()}finally{db.endTransaction()};return InventoryDiff(added,changed,deleted)}
+    @Synchronized fun commitRemoteScan(account:String,items:List<FileItem>,replace:Boolean,folderFingerprints:Map<String,String> = emptyMap()):InventoryDiff{val db=writableDatabase;val before=remoteInventory(account).associateBy{it.path};val seen=items.mapTo(HashSet()){it.path};var changed=0;var added=0;var deleted=0;db.transaction{db.delete("scan_stage","account_url=?",arrayOf(account));val now=System.currentTimeMillis();items.forEach{item->val fp=inventoryFingerprint(item);val old=before[item.path];if(old==null)added++ else if(inventoryFingerprint(old)!=fp)changed++;val v=ContentValues().apply{put("account_url",account);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("scanned",now)};db.insertWithOnConflict("scan_stage",null,v,SQLiteDatabase.CONFLICT_REPLACE)};deleted=if(replace)before.keys.count{it !in seen} else 0;if(replace)db.delete("remote_inventory","account_url=?",arrayOf(account));db.execSQL("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned) SELECT account_url,path,name,is_dir,size,modified,mime,hash,scanned FROM scan_stage WHERE account_url=?",arrayOf(account));db.delete("inventory_fingerprints","account_url=?",arrayOf(account));items.forEach{item->db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path",item.path);put("fingerprint",inventoryFingerprint(item));put("algorithm","SAMAVOD-META-SHA256-v1");put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};folderFingerprints.forEach{(path,fingerprint)->db.insertWithOnConflict("inventory_fingerprints",null,ContentValues().apply{put("account_url",account);put("path","folder:$path");put("fingerprint",fingerprint);put("algorithm","SAMAVOD-FOLDER-META-SHA256-v1");put("created",now)},SQLiteDatabase.CONFLICT_REPLACE)};db.delete("scan_stage","account_url=?",arrayOf(account))};return InventoryDiff(added,changed,deleted)}
     /**
      * Atomically replaces one completed Path Scan root and its inventory/folder fingerprints.
      * Rows and fingerprints outside the requested root are preserved. The root directory row
@@ -285,8 +280,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
         val deleted=existingUnderRoot.count{it !in foundByPath}
         val db=writableDatabase
         val now=System.currentTimeMillis()
-        db.beginTransaction()
-        try{
+        db.transaction{
             db.delete(
                 "remote_inventory",
                 "account_url=? AND substr(path,1,?)=?",
@@ -329,8 +323,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
                     throw IllegalStateException("Failed to publish Path Scan folder fingerprint: $path")
                 }
             }
-            db.setTransactionSuccessful()
-        }finally{db.endTransaction()}
+        }
         return InventoryDiff(added,modified,deleted)
     }
     fun folderFingerprint(account:String,path:String):String?=readableDatabase.rawQuery("SELECT fingerprint FROM inventory_fingerprints WHERE account_url=? AND path=? AND algorithm='SAMAVOD-FOLDER-META-SHA256-v1'",arrayOf(account,"folder:$path")).use{if(it.moveToFirst())it.getString(0)else null}
@@ -402,8 +395,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
      */
     fun rollbackRestoredAccounts(snapshot:List<AccountRestoreState>,insertedAccountIds:Set<Long>){
         val db=writableDatabase
-        db.beginTransaction()
-        try{
+        db.transaction{
             insertedAccountIds.forEach{id->
                 db.delete(
                     "sources",
@@ -430,8 +422,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
                     throw IllegalStateException("Pre-restore account disappeared during rollback: ${account.url}")
                 }
             }
-            db.setTransactionSuccessful()
-        }finally{db.endTransaction()}
+        }
     }
     private fun insertRestoreRow(db:SQLiteDatabase,table:String,values:ContentValues,conflict:Int=SQLiteDatabase.CONFLICT_ABORT){
         if(db.insertWithOnConflict(table,null,values,conflict)==-1L)throw IllegalStateException("Failed to restore row in $table")
@@ -598,8 +589,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     fun hasActiveScan(account:String):Boolean=readableDatabase.rawQuery("SELECT 1 FROM scan_runs WHERE account_url=? AND finished=0 AND status IN ('Running','Paused','Interrupted') LIMIT 1",arrayOf(account)).use{it.moveToFirst()}
     fun clearRemoteIndex(account:String){
         val db=writableDatabase
-        db.beginTransaction()
-        try{
+        db.transaction{
             if(db.rawQuery("SELECT 1 FROM scan_runs WHERE account_url=? AND finished=0 AND status IN ('Running','Paused','Interrupted') LIMIT 1",arrayOf(account)).use{it.moveToFirst()})throw IllegalStateException("Cannot delete an index while a scan is active")
             val runIds=mutableListOf<Long>()
             db.rawQuery("SELECT id FROM scan_runs WHERE account_url=?",arrayOf(account)).use{cursor->while(cursor.moveToNext())runIds+=cursor.getLong(0)}
@@ -614,8 +604,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
             db.delete("inventory_fingerprints","account_url=?",arrayOf(account))
             db.delete("temporary_scan","account_url=?",arrayOf(account))
             db.delete("scan_runs","account_url=?",arrayOf(account))
-            db.setTransactionSuccessful()
-        }finally{db.endTransaction()}
+        }
     }
     fun removeRemoteInventory(account:String,path:String){writableDatabase.delete("remote_inventory","account_url=? AND path=?",arrayOf(account,path))}
     fun removeRemoteInventoryTree(account:String,path:String){writableDatabase.delete("remote_inventory","account_url=? AND (path=? OR substr(path,1,length(?)+1)=?||'/')",arrayOf(account,path,path,path))}
