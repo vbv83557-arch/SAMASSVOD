@@ -1,0 +1,32 @@
+version: 2
+updates:
+  # إبقاء إجراءات GitHub محدّثة؛ التثبيت بـSHA يبقى، وDependabot يحدّث الـSHA وتعليق الإصدار معاً
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "ci"
+    commit-message:
+      prefix: "ci"
+
+  # تبعيات Gradle وإضافة Android Gradle وغلاف Gradle نفسه
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "gradle"
+    commit-message:
+      prefix: "build"
+    groups:
+      gradle-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
