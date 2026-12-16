@@ -81,7 +81,7 @@ object Connection {
                     continue
                 }
                 val stream=if(code in 200..299)conn.inputStream else conn.errorStream
-                val result=stream?.bufferedReader(Charsets.UTF_8)?.use{it.readText()}.orEmpty()
+                val result=stream?.use{readBounded(it,16L*1024*1024)}.orEmpty()
                 cancellation?.throwIfCancelled()
                 if(code !in 200..299)throw IllegalStateException("HTTP $code: ${result.take(300)}")
                 return result
@@ -91,6 +91,8 @@ object Connection {
             }
         }
     }
+
+    internal fun readBounded(input:java.io.InputStream,maxBytes:Long):String{val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(32*1024);var total=0L;while(true){val read=input.read(buffer);if(read<0)break;total+=read;require(total<=maxBytes){"Response exceeds $maxBytes bytes"};out.write(buffer,0,read)};return out.toString(Charsets.UTF_8.name())}
 
     private fun copyCancellable(input:java.io.InputStream,output:java.io.OutputStream,cancellation:RequestCancellation?){
         val buffer=ByteArray(32*1024)
