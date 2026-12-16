@@ -23,7 +23,10 @@ python3 tools/sbom/generate_sbom.py --input /tmp/deps.txt \
 
 Exit codes: `0` ok, `1` nothing parsed (wrong input), `2` OSV hits with
 `--fail-on-vuln`, `3` the OSV check itself failed (the SBOM is still
-written; only the vulnerability lookup did not complete). The SBOM
+written; only the vulnerability lookup did not complete), `4` OSV
+answered with a result count that does not match the component count
+(querybatch answers positionally, so a short/long `results` list is
+refused rather than silently zipped; the SBOM is still written). The SBOM
 contains no timestamps, so identical trees produce byte-identical output.
 
 The OSV request is bounded: `--osv-timeout` seconds per attempt
