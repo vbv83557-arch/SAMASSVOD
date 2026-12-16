@@ -3,6 +3,7 @@ package com.samavod.vod
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.core.database.sqlite.transaction
 import org.json.JSONArray
@@ -220,6 +221,13 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
         }
     }
     fun tasks():List<FileOperation>{val out=mutableListOf<FileOperation>();readableDatabase.rawQuery("SELECT id,type,source,target,total,completed,status,error,created,updated,resume_payload FROM operation_queue ORDER BY id DESC LIMIT 200",null).use{while(it.moveToNext())out+=FileOperation(it.getLong(0),it.getString(1)?:"",it.getString(2)?:"",it.getString(3)?:"",it.getInt(4),it.getInt(5),it.getString(6)?:"",it.getString(7)?:"",it.getLong(8),it.getLong(9),it.getString(10)?:"")};return out}
+    /**
+     * Single-row lookup with exactly the visibility tasks() had: only the
+     * newest 200 rows are visible, so an older id still resolves to null
+     * (callers' retry/pause semantics are unchanged), but one row is
+     * materialized instead of up to 200 including resume payloads.
+     */
+    fun taskById(id:Long):FileOperation?=readableDatabase.rawQuery("SELECT id,type,source,target,total,completed,status,error,created,updated,resume_payload FROM operation_queue WHERE id=? AND id IN (SELECT id FROM operation_queue ORDER BY id DESC LIMIT 200)",arrayOf(id.toString())).use{if(it.moveToFirst())FileOperation(it.getLong(0),it.getString(1)?:"",it.getString(2)?:"",it.getString(3)?:"",it.getInt(4),it.getInt(5),it.getString(6)?:"",it.getString(7)?:"",it.getLong(8),it.getLong(9),it.getString(10)?:"")else null}
     fun markInterruptedTasks(){writableDatabase.execSQL("UPDATE operation_queue SET status='Failed',error='App closed before the operation finished; check the remote files before retrying',updated=? WHERE status IN ('Waiting','Running','Paused')",arrayOf(System.currentTimeMillis()))}
     fun saveClipboard(account:String,path:String,operation:String,items:List<RemoteEntry>){val db=writableDatabase;db.transaction{db.delete("app_clipboard",null,null);val now=System.currentTimeMillis();items.forEachIndexed{index,item->db.insert("app_clipboard",null,ContentValues().apply{put("item_order",index);put("source_account",account);put("source_path",path);put("operation",operation);put("created",now);put("name",item.name);put("path",item.path);put("is_dir",if(item.isDir)1 else 0);put("size",item.size);put("modified",item.modified);put("url",item.url);put("type",item.type);put("hash",item.hash)})}}}
     fun clipboard():ClipboardSnapshot?{val items=mutableListOf<RemoteEntry>();var account="";var path="/";var operation="COPY";var created=0L;readableDatabase.rawQuery("SELECT source_account,source_path,operation,created,name,path,is_dir,size,modified,url,type,hash FROM app_clipboard ORDER BY item_order",null).use{while(it.moveToNext()){account=it.getString(0)?:"";path=it.getString(1)?:"/";operation=it.getString(2)?:"COPY";created=it.getLong(3);items+=RemoteEntry(it.getString(4)?:"",it.getString(5)?:"",it.getInt(6)!=0,it.getLong(7),it.getString(8)?:"",it.getString(9)?:"",it.getInt(10),it.getString(11))}};return if(items.isEmpty())null else ClipboardSnapshot(account,path,operation,created,items)}
@@ -439,126 +447,169 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
             if("favorites" in groups){
                 db.delete("favorites",null,null)
                 val rows=root.optJSONArray("favorites")?:JSONArray()
-                for(i in 0 until rows.length()){
-                    val x=rows.optJSONObject(i)?:continue
-                    insertRestoreRow(db,"favorites",ContentValues().apply{
-                        put("account_url",x.optString("account"));put("path",x.optString("path"))
-                        put("label",x.optString("label"));put("kind",x.optString("kind","folder"))
-                    },SQLiteDatabase.CONFLICT_REPLACE)
+                // One compiled INSERT OR REPLACE rebound per restored row
+                // instead of a fresh ContentValues and SQL build per row;
+                // same columns, values, defaults, and REPLACE semantics.
+                // The old -1-to-throw path is unreachable: every NOT NULL
+                // column binds a non-null value and REPLACE resolves the
+                // only conflict (UNIQUE(account_url,path)).
+                db.compileStatement("INSERT OR REPLACE INTO favorites(account_url,path,label,kind) VALUES(?,?,?,?)").use{statement->
+                    for(i in 0 until rows.length()){
+                        val x=rows.optJSONObject(i)?:continue
+                        statement.clearBindings()
+                        statement.bindString(1,x.optString("account"));statement.bindString(2,x.optString("path"))
+                        statement.bindString(3,x.optString("label"));statement.bindString(4,x.optString("kind","folder"))
+                        statement.executeInsert()
+                    }
                 }
             }
             if("paths" in groups){
                 db.delete("recent_locations",null,null);db.delete("recent_files",null,null)
                 val rows=root.optJSONArray("recent")?:JSONArray()
-                for(i in 0 until rows.length()){
-                    val x=rows.optJSONObject(i)?:continue
-                    insertRestoreRow(db,"recent_locations",ContentValues().apply{
-                        put("account_url",x.optString("account"));put("path",x.optString("path"))
-                        put("opened",x.optLong("opened",System.currentTimeMillis()))
-                    },SQLiteDatabase.CONFLICT_REPLACE)
+                db.compileStatement("INSERT OR REPLACE INTO recent_locations(account_url,path,opened) VALUES(?,?,?)").use{statement->
+                    for(i in 0 until rows.length()){
+                        val x=rows.optJSONObject(i)?:continue
+                        statement.clearBindings()
+                        statement.bindString(1,x.optString("account"));statement.bindString(2,x.optString("path"))
+                        statement.bindLong(3,x.optLong("opened",System.currentTimeMillis()))
+                        statement.executeInsert()
+                    }
                 }
                 val files=root.optJSONArray("recentFiles")?:JSONArray()
-                for(i in 0 until files.length()){
-                    val x=files.optJSONObject(i)?:continue
-                    val filePath=x.optString("path")
-                    insertRestoreRow(db,"recent_files",ContentValues().apply{
-                        put("account_url",x.optString("account"));put("path",filePath)
-                        put("opened",x.optLong("opened",System.currentTimeMillis()))
-                        put("label",x.optString("label",filePath.substringAfterLast('/')))
-                        put("kind",x.optString("kind","file"))
-                    },SQLiteDatabase.CONFLICT_REPLACE)
+                db.compileStatement("INSERT OR REPLACE INTO recent_files(account_url,path,opened,label,kind) VALUES(?,?,?,?,?)").use{statement->
+                    for(i in 0 until files.length()){
+                        val x=files.optJSONObject(i)?:continue
+                        val filePath=x.optString("path")
+                        statement.clearBindings()
+                        statement.bindString(1,x.optString("account"));statement.bindString(2,filePath)
+                        statement.bindLong(3,x.optLong("opened",System.currentTimeMillis()))
+                        statement.bindString(4,x.optString("label",filePath.substringAfterLast('/')))
+                        statement.bindString(5,x.optString("kind","file"))
+                        statement.executeInsert()
+                    }
                 }
             }
             if("saved" in groups){
                 db.delete("saved_batch_commands",null,null);db.delete("automation_rules",null,null)
                 db.delete("batch_workflows",null,null);db.delete("automation_rule_item_results",null,null)
                 val commands=root.optJSONArray("savedBatchCommands")?:JSONArray()
-                for(i in 0 until commands.length()){
-                    val x=commands.optJSONObject(i)?:continue
-                    db.insertOrThrow("saved_batch_commands",null,ContentValues().apply{
-                        put("name",x.optString("name"));put("mode",x.optInt("mode"))
-                        put("first_arg",x.optString("first"));put("second_arg",x.optString("second"))
-                        put("created",System.currentTimeMillis())
-                    })
+                // One compiled INSERT rebound per restored row instead of a
+                // fresh ContentValues and SQL build per row; same columns,
+                // values, per-row created stamp, and insertOrThrow failure
+                // semantics (executeInsert throws on constraint failure).
+                db.compileStatement("INSERT INTO saved_batch_commands(name,mode,first_arg,second_arg,created) VALUES(?,?,?,?,?)").use{statement->
+                    for(i in 0 until commands.length()){
+                        val x=commands.optJSONObject(i)?:continue
+                        statement.clearBindings()
+                        statement.bindString(1,x.optString("name"));statement.bindLong(2,x.optInt("mode").toLong())
+                        statement.bindString(3,x.optString("first"));statement.bindString(4,x.optString("second"))
+                        statement.bindLong(5,System.currentTimeMillis())
+                        statement.executeInsert()
+                    }
                 }
+                // One compiled INSERT rebound per restored rule instead of a
+                // fresh ContentValues and SQL build per row. Conditional
+                // columns bind NULL when absent: id is INTEGER PRIMARY KEY
+                // AUTOINCREMENT (NULL auto-assigns, as omission did) and the
+                // nullable bound columns have no DEFAULT, so NULL is exactly
+                // what omission stored. Same values, defaults, per-row
+                // created stamp, and insertOrThrow failure semantics
+                // (executeInsert throws on constraint failure).
                 val rules=root.optJSONArray("automationRules")?:JSONArray()
-                for(i in 0 until rules.length()){
-                    val x=rules.optJSONObject(i)?:continue
-                    db.insertOrThrow("automation_rules",null,ContentValues().apply{
-                        if(x.has("id"))put("id",x.optLong("id"))
-                        put("name",x.optString("name"));put("extension",x.optString("extension"))
-                        put("contains_text",x.optString("contains"));put("target_path",x.optString("target"))
-                        put("move",if(x.optBoolean("move"))1 else 0);put("created",System.currentTimeMillis())
-                        put("enabled",if(x.optBoolean("enabled",true))1 else 0);put("priority",x.optInt("priority",0))
-                        if(x.has("minSizeBytes")&&!x.isNull("minSizeBytes"))put("min_size_bytes",x.optLong("minSizeBytes"))
-                        if(x.has("maxSizeBytes")&&!x.isNull("maxSizeBytes"))put("max_size_bytes",x.optLong("maxSizeBytes"))
-                        if(x.has("modifiedBeforeMillis")&&!x.isNull("modifiedBeforeMillis"))put("modified_before",x.optLong("modifiedBeforeMillis"))
-                        if(x.has("modifiedAfterMillis")&&!x.isNull("modifiedAfterMillis"))put("modified_after",x.optLong("modifiedAfterMillis"))
-                        put("path_prefix",x.optString("pathPrefix"));put("account_url",x.optString("accountUrl"))
-                        if(x.has("lastRunAtMillis")&&!x.isNull("lastRunAtMillis"))put("last_run_at",x.optLong("lastRunAtMillis"))
-                        put("last_result",x.optString("lastResult"))
-                    })
+                db.compileStatement("INSERT INTO automation_rules(id,name,extension,contains_text,target_path,move,created,enabled,priority,min_size_bytes,max_size_bytes,modified_before,modified_after,path_prefix,account_url,last_run_at,last_result) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").use{statement->
+                    for(i in 0 until rules.length()){
+                        val x=rules.optJSONObject(i)?:continue
+                        statement.clearBindings()
+                        if(x.has("id"))statement.bindLong(1,x.optLong("id"))else statement.bindNull(1)
+                        statement.bindString(2,x.optString("name"));statement.bindString(3,x.optString("extension"))
+                        statement.bindString(4,x.optString("contains"));statement.bindString(5,x.optString("target"))
+                        statement.bindLong(6,if(x.optBoolean("move"))1L else 0L);statement.bindLong(7,System.currentTimeMillis())
+                        statement.bindLong(8,if(x.optBoolean("enabled",true))1L else 0L);statement.bindLong(9,x.optInt("priority",0).toLong())
+                        if(x.has("minSizeBytes")&&!x.isNull("minSizeBytes"))statement.bindLong(10,x.optLong("minSizeBytes"))else statement.bindNull(10)
+                        if(x.has("maxSizeBytes")&&!x.isNull("maxSizeBytes"))statement.bindLong(11,x.optLong("maxSizeBytes"))else statement.bindNull(11)
+                        if(x.has("modifiedBeforeMillis")&&!x.isNull("modifiedBeforeMillis"))statement.bindLong(12,x.optLong("modifiedBeforeMillis"))else statement.bindNull(12)
+                        if(x.has("modifiedAfterMillis")&&!x.isNull("modifiedAfterMillis"))statement.bindLong(13,x.optLong("modifiedAfterMillis"))else statement.bindNull(13)
+                        statement.bindString(14,x.optString("pathPrefix"));statement.bindString(15,x.optString("accountUrl"))
+                        if(x.has("lastRunAtMillis")&&!x.isNull("lastRunAtMillis"))statement.bindLong(16,x.optLong("lastRunAtMillis"))else statement.bindNull(16)
+                        statement.bindString(17,x.optString("lastResult"))
+                        statement.executeInsert()
+                    }
                 }
                 val itemResults=root.optJSONArray("automationRuleItemResults")?:JSONArray()
-                for(i in 0 until itemResults.length()){
-                    val item=itemResults.optJSONObject(i)?:continue
-                    val ruleId=item.optLong("ruleId");val operationId=item.optLong("operationId")
-                    val itemPath=item.optString("itemPath")
-                    require(ruleId>0L&&operationId>0L&&itemPath.isNotBlank()){ "Invalid automation rule item result in backup" }
-                    db.insertOrThrow("automation_rule_item_results",null,ContentValues().apply{
-                        put("rule_id",ruleId);put("operation_id",operationId);put("item_path",itemPath)
-                        put("status",item.optString("status"));put("error",item.optString("error"))
-                        put("updated_at",item.optLong("updatedAt",System.currentTimeMillis()))
-                    })
+                db.compileStatement("INSERT INTO automation_rule_item_results(rule_id,operation_id,item_path,status,error,updated_at) VALUES(?,?,?,?,?,?)").use{statement->
+                    for(i in 0 until itemResults.length()){
+                        val item=itemResults.optJSONObject(i)?:continue
+                        val ruleId=item.optLong("ruleId");val operationId=item.optLong("operationId")
+                        val itemPath=item.optString("itemPath")
+                        require(ruleId>0L&&operationId>0L&&itemPath.isNotBlank()){ "Invalid automation rule item result in backup" }
+                        statement.clearBindings()
+                        statement.bindLong(1,ruleId);statement.bindLong(2,operationId);statement.bindString(3,itemPath)
+                        statement.bindString(4,item.optString("status"));statement.bindString(5,item.optString("error"))
+                        statement.bindLong(6,item.optLong("updatedAt",System.currentTimeMillis()))
+                        statement.executeInsert()
+                    }
                 }
                 val workflows=root.optJSONArray("batchWorkflows")?:JSONArray()
-                for(i in 0 until workflows.length()){
-                    val x=workflows.optJSONObject(i)?:continue
-                    db.insertOrThrow("batch_workflows",null,ContentValues().apply{
-                        put("name",x.optString("name"));put("extension",x.optString("extension"))
-                        put("contains_text",x.optString("contains"));put("rename_mode",x.optInt("renameMode",-1))
-                        put("first_arg",x.optString("first"));put("second_arg",x.optString("second"))
-                        put("action",x.optString("action","NONE"));put("target_path",x.optString("target"))
-                        put("created",System.currentTimeMillis())
-                    })
+                db.compileStatement("INSERT INTO batch_workflows(name,extension,contains_text,rename_mode,first_arg,second_arg,action,target_path,created) VALUES(?,?,?,?,?,?,?,?,?)").use{statement->
+                    for(i in 0 until workflows.length()){
+                        val x=workflows.optJSONObject(i)?:continue
+                        statement.clearBindings()
+                        statement.bindString(1,x.optString("name"));statement.bindString(2,x.optString("extension"))
+                        statement.bindString(3,x.optString("contains"));statement.bindLong(4,x.optInt("renameMode",-1).toLong())
+                        statement.bindString(5,x.optString("first"));statement.bindString(6,x.optString("second"))
+                        statement.bindString(7,x.optString("action","NONE"));statement.bindString(8,x.optString("target"))
+                        statement.bindLong(9,System.currentTimeMillis())
+                        statement.executeInsert()
+                    }
                 }
             }
             if("scan" in groups){
                 db.delete("scan_runs",null,null);db.delete("inventory_fingerprints",null,null)
                 val fingerprints=root.optJSONArray("fingerprints")?:JSONArray()
-                for(i in 0 until fingerprints.length()){
-                    val x=fingerprints.optJSONObject(i)?:continue
-                    val account=x.optString("account");val path=x.optString("path");val fp=x.optString("fingerprint")
-                    require(account.isNotBlank()&&path.isNotBlank()&&fp.isNotBlank()){ "Invalid inventory fingerprint in backup" }
-                    insertRestoreRow(db,"inventory_fingerprints",ContentValues().apply{
-                        put("account_url",account);put("path",path);put("fingerprint",fp)
-                        put("algorithm",x.optString("algorithm","SAMAVOD-META-SHA256-v1"))
-                        put("created",x.optLong("created",System.currentTimeMillis()))
-                    },SQLiteDatabase.CONFLICT_REPLACE)
+                // One compiled INSERT OR REPLACE rebound per restored row
+                // instead of a fresh ContentValues and SQL build per row;
+                // same columns, values, defaults, and replace-on-conflict.
+                // Every NOT NULL column is bound non-null after the require
+                // below, so the old -1-to-IllegalState path was unreachable.
+                db.compileStatement("INSERT OR REPLACE INTO inventory_fingerprints(account_url,path,fingerprint,algorithm,created) VALUES(?,?,?,?,?)").use{statement->
+                    for(i in 0 until fingerprints.length()){
+                        val x=fingerprints.optJSONObject(i)?:continue
+                        val account=x.optString("account");val path=x.optString("path");val fp=x.optString("fingerprint")
+                        require(account.isNotBlank()&&path.isNotBlank()&&fp.isNotBlank()){ "Invalid inventory fingerprint in backup" }
+                        statement.clearBindings()
+                        statement.bindString(1,account);statement.bindString(2,path);statement.bindString(3,fp)
+                        statement.bindString(4,x.optString("algorithm","SAMAVOD-META-SHA256-v1"))
+                        statement.bindLong(5,x.optLong("created",System.currentTimeMillis()))
+                        statement.executeInsert()
+                    }
                 }
                 val runs=root.optJSONArray("scanRuns")?:JSONArray()
-                for(i in 0 until runs.length()){
-                    val x=runs.optJSONObject(i)?:continue
-                    val account=x.optString("account");val mode=x.optString("mode")
-                    require(account.isNotBlank()&&mode.isNotBlank()){ "Invalid scan run in backup" }
-                    db.insertOrThrow("scan_runs",null,ContentValues().apply{
-                        put("account_url",account);put("mode",mode);put("started",x.optLong("started"))
-                        put("finished",x.optLong("finished"));put("item_count",x.optInt("items"))
-                        put("status",x.optString("status","Completed"));put("error",x.optString("error"))
-                        put("added_count",x.optInt("added"));put("modified_count",x.optInt("modified"))
-                        put("deleted_count",x.optInt("deleted"))
-                    })
+                db.compileStatement("INSERT INTO scan_runs(account_url,mode,started,finished,item_count,status,error,added_count,modified_count,deleted_count) VALUES(?,?,?,?,?,?,?,?,?,?)").use{statement->
+                    for(i in 0 until runs.length()){
+                        val x=runs.optJSONObject(i)?:continue
+                        val account=x.optString("account");val mode=x.optString("mode")
+                        require(account.isNotBlank()&&mode.isNotBlank()){ "Invalid scan run in backup" }
+                        statement.clearBindings()
+                        statement.bindString(1,account);statement.bindString(2,mode);statement.bindLong(3,x.optLong("started"))
+                        statement.bindLong(4,x.optLong("finished"));statement.bindLong(5,x.optInt("items").toLong())
+                        statement.bindString(6,x.optString("status","Completed"));statement.bindString(7,x.optString("error"))
+                        statement.bindLong(8,x.optInt("added").toLong());statement.bindLong(9,x.optInt("modified").toLong())
+                        statement.bindLong(10,x.optInt("deleted").toLong())
+                        statement.executeInsert()
+                    }
                 }
             }
             if("activity" in groups){
                 db.delete("operations",null,null)
                 val rows=root.optJSONArray("activity")?:JSONArray()
-                for(i in 0 until rows.length()){
-                    val x=rows.optJSONObject(i)?:continue
-                    db.insertOrThrow("operations",null,ContentValues().apply{
-                        put("action",x.optString("action"));put("detail",x.optString("detail"))
-                        put("time",x.optLong("time",System.currentTimeMillis()))
-                    })
+                db.compileStatement("INSERT INTO operations(action,detail,time) VALUES(?,?,?)").use{statement->
+                    for(i in 0 until rows.length()){
+                        val x=rows.optJSONObject(i)?:continue
+                        statement.clearBindings()
+                        statement.bindString(1,x.optString("action"));statement.bindString(2,x.optString("detail"))
+                        statement.bindLong(3,x.optLong("time",System.currentTimeMillis()))
+                        statement.executeInsert()
+                    }
                 }
             }
         }
@@ -636,20 +687,100 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
         return db.transaction{
             if(included("device")){
                 val rows=root.optJSONArray("localFiles")?:JSONArray()
-                for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;val uri=item.optString("uri");if(uri.isBlank()||uri=="null")continue;put(item.optString("name"),uri,item.optLong("size"),item.optString("mime","application/octet-stream"),item.optLong("modified"),item.optString("hash"))}
+                // One compiled INSERT OR REPLACE rebound per restored local
+                // file instead of put() building a fresh ContentValues and
+                // SQL text per row. Same skip rules, values, defaults, and
+                // per-row scanned stamp, evaluated in the same order. The
+                // per-row synchronized(this) keeps put()'s monitor
+                // granularity exactly (other @Synchronized writers still
+                // interleave between rows, never inside one), and a
+                // SQLiteException maps to the same IllegalStateException
+                // put() threw when insertWithOnConflict returned -1.
+                db.compileStatement("INSERT OR REPLACE INTO media(name,uri,size,mime,modified,hash,scanned) VALUES(?,?,?,?,?,?,?)").use{statement->
+                    for(i in 0 until rows.length()){
+                        val item=rows.optJSONObject(i)?:continue
+                        val uri=item.optString("uri")
+                        if(uri.isBlank()||uri=="null")continue
+                        val name=item.optString("name")
+                        val size=item.optLong("size")
+                        val mime=item.optString("mime","application/octet-stream")
+                        val modified=item.optLong("modified")
+                        val hash=item.optString("hash")
+                        val scannedAt=System.currentTimeMillis()
+                        synchronized(this){
+                            statement.clearBindings()
+                            statement.bindString(1,name);statement.bindString(2,uri)
+                            statement.bindLong(3,size);statement.bindString(4,mime)
+                            statement.bindLong(5,modified);statement.bindString(6,hash)
+                            statement.bindLong(7,scannedAt)
+                            try{statement.executeInsert()}catch(e:SQLiteException){throw IllegalStateException("Failed to restore or persist media row")}
+                        }
+                    }
+                }
             }
             if(included("accounts")){
                 val rows=root.optJSONArray("accounts")?:JSONArray()
                 for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;restoreAccountMetadata(db,item)?.let{insertedAccountIds.add(it)}}
             }
+            // One compiled INSERT OR REPLACE per table rebound per restored
+            // row instead of a fresh ContentValues and SQL build per row;
+            // same columns, values, defaults, per-row stamps, and REPLACE
+            // semantics. The old -1-to-throw path is unreachable: every
+            // NOT NULL column binds a non-null value and REPLACE resolves
+            // the only conflicts (the UNIQUE/PRIMARY KEY pairs).
             if(included("cloud")){
                 val inventories=root.optJSONArray("remoteInventories")?:JSONArray()
-                for(i in 0 until inventories.length()){val inv=inventories.optJSONObject(i)?:continue;val account=inv.optString("accountUrl");if(account.isBlank())continue;val rows=inv.optJSONArray("files")?:JSONArray();for(j in 0 until rows.length()){val item=rows.optJSONObject(j)?:continue;val path=item.optString("path");if(path.isBlank())continue;insertRestoreRow(db,"remote_inventory",ContentValues().apply{put("account_url",account);put("path",path);put("name",item.optString("name"));put("is_dir",if(item.optBoolean("directory"))1 else 0);put("size",item.optLong("size"));put("modified",item.optString("modified"));put("mime",mimeForName(item.optString("name")));put("hash",item.optString("hash"));put("scanned",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)}}
+                db.compileStatement("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned) VALUES(?,?,?,?,?,?,?,?,?)").use{statement->
+                    for(i in 0 until inventories.length()){
+                        val inv=inventories.optJSONObject(i)?:continue;val account=inv.optString("accountUrl");if(account.isBlank())continue
+                        val rows=inv.optJSONArray("files")?:JSONArray()
+                        for(j in 0 until rows.length()){
+                            val item=rows.optJSONObject(j)?:continue;val path=item.optString("path");if(path.isBlank())continue
+                            statement.clearBindings()
+                            statement.bindString(1,account);statement.bindString(2,path);statement.bindString(3,item.optString("name"))
+                            statement.bindLong(4,if(item.optBoolean("directory"))1L else 0L);statement.bindLong(5,item.optLong("size"))
+                            statement.bindString(6,item.optString("modified"));statement.bindString(7,mimeForName(item.optString("name")))
+                            statement.bindString(8,item.optString("hash"));statement.bindLong(9,System.currentTimeMillis())
+                            statement.executeInsert()
+                        }
+                    }
+                }
             }
-            if(included("favorites")){val rows=root.optJSONArray("favorites")?:JSONArray();for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;insertRestoreRow(db,"favorites",ContentValues().apply{put("account_url",item.optString("account"));put("path",item.optString("path"));put("label",item.optString("label"));put("kind",item.optString("kind","folder"))},SQLiteDatabase.CONFLICT_REPLACE)}}
+            if(included("favorites")){
+                val rows=root.optJSONArray("favorites")?:JSONArray()
+                db.compileStatement("INSERT OR REPLACE INTO favorites(account_url,path,label,kind) VALUES(?,?,?,?)").use{statement->
+                    for(i in 0 until rows.length()){
+                        val item=rows.optJSONObject(i)?:continue
+                        statement.clearBindings()
+                        statement.bindString(1,item.optString("account"));statement.bindString(2,item.optString("path"))
+                        statement.bindString(3,item.optString("label"));statement.bindString(4,item.optString("kind","folder"))
+                        statement.executeInsert()
+                    }
+                }
+            }
             if(included("paths")){
-                val recentRows=root.optJSONArray("recent")?:JSONArray();for(i in 0 until recentRows.length()){val item=recentRows.optJSONObject(i)?:continue;insertRestoreRow(db,"recent_locations",ContentValues().apply{put("account_url",item.optString("account"));put("path",item.optString("path"));put("opened",item.optLong("opened",System.currentTimeMillis()))},SQLiteDatabase.CONFLICT_REPLACE)}
-                val recentFileRows=root.optJSONArray("recentFiles")?:JSONArray();for(i in 0 until recentFileRows.length()){val item=recentFileRows.optJSONObject(i)?:continue;val filePath=item.optString("path");insertRestoreRow(db,"recent_files",ContentValues().apply{put("account_url",item.optString("account"));put("path",filePath);put("opened",item.optLong("opened",System.currentTimeMillis()));put("label",item.optString("label",filePath.substringAfterLast('/')));put("kind",item.optString("kind","file"))},SQLiteDatabase.CONFLICT_REPLACE)}
+                val recentRows=root.optJSONArray("recent")?:JSONArray()
+                db.compileStatement("INSERT OR REPLACE INTO recent_locations(account_url,path,opened) VALUES(?,?,?)").use{statement->
+                    for(i in 0 until recentRows.length()){
+                        val item=recentRows.optJSONObject(i)?:continue
+                        statement.clearBindings()
+                        statement.bindString(1,item.optString("account"));statement.bindString(2,item.optString("path"))
+                        statement.bindLong(3,item.optLong("opened",System.currentTimeMillis()))
+                        statement.executeInsert()
+                    }
+                }
+                val recentFileRows=root.optJSONArray("recentFiles")?:JSONArray()
+                db.compileStatement("INSERT OR REPLACE INTO recent_files(account_url,path,opened,label,kind) VALUES(?,?,?,?,?)").use{statement->
+                    for(i in 0 until recentFileRows.length()){
+                        val item=recentFileRows.optJSONObject(i)?:continue;val filePath=item.optString("path")
+                        statement.clearBindings()
+                        statement.bindString(1,item.optString("account"));statement.bindString(2,filePath)
+                        statement.bindLong(3,item.optLong("opened",System.currentTimeMillis()))
+                        statement.bindString(4,item.optString("label",filePath.substringAfterLast('/')))
+                        statement.bindString(5,item.optString("kind","file"))
+                        statement.executeInsert()
+                    }
+                }
             }
             if(included("saved")){
                 val commands=root.optJSONArray("savedBatchCommands")?:JSONArray();for(i in 0 until commands.length()){val item=commands.optJSONObject(i)?:continue;db.insertOrThrow("saved_batch_commands",null,ContentValues().apply{put("name",item.optString("name"));put("mode",item.optInt("mode"));put("first_arg",item.optString("first"));put("second_arg",item.optString("second"));put("created",System.currentTimeMillis())})}
