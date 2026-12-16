@@ -119,18 +119,40 @@ object Connection {
 
     internal fun readBounded(input:java.io.InputStream,maxBytes:Long):String{val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(32*1024);var total=0L;while(true){val read=input.read(buffer);if(read<0)break;total+=read;require(total<=maxBytes){"Response exceeds $maxBytes bytes"};out.write(buffer,0,read)};return out.toString(Charsets.UTF_8.name())}
 
-    private fun copyCancellable(input:java.io.InputStream,output:java.io.OutputStream,cancellation:RequestCancellation?){
+    /**
+     * Copy [input] to [output], honouring cancellation. When [maxBytes] is non-null the
+     * copy is capped: a chunk that would push the total past [maxBytes] is not written
+     * and an [IllegalStateException] is thrown instead, so the destination never holds
+     * more than [maxBytes]. A null [maxBytes] (the default) preserves the unbounded
+     * behaviour; a non-positive [maxBytes] is rejected before any byte is read.
+     */
+    internal fun copyCancellable(input:java.io.InputStream,output:java.io.OutputStream,cancellation:RequestCancellation?,maxBytes:Long?=null){
+        require(maxBytes==null||maxBytes>0){"maxBytes must be positive when set, was $maxBytes"}
         val buffer=ByteArray(32*1024)
+        var total=0L
         while(true){
             cancellation?.throwIfCancelled()
             val read=input.read(buffer)
             if(read<0)break
-            if(read>0){output.write(buffer,0,read);cancellation?.throwIfCancelled()}
+            if(read>0){
+                if(maxBytes!=null&&read.toLong()>maxBytes-total){
+                    throw IllegalStateException("Download exceeds $maxBytes bytes")
+                }
+                output.write(buffer,0,read)
+                total+=read
+                cancellation?.throwIfCancelled()
+            }
         }
     }
 
-    /** Redirects are followed manually so credentials stay on the OpenList origin; cancellation closes the active socket. */
-    fun download(config:ConnectionConfig,source:String,destination:java.io.OutputStream,cancellation:RequestCancellation?=null){
+    /**
+     * Redirects are followed manually so credentials stay on the OpenList origin; cancellation closes the active socket.
+     * [maxBytes] optionally caps how many bytes may be written to [destination]; null (the
+     * default) keeps the previous unbounded behaviour, and a non-positive value is rejected
+     * before any network access.
+     */
+    fun download(config:ConnectionConfig,source:String,destination:java.io.OutputStream,cancellation:RequestCancellation?=null,maxBytes:Long?=null){
+        require(maxBytes==null||maxBytes>0){"maxBytes must be positive when set, was $maxBytes"}
         requireSecureUrl(config.baseUrl)
         requireSecureDownloadUrl(config.baseUrl,source)
         var target=source;var hops=0
@@ -151,7 +173,7 @@ object Connection {
                     continue
                 }
                 if(code !in 200..299)throw IllegalStateException("HTTP $code")
-                conn.inputStream.use{copyCancellable(it,destination,cancellation)}
+                conn.inputStream.use{copyCancellable(it,destination,cancellation,maxBytes)}
                 cancellation?.throwIfCancelled()
                 return
             }finally{cancellation?.detach(conn);conn.disconnect()}
