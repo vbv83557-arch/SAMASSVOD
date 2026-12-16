@@ -36,6 +36,11 @@ class FgsOpenSessionRecoveryTest {
         assertNull(FgsOpenSession.decode("${now - hour}")) // missing lastSeen
         assertNull(FgsOpenSession.decode("${now - hour}:$now:extra")) // extra field
         assertNull(FgsOpenSession.decode("-$hour:$now")) // negative start
+        // Zero start is corruption too (batch 11 task 101): the service only
+        // persists a positive start, and recovering "0:<future>" would
+        // fabricate a full window of quota usage.
+        assertNull(FgsOpenSession.decode("0:$now"))
+        assertNull(FgsOpenSession.decode("0:0"))
         assertNull(FgsOpenSession.decode("$now:${now - hour}")) // lastSeen before start
         assertNull(FgsOpenSession.decode("99999999999999999999:$now")) // overflow
     }
@@ -121,5 +126,27 @@ class FgsOpenSessionRecoveryTest {
         val inside = FgsOpenSession.encode(now - 25 * hour, now - 24 * hour + 1)
         assertTrue(FgsOpenSession.recover(counter, inside, now))
         assertEquals(1L, counter.usedMs(now))
+    }
+
+    @Test fun heartbeatDueBoundaries() {
+        val interval = 60_000L
+        // Not due before the interval, due exactly at it and after.
+        assertFalse(FgsOpenSession.heartbeatDue(now, now + interval - 1, interval))
+        assertTrue(FgsOpenSession.heartbeatDue(now, now + interval, interval))
+        assertTrue(FgsOpenSession.heartbeatDue(now, now + 10 * interval, interval))
+        // A backwards clock is never due: writing then would move lastSeen
+        // backwards and shrink the slice a later kill recovers.
+        assertFalse(FgsOpenSession.heartbeatDue(now, now - interval, interval))
+        assertFalse(FgsOpenSession.heartbeatDue(now, now, interval))
+        // A non-positive interval never fires (timer misconfiguration guard).
+        assertFalse(FgsOpenSession.heartbeatDue(now, now + interval, 0L))
+        assertFalse(FgsOpenSession.heartbeatDue(now, now + interval, -1L))
+    }
+
+    @Test fun zeroStartValueRecoversNothing() {
+        val counter = FgsQuotaCounter()
+        assertFalse(FgsOpenSession.recover(counter, "0:$now", now))
+        assertEquals(0L, counter.usedMs(now))
+        assertEquals("", counter.encode())
     }
 }

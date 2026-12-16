@@ -156,15 +156,29 @@ internal object FgsOpenSession {
     fun encode(startMs: Long, lastSeenMs: Long): String =
         "$startMs:${maxOf(startMs, lastSeenMs)}"
 
-    /** [startMs, lastSeenMs], or null for anything [encode] could not have written. */
+    /**
+     * [startMs, lastSeenMs], or null for anything the service could not have
+     * written. The start must be positive (batch 11 task 101): the service
+     * only persists a session whose start it set from currentTimeMillis()
+     * under a `> 0` guard, so a zero start is corruption — and recovering
+     * "0:<future>" would fabricate a full window of quota usage.
+     */
     fun decode(encoded: String?): LongArray? {
         val bits = encoded?.split(":") ?: return null
         if (bits.size != 2) return null
         val start = bits[0].toLongOrNull() ?: return null
         val lastSeen = bits[1].toLongOrNull() ?: return null
-        if (start < 0 || lastSeen < start) return null
+        if (start <= 0 || lastSeen < start) return null
         return longArrayOf(start, lastSeen)
     }
+
+    /**
+     * Whether the persisted heartbeat is due for a refresh. A backwards clock
+     * (now before the last heartbeat) is never due: writing then would move
+     * lastSeen backwards and shrink the slice a later kill recovers.
+     */
+    fun heartbeatDue(lastSeenMs: Long, nowMs: Long, intervalMs: Long): Boolean =
+        intervalMs > 0 && nowMs - lastSeenMs >= intervalMs
 
     /**
      * Record a killed process's open session into [counter], closed at its last

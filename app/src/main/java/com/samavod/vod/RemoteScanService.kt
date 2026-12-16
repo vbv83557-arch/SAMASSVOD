@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 class RemoteScanService : Service() {
@@ -27,8 +29,13 @@ class RemoteScanService : Service() {
     // service restarts; the system timer stays authoritative. Warning surfaces in the scan
     // notification; any richer UI display is left to the project lead.
     private var quota:FgsQuotaCounter?=null
-    private var quotaSessionStartMs=0L
-    private var quotaSessionLastSeenMs=0L
+    // Session state is touched from the main thread (start/end), the scan
+    // worker (publish) and the heartbeat timer, so transitions hold
+    // quotaLock and the fields are volatile for lock-free readers.
+    private val quotaLock=Any()
+    @Volatile private var quotaSessionStartMs=0L
+    @Volatile private var quotaSessionLastSeenMs=0L
+    private var quotaHeartbeatTimer:ScheduledExecutorService?=null
     private fun quotaCounter():FgsQuotaCounter=quota?:FgsQuotaCounter.decode(getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE).getString(QUOTA_KEY,null)).also{quota=it}
     // A repeated start while a session is already open keeps the earliest start: the FGS
     // stayed foreground throughout, so overwriting would erase the earlier slice (batch 7 task 2).
@@ -37,7 +44,7 @@ class RemoteScanService : Service() {
     // A persisted open value found here belongs to a killed process: recover it (closed at
     // its last heartbeat, see FgsOpenSession) and replace it with the new session in the
     // same commit that stores the recovered sessions, so it cannot be recovered twice.
-    private fun quotaSessionStarted(){
+    private fun quotaSessionStarted(){synchronized(quotaLock){
         if(quotaSessionStartMs>0)return
         val prefs=getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE)
         val counter=quotaCounter()
@@ -45,18 +52,23 @@ class RemoteScanService : Service() {
         FgsOpenSession.recover(counter,prefs.getString(QUOTA_OPEN_KEY,null),now)
         quotaSessionStartMs=now;quotaSessionLastSeenMs=now
         prefs.edit().putString(QUOTA_KEY,counter.encode()).putString(QUOTA_OPEN_KEY,FgsOpenSession.encode(now,now)).commit()
-    }
-    // Throttled heartbeat from publish(): bounds the slice lost to a kill to the time
-    // since the last heartbeat. apply() is enough here; the durable anchor is the
-    // committed open start, and a lost heartbeat only undercounts, never fabricates.
-    private fun quotaSessionHeartbeat(){
+    }}
+    // Throttled heartbeat bounding the slice lost to a kill to the time since
+    // the last heartbeat. Driven by a periodic timer (batch 11 task 101), not
+    // only by publish(): a long page fetch with no progress callbacks used to
+    // leave lastSeen at the session start, so a kill then recovered a
+    // zero-length slice and lost the whole foreground time. commit(), not
+    // apply(): an apply() still queued when the process is killed never
+    // reaches disk, which is exactly the case the heartbeat exists for; once
+    // a minute the synchronous write is cheap.
+    private fun quotaSessionHeartbeat(){synchronized(quotaLock){
         if(quotaSessionStartMs<=0)return
         val now=System.currentTimeMillis()
-        if(now-quotaSessionLastSeenMs<QUOTA_HEARTBEAT_MS)return
+        if(!FgsOpenSession.heartbeatDue(quotaSessionLastSeenMs,now,QUOTA_HEARTBEAT_MS))return
         quotaSessionLastSeenMs=now
-        getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE).edit().putString(QUOTA_OPEN_KEY,FgsOpenSession.encode(quotaSessionStartMs,now)).apply()
-    }
-    private fun quotaSessionEnded(){
+        getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE).edit().putString(QUOTA_OPEN_KEY,FgsOpenSession.encode(quotaSessionStartMs,now)).commit()
+    }}
+    private fun quotaSessionEnded(){synchronized(quotaLock){
         val prefs=getSharedPreferences(QUOTA_PREFS,MODE_PRIVATE)
         if(quotaSessionStartMs>0){
             val counter=quotaCounter();counter.record(quotaSessionStartMs,System.currentTimeMillis())
@@ -73,7 +85,7 @@ class RemoteScanService : Service() {
             FgsOpenSession.recover(counter,encoded,System.currentTimeMillis())
             prefs.edit().putString(QUOTA_KEY,counter.encode()).remove(QUOTA_OPEN_KEY).commit()
         }
-    }
+    }}
     private fun quotaWarningText():String{
         val open=if(quotaSessionStartMs>0)quotaSessionStartMs else null
         val remainingMin=quotaCounter().remainingMs(System.currentTimeMillis(),open)/60000
@@ -84,7 +96,13 @@ class RemoteScanService : Service() {
         }
     }
 
-    override fun onCreate(){super.onCreate();ensureChannel()}
+    override fun onCreate(){super.onCreate();ensureChannel()
+        // Periodic quota heartbeat independent of scan progress (see
+        // quotaSessionHeartbeat). Daemon thread; shut down in onDestroy. The
+        // heartbeat itself no-ops while no session is open.
+        quotaHeartbeatTimer=Executors.newSingleThreadScheduledExecutor{runnable->Thread(runnable,"fgs-quota-heartbeat").apply{isDaemon=true}}
+            .also{it.scheduleAtFixedRate({quotaSessionHeartbeat()},QUOTA_HEARTBEAT_MS,QUOTA_HEARTBEAT_MS,TimeUnit.MILLISECONDS)}
+    }
     override fun onBind(intent:Intent?):IBinder?=null
     // Android 15+ limits dataSync foreground services; pause the saved scan so it can be resumed later instead of being killed with an ANR.
     // Hardened (batch 3 task 5): stop the scanner explicitly instead of relying on onDestroy,
@@ -176,7 +194,7 @@ class RemoteScanService : Service() {
         return builder.setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle("SAMAVOD • OpenList scan").setContentText(text.take(150)).setContentIntent(open).setOngoing(running.get()).addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.ic_media_pause),"Cancel",cancel).build()).build()
     }
 
-    override fun onDestroy(){quotaSessionEnded();activeScanner?.cancel();worker.shutdownNow();database?.close();database=null;super.onDestroy()}
+    override fun onDestroy(){quotaHeartbeatTimer?.shutdownNow();quotaHeartbeatTimer=null;quotaSessionEnded();activeScanner?.cancel();worker.shutdownNow();database?.close();database=null;super.onDestroy()}
 
     companion object{
         private const val CHANNEL_ID="samavod_remote_scan"

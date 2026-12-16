@@ -20,15 +20,26 @@ object BackupScheduler {
     private const val JOB_ID = 73104
     const val DAILY = 24L * 60 * 60 * 1000
     const val WEEKLY = 7L * DAILY
+    const val BACKOFF_INITIAL_MS = 30L * 60 * 1000
 
-    fun setInterval(context: Context, intervalMs: Long): Boolean {
-        val scheduler = context.getSystemService(JobScheduler::class.java) ?: return false
+    // Serializes setInterval() against ensure() (batch 11 task 103): both
+    // read/write the preference and the pending job as a pair, and an
+    // interleaving (app-start ensure() racing a settings change, or a
+    // settings restore racing either) could persist one interval while
+    // JobScheduler holds the other, or let ensure() overwrite a newer
+    // preference with the stale interval it read first. The monitor is
+    // reentrant, so ensure() may call setInterval() while holding it.
+    private val lock = Any()
+
+    fun setInterval(context: Context, intervalMs: Long): Boolean = synchronized(lock) {
+        val scheduler = context.getSystemService(JobScheduler::class.java)
+            ?: return@synchronized false
         val prefs = context.getSharedPreferences("samavod_settings", 0)
         // Schedule/cancel first and persist only on success (commit, not
         // apply): the stored preference must never claim a schedule
         // JobScheduler rejected, nor lose a schedule it accepted to an
         // unflushed apply() when the process dies.
-        return applyScheduledBackupIntervalChange(
+        applyScheduledBackupIntervalChange(
             intervalMs = intervalMs,
             schedule = {
                 val info = JobInfo.Builder(
@@ -37,6 +48,12 @@ object BackupScheduler {
                 )
                     .setPersisted(true)
                     .setRequiresBatteryNotLow(true)
+                    // Explicit retry backoff for jobFinished(wantsReschedule)
+                    // (batch 11 task 102): the platform default starts at
+                    // 30s, which would hammer a failing daily/weekly backup
+                    // in a tight loop; 30min exponential bounds the retry
+                    // rate while still recovering inside the same period.
+                    .setBackoffCriteria(BACKOFF_INITIAL_MS, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
                     .setPeriodic(intervalMs)
                     .build()
                 scheduler.schedule(info) == JobScheduler.RESULT_SUCCESS
@@ -49,23 +66,39 @@ object BackupScheduler {
     /**
      * Reconciles JobScheduler with the stored preference, not just fills a
      * missing job: a disabled preference cancels a leftover pending job, and
-     * a pending job whose interval no longer matches the preference is
-     * rescheduled. This also self-heals the one non-atomic window left in
+     * a pending job whose interval — or whose persisted/battery/backoff/
+     * service spec — no longer matches what [setInterval] would build today
+     * is rescheduled, so a job scheduled by an older build picks up spec
+     * changes (e.g. the explicit retry backoff) instead of keeping the
+     * platform defaults until the user next changes the interval. This also
+     * self-heals the one non-atomic window left in
      * [setInterval] (schedule accepted but preference commit failed, or the
      * reverse), the next time ensure() runs at app start / settings restore.
      */
     fun ensure(context: Context) {
-        val interval = context.getSharedPreferences("samavod_settings", 0)
-            .getLong(PREF_INTERVAL, 0L)
-        val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
-        when (scheduledBackupEnsureAction(
-            prefIntervalMs = interval,
-            pendingIntervalMs = scheduler.getPendingJob(JOB_ID)?.intervalMillis,
-            minPeriodMs = JobInfo.getMinPeriodMillis()
-        )) {
-            ScheduledBackupEnsureAction.NONE -> Unit
-            ScheduledBackupEnsureAction.CANCEL -> scheduler.cancel(JOB_ID)
-            ScheduledBackupEnsureAction.SCHEDULE -> setInterval(context, interval)
+        synchronized(lock) {
+            val interval = context.getSharedPreferences("samavod_settings", 0)
+                .getLong(PREF_INTERVAL, 0L)
+            val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
+            val pending = scheduler.getPendingJob(JOB_ID)
+            when (scheduledBackupEnsureAction(
+                prefIntervalMs = interval,
+                pending = pending?.let {
+                    ScheduledBackupPendingJob(
+                        intervalMs = it.intervalMillis,
+                        isPersisted = it.isPersisted,
+                        requiresBatteryNotLow = it.isRequireBatteryNotLow,
+                        backoffPolicy = it.backoffPolicy,
+                        initialBackoffMs = it.initialBackoffMillis,
+                        serviceClassName = it.service.className
+                    )
+                },
+                minPeriodMs = JobInfo.getMinPeriodMillis()
+            )) {
+                ScheduledBackupEnsureAction.NONE -> Unit
+                ScheduledBackupEnsureAction.CANCEL -> scheduler.cancel(JOB_ID)
+                ScheduledBackupEnsureAction.SCHEDULE -> setInterval(context, interval)
+            }
         }
     }
 }
@@ -93,31 +126,77 @@ internal fun applyScheduledBackupIntervalChange(
 
 internal enum class ScheduledBackupEnsureAction { NONE, SCHEDULE, CANCEL }
 
+/** The pending job's spec as [BackupScheduler.ensure] reconciles it. */
+internal data class ScheduledBackupPendingJob(
+    val intervalMs: Long,
+    val isPersisted: Boolean,
+    val requiresBatteryNotLow: Boolean,
+    val backoffPolicy: Int,
+    val initialBackoffMs: Long,
+    val serviceClassName: String?
+)
+
 /**
  * Reconciliation decision for [BackupScheduler.ensure]. The pending interval
  * is compared against the effective period (JobScheduler clamps periodic
  * intervals to its platform minimum), so a clamped job is not rescheduled —
- * and its period anchor reset — on every app start.
+ * and its period anchor reset — on every app start. The rest of the spec
+ * must match what [BackupScheduler.setInterval] builds today for the same
+ * reason in reverse: a stale-spec job is rescheduled exactly once, after
+ * which it matches and ensure() leaves it (and its anchor) alone.
  */
 internal fun scheduledBackupEnsureAction(
     prefIntervalMs: Long,
-    pendingIntervalMs: Long?,
+    pending: ScheduledBackupPendingJob?,
     minPeriodMs: Long
 ): ScheduledBackupEnsureAction {
     if (prefIntervalMs <= 0L) {
-        return if (pendingIntervalMs != null) {
+        return if (pending != null) {
             ScheduledBackupEnsureAction.CANCEL
         } else {
             ScheduledBackupEnsureAction.NONE
         }
     }
+    if (pending == null) return ScheduledBackupEnsureAction.SCHEDULE
     val effectiveIntervalMs = maxOf(prefIntervalMs, minPeriodMs)
-    return if (pendingIntervalMs == effectiveIntervalMs) {
+    // Full-spec match, not interval alone (batch 11 task 103): a pending
+    // job built by an older build keeps its old spec forever if only the
+    // interval is compared — notably the platform-default 30s backoff
+    // instead of the explicit 30min exponential criteria, a missing
+    // persisted/battery constraint, or a stale service component.
+    val specMatches = pending.intervalMs == effectiveIntervalMs &&
+        pending.isPersisted &&
+        pending.requiresBatteryNotLow &&
+        pending.backoffPolicy == JobInfo.BACKOFF_POLICY_EXPONENTIAL &&
+        pending.initialBackoffMs == BackupScheduler.BACKOFF_INITIAL_MS &&
+        pending.serviceClassName == ScheduledBackupService::class.java.name
+    return if (specMatches) {
         ScheduledBackupEnsureAction.NONE
     } else {
         ScheduledBackupEnsureAction.SCHEDULE
     }
 }
+
+/** Interval-only form kept for the original reconciliation tests. */
+internal fun scheduledBackupEnsureAction(
+    prefIntervalMs: Long,
+    pendingIntervalMs: Long?,
+    minPeriodMs: Long
+): ScheduledBackupEnsureAction =
+    scheduledBackupEnsureAction(
+        prefIntervalMs = prefIntervalMs,
+        pending = pendingIntervalMs?.let {
+            ScheduledBackupPendingJob(
+                intervalMs = it,
+                isPersisted = true,
+                requiresBatteryNotLow = true,
+                backoffPolicy = JobInfo.BACKOFF_POLICY_EXPONENTIAL,
+                initialBackoffMs = BackupScheduler.BACKOFF_INITIAL_MS,
+                serviceClassName = ScheduledBackupService::class.java.name
+            )
+        },
+        minPeriodMs = minPeriodMs
+    )
 
 /**
  * Scheduled-backup file name: the millisecond timestamp alone collides when
@@ -235,6 +314,36 @@ internal fun scheduledBackupWantsReschedule(outcome: ScheduledBackupOutcome): Bo
     outcome == ScheduledBackupOutcome.TRANSIENT_FAILURE
 
 /**
+ * Error-typed classification (batch 11 task 102). The Boolean form above
+ * treated every failure as transient, so a deterministic failure — backup
+ * too large or failing its own integrity preview (IllegalArgumentException
+ * from require), corrupt JSON, a security refusal, an OutOfMemoryError on
+ * the same oversized export — retried with backoff forever instead of
+ * waiting for the next period / a data change. Those are permanent here.
+ * I/O and interruption are transient, and an unrecognized exception stays
+ * transient: retrying an unknown failure is bounded by the backoff, while
+ * silently dropping a recoverable one loses the period's backup. The cause
+ * chain is walked so a wrapped permanent failure is not retried either.
+ */
+internal fun scheduledBackupOutcome(intervalMs: Long, error: Throwable?): ScheduledBackupOutcome {
+    if (intervalMs <= 0L) return ScheduledBackupOutcome.PERMANENT_FAILURE
+    if (error == null) return ScheduledBackupOutcome.SUCCESS
+    var current: Throwable? = error
+    while (current != null) {
+        when (current) {
+            is IllegalArgumentException, is IllegalStateException,
+            is SecurityException, is org.json.JSONException,
+            is VirtualMachineError ->
+                return ScheduledBackupOutcome.PERMANENT_FAILURE
+            is IOException, is InterruptedException ->
+                return ScheduledBackupOutcome.TRANSIENT_FAILURE
+        }
+        current = current.cause
+    }
+    return ScheduledBackupOutcome.TRANSIENT_FAILURE
+}
+
+/**
  * Single-run guard for scheduled backups. Each accepted run ends exactly once: by
  * [stop] when the worker never started, or by the worker's [finish] after cleanup.
  *
@@ -242,6 +351,8 @@ internal fun scheduledBackupWantsReschedule(outcome: ScheduledBackupOutcome): Bo
  * never calls jobFinished: Android forbids it after onStopJob. [finish] therefore reports
  * to [onFinish] only when the run ended on its own.
  */
+internal enum class ScheduledBackupStartResult { ACCEPTED, BUSY, REJECTED }
+
 internal class ScheduledBackupRunCoordinator {
     private val lock = Any()
     private var activeToken = 0L
@@ -258,9 +369,23 @@ internal class ScheduledBackupRunCoordinator {
         taskFactory: (Long) -> Runnable,
         submit: (Runnable) -> Future<*>,
         onFinish: (Boolean) -> Unit
-    ): Boolean {
+    ): Boolean = startWithResult(taskFactory, submit, onFinish) ==
+        ScheduledBackupStartResult.ACCEPTED
+
+    /**
+     * Like [start], but distinguishes a busy guard (another run owns the
+     * backup; this delivery completes) from a rejected submission (executor
+     * failure before any work ran; transient, so the caller can ask
+     * JobScheduler to reschedule instead of silently losing the period —
+     * batch 11 task 102).
+     */
+    fun startWithResult(
+        taskFactory: (Long) -> Runnable,
+        submit: (Runnable) -> Future<*>,
+        onFinish: (Boolean) -> Unit
+    ): ScheduledBackupStartResult {
         synchronized(lock) {
-            if (activeToken != 0L) return false
+            if (activeToken != 0L) return ScheduledBackupStartResult.BUSY
             val token = ++nextToken
             activeToken = token
             started = false
@@ -276,9 +401,9 @@ internal class ScheduledBackupRunCoordinator {
                 started = false
                 finishAction = null
                 AppLog.error("scheduled backup", error)
-                return false
+                return ScheduledBackupStartResult.REJECTED
             }
-            return true
+            return ScheduledBackupStartResult.ACCEPTED
         }
     }
 
@@ -351,14 +476,17 @@ class ScheduledBackupService : JobService() {
         // A second onStartJob must not queue a duplicate backup behind the first.
         // Returning false completes this job immediately (no jobFinished owed);
         // the first run keeps ownership of its own params inside the coordinator.
-        return coordinator.start(
+        // A rejected submission is different (batch 11 task 102): no work ran,
+        // so ask JobScheduler to reschedule with backoff via
+        // jobFinished(params, true) instead of silently losing the period.
+        val startResult = coordinator.startWithResult(
             taskFactory = { token ->
                 Runnable {
                     // If onStopJob claimed this run before the worker began, the
                     // coordinator already finished it exactly once: never start the
                     // backup (and never finish it a second time).
                     if (!coordinator.markStarted(token)) return@Runnable
-                    var failed = false
+                    var failure: Throwable? = null
                     try {
                         val db = ScanDatabase(this)
                         try {
@@ -403,8 +531,14 @@ class ScheduledBackupService : JobService() {
                         } finally {
                             db.close()
                         }
-                    } catch (error: Exception) {
-                        failed = true
+                    } catch (error: Throwable) {
+                        // Throwable, not Exception (batch 11 task 102): an
+                        // Error (e.g. OutOfMemoryError exporting a huge
+                        // library) used to escape with failed=false, so the
+                        // run finished as a success with no reschedule and
+                        // the executor thread died. It is classified by
+                        // scheduledBackupOutcome like any other failure.
+                        failure = error
                         AppLog.error("scheduled backup", error)
                     } finally {
                         // Release the guard only after cleanup; finish() calls jobFinished
@@ -416,7 +550,7 @@ class ScheduledBackupService : JobService() {
                         coordinator.finish(
                             token,
                             scheduledBackupWantsReschedule(
-                                scheduledBackupOutcome(intervalNow, failed)
+                                scheduledBackupOutcome(intervalNow, failure)
                             )
                         )
                     }
@@ -425,6 +559,14 @@ class ScheduledBackupService : JobService() {
             submit = { runnable -> sharedExecutor().submit(runnable) },
             onFinish = { wantsReschedule -> jobFinished(params, wantsReschedule) }
         )
+        return when (startResult) {
+            ScheduledBackupStartResult.ACCEPTED -> true
+            ScheduledBackupStartResult.BUSY -> false
+            ScheduledBackupStartResult.REJECTED -> {
+                jobFinished(params, true)
+                true
+            }
+        }
     }
 
     override fun onStopJob(params: JobParameters): Boolean {
