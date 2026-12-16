@@ -8,9 +8,17 @@ import os
 import sys
 import tempfile
 import unittest
+import urllib.error
 from unittest import mock
 
-from generate_sbom import build_sbom, main, parse_dependencies, query_osv
+import generate_sbom
+from generate_sbom import (
+    OsvQueryError,
+    build_sbom,
+    main,
+    parse_dependencies,
+    query_osv,
+)
 
 SAMPLE = """\
 releaseRuntimeClasspath - Runtime classpath of compilation 'release'.
@@ -350,6 +358,160 @@ class MainMalformedInputTest(unittest.TestCase):
             missing = os.path.join(tmp, "does-not-exist.txt")
             with self.assertRaises(FileNotFoundError):
                 main(["--input", missing])
+
+
+class OsvRetryTest(unittest.TestCase):
+    """Bounded retry / clear timeout for the first OSV query (batch 7/7).
+
+    All openers are fakes and sleep is injected, so no network and no
+    real waiting. Before this change query_osv made exactly one attempt
+    with a hard-coded 60s timeout and let urllib exceptions propagate
+    out of main() as a traceback.
+    """
+
+    COMPONENTS = [("g1", "a", "1.0")]
+
+    def ok_response(self):
+        return io.BytesIO(json.dumps({"results": [{}]}).encode())
+
+    def test_timeout_then_success_retries_with_backoff(self):
+        calls, delays, timeouts = [], [], []
+
+        def flaky(request, timeout):
+            calls.append(request)
+            timeouts.append(timeout)
+            if len(calls) == 1:
+                raise TimeoutError("timed out")
+            return self.ok_response()
+
+        hits = query_osv(self.COMPONENTS, opener=flaky, timeout=7,
+                         sleep=delays.append)
+        self.assertEqual(hits, {})
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(timeouts, [7, 7])
+        self.assertEqual(delays, [1.0])
+        # Each attempt sends a fresh, complete request body.
+        for request in calls:
+            self.assertEqual(len(json.loads(request.data.decode())["queries"]), 1)
+
+    def test_exhausted_retries_raise_clear_bounded_error(self):
+        calls, delays = [], []
+
+        def always_timeout(request, timeout):
+            calls.append(1)
+            raise TimeoutError("timed out")
+
+        with self.assertRaises(OsvQueryError) as ctx:
+            query_osv(self.COMPONENTS, opener=always_timeout, timeout=5,
+                      max_attempts=3, sleep=delays.append)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(delays, [1.0, 2.0])
+        self.assertIn("after 3 attempt(s)", str(ctx.exception))
+        self.assertIn("timeout 5s", str(ctx.exception))
+        self.assertIsInstance(ctx.exception.__cause__, TimeoutError)
+
+    def test_retryable_http_503_then_success(self):
+        calls = []
+
+        def flaky(request, timeout):
+            calls.append(1)
+            if len(calls) == 1:
+                raise urllib.error.HTTPError(
+                    request.full_url, 503, "Service Unavailable", None, None)
+            return self.ok_response()
+
+        self.assertEqual(
+            query_osv(self.COMPONENTS, opener=flaky, sleep=lambda _: None), {})
+        self.assertEqual(len(calls), 2)
+
+    def test_non_retryable_http_400_fails_immediately(self):
+        calls, delays = [], []
+
+        def bad_request(request, timeout):
+            calls.append(1)
+            raise urllib.error.HTTPError(
+                request.full_url, 400, "Bad Request", None, None)
+
+        with self.assertRaises(OsvQueryError) as ctx:
+            query_osv(self.COMPONENTS, opener=bad_request,
+                      sleep=delays.append)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(delays, [])
+        self.assertIn("after 1 attempt(s)", str(ctx.exception))
+
+    def test_malformed_json_is_not_retried(self):
+        calls = []
+
+        def garbage(request, timeout):
+            calls.append(1)
+            return io.BytesIO(b"not json")
+
+        with self.assertRaises(OsvQueryError):
+            query_osv(self.COMPONENTS, opener=garbage, sleep=lambda _: None)
+        self.assertEqual(len(calls), 1)
+
+    def test_url_error_is_retryable_and_attempts_can_be_one(self):
+        calls = []
+
+        def unreachable(request, timeout):
+            calls.append(1)
+            raise urllib.error.URLError("connection refused")
+
+        with self.assertRaises(OsvQueryError):
+            query_osv(self.COMPONENTS, opener=unreachable, max_attempts=1,
+                      sleep=lambda _: None)
+        self.assertEqual(len(calls), 1)
+
+    def test_invalid_timeout_or_attempts_rejected_before_network(self):
+        def forbidden(request, timeout):  # pragma: no cover - must not run
+            raise AssertionError("opener must not be called")
+
+        for kwargs in ({"timeout": 0}, {"timeout": -1}, {"max_attempts": 0}):
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaises(ValueError):
+                    query_osv(self.COMPONENTS, opener=forbidden, **kwargs)
+
+    def test_main_osv_failure_exits_3_without_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            input_path = os.path.join(tmp, "deps.txt")
+            output_path = os.path.join(tmp, "sbom.cdx.json")
+            with open(input_path, "w", encoding="utf-8") as fh:
+                fh.write("+--- g:a:1.0\n")
+            stderr = io.StringIO()
+            failure = OsvQueryError(
+                "OSV query failed after 3 attempt(s) "
+                "(timeout 30s per attempt): timed out")
+            with mock.patch.object(generate_sbom, "query_osv",
+                                   side_effect=failure) as mocked:
+                with contextlib.redirect_stderr(stderr):
+                    code = main(["--input", input_path,
+                                 "--output", output_path, "--osv"])
+            self.assertEqual(code, 3)
+            self.assertIn("error: OSV query failed after 3 attempt(s)",
+                          stderr.getvalue())
+            self.assertNotIn("Traceback", stderr.getvalue())
+            # SBOM is written before the OSV check and survives its failure.
+            with open(output_path, encoding="utf-8") as fh:
+                self.assertEqual(json.load(fh)["components"][0]["name"], "a")
+            mocked.assert_called_once()
+            self.assertEqual(mocked.call_args.kwargs["timeout"], 30.0)
+            self.assertEqual(mocked.call_args.kwargs["max_attempts"], 3)
+
+    def test_main_passes_custom_osv_timeout_and_attempts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            input_path = os.path.join(tmp, "deps.txt")
+            with open(input_path, "w", encoding="utf-8") as fh:
+                fh.write("+--- g:a:1.0\n")
+            with mock.patch.object(generate_sbom, "query_osv",
+                                   return_value={}) as mocked:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        code = main(["--input", input_path, "--osv",
+                                     "--osv-timeout", "9",
+                                     "--osv-attempts", "2"])
+            self.assertEqual(code, 0)
+            self.assertEqual(mocked.call_args.kwargs["timeout"], 9.0)
+            self.assertEqual(mocked.call_args.kwargs["max_attempts"], 2)
 
 
 if __name__ == "__main__":
