@@ -21,7 +21,11 @@ internal class FgsQuotaCounter(
 
     /** Record a finished foreground session. Zero/negative spans are ignored. */
     fun record(startMs: Long, endMs: Long) {
-        if (endMs > startMs) sessions.add(longArrayOf(startMs, endMs))
+        // Ignored spans must not prune either (batch 10 task 6): pruning at a
+        // bogus future endMs would drop real history for a span that was
+        // never recorded.
+        if (endMs <= startMs) return
+        sessions.add(longArrayOf(startMs, endMs))
         prune(endMs)
     }
 
