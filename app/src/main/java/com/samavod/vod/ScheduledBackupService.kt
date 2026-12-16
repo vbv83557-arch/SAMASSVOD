@@ -14,6 +14,7 @@ import org.json.JSONObject
 
 object BackupScheduler {
     const val PREF_INTERVAL = "scheduled_backup_interval"
+    const val PREF_LAST_SUCCESS = "scheduled_backup_last_success_ms"
     private const val JOB_ID = 73104
     const val DAILY = 24L * 60 * 60 * 1000
     const val WEEKLY = 7L * DAILY
@@ -63,19 +64,63 @@ internal fun persistScheduledBackup(
     // Never announce/record success for a truncated destination, even if a custom
     // writer returned without throwing.
     if (!savedFile.isFile || savedFile.length() != bytes.size.toLong()) {
-        throw IOException("Backup file verification failed after write")
+        val failure = IOException("Backup file verification failed after write")
+        // Do not leave the unverified file behind as an unrecorded orphan.
+        if (savedFile.exists() && !savedFile.delete()) {
+            failure.addSuppressed(IOException("Unable to remove unverified backup file"))
+        }
+        throw failure
     }
-    record(
-        ScheduledBackupRecord(
-            id = json.optString("backupId"),
-            createdAt = json.optLong("createdAt"),
-            size = bytes.size.toLong(),
-            sha256 = json.optString("sha256"),
-            destination = savedFile.absolutePath
+    try {
+        record(
+            ScheduledBackupRecord(
+                id = json.optString("backupId"),
+                createdAt = json.optLong("createdAt"),
+                size = bytes.size.toLong(),
+                sha256 = json.optString("sha256"),
+                destination = savedFile.absolutePath
+            )
         )
-    )
+    } catch (failure: Exception) {
+        // History recording failed after promotion: roll the file back so a
+        // complete-but-unrecorded orphan never accumulates on disk. The
+        // failure still propagates, so the run is reported as failed (and a
+        // reschedule can retry the whole backup) instead of silently keeping
+        // a snapshot no history entry points at.
+        if (!savedFile.delete()) {
+            failure.addSuppressed(IOException("Unable to remove unrecorded backup file"))
+        }
+        throw failure
+    }
     return savedFile
 }
+
+/**
+ * Period idempotency for scheduled backups: a redelivered/rescheduled job for a
+ * period that already produced a recorded backup must not create a second one.
+ * JobParameters carries no period identity and JobScheduler's anchor is the
+ * schedule time, not the epoch, so the period is approximated from the last
+ * recorded success: another run starting less than half an interval after it
+ * belongs to the same period (backoff redelivery is minutes, not half a
+ * day/week), while the next legitimate period starts a full interval after
+ * the previous window. A backwards clock (now before the last success) never
+ * suppresses a run.
+ */
+internal fun isScheduledBackupPeriodAlreadyDone(
+    lastSuccessMs: Long,
+    nowMs: Long,
+    intervalMs: Long
+): Boolean =
+    intervalMs > 0L && lastSuccessMs > 0L && nowMs >= lastSuccessMs &&
+        nowMs - lastSuccessMs < intervalMs / 2
+
+/**
+ * onStopJob reschedule decision: only a run that was actually stopped, for a
+ * still-enabled schedule, asks JobScheduler to retry. An idle/already-finished
+ * stop or a disabled interval must not manufacture a spurious redelivery.
+ */
+internal fun scheduledBackupStopWantsReschedule(wasRunning: Boolean, intervalMs: Long): Boolean =
+    wasRunning && intervalMs > 0L
 
 /**
  * Single-run guard for scheduled backups. Each accepted run ends exactly once: by
@@ -174,8 +219,17 @@ class ScheduledBackupService : JobService() {
     private val coordinator = ScheduledBackupRunCoordinator()
 
     override fun onStartJob(params: JobParameters): Boolean {
-        val interval = getSharedPreferences("samavod_settings", 0).getLong(BackupScheduler.PREF_INTERVAL, 0L)
+        val prefs = getSharedPreferences("samavod_settings", 0)
+        val interval = prefs.getLong(BackupScheduler.PREF_INTERVAL, 0L)
         if (interval <= 0L) return false
+        // Period idempotency: a redelivery for a period that already recorded
+        // a backup completes immediately instead of duplicating it.
+        if (isScheduledBackupPeriodAlreadyDone(
+                prefs.getLong(BackupScheduler.PREF_LAST_SUCCESS, 0L),
+                System.currentTimeMillis(),
+                interval
+            )
+        ) return false
         // A second onStartJob must not queue a duplicate backup behind the first.
         // Returning false completes this job immediately (no jobFinished owed);
         // the first run keeps ownership of its own params inside the coordinator.
@@ -202,6 +256,23 @@ class ScheduledBackupService : JobService() {
                                     record.id, record.createdAt, record.size, record.sha256,
                                     record.destination, "Scheduled"
                                 )
+                                // Mark the period done durably (commit, not apply)
+                                // so a redelivery after process death is deduped.
+                                // A failed commit must not throw here: the history
+                                // row exists, and throwing would roll back the
+                                // recorded file in persistScheduledBackup.
+                                if (!prefs.edit()
+                                        .putLong(
+                                            BackupScheduler.PREF_LAST_SUCCESS,
+                                            System.currentTimeMillis()
+                                        )
+                                        .commit()
+                                ) {
+                                    AppLog.error(
+                                        "scheduled backup",
+                                        IOException("Unable to persist last-success marker")
+                                    )
+                                }
                             }
                             AppLog.info("scheduled backup", "Saved verified snapshot (${saved.length()} bytes)")
                         } finally {
@@ -223,9 +294,13 @@ class ScheduledBackupService : JobService() {
     override fun onStopJob(params: JobParameters): Boolean {
         // Before worker start: releases the guard here. While running: only interrupts; the
         // worker's finally releases the guard. Neither path calls jobFinished, because Android
-        // forbids jobFinished after onStopJob. Returning true asks for a reschedule.
-        coordinator.stop()
-        return true
+        // forbids jobFinished after onStopJob. Reschedule is requested only when a run was
+        // actually stopped and the schedule is still enabled; an idle stop or a disabled
+        // interval returns false instead of manufacturing a spurious redelivery.
+        val wasRunning = coordinator.stop()
+        val interval = getSharedPreferences("samavod_settings", 0)
+            .getLong(BackupScheduler.PREF_INTERVAL, 0L)
+        return scheduledBackupStopWantsReschedule(wasRunning, interval)
     }
 
     override fun onDestroy() {
