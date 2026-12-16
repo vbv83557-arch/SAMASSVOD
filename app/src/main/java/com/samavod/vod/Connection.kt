@@ -33,6 +33,31 @@ object Connection {
     internal fun requireSecureUrl(value:String){
         require(isSecureUrl(value)){ "OpenList connections must use HTTPS. HTTP is allowed only for localhost." }
     }
+
+    /** True only for plain-HTTP loopback URLs (localhost / 127.0.0.1). */
+    internal fun isLoopbackHttpUrl(value:String):Boolean=try{
+        val url=URL(value.trim())
+        val host=url.host.trim('[',']')
+        url.protocol.equals("http",true) && (host.equals("localhost",true)||host=="127.0.0.1")
+    }catch(_:Exception){false}
+
+    /**
+     * Download targets: HTTPS is always allowed. Plain-HTTP loopback is allowed
+     * only when the configured base itself is a loopback HTTP endpoint, so a
+     * remote (HTTPS) account can never be redirected/downgraded to a local
+     * plaintext service. Remote HTTP is always rejected.
+     */
+    internal fun isSecureDownloadUrl(baseUrl:String,target:String):Boolean=try{
+        val url=URL(target.trim())
+        url.protocol.equals("https",true) ||
+            (isLoopbackHttpUrl(target) && isLoopbackHttpUrl(baseUrl))
+    }catch(_:Exception){false}
+
+    internal fun requireSecureDownloadUrl(baseUrl:String,target:String){
+        require(isSecureDownloadUrl(baseUrl,target)){
+            "Downloads must use HTTPS. HTTP localhost is allowed only when the configured server is itself localhost."
+        }
+    }
     /** True only when [target] has the same scheme, host and port as [baseUrl]. The OpenList token must never be sent anywhere else. */
     internal fun sameOrigin(baseUrl:String,target:String):Boolean=try{
         val a=URL(baseUrl.trim());val b=URL(target.trim())
@@ -107,7 +132,7 @@ object Connection {
     /** Redirects are followed manually so credentials stay on the OpenList origin; cancellation closes the active socket. */
     fun download(config:ConnectionConfig,source:String,destination:java.io.OutputStream,cancellation:RequestCancellation?=null){
         requireSecureUrl(config.baseUrl)
-        requireSecureUrl(source)
+        requireSecureDownloadUrl(config.baseUrl,source)
         var target=source;var hops=0
         while(true){
             cancellation?.throwIfCancelled()
@@ -122,7 +147,7 @@ object Connection {
                     val next=conn.getHeaderField("Location")?:throw IllegalStateException("HTTP $code without Location")
                     if(++hops>5)throw IllegalStateException("Too many redirects")
                     target=URL(URL(target),next).toString()
-                    requireSecureUrl(target)
+                    requireSecureDownloadUrl(config.baseUrl,target)
                     continue
                 }
                 if(code !in 200..299)throw IllegalStateException("HTTP $code")
