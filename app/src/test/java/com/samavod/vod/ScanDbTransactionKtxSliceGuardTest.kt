@@ -19,10 +19,13 @@ import java.io.File
  * exclusive transaction, marks it successful only when the body returns
  * normally, and always ends it, so rollback on exception is unchanged.
  * No converted body contains a non-local return. Counts below reflect
- * all slices together (HANA-119/PR #320 converted the six throwing
- * sites, and HANA-127 converted newTask and replaceBackupCollections);
- * only the nested restoreSnapshotReplacing/restoreSnapshot pair from
- * HANA-116 remains manual, deliberately untouched until its own slice.
+ * the slices merged on main plus HANA-129 (the nested
+ * restoreSnapshotReplacing/restoreSnapshot pair converted together as
+ * the final slice, per the HANA-122 design). This branch is built over
+ * main before PR #322 (HANA-127: newTask and replaceBackupCollections)
+ * merges, so those two sites are still manual here; once #322 and this
+ * slice are both merged the closure counts are 20 converted and 0
+ * manual, and the guard counts must be updated to that closure.
  */
 class ScanDbTransactionKtxSliceGuardTest {
 
@@ -40,7 +43,8 @@ class ScanDbTransactionKtxSliceGuardTest {
         val db = source()
         assertTrue(db.contains("import androidx.core.database.sqlite.transaction"))
         // 10 from this slice + 6 from the HANA-119 second slice (PR #320)
-        // + 2 from the HANA-127 sensitive slice.
+        // + 2 from the HANA-129 nested restore pair. Closure after PR #322
+        // (HANA-127) also merges: 20.
         assertEquals(18, Regex("""\.transaction\{""").findAll(db).count())
         for (marker in listOf(
             "fun recoverInterruptedScans(){\n        val db=writableDatabase\n        db.transaction{",
@@ -62,17 +66,24 @@ class ScanDbTransactionKtxSliceGuardTest {
     fun remainingManualSitesStayUntouched() {
         val db = source()
         // 20 manual sites originally; 10 converted here, the six
-        // throwing sites in HANA-119 (PR #320), and newTask plus
-        // replaceBackupCollections in HANA-127, so only the nested
-        // restoreSnapshotReplacing/restoreSnapshot pair remains manual.
+        // throwing sites in HANA-119 (PR #320), and the nested restore
+        // pair in HANA-129, so only newTask and replaceBackupCollections
+        // (PR #322, not yet merged into this branch's base) remain manual.
+        // Closure after #322 merges: 0 of each.
         assertEquals(2, Regex("""beginTransaction""").findAll(db).count())
         assertEquals(2, Regex("""setTransactionSuccessful""").findAll(db).count())
         assertEquals(2, Regex("""endTransaction""").findAll(db).count())
         for (marker in listOf(
-            "fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        db.beginTransaction()",
-            "fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf(\"device\",\"accounts\",\"cloud\",\"favorites\",\"paths\",\"saved\",\"scan\")):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        fun included(group:String)=group in groups\n        db.beginTransaction()"
+            "database.beginTransaction();try{val now=System.currentTimeMillis();val id=database.insert(\"operation_queue\"",
+            "fun replaceBackupCollections(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        db.beginTransaction()",
+            // HANA-129: the nested pair returns the transaction lambda
+            // value; no return inside either lambda.
+            "fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        return db.transaction{",
+            "            restoreSnapshot(root,groups)\n        }\n    }\n    fun restoreSnapshot(",
+            "fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf(\"device\",\"accounts\",\"cloud\",\"favorites\",\"paths\",\"saved\",\"scan\")):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        fun included(group:String)=group in groups\n        return db.transaction{",
+            "            insertedAccountIds\n        }\n    }"
         )) {
-            assertTrue("untouched site changed: $marker", db.contains(marker))
+            assertTrue("site marker changed: $marker", db.contains(marker))
         }
     }
 }
