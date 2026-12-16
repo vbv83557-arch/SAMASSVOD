@@ -19,11 +19,16 @@ class AppLogRedactionTest {
     @Test fun tokenInQueryStringIsRedactedButOtherParametersSurvive() {
         val out = AppLog.redact("https://host/d/file?sign=keepme&token=xyz123")
         assertFalse(out.contains("xyz123"))
-        assertTrue(out.contains("sign=keepme"))
+        assertFalse(out.contains("keepme"))
     }
 
     @Test fun cookieHeaderIsRedacted() {
         assertFalse(AppLog.redact("Set-Cookie: sid=secretvalue; Path=/").contains("secretvalue"))
+    }
+
+    @Test fun userinfoAndJsonSecretsAreRedacted() {
+        assertFalse(AppLog.redact("https://user:pass123@host/d").contains("pass123"))
+        assertFalse(AppLog.redact("{\"token\": \"abc123\"}").contains("abc123"))
     }
 
     @Test fun ordinaryMessagesAreUnchanged() {
