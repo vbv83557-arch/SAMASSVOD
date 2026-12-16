@@ -133,7 +133,48 @@ object Connection {
         }
     }
 
-    /** Upload redirects are rejected: an InputStream cannot safely be replayed and credentials must not be forwarded. */
+    /** Upload response bodies are capped at this many characters; see [readUploadResponse]. */
+    internal const val UPLOAD_RESPONSE_MAX_CHARS:Int=16384
+
+    /** An upload response body plus whether it was cut at [UPLOAD_RESPONSE_MAX_CHARS]. */
+    internal data class UploadResponseBody(val text:String,val truncated:Boolean)
+
+    /**
+     * Reads at most [maxChars] characters and reports truncation explicitly instead of
+     * silently returning a partial body that looks complete. One extra character is
+     * probed past the cap so a body of exactly [maxChars] is not misreported.
+     */
+    internal fun readUploadResponse(reader:java.io.Reader,maxChars:Int=UPLOAD_RESPONSE_MAX_CHARS,cancellation:RequestCancellation?=null):UploadResponseBody{
+        require(maxChars>0){"maxChars must be positive, was $maxChars"}
+        val result=StringBuilder();val chars=CharArray(4096)
+        while(result.length<maxChars){
+            cancellation?.throwIfCancelled()
+            val read=reader.read(chars,0,minOf(chars.size,maxChars-result.length))
+            if(read<0)return UploadResponseBody(result.toString(),false)
+            result.append(chars,0,read)
+        }
+        cancellation?.throwIfCancelled()
+        return UploadResponseBody(result.toString(),reader.read()>=0)
+    }
+
+    /**
+     * Error message for a failed upload. When the body was truncated the message says
+     * so, so the excerpt is never mistaken for the server's complete error text.
+     */
+    internal fun formatUploadError(code:Int,body:UploadResponseBody,maxChars:Int=UPLOAD_RESPONSE_MAX_CHARS):String{
+        val excerpt=body.text.take(250)
+        return if(body.truncated)
+            "HTTP $code: $excerpt [response body truncated at $maxChars characters; error excerpt may be incomplete]"
+        else
+            "HTTP $code: $excerpt"
+    }
+
+    /**
+     * Upload redirects are rejected: an InputStream cannot safely be replayed and credentials must not be forwarded.
+     * On success the returned body is unchanged from before (capped at
+     * [UPLOAD_RESPONSE_MAX_CHARS] characters, no marker appended, so JSON parsing of a
+     * normal response is unaffected); truncation is surfaced in the error message on failure.
+     */
     fun upload(config:ConnectionConfig,path:String,input:java.io.InputStream,length:Long,mime:String="application/octet-stream",cancellation:RequestCancellation?=null):String{
         requireSecureUrl(config.baseUrl)
         cancellation?.throwIfCancelled()
@@ -156,13 +197,11 @@ object Connection {
             cancellation?.throwIfCancelled()
             val code=conn.responseCode
             val body=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{reader->
-                val chars=CharArray(4096);val result=StringBuilder()
-                while(true){cancellation?.throwIfCancelled();val read=reader.read(chars);if(read<0)break;result.append(chars,0,read);if(result.length>16384)break}
-                result.toString()
-            }.orEmpty()
+                readUploadResponse(reader,cancellation=cancellation)
+            }?:UploadResponseBody("",false)
             cancellation?.throwIfCancelled()
-            if(code !in 200..299)throw IllegalStateException("HTTP $code: ${body.take(250)}")
-            return body
+            if(code !in 200..299)throw IllegalStateException(formatUploadError(code,body))
+            return body.text
         }finally{cancellation?.detach(conn);conn.disconnect()}
     }
 }
