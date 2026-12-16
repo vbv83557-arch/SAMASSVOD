@@ -12,7 +12,10 @@ import java.io.File
  * [OperationNotifications] and [RemoteScanService] were dead branches
  * (Lint ObsoleteSdkInt); the seven palette colors and the `cairo_font`
  * string were verified unreferenced (Lint UnusedResources) and removed.
- * This test reads the shipped files so neither can silently return.
+ * HANA-124 removed the last ObsoleteSdkInt outside MainActivity: the
+ * adaptive icon moved from mipmap-anydpi-v26 to mipmap-anydpi, since
+ * minSdk 26 makes the v26 qualifier redundant. This test reads the
+ * shipped files so none of these can silently return.
  */
 class LintCleanupGuardTest {
 
@@ -53,6 +56,24 @@ class LintCleanupGuardTest {
             "surface_secondary", "teal", "text_secondary"
         )) {
             assertFalse("unused color $removed returned", colors.contains("name=\"$removed\""))
+        }
+    }
+
+    @Test
+    fun adaptiveIconHasNoObsoleteV26Qualifier() {
+        val icon = repoFile(
+            "app/src/main/res/mipmap-anydpi/ic_launcher.xml"
+        ).readText()
+        assertTrue(icon.contains("<adaptive-icon"))
+        assertTrue(icon.contains("@drawable/ic_samavod_foreground"))
+        for (candidate in listOf(
+            File("app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"),
+            File("src/main/res/mipmap-anydpi-v26/ic_launcher.xml")
+        )) {
+            assertFalse(
+                "obsolete v26 icon qualifier returned: $candidate",
+                candidate.isFile
+            )
         }
     }
 }
