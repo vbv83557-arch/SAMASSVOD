@@ -22,8 +22,15 @@ python3 tools/sbom/generate_sbom.py --input /tmp/deps.txt \
 ```
 
 Exit codes: `0` ok, `1` nothing parsed (wrong input), `2` OSV hits with
-`--fail-on-vuln`. The SBOM contains no timestamps, so identical trees
-produce byte-identical output.
+`--fail-on-vuln`, `3` the OSV check itself failed (the SBOM is still
+written; only the vulnerability lookup did not complete). The SBOM
+contains no timestamps, so identical trees produce byte-identical output.
+
+The OSV request is bounded: `--osv-timeout` seconds per attempt
+(default 30) and `--osv-attempts` total attempts (default 3), retrying
+only transient failures (timeout, connection error, HTTP 429/5xx) with
+1s/2s backoff. A non-retryable failure (e.g. HTTP 400, malformed JSON)
+fails immediately with a one-line `error:` message, not a traceback.
 
 ## Tests
 
