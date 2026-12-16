@@ -123,6 +123,31 @@ internal fun scheduledBackupStopWantsReschedule(wasRunning: Boolean, intervalMs:
     wasRunning && intervalMs > 0L
 
 /**
+ * How a scheduled-backup run ended, for the jobFinished wantsReschedule
+ * decision (batch 8 task 2). A transient failure must not wait silently for
+ * the next periodic window: it asks JobScheduler to reschedule with backoff.
+ * A disabled interval is permanent: the user turned scheduled backups off, so
+ * no reschedule is requested. Success never reschedules; the periodic job
+ * itself carries the next run.
+ */
+internal enum class ScheduledBackupOutcome { SUCCESS, TRANSIENT_FAILURE, PERMANENT_FAILURE }
+
+/**
+ * Classify a finished run. [intervalMs] is re-read at finish time, so a
+ * failure after the user disabled the interval mid-run is permanent, not a
+ * reason to keep retrying a backup that is no longer wanted.
+ */
+internal fun scheduledBackupOutcome(intervalMs: Long, failed: Boolean): ScheduledBackupOutcome =
+    when {
+        intervalMs <= 0L -> ScheduledBackupOutcome.PERMANENT_FAILURE
+        failed -> ScheduledBackupOutcome.TRANSIENT_FAILURE
+        else -> ScheduledBackupOutcome.SUCCESS
+    }
+
+internal fun scheduledBackupWantsReschedule(outcome: ScheduledBackupOutcome): Boolean =
+    outcome == ScheduledBackupOutcome.TRANSIENT_FAILURE
+
+/**
  * Single-run guard for scheduled backups. Each accepted run ends exactly once: by
  * [stop] when the worker never started, or by the worker's [finish] after cleanup.
  *
@@ -137,7 +162,7 @@ internal class ScheduledBackupRunCoordinator {
     private var started = false
     private var stopped = false
     private var future: Future<*>? = null
-    private var finishAction: (() -> Unit)? = null
+    private var finishAction: ((Boolean) -> Unit)? = null
 
     val isBusy: Boolean
         get() = synchronized(lock) { activeToken != 0L }
@@ -145,7 +170,7 @@ internal class ScheduledBackupRunCoordinator {
     fun start(
         taskFactory: (Long) -> Runnable,
         submit: (Runnable) -> Future<*>,
-        onFinish: () -> Unit
+        onFinish: (Boolean) -> Unit
     ): Boolean {
         synchronized(lock) {
             if (activeToken != 0L) return false
@@ -179,8 +204,8 @@ internal class ScheduledBackupRunCoordinator {
         }
     }
 
-    fun finish(token: Long) {
-        var action: (() -> Unit)? = null
+    fun finish(token: Long, wantsReschedule: Boolean = false) {
+        var action: ((Boolean) -> Unit)? = null
         synchronized(lock) {
             if (token != activeToken) return
             activeToken = 0L
@@ -191,7 +216,7 @@ internal class ScheduledBackupRunCoordinator {
             finishAction = null
             stopped = false
         }
-        action?.invoke()
+        action?.invoke(wantsReschedule)
     }
 
     fun stop(): Boolean {
@@ -221,6 +246,8 @@ class ScheduledBackupService : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val prefs = getSharedPreferences("samavod_settings", 0)
         val interval = prefs.getLong(BackupScheduler.PREF_INTERVAL, 0L)
+        // Permanent: scheduled backups are disabled. Returning false completes
+        // this run with no jobFinished owed and no reschedule requested.
         if (interval <= 0L) return false
         // Period idempotency: a redelivery for a period that already recorded
         // a backup completes immediately instead of duplicating it.
@@ -240,6 +267,7 @@ class ScheduledBackupService : JobService() {
                     // coordinator already finished it exactly once: never start the
                     // backup (and never finish it a second time).
                     if (!coordinator.markStarted(token)) return@Runnable
+                    var failed = false
                     try {
                         val db = ScanDatabase(this)
                         try {
@@ -279,15 +307,26 @@ class ScheduledBackupService : JobService() {
                             db.close()
                         }
                     } catch (error: Exception) {
+                        failed = true
                         AppLog.error("scheduled backup", error)
                     } finally {
-                        // Release the guard only after cleanup; finish() calls jobFinished once.
-                        coordinator.finish(token)
+                        // Release the guard only after cleanup; finish() calls jobFinished
+                        // once. A transient failure asks for a backoff reschedule instead
+                        // of waiting silently for the next period; a disabled interval
+                        // (re-read now, it may have changed mid-run) never does.
+                        val intervalNow = getSharedPreferences("samavod_settings", 0)
+                            .getLong(BackupScheduler.PREF_INTERVAL, 0L)
+                        coordinator.finish(
+                            token,
+                            scheduledBackupWantsReschedule(
+                                scheduledBackupOutcome(intervalNow, failed)
+                            )
+                        )
                     }
                 }
             },
             submit = { runnable -> executor.submit(runnable) },
-            onFinish = { jobFinished(params, false) }
+            onFinish = { wantsReschedule -> jobFinished(params, wantsReschedule) }
         )
     }
 
