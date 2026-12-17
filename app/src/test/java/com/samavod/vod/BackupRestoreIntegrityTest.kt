@@ -435,6 +435,35 @@ class BackupRestoreIntegrityTest {
     }
 
     @Test
+    fun restoredRulesWithCollidingNamesAreMadeDistinguishableKeepingIds() {
+        val db = ScanDatabase(context)
+        database = db
+        fun ruleJson(id: Long, name: String) = JSONObject().put("id", id).put("name", name)
+            .put("extension", "mkv").put("contains", "").put("target", "/new")
+            .put("move", false).put("enabled", true)
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray()
+                .put(ruleJson(41L, "أفلام"))
+                .put(ruleJson(42L, "افلام"))
+                .put(ruleJson(43L, "مسلسلات")),
+        )
+
+        db.replaceBackupCollections(incoming, setOf("saved"))
+
+        val byId = db.automationRules().associateBy { it.id }
+        assertEquals("أفلام", byId.getValue(41L).name)
+        assertEquals("افلام 2", byId.getValue(42L).name)
+        assertEquals("مسلسلات", byId.getValue(43L).name)
+
+        // The snapshot restore path applies the same guard.
+        db.restoreSnapshotReplacing(incoming, setOf("saved"))
+        val again = db.automationRules().associateBy { it.id }
+        assertEquals("أفلام", again.getValue(41L).name)
+        assertEquals("افلام 2", again.getValue(42L).name)
+    }
+
+    @Test
     fun failedIncrementalSavedRestoreRollsBackPreviousRulesAndItemResults() {
         val db = ScanDatabase(context)
         database = db
@@ -924,6 +953,65 @@ class BackupRestoreIntegrityTest {
                 cursor.getString(6).orEmpty(),
             )
         }
+
+    @Test
+    fun restoredInvalidRuleIsDisabledInsteadOfSilentlyMatchingNothing() {
+        val db = ScanDatabase(context)
+        database = db
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray()
+                .put(JSONObject().put("name", "Valid").put("extension", "mkv")
+                    .put("target", "/Archive").put("enabled", true))
+                // No real condition: would restore enabled yet match
+                // nothing on every run.
+                .put(JSONObject().put("name", "Dead").put("extension", "")
+                    .put("target", "/Archive").put("enabled", true))
+                .put(JSONObject().put("name", "Padded").put("extension", "mkv")
+                    .put("target", "/Archive ").put("enabled", true)),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val byName = db.automationRules().associateBy { it.name }
+        assertTrue(byName.getValue("Valid").enabled)
+        assertFalse(byName.getValue("Dead").enabled)
+        assertFalse(byName.getValue("Padded").enabled)
+    }
+
+    @Test
+    fun restoredDuplicateOrNonPositiveRuleIdsDoNotRollBackRestore() {
+        val db = ScanDatabase(context)
+        database = db
+        fun ruleJson(id: Long?, name: String): JSONObject {
+            val json = JSONObject().put("name", name).put("extension", "mkv")
+                .put("target", "/Archive").put("enabled", true)
+            if (id != null) json.put("id", id)
+            return json
+        }
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray()
+                .put(ruleJson(41L, "First"))
+                .put(ruleJson(41L, "Duplicate"))
+                .put(ruleJson(0L, "Zero"))
+                .put(ruleJson(-7L, "Negative"))
+                .put(ruleJson(null, "Missing"))
+                .put(ruleJson(42L, "Later")),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val rules = db.automationRules()
+        assertEquals(6, rules.size)
+        // First positive ids keep their identity; every other rule gets
+        // a distinct positive id above the reserved ones.
+        assertEquals(41L, rules.first { it.name == "First" }.id)
+        assertEquals(42L, rules.first { it.name == "Later" }.id)
+        assertEquals(6, rules.map { it.id }.toSet().size)
+        assertTrue(rules.all { it.id > 0L })
+        assertTrue(rules.filter { it.name !in setOf("First", "Later") }.all { it.id > 42L })
+
+        // The snapshot restore path applies the same guard.
+        db.restoreSnapshotReplacing(incoming, setOf("saved"))
+        assertEquals(6, db.automationRules().map { it.id }.toSet().size)
+    }
 
     private fun replaceChecksum(json: JSONObject) {
         json.remove("sha256")

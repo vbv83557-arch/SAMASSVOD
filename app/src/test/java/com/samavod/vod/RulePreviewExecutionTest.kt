@@ -52,4 +52,28 @@ class RulePreviewExecutionTest {
         assertTrue(conflicts.contains("/media/existing.mkv — already exists"))
         assertTrue(conflicts.contains("/media/duplicate.mkv — duplicate selection"))
     }
+
+    @Test
+    fun previewPagingCompletesWhenClaimedTotalIsCovered() {
+        assertEquals(RulePreviewPaging.Decision.COMPLETE, RulePreviewPaging.afterPage(1, 0, 0))
+        assertEquals(RulePreviewPaging.Decision.COMPLETE, RulePreviewPaging.afterPage(1, 200, 200))
+        assertEquals(RulePreviewPaging.Decision.COMPLETE, RulePreviewPaging.afterPage(3, 450, 50))
+        assertEquals(RulePreviewPaging.Decision.CONTINUE, RulePreviewPaging.afterPage(1, 450, 200))
+        assertEquals(RulePreviewPaging.Decision.CONTINUE, RulePreviewPaging.afterPage(2, 450, 200))
+    }
+
+    @Test
+    fun previewPagingFailsFastOnRepeatedOrEmptyPage() {
+        // Server claims 450 but page 2 repeats page 1: no new items.
+        assertEquals(RulePreviewPaging.Decision.NO_PROGRESS, RulePreviewPaging.afterPage(2, 450, 0))
+        assertTrue(RulePreviewPaging.failureMessage(true, RulePreviewPaging.Decision.NO_PROGRESS).contains("المعاينة"))
+        assertTrue(RulePreviewPaging.failureMessage(false, RulePreviewPaging.Decision.NO_PROGRESS).contains("partial"))
+    }
+
+    @Test
+    fun previewPagingCapsAtMaxPagesWithBilingualMessage() {
+        assertEquals(RulePreviewPaging.Decision.TOO_LARGE, RulePreviewPaging.afterPage(1000, 500_000, 200))
+        assertTrue(RulePreviewPaging.failureMessage(true, RulePreviewPaging.Decision.TOO_LARGE).contains("بأمان"))
+        assertEquals("", RulePreviewPaging.failureMessage(true, RulePreviewPaging.Decision.CONTINUE))
+    }
 }
