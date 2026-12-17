@@ -6,6 +6,8 @@ class FileClipboard(private val db:ScanDatabase){
     fun put(account:String,path:String,items:List<RemoteEntry>,cut:Boolean){require(items.isNotEmpty()){"Select at least one file or folder"};db.saveClipboard(account,path,if(cut)"MOVE" else "COPY",items)}
     fun clear()=db.clearClipboard()
     fun removePaths(paths:Set<String>){val snapshot=db.clipboard()?:return;val done=paths.map{ClipboardPolicy.normalizePath(it)}.toSet();val remaining=snapshot.items.filter{it.path !in done};if(remaining.isEmpty())db.clearClipboard()else db.saveClipboard(snapshot.sourceAccount,snapshot.sourcePath,snapshot.operation,remaining)}
+    fun validateTarget(snapshot:ClipboardSnapshot,targetAccount:String,targetPath:String,arabic:Boolean=false):String?=
+        validateTargetSnapshot(snapshot,targetAccount,targetPath,arabic)
     companion object{
     internal fun validateTargetSnapshot(snapshot:ClipboardSnapshot,targetAccount:String,targetPath:String,arabic:Boolean=false):String?=
         validateTarget(snapshot,targetAccount,targetPath,arabic)
