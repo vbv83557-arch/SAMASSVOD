@@ -101,7 +101,7 @@ jobs:
 
       - name: Upload debug APK and test reports
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # actions/upload-artifact v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact v7.0.2
         with:
           name: samavod-debug-${{ github.sha }}
           path: |
@@ -193,7 +193,7 @@ jobs:
 
       - name: Upload signed release APK
         if: steps.prepare.outputs.enabled == 'true'
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # actions/upload-artifact v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact v7.0.2
         with:
           name: samavod-release-${{ github.sha }}
           path: app/build/outputs/apk/release/*.apk
