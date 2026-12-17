@@ -86,8 +86,16 @@ internal object BackupHistoryPolicy {
                     it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F'
                 } && cleanSha.isNotEmpty()
             ) cleanSha.lowercase() else cleanSha,
-            destination = AppLog.redact(destination).trim()
-                .replace('|', '/'),
+            // A local file path is not a secret: redacting it could
+            // mangle the timestamped Pre-Restore filename (a 13-digit
+            // millis stamp can look like a card number) and orphan
+            // the rollback file. Only URL destinations can carry a
+            // signed query worth redacting.
+            destination = if ("://" in destination) {
+                AppLog.redact(destination).trim().replace('|', '/')
+            } else {
+                pipeSafe(destination)
+            },
             status = canonicalStatus(status)
         )
     }

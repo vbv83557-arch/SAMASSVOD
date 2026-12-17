@@ -65,7 +65,7 @@ class RestoreSnapshotDeviceCompiledInsertTest {
         )
         db.restoreSnapshot(root, setOf("device"))
         assertEquals(
-            listOf(listOf("a2.mp4", "content://a", "20", "application/octet-stream", "222", "")),
+            listOf(listOf("a2.mp4", "content://a", "20", "video/*", "222", "")),
             rows(db, "SELECT name,uri,size,mime,modified,hash FROM media ORDER BY uri"),
         )
         val scanned = rows(db, "SELECT scanned FROM media").single().single().toLong()
