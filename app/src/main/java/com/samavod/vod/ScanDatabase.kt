@@ -198,13 +198,13 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         }
         if(tableExists("recent_files")){
             val cols=columns("recent_files");val hasLabel="label" in cols;val hasKind="kind" in cols
-            data class Row(val account:String,val path:String,val opened:Long,val label:String,val kind:String)
-            val rows=mutableListOf<Row>()
-            db.rawQuery("SELECT account_url,path,opened${if(hasLabel)",label" else ""}${if(hasKind)",kind" else ""} FROM recent_files ORDER BY id",null).use{while(it.moveToNext()){var i=3;rows+=Row(it.getString(0).orEmpty(),it.getString(1).orEmpty(),it.getLong(2),if(hasLabel)it.getString(i++).orEmpty() else "",if(hasKind)it.getString(i).orEmpty() else "")}}
+            data class RecentRow(val account:String,val path:String,val opened:Long,val label:String,val kind:String)
+            val rows=mutableListOf<RecentRow>()
+            db.rawQuery("SELECT account_url,path,opened${if(hasLabel)",label" else ""}${if(hasKind)",kind" else ""} FROM recent_files ORDER BY id",null).use{while(it.moveToNext()){var i=3;rows+=RecentRow(it.getString(0).orEmpty(),it.getString(1).orEmpty(),it.getLong(2),if(hasLabel)it.getString(i++).orEmpty() else "",if(hasKind)it.getString(i).orEmpty() else "")}}
             val merged=rows.groupBy{normalizedAccount(it.account) to normalizedEntryPath(it.path)}.map{(identity,group)->
                 val latest=group.maxByOrNull{it.opened}!!
                 val byNewest=group.sortedByDescending{it.opened}
-                Row(identity.first,identity.second,latest.opened,
+                RecentRow(identity.first,identity.second,latest.opened,
                     recentFileLabel(latest.label,byNewest.firstOrNull{it.label.isNotBlank()}?.label.orEmpty(),identity.second),
                     recentFileKind(latest.kind,byNewest.firstOrNull{it.kind.isNotBlank()}?.kind.orEmpty()))
             }
