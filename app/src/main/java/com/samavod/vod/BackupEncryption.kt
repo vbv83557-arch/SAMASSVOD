@@ -27,10 +27,18 @@ internal object BackupEncryption {
     private const val NONCE_BYTES = 12
     private const val TAG_BITS = 128
 
-    fun isEncrypted(raw: String): Boolean = try {
-        JSONObject(raw).optString("format") == FORMAT
-    } catch (_: Exception) {
-        false
+    fun isEncrypted(raw: String): Boolean {
+        // Fast negative for plain backups, which can be tens of megabytes: the
+        // format value can only equal FORMAT if the literal text appears, or if
+        // a \u escape builds some of its letters (no other JSON escape yields a
+        // letter of FORMAT). With neither present the parse below could only
+        // return false, so skip building the whole JSON tree. Any doubt parses.
+        if (!raw.contains(FORMAT) && !raw.contains("\\u")) return false
+        return try {
+            JSONObject(raw).optString("format") == FORMAT
+        } catch (_: Exception) {
+            false
+        }
     }
 
     fun encrypt(plainText: String, password: String, appVersion: String): String {

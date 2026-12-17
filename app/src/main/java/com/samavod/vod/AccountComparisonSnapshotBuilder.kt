@@ -33,16 +33,38 @@ data class AccountComparisonRow(
 object AccountComparisonSnapshotBuilder {
     fun build(inputs: List<AccountComparisonInput>): List<AccountComparisonRow> =
         inputs.distinctBy { it.accountId }.map { input ->
-            val inventory = input.inventory
+            // One pass over the inventory. Previously it was scanned three
+            // times (file count, folder count, and a filtered copy summed
+            // for bytes), which matters for accounts with large indexes.
+            // A null inventory stays unknown (null), never zero.
+            var fileCount: Int? = null
+            var folderCount: Int? = null
+            var totalBytes: Long? = null
+            input.inventory?.let { inventory ->
+                var files = 0
+                var folders = 0
+                var bytes = 0L
+                for (item in inventory) {
+                    if (item.isDirectory) {
+                        folders++
+                    } else {
+                        files++
+                        bytes += item.size.coerceAtLeast(0L)
+                    }
+                }
+                fileCount = files
+                folderCount = folders
+                totalBytes = bytes
+            }
             AccountComparisonRow(
                 accountId = input.accountId,
                 accountName = input.accountName,
                 baseUrl = input.baseUrl,
                 connectionStatus = input.connectionStatus,
                 authenticationStatus = input.authenticationStatus,
-                fileCount = inventory?.count { !it.isDirectory },
-                folderCount = inventory?.count { it.isDirectory },
-                totalBytes = inventory?.filterNot { it.isDirectory }?.sumOf { it.size.coerceAtLeast(0L) },
+                fileCount = fileCount,
+                folderCount = folderCount,
+                totalBytes = totalBytes,
                 lastSyncMillis = input.lastSyncMillis?.takeIf { it > 0L },
                 indexStatus = input.indexStatus,
                 operationCount = input.operationCount?.coerceAtLeast(0)
