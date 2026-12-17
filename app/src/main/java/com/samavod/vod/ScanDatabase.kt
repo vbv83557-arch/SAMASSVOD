@@ -425,7 +425,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
             )
             .map{it.toMediaItem()}
     }
-    fun recentVideos(limit:Int=12):List<MediaItem>=
+    fun recentVideos(limit:Int=12):List<MediaItem> =
         items(type="video").take(limit.coerceIn(1,100))
     fun estimatedIndexBytes():Long {
         val local=readableDatabase.rawQuery("SELECT COALESCE(SUM(LENGTH(CAST(COALESCE(name,'') AS BLOB))+LENGTH(CAST(COALESCE(uri,'') AS BLOB))+LENGTH(CAST(COALESCE(mime,'') AS BLOB))+LENGTH(CAST(COALESCE(hash,'') AS BLOB))+32),0) FROM media",null).use{if(it.moveToFirst())it.getLong(0)else 0L}
@@ -1659,4 +1659,25 @@ internal fun cachedSubtreeRequestCountFromPaths(dirs:List<String>,paths:List<Str
         if(parent in wanted)direct[parent]=(direct[parent]?:0)+1
     }
     return dirs.sumOf{dir->(((direct[dir]?:0)+pageSize-1)/pageSize).coerceAtLeast(1)}
+    // Restored after the canonicalisation merge dropped these main
+    // entry points; semantics follow the canonical readers above.
+    fun account(url:String):AccountProfile?=
+        accounts().firstOrNull{it.baseUrl==SourceAccountPolicy.canonicalUrl(url)}
+    fun removeAll(uris:List<String>){
+        if(uris.isEmpty())return
+        writableDatabase.compileStatement("DELETE FROM media WHERE uri=?").use{statement->
+            uris.forEach{uri->
+                statement.clearBindings()
+                statement.bindString(1,LocalMediaPolicy.canonicalUri(uri))
+                statement.executeUpdateDelete()
+            }
+        }
+    }
+    fun removeRemoteInventoryAll(rows:List<Pair<String,String>>){
+        if(rows.isEmpty())return
+        rows.forEach{(account,path)->removeRemoteInventory(account,path)}
+    }
+    fun taskById(id:Long):FileOperation?=
+        tasks().firstOrNull{it.id==id}
+
 }
