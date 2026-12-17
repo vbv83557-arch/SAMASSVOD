@@ -42,7 +42,7 @@ class TransferRetryPolicyTest {
     }
 
     @Test fun emptyOutcomesPlanIsEmpty() {
-        val plan = TransferRetryPolicy.plan(emptyList<String>())
+        val plan = TransferRetryPolicy.plan(emptyList<TransferRetryPolicy.Outcome<String>>())
         assertTrue(plan.retry.isEmpty() && plan.excluded.isEmpty())
         assertFalse(plan.canRetry)
     }
