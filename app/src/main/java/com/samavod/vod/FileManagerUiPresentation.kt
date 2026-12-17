@@ -5,7 +5,13 @@ internal enum class FileManagerUiStatus {
 }
 
 internal enum class FileManagerSort(val key: String) {
-    NAME("name"), DATE("date"), SIZE("size"), TYPE("type")
+    NAME("name"), DATE("date"), SIZE("size"), TYPE("type");
+
+    companion object {
+        /** Maps the persisted sort setting; unknown values fall back to name. */
+        fun fromStored(value: String?): FileManagerSort =
+            values().firstOrNull { it.key == SettingsPolicy.sortOrder(value) } ?: NAME
+    }
 }
 
 internal enum class FileManagerAction {
@@ -29,7 +35,9 @@ internal data class FileManagerUiFixture(
     val searchQuery: String = "",
     val sort: FileManagerSort = FileManagerSort.NAME,
     val descending: Boolean = false,
+    /** Prompt 16 setting; host passes SettingsRepository.foldersFirst(). */
     val foldersFirst: Boolean = true,
+    val gridView: Boolean = false,
     val supportedActions: Set<FileManagerAction> = emptySet(),
     val message: String? = null
 )
@@ -40,6 +48,7 @@ internal data class FileManagerUiModel(
     val searchQuery: String,
     val sort: FileManagerSort,
     val descending: Boolean,
+    val foldersFirst: Boolean,
     val sortLabel: String,
     val directionLabel: String,
     val summaryLabel: String,
@@ -47,6 +56,10 @@ internal data class FileManagerUiModel(
     val showProgress: Boolean,
     val showEntries: Boolean,
     val entries: List<RemoteEntry>,
+    val layout: FileManagerLayout,
+    val layoutColumns: Int,
+    val entryRows: List<List<RemoteEntry>>,
+    val layoutToggleLabel: String,
     val selectedPaths: Set<String>,
     val selectionActions: List<FileManagerAction>,
     val refreshEnabled: Boolean,
@@ -102,6 +115,7 @@ internal object FileManagerUiPresentation {
             searchQuery = input.searchQuery,
             sort = input.sort,
             descending = input.descending,
+            foldersFirst = input.foldersFirst,
             sortLabel = sortLabel(input.sort, arabic),
             directionLabel = if (input.descending) {
                 if (arabic) "تنازلي" else "Descending"
@@ -114,6 +128,10 @@ internal object FileManagerUiPresentation {
                 input.status == FileManagerUiStatus.REFRESHING,
             showEntries = showEntries,
             entries = if (showEntries) entries else emptyList(),
+            layout = FileManagerLayoutPolicy.layout(input.gridView),
+            layoutColumns = FileManagerLayoutPolicy.columns(input.gridView),
+            entryRows = if (showEntries) FileManagerLayoutPolicy.rows(entries, input.gridView) else emptyList(),
+            layoutToggleLabel = FileManagerLayoutPolicy.toggleLabel(input.gridView),
             selectedPaths = selectedPaths,
             selectionActions = availableSelectionActions(input),
             refreshEnabled = FileManagerAction.REFRESH in input.supportedActions,

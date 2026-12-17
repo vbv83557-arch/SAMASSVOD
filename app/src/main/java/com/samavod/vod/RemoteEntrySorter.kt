@@ -19,47 +19,46 @@ import java.util.Locale
  * entries themselves untouched.
  */
 internal object RemoteEntrySorter {
-    fun sort(entries: List<RemoteEntry>, sortBy: String, descending: Boolean, foldersFirst: Boolean = true): List<RemoteEntry> =
-        when (sortBy) {
-            // Each key is computed once per entry, not once per comparison:
-            // date keys parse a timestamp and name/type keys lowercase.
-            // Padded name spellings sort by their trimmed identity.
-            "date" -> sortByKey(entries, descending, foldersFirst) {
-                modifiedMillis(it.modified) ?: Long.MIN_VALUE
+    fun sort(entries: List<RemoteEntry>, sortBy: String, descending: Boolean, foldersFirst: Boolean = true): List<RemoteEntry> {
+        // Each key is computed once per entry, not once per comparison.
+        // Unknown dates stay last in both directions, and a deterministic
+        // tie-break (trimmed name, then path) does not flip with direction.
+        val direction = if (descending) -1 else 1
+        fun compareKeys(first: RemoteEntry, second: RemoteEntry): Int {
+            val primary = when (sortBy) {
+                "date" -> {
+                    val firstMillis = modifiedMillis(first.modified)
+                    val secondMillis = modifiedMillis(second.modified)
+                    when {
+                        firstMillis == null && secondMillis == null -> 0
+                        firstMillis == null -> 1
+                        secondMillis == null -> -1
+                        else -> direction * firstMillis.compareTo(secondMillis)
+                    }
+                }
+                "size" -> direction * first.size.compareTo(second.size)
+                "type" -> direction * first.name.trim().substringAfterLast('.', "").lowercase(Locale.ROOT)
+                    .compareTo(second.name.trim().substringAfterLast('.', "").lowercase(Locale.ROOT))
+                else -> direction * first.name.trim().lowercase(Locale.ROOT)
+                    .compareTo(second.name.trim().lowercase(Locale.ROOT))
             }
-            "size" -> sortByKey(entries, descending, foldersFirst) { it.size }
-            "type" -> sortByKey(entries, descending, foldersFirst) {
-                it.name.trim().substringAfterLast('.', "").lowercase(Locale.ROOT)
-            }
-            else -> sortByKey(entries, descending, foldersFirst) {
-                it.name.trim().lowercase(Locale.ROOT)
-            }
+            if (primary != 0) return primary
+            val byName = first.name.trim().lowercase(Locale.ROOT)
+                .compareTo(second.name.trim().lowercase(Locale.ROOT))
+            if (byName != 0) return byName
+            return first.path.trim().lowercase(Locale.ROOT)
+                .compareTo(second.path.trim().lowercase(Locale.ROOT))
         }
-
-    /**
-     * Decorate-sort-undecorate with the exact ordering of the previous
-     * comparator form: descending reverses the comparator (equal keys keep
-     * their input order, the sort is stable), and foldersFirst partitions
-     * in one pass preserving input order inside each group before sorting.
-     */
-    private fun <K : Comparable<K>> sortByKey(
-        entries: List<RemoteEntry>,
-        descending: Boolean,
-        foldersFirst: Boolean,
-        key: (RemoteEntry) -> K
-    ): List<RemoteEntry> {
-        val comparator = compareBy<Pair<RemoteEntry, K>> { it.second }
-            .let { if (descending) it.reversed() else it }
-        val decorated = entries.map { it to key(it) }
-        if (!foldersFirst) return decorated.sortedWith(comparator).map { it.first }
-        val folders = ArrayList<Pair<RemoteEntry, K>>()
-        val files = ArrayList<Pair<RemoteEntry, K>>()
-        for (item in decorated) {
-            if (item.first.isDir) folders += item else files += item
+        val comparator = Comparator<RemoteEntry> { first, second -> compareKeys(first, second) }
+        if (!foldersFirst) return entries.sortedWith(comparator)
+        val folders = ArrayList<RemoteEntry>()
+        val files = ArrayList<RemoteEntry>()
+        for (entry in entries) {
+            if (entry.isDir) folders += entry else files += entry
         }
-        return folders.sortedWith(comparator).map { it.first } +
-            files.sortedWith(comparator).map { it.first }
+        return folders.sortedWith(comparator) + files.sortedWith(comparator)
     }
+
 
     internal fun modifiedMillis(value: String): Long? {
         val trimmed = value.trim()

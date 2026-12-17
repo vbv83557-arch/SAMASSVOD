@@ -35,8 +35,17 @@ internal enum class DateFormatPreference(val storedValue:String) {
 internal enum class DownloadNetworkPolicy(val storedValue:String) {
     ANY("any"), UNMETERED_ONLY("unmetered_only");
     companion object {
+        /**
+         * Absent/blank keeps the historical ANY default and an explicit
+         * "any" is respected, but an unrecognised stored value fails closed
+         * to UNMETERED_ONLY: corruption or a value written by a newer
+         * version must never silently re-enable downloads on metered data.
+         */
         fun parse(value:String?):DownloadNetworkPolicy =
-            if(value?.trim()?.lowercase(Locale.ROOT)=="unmetered_only") UNMETERED_ONLY else ANY
+            when(value?.trim()?.lowercase(Locale.ROOT)) {
+                null, "", "any" -> ANY
+                else -> UNMETERED_ONLY
+            }
     }
 }
 
@@ -126,8 +135,17 @@ internal class SettingsRepository(context:Context) {
     // the wrong SharedPreferences type must fall back, not throw ClassCastException.
     private fun string(key:String):String? = prefs.all[key] as? String
     private fun boolean(key:String,default:Boolean):Boolean = prefs.all[key] as? Boolean ?: default
-    private fun int(key:String,default:Int):Int = (prefs.all[key] as? Number)?.toInt() ?: default
-    private fun long(key:String,default:Long):Long = (prefs.all[key] as? Number)?.toLong() ?: default
+    // Privacy/safety keys fail closed: an absent key keeps its historical
+    // default, but a present value of the wrong type (corruption or a bad
+    // restore) must never silently re-enable what the user switched off.
+    private fun booleanFailClosed(key:String,absentDefault:Boolean,corruptValue:Boolean):Boolean {
+        val raw=prefs.all[key] ?: return absentDefault
+        return raw as? Boolean ?: corruptValue
+    }
+    // Exact integral only: toInt()/toLong() wrap overflow and truncate
+    // fractions onto plausible values (see SettingsNumericValuePolicy).
+    private fun int(key:String,default:Int):Int = SettingsNumericValuePolicy.intValue(prefs.all[key]) ?: default
+    private fun long(key:String,default:Long):Long = SettingsNumericValuePolicy.longValue(prefs.all[key]) ?: default
     private fun float(key:String,default:Float):Float = (prefs.all[key] as? Number)?.toFloat() ?: default
 
     fun read():AppSettings {
@@ -139,8 +157,12 @@ internal class SettingsRepository(context:Context) {
         val values=prefs.all
         fun string(key:String):String? = values[key] as? String
         fun boolean(key:String,default:Boolean):Boolean = values[key] as? Boolean ?: default
-        fun int(key:String,default:Int):Int = (values[key] as? Number)?.toInt() ?: default
-        fun long(key:String,default:Long):Long = (values[key] as? Number)?.toLong() ?: default
+        fun booleanFailClosed(key:String,absentDefault:Boolean,corruptValue:Boolean):Boolean {
+            val raw=values[key] ?: return absentDefault
+            return raw as? Boolean ?: corruptValue
+        }
+        fun int(key:String,default:Int):Int = SettingsNumericValuePolicy.intValue(values[key]) ?: default
+        fun long(key:String,default:Long):Long = SettingsNumericValuePolicy.longValue(values[key]) ?: default
         fun float(key:String,default:Float):Float = (values[key] as? Number)?.toFloat() ?: default
         return AppSettings(
         themeMode=ThemeMode.parse(string(KEY_THEME_MODE),boolean(KEY_DARK,true)),
@@ -158,19 +180,25 @@ internal class SettingsRepository(context:Context) {
         operationNotifications=boolean(KEY_OPERATION_NOTIFICATIONS,false),
         dateFormat=SettingsPolicy.dateFormat(string(KEY_DATE_FORMAT)),
         foldersFirst=boolean(KEY_FOLDERS_FIRST,true),
-        cacheEnabled=boolean(KEY_CACHE_ENABLED,true),
+        cacheEnabled=booleanFailClosed(KEY_CACHE_ENABLED,true,false),
         cacheTtlMinutes=SettingsPolicy.cacheTtlMinutes(
             int(KEY_CACHE_TTL_MINUTES,SettingsPolicy.DEFAULT_CACHE_TTL_MINUTES)),
-        downloadNetworkPolicy=SettingsPolicy.downloadNetworkPolicy(string(KEY_DOWNLOAD_NETWORK_POLICY)),
-        operationNotificationProgress=boolean(KEY_OPERATION_NOTIFICATION_PROGRESS,true),
-        operationNotificationCompletion=boolean(KEY_OPERATION_NOTIFICATION_COMPLETION,true),
-        operationNotificationFailure=boolean(KEY_OPERATION_NOTIFICATION_FAILURE,true),
+        downloadNetworkPolicy=when(val raw=values[KEY_DOWNLOAD_NETWORK_POLICY]) {
+            is String -> DownloadNetworkPolicy.parse(raw)
+            null -> DownloadNetworkPolicy.ANY
+            else -> DownloadNetworkPolicy.UNMETERED_ONLY
+        },
+        // Corrupt sub-toggles fail closed: a wrong-typed value must not
+        // re-enable notifications (which carry file names and error text).
+        operationNotificationProgress=booleanFailClosed(KEY_OPERATION_NOTIFICATION_PROGRESS,true,false),
+        operationNotificationCompletion=booleanFailClosed(KEY_OPERATION_NOTIFICATION_COMPLETION,true,false),
+        operationNotificationFailure=booleanFailClosed(KEY_OPERATION_NOTIFICATION_FAILURE,true,false),
         scheduledBackupIntervalMillis=SettingsPolicy.scheduledBackupIntervalMillis(
             long(KEY_SCHEDULED_BACKUP_INTERVAL,0L)),
         autoBackupAfterFullScan=boolean(KEY_AUTO_BACKUP_AFTER_FULL,false),
-        recentHistoryEnabled=boolean(KEY_RECENT_HISTORY_ENABLED,true),
-        diagnosticLoggingEnabled=boolean(KEY_DIAGNOSTIC_LOGGING_ENABLED,true),
-        confirmBeforeDelete=boolean(KEY_CONFIRM_BEFORE_DELETE,true)
+        recentHistoryEnabled=booleanFailClosed(KEY_RECENT_HISTORY_ENABLED,true,false),
+        diagnosticLoggingEnabled=booleanFailClosed(KEY_DIAGNOSTIC_LOGGING_ENABLED,true,false),
+        confirmBeforeDelete=booleanFailClosed(KEY_CONFIRM_BEFORE_DELETE,true,true)
         )
     }
 
@@ -189,14 +217,42 @@ internal class SettingsRepository(context:Context) {
     // non-Boolean falls back to the default, and a Number stored as another
     // numeric type is still coerced (that rare path pays the map copy).
     fun cacheEnabled():Boolean =
+        // Absent keeps the historical enabled default; a present value of
+        // the wrong type fails closed instead of resuming cache writes.
         try { prefs.getBoolean(KEY_CACHE_ENABLED,true) }
-        catch (_:ClassCastException) { true }
+        catch (_:ClassCastException) { false }
     fun cacheTtlMillis():Long = SettingsPolicy.cacheTtlMinutes(
         try { prefs.getInt(KEY_CACHE_TTL_MINUTES,SettingsPolicy.DEFAULT_CACHE_TTL_MINUTES) }
         catch (_:ClassCastException) {
             (prefs.all[KEY_CACHE_TTL_MINUTES] as? Number)?.toInt()
                 ?: SettingsPolicy.DEFAULT_CACHE_TTL_MINUTES
         })*60_000L
+
+    // Fresh readers: toggles/restores take effect on the next use instead
+    // of the value captured once at activity creation. Privacy/safety
+    // readers fail closed on a wrong-typed stored value.
+    fun recentHistoryEnabled():Boolean = booleanFailClosed(KEY_RECENT_HISTORY_ENABLED,true,false)
+    fun diagnosticLoggingEnabled():Boolean = booleanFailClosed(KEY_DIAGNOSTIC_LOGGING_ENABLED,true,false)
+    fun confirmBeforeDelete():Boolean = booleanFailClosed(KEY_CONFIRM_BEFORE_DELETE,true,true)
+    fun autoBackupAfterFullScan():Boolean = boolean(KEY_AUTO_BACKUP_AFTER_FULL,false)
+    fun dateFormat():DateFormatPreference = SettingsPolicy.dateFormat(string(KEY_DATE_FORMAT))
+    fun downloadNetworkPolicy():DownloadNetworkPolicy =
+        when(val raw=prefs.all[KEY_DOWNLOAD_NETWORK_POLICY]) {
+            is String -> DownloadNetworkPolicy.parse(raw)
+            null -> DownloadNetworkPolicy.ANY
+            else -> DownloadNetworkPolicy.UNMETERED_ONLY
+        }
+    fun showFileSize():Boolean = boolean(KEY_SHOW_FILE_SIZE,true)
+    fun showFileModified():Boolean = boolean(KEY_SHOW_FILE_MODIFIED,true)
+    fun foldersFirst():Boolean = boolean(KEY_FOLDERS_FIRST,true)
+    fun gridView():Boolean = boolean(KEY_GRID_VIEW,false)
+    fun highContrast():Boolean = boolean(KEY_HIGH_CONTRAST,false)
+    fun sortOrder():String = SettingsPolicy.sortOrder(string(KEY_SORT_ORDER))
+    fun sortDescending():Boolean = boolean(KEY_SORT_DESCENDING,false)
+    fun textScale():Float = SettingsPolicy.textScale(float(KEY_TEXT_SCALE,1f))
+    fun iconScale():Float = SettingsPolicy.iconScale(float(KEY_ICON_SCALE,1f))
+    fun pageSize():Int = SettingsPolicy.pageSize(int(KEY_PAGE_SIZE,100))
+    fun animationsEnabled():Boolean = boolean(KEY_ANIMATIONS,true)
 
     fun setThemeMode(mode:ThemeMode,systemDark:Boolean) {
         prefs.edit{
@@ -232,7 +288,7 @@ internal class SettingsRepository(context:Context) {
     fun setPageSize(value:Int) { prefs.edit{putInt(KEY_PAGE_SIZE,SettingsPolicy.pageSize(value))} }
     fun setAnimationsEnabled(value:Boolean) { prefs.edit{putBoolean(KEY_ANIMATIONS,value)} }
     fun setHighContrast(value:Boolean) { prefs.edit{putBoolean(KEY_HIGH_CONTRAST,value)} }
-    fun setOperationNotifications(value:Boolean) { prefs.edit{putBoolean(KEY_OPERATION_NOTIFICATIONS,value)} }
+    fun setOperationNotifications(value:Boolean) { prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATIONS,value).commit() }
     fun setGridView(value:Boolean) { prefs.edit{putBoolean(KEY_GRID_VIEW,value)} }
     fun setSortOrder(value:String) { prefs.edit{putString(KEY_SORT_ORDER,SettingsPolicy.sortOrder(value))} }
     fun setSortDescending(value:Boolean) { prefs.edit{putBoolean(KEY_SORT_DESCENDING,value)} }
@@ -240,21 +296,23 @@ internal class SettingsRepository(context:Context) {
     fun setShowFileModified(value:Boolean) { prefs.edit{putBoolean(KEY_SHOW_FILE_MODIFIED,value)} }
     fun setDateFormat(value:DateFormatPreference) { prefs.edit{putString(KEY_DATE_FORMAT,value.storedValue)} }
     fun setFoldersFirst(value:Boolean) { prefs.edit{putBoolean(KEY_FOLDERS_FIRST,value)} }
-    fun setCacheEnabled(value:Boolean) { prefs.edit{putBoolean(KEY_CACHE_ENABLED,value)} }
+    fun setCacheEnabled(value:Boolean) { prefs.edit().putBoolean(KEY_CACHE_ENABLED,value).commit() }
     fun setCacheTtlMinutes(value:Int) {
-        prefs.edit{putInt(KEY_CACHE_TTL_MINUTES,SettingsPolicy.cacheTtlMinutes(value))}
+        // commit(): a shortened retention window must not resurrect the
+        // longer old value if the process is killed right after the change.
+        prefs.edit().putInt(KEY_CACHE_TTL_MINUTES,SettingsPolicy.cacheTtlMinutes(value)).commit()
     }
     fun setDownloadNetworkPolicy(value:DownloadNetworkPolicy) {
-        prefs.edit{putString(KEY_DOWNLOAD_NETWORK_POLICY,value.storedValue)}
+        prefs.edit().putString(KEY_DOWNLOAD_NETWORK_POLICY,value.storedValue).commit()
     }
     fun setOperationNotificationProgress(value:Boolean) {
-        prefs.edit{putBoolean(KEY_OPERATION_NOTIFICATION_PROGRESS,value)}
+        prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATION_PROGRESS,value).commit()
     }
     fun setOperationNotificationCompletion(value:Boolean) {
-        prefs.edit{putBoolean(KEY_OPERATION_NOTIFICATION_COMPLETION,value)}
+        prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATION_COMPLETION,value).commit()
     }
     fun setOperationNotificationFailure(value:Boolean) {
-        prefs.edit{putBoolean(KEY_OPERATION_NOTIFICATION_FAILURE,value)}
+        prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATION_FAILURE,value).commit()
     }
     /**
      * Delegates to BackupScheduler so the persisted preference and the actual
@@ -263,16 +321,20 @@ internal class SettingsRepository(context:Context) {
     fun setScheduledBackupIntervalMillis(value:Long):Boolean =
         BackupScheduler.setInterval(appContext,SettingsPolicy.scheduledBackupIntervalMillis(value))
     fun setAutoBackupAfterFullScan(value:Boolean) {
-        prefs.edit{putBoolean(KEY_AUTO_BACKUP_AFTER_FULL,value)}
+        // commit(): switching automatic backup off must survive an immediate
+        // process kill, not revive on the next full scan.
+        prefs.edit().putBoolean(KEY_AUTO_BACKUP_AFTER_FULL,value).commit()
     }
+    // Privacy/safety toggles commit() synchronously: with apply() a process
+    // kill right after switching one off could resurrect the old value.
     fun setRecentHistoryEnabled(value:Boolean) {
-        prefs.edit{putBoolean(KEY_RECENT_HISTORY_ENABLED,value)}
+        prefs.edit().putBoolean(KEY_RECENT_HISTORY_ENABLED,value).commit()
     }
     fun setDiagnosticLoggingEnabled(value:Boolean) {
-        prefs.edit{putBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED,value)}
+        prefs.edit().putBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED,value).commit()
     }
     fun setConfirmBeforeDelete(value:Boolean) {
-        prefs.edit{putBoolean(KEY_CONFIRM_BEFORE_DELETE,value)}
+        prefs.edit().putBoolean(KEY_CONFIRM_BEFORE_DELETE,value).commit()
     }
 
     // Notification checks run on every operation progress update, so they read

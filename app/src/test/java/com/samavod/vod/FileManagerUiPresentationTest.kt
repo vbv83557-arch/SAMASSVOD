@@ -41,6 +41,22 @@ class FileManagerUiPresentationTest {
     )
 
     @Test
+    fun foldersFirstSettingControlsGrouping() {
+        val alphaFile = RemoteEntry("aaa.mp4", "/aaa.mp4", false, 1L, "")
+        val entries = listOf(alphaFile, folder)
+        val grouped = FileManagerUiPresentation.present(
+            fixture(entries = entries, foldersFirst = true), arabic = false
+        )
+        val mixed = FileManagerUiPresentation.present(
+            fixture(entries = entries, foldersFirst = false), arabic = false
+        )
+        assertTrue(grouped.foldersFirst)
+        assertEquals(listOf("Movies", "aaa.mp4"), grouped.entries.map { it.name })
+        assertFalse(mixed.foldersFirst)
+        assertEquals(listOf("aaa.mp4", "Movies"), mixed.entries.map { it.name })
+    }
+
+    @Test
     fun loadingAndRefreshingShowProgressWithLocalizedMessages() {
         val loading = FileManagerUiPresentation.present(
             fixture(status = FileManagerUiStatus.LOADING), arabic = true

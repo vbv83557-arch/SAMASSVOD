@@ -42,6 +42,31 @@ class CacheManagerTest {
         database.close()
     }
 
+    @Test fun clearAndInvalidationReportDurableSuccessAndStayScoped() {
+        val database=ScanDatabase(context)
+        val manager=CacheManager(context,database)
+        manager.put("account:test:/Movies","movies listing")
+        manager.put("account:test:/Movies/Series","series listing")
+        manager.put("account:other:/Movies","other listing")
+
+        // Prefix invalidation removes only its scope and reports that the
+        // removal was committed, so a caller never announces a clear that
+        // a process kill could undo.
+        assertTrue(manager.invalidatePrefix("account:test:/Movies"))
+        assertNull(manager.get("account:test:/Movies"))
+        assertNull(manager.get("account:test:/Movies/Series"))
+        assertEquals("other listing",manager.get("account:other:/Movies"))
+
+        assertTrue(manager.invalidate("account:other:/Movies"))
+        assertNull(manager.get("account:other:/Movies"))
+
+        manager.put("account:test:/Again","again listing")
+        assertTrue(manager.clear())
+        assertNull(CacheManager(context,database).get("account:test:/Again"))
+        assertEquals(0L,manager.cacheSizeBytes())
+        database.close()
+    }
+
     @Test fun disabledCacheBypassesReadsAndWritesWithoutDeletingEntries() {
         val database=ScanDatabase(context)
         val manager=CacheManager(context,database)
@@ -106,6 +131,48 @@ class CacheManagerTest {
             .put("expires",now-8*60_000L).toString()).commit()
         SettingsRepository(context).setCacheTtlMinutes(1440)
         assertNull(manager.get("account:test:/dead"))
+        database.close()
+    }
+
+    @Test fun wrongTypeEntryIsPurgedMissInsteadOfClassCast() {
+        val database=ScanDatabase(context)
+        val manager=CacheManager(context,database)
+        val prefs=context.getSharedPreferences("samavod_cache",Context.MODE_PRIVATE)
+        prefs.edit().putInt("account:test:/bad",42).commit()
+        assertNull(manager.get("account:test:/bad"))
+        assertFalse(prefs.contains("account:test:/bad"))
+        prefs.edit().putBoolean("account:test:/bad2",true).commit()
+        assertNull(manager.getStale("account:test:/bad2"))
+        assertFalse(prefs.contains("account:test:/bad2"))
+        database.close()
+    }
+
+    @Test fun blankValueIsPurgedAndNeverStored() {
+        val database=ScanDatabase(context)
+        val manager=CacheManager(context,database)
+        val prefs=context.getSharedPreferences("samavod_cache",Context.MODE_PRIVATE)
+        prefs.edit().putString("account:test:/blank",
+            org.json.JSONObject().put("value","").put("expires",System.currentTimeMillis()+60_000).toString()).commit()
+        // A blank hit would block the repository network fallback and fail parsing.
+        assertNull(manager.get("account:test:/blank"))
+        assertFalse(prefs.contains("account:test:/blank"))
+        manager.put("account:test:/blank","  ")
+        manager.put("","value")
+        assertFalse(prefs.contains("account:test:/blank"))
+        assertFalse(prefs.contains(""))
+        database.close()
+    }
+
+    @Test fun expiredEntryIsPurgedOnFreshReadButServedStale() {
+        val database=ScanDatabase(context)
+        val manager=CacheManager(context,database)
+        val prefs=context.getSharedPreferences("samavod_cache",Context.MODE_PRIVATE)
+        val expired=org.json.JSONObject().put("value","old listing")
+            .put("expires",System.currentTimeMillis()-1_000).toString()
+        prefs.edit().putString("account:test:/old",expired).commit()
+        assertEquals("old listing",manager.getStale("account:test:/old"))
+        assertNull(manager.get("account:test:/old"))
+        assertFalse(prefs.contains("account:test:/old"))
         database.close()
     }
 }

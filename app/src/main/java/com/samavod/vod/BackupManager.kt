@@ -37,7 +37,7 @@ internal fun backupJsonEquals(a:Any?,b:Any?):Boolean{
 
 
 class BackupManager(private val db:ScanDatabase,private val context:Context?=null,private val baselineWriter:(java.io.File,ByteArray)->java.io.File={file,bytes->AtomicBackupFileWriter.write(file,bytes)}){
-    fun export():String{val json=db.exportSnapshot().put("schemaVersion",16).put("appVersion",appVersion()).put("compatibility",JSONObject().put("minReaderSchemaVersion",1).put("maxReaderSchemaVersion",16)).put("backupId",java.util.UUID.randomUUID().toString()).put("scanRuns",db.scanRunSnapshot()).put("fingerprints",db.fingerprintSnapshot()).put("activity",db.activitySnapshot()).put("appSettings",settingsSnapshot());val cloud=json.optJSONArray("remoteInventories")?:JSONArray();val remoteCount=(0 until cloud.length()).sumOf{cloud.optJSONObject(it)?.optJSONArray("files")?.length()?:0};json.put("recordCounts",JSONObject().put("deviceFiles",json.optJSONArray("localFiles")?.length()?:0).put("accounts",json.optJSONArray("accounts")?.length()?:0).put("remoteEntries",remoteCount).put("favorites",json.optJSONArray("favorites")?.length()?:0).put("recentPaths",json.optJSONArray("recent")?.length()?:0).put("recentFiles",json.optJSONArray("recentFiles")?.length()?:0).put("scanRuns",json.optJSONArray("scanRuns")?.length()?:0).put("fingerprints",json.optJSONArray("fingerprints")?.length()?:0).put("activity",json.optJSONArray("activity")?.length()?:0));json.put("sha256",sha256(json.toString(2)));return json.toString(2)}
+    fun export():String{val json=db.exportSnapshot().put("schemaVersion",16).put("appVersion",appVersion()).put("compatibility",JSONObject().put("minReaderSchemaVersion",1).put("maxReaderSchemaVersion",16)).put("backupId",java.util.UUID.randomUUID().toString()).put("scanRuns",db.scanRunSnapshot()).put("fingerprints",db.fingerprintSnapshot()).put("activity",db.exportableActivitySnapshot()).put("appSettings",settingsSnapshot());val cloud=json.optJSONArray("remoteInventories")?:JSONArray();val remoteCount=(0 until cloud.length()).sumOf{cloud.optJSONObject(it)?.optJSONArray("files")?.length()?:0};json.put("recordCounts",JSONObject().put("deviceFiles",json.optJSONArray("localFiles")?.length()?:0).put("accounts",json.optJSONArray("accounts")?.length()?:0).put("remoteEntries",remoteCount).put("favorites",json.optJSONArray("favorites")?.length()?:0).put("recentPaths",json.optJSONArray("recent")?.length()?:0).put("recentFiles",json.optJSONArray("recentFiles")?.length()?:0).put("scanRuns",json.optJSONArray("scanRuns")?.length()?:0).put("fingerprints",json.optJSONArray("fingerprints")?.length()?:0).put("activity",json.optJSONArray("activity")?.length()?:0));json.put("sha256",sha256(json.toString(2)));return json.toString(2)}
     fun exportEncrypted(password:String):String=encryptBackup(export(),password)
     fun encryptBackup(raw:String,password:String):String{
         preview(raw)
@@ -260,6 +260,21 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         val values=root.optJSONObject("appSettings")?:return
         val prefs=app.getSharedPreferences(SettingsRepository.PREFS_NAME,Context.MODE_PRIVATE)
         val editor=prefs.edit()
+        // A restore writes preferences directly, bypassing the privacy toggles:
+        // an explicitly restored "off" must also clear what is already recorded.
+        val privacyClear=RestoredPrivacyClearPolicy.decide(
+            recentHistoryRestored=if(values.has(SettingsRepository.KEY_RECENT_HISTORY_ENABLED)&&!values.isNull(SettingsRepository.KEY_RECENT_HISTORY_ENABLED))values.optBoolean(SettingsRepository.KEY_RECENT_HISTORY_ENABLED,true) else null,
+            diagnosticLoggingRestored=if(values.has(SettingsRepository.KEY_DIAGNOSTIC_LOGGING_ENABLED)&&!values.isNull(SettingsRepository.KEY_DIAGNOSTIC_LOGGING_ENABLED))values.optBoolean(SettingsRepository.KEY_DIAGNOSTIC_LOGGING_ENABLED,true) else null,
+        )
+        // Strict JSON types only: optBoolean/optInt coerce wrong types
+        // (e.g. "confirm_before_delete":0 or "yes") to false/0, silently
+        // disabling delete confirmation or the cache. A wrong-typed value
+        // reads as the repository default for that key.
+        fun bool(key:String)=SettingsRestoreValuePolicy.booleanValue(values.opt(key))
+        fun str(key:String)=SettingsRestoreValuePolicy.stringValue(values.opt(key))
+        fun int(key:String)=SettingsRestoreValuePolicy.intValue(values.opt(key))
+        fun dbl(key:String)=SettingsRestoreValuePolicy.doubleValue(values.opt(key))
+        fun lng(key:String)=SettingsRestoreValuePolicy.longValue(values.opt(key))
         // Backups own only this explicit whitelist. Missing keys are removed so that
         // legacy backups restore repository defaults and rollback is exact.
         val keys=setOf(
@@ -273,43 +288,44 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
             "auto_backup_after_full",BackupScheduler.PREF_INTERVAL,
         )
         keys.forEach{key->if(!values.has(key)||values.isNull(key))editor.remove(key)}
-        if(values.has("dark")&&!values.isNull("dark"))editor.putBoolean("dark",values.optBoolean("dark"))
+        bool("dark")?.let{editor.putBoolean("dark",it)}
         if((values.has("theme_mode")&&!values.isNull("theme_mode"))||values.has("dark")){
             editor.putString(
                 SettingsRepository.KEY_THEME_MODE,
-                ThemeMode.parse(values.optString("theme_mode",null),values.optBoolean("dark",true)).storedValue,
+                ThemeMode.parse(str("theme_mode"),(bool("dark")?:true)).storedValue,
             )
         }
-        if(values.has("language")&&!values.isNull("language"))editor.putString(SettingsRepository.KEY_LANGUAGE,SettingsPolicy.language(values.optString("language")))
-        if(values.has("text_scale")&&!values.isNull("text_scale"))editor.putFloat(SettingsRepository.KEY_TEXT_SCALE,SettingsPolicy.textScale(values.optDouble("text_scale",1.0).toFloat()))
-        if(values.has("icon_scale")&&!values.isNull("icon_scale"))editor.putFloat(SettingsRepository.KEY_ICON_SCALE,SettingsPolicy.iconScale(values.optDouble("icon_scale",1.0).toFloat()))
-        if(values.has("page_size")&&!values.isNull("page_size"))editor.putInt(SettingsRepository.KEY_PAGE_SIZE,SettingsPolicy.pageSize(values.optInt("page_size",100)))
-        if(values.has("animations")&&!values.isNull("animations"))editor.putBoolean(SettingsRepository.KEY_ANIMATIONS,values.optBoolean("animations",true))
-        if(values.has("high_contrast")&&!values.isNull("high_contrast"))editor.putBoolean(SettingsRepository.KEY_HIGH_CONTRAST,values.optBoolean("high_contrast"))
-        if(values.has("file_grid_view")&&!values.isNull("file_grid_view"))editor.putBoolean(SettingsRepository.KEY_GRID_VIEW,values.optBoolean("file_grid_view"))
-        if(values.has("file_sort_order")&&!values.isNull("file_sort_order"))editor.putString(SettingsRepository.KEY_SORT_ORDER,SettingsPolicy.sortOrder(values.optString("file_sort_order")))
-        if(values.has("file_sort_descending")&&!values.isNull("file_sort_descending"))editor.putBoolean(SettingsRepository.KEY_SORT_DESCENDING,values.optBoolean("file_sort_descending"))
-        if(values.has("show_file_size")&&!values.isNull("show_file_size"))editor.putBoolean(SettingsRepository.KEY_SHOW_FILE_SIZE,values.optBoolean("show_file_size",true))
-        if(values.has("show_file_modified")&&!values.isNull("show_file_modified"))editor.putBoolean(SettingsRepository.KEY_SHOW_FILE_MODIFIED,values.optBoolean("show_file_modified",true))
-        if(values.has("operation_notifications")&&!values.isNull("operation_notifications"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATIONS,values.optBoolean("operation_notifications"))
-        if(values.has("file_date_format")&&!values.isNull("file_date_format"))editor.putString(SettingsRepository.KEY_DATE_FORMAT,SettingsPolicy.dateFormat(values.optString("file_date_format")).storedValue)
-        if(values.has("file_folders_first")&&!values.isNull("file_folders_first"))editor.putBoolean(SettingsRepository.KEY_FOLDERS_FIRST,values.optBoolean("file_folders_first",true))
-        if(values.has("cache_enabled")&&!values.isNull("cache_enabled"))editor.putBoolean(SettingsRepository.KEY_CACHE_ENABLED,values.optBoolean("cache_enabled",true))
-        if(values.has("cache_ttl_minutes")&&!values.isNull("cache_ttl_minutes"))editor.putInt(SettingsRepository.KEY_CACHE_TTL_MINUTES,SettingsPolicy.cacheTtlMinutes(values.optInt("cache_ttl_minutes",SettingsPolicy.DEFAULT_CACHE_TTL_MINUTES)))
-        if(values.has("download_network_policy")&&!values.isNull("download_network_policy"))editor.putString(SettingsRepository.KEY_DOWNLOAD_NETWORK_POLICY,SettingsPolicy.downloadNetworkPolicy(values.optString("download_network_policy")).storedValue)
-        if(values.has("operation_notification_progress")&&!values.isNull("operation_notification_progress"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATION_PROGRESS,values.optBoolean("operation_notification_progress",true))
-        if(values.has("operation_notification_completion")&&!values.isNull("operation_notification_completion"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATION_COMPLETION,values.optBoolean("operation_notification_completion",true))
-        if(values.has("operation_notification_failure")&&!values.isNull("operation_notification_failure"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATION_FAILURE,values.optBoolean("operation_notification_failure",true))
-        if(values.has("recent_history_enabled")&&!values.isNull("recent_history_enabled"))editor.putBoolean(SettingsRepository.KEY_RECENT_HISTORY_ENABLED,values.optBoolean("recent_history_enabled",true))
-        if(values.has("diagnostic_logging_enabled")&&!values.isNull("diagnostic_logging_enabled"))editor.putBoolean(SettingsRepository.KEY_DIAGNOSTIC_LOGGING_ENABLED,values.optBoolean("diagnostic_logging_enabled",true))
-        if(values.has("confirm_before_delete")&&!values.isNull("confirm_before_delete"))editor.putBoolean(SettingsRepository.KEY_CONFIRM_BEFORE_DELETE,values.optBoolean("confirm_before_delete",true))
-        if(values.has("auto_backup_after_full")&&!values.isNull("auto_backup_after_full"))editor.putBoolean("auto_backup_after_full",values.optBoolean("auto_backup_after_full"))
+        if(values.has("language")&&!values.isNull("language"))editor.putString(SettingsRepository.KEY_LANGUAGE,SettingsPolicy.language((str("language")?:"")))
+        if(values.has("text_scale")&&!values.isNull("text_scale"))editor.putFloat(SettingsRepository.KEY_TEXT_SCALE,SettingsPolicy.textScale((dbl("text_scale")?:1.0).toFloat()))
+        if(values.has("icon_scale")&&!values.isNull("icon_scale"))editor.putFloat(SettingsRepository.KEY_ICON_SCALE,SettingsPolicy.iconScale((dbl("icon_scale")?:1.0).toFloat()))
+        if(values.has("page_size")&&!values.isNull("page_size"))editor.putInt(SettingsRepository.KEY_PAGE_SIZE,SettingsPolicy.pageSize((int("page_size")?:100)))
+        if(values.has("animations")&&!values.isNull("animations"))editor.putBoolean(SettingsRepository.KEY_ANIMATIONS,(bool("animations")?:true))
+        if(values.has("high_contrast")&&!values.isNull("high_contrast"))editor.putBoolean(SettingsRepository.KEY_HIGH_CONTRAST,(bool("high_contrast")?:false))
+        if(values.has("file_grid_view")&&!values.isNull("file_grid_view"))editor.putBoolean(SettingsRepository.KEY_GRID_VIEW,(bool("file_grid_view")?:false))
+        if(values.has("file_sort_order")&&!values.isNull("file_sort_order"))editor.putString(SettingsRepository.KEY_SORT_ORDER,SettingsPolicy.sortOrder((str("file_sort_order")?:"")))
+        if(values.has("file_sort_descending")&&!values.isNull("file_sort_descending"))editor.putBoolean(SettingsRepository.KEY_SORT_DESCENDING,(bool("file_sort_descending")?:false))
+        if(values.has("show_file_size")&&!values.isNull("show_file_size"))editor.putBoolean(SettingsRepository.KEY_SHOW_FILE_SIZE,(bool("show_file_size")?:true))
+        if(values.has("show_file_modified")&&!values.isNull("show_file_modified"))editor.putBoolean(SettingsRepository.KEY_SHOW_FILE_MODIFIED,(bool("show_file_modified")?:true))
+        if(values.has("operation_notifications")&&!values.isNull("operation_notifications"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATIONS,(bool("operation_notifications")?:false))
+        if(values.has("file_date_format")&&!values.isNull("file_date_format"))editor.putString(SettingsRepository.KEY_DATE_FORMAT,SettingsPolicy.dateFormat((str("file_date_format")?:"")).storedValue)
+        if(values.has("file_folders_first")&&!values.isNull("file_folders_first"))editor.putBoolean(SettingsRepository.KEY_FOLDERS_FIRST,(bool("file_folders_first")?:true))
+        if(values.has("cache_enabled")&&!values.isNull("cache_enabled"))editor.putBoolean(SettingsRepository.KEY_CACHE_ENABLED,(bool("cache_enabled")?:true))
+        if(values.has("cache_ttl_minutes")&&!values.isNull("cache_ttl_minutes"))editor.putInt(SettingsRepository.KEY_CACHE_TTL_MINUTES,SettingsPolicy.cacheTtlMinutes((int("cache_ttl_minutes")?:SettingsPolicy.DEFAULT_CACHE_TTL_MINUTES)))
+        if(values.has("download_network_policy")&&!values.isNull("download_network_policy"))editor.putString(SettingsRepository.KEY_DOWNLOAD_NETWORK_POLICY,SettingsPolicy.downloadNetworkPolicy((str("download_network_policy")?:"")).storedValue)
+        if(values.has("operation_notification_progress")&&!values.isNull("operation_notification_progress"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATION_PROGRESS,(bool("operation_notification_progress")?:true))
+        if(values.has("operation_notification_completion")&&!values.isNull("operation_notification_completion"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATION_COMPLETION,(bool("operation_notification_completion")?:true))
+        if(values.has("operation_notification_failure")&&!values.isNull("operation_notification_failure"))editor.putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATION_FAILURE,(bool("operation_notification_failure")?:true))
+        if(values.has("recent_history_enabled")&&!values.isNull("recent_history_enabled"))editor.putBoolean(SettingsRepository.KEY_RECENT_HISTORY_ENABLED,(bool("recent_history_enabled")?:true))
+        if(values.has("diagnostic_logging_enabled")&&!values.isNull("diagnostic_logging_enabled"))editor.putBoolean(SettingsRepository.KEY_DIAGNOSTIC_LOGGING_ENABLED,(bool("diagnostic_logging_enabled")?:true))
+        if(values.has("confirm_before_delete")&&!values.isNull("confirm_before_delete"))editor.putBoolean(SettingsRepository.KEY_CONFIRM_BEFORE_DELETE,(bool("confirm_before_delete")?:true))
+        if(values.has("auto_backup_after_full")&&!values.isNull("auto_backup_after_full"))editor.putBoolean("auto_backup_after_full",(bool("auto_backup_after_full")?:false))
         if(values.has(BackupScheduler.PREF_INTERVAL)&&!values.isNull(BackupScheduler.PREF_INTERVAL)){
-            val interval=SettingsPolicy.scheduledBackupIntervalMillis(values.optLong(BackupScheduler.PREF_INTERVAL))
+            val interval=SettingsPolicy.scheduledBackupIntervalMillis((lng(BackupScheduler.PREF_INTERVAL)?:0L))
             editor.putLong(BackupScheduler.PREF_INTERVAL,interval)
         }
         if(!editor.commit())throw IllegalStateException("Unable to persist restored application settings")
-        BackupScheduler.ensure(app)
+        // Restored schedule must replace/cancel the registered job, not only fill a missing one.
+        BackupScheduler.resync(app)
     }
     private fun sha256(value:String)=backupSha256Hex(value)
 }
@@ -336,6 +352,8 @@ internal fun backupSha256Hex(value:String):String {
     for(byte in digest.digest()) {
         val bits=byte.toInt() and 0xFF
         out.append(hex[bits ushr 4]).append(hex[bits and 0x0F])
+        if(privacyClear.clearRecentHistory)db.clearRecentHistory()
+        if(privacyClear.clearDiagnosticLogs)db.clearLogs()
     }
     return out.toString()
 }

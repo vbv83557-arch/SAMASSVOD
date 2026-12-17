@@ -18,19 +18,19 @@ class OpenListRepository(private val api:OpenListApi,private val cache:CacheMana
         // no live parse, so they are parsed here exactly as before.
         fun fresh(refreshFlag:Boolean):JSONObject{
             val (raw,envelope)=api.listDirectoryEnvelope(path,page,limit,refreshFlag,cancellation)
-            cache.put(key,raw)
+            ListingCacheSanitizer.sanitize(raw)?.let{clean->cache.put(key,clean)}
             return envelope
         }
         fun staleOrThrow(error:Exception):JSONObject{
             if(cancellation?.isCancelled==true)throw InterruptedException("Scan cancelled")
-            val raw=cache.getStale(key)?:throw error
+            val raw=cache.getStale(key)?.let{ListingCacheSanitizer.sanitize(it)}?:throw error
             stale=true
             return JSONObject(raw)
         }
         val root=if(refresh){
             try{fresh(true)}catch(error:Exception){staleOrThrow(error)}
         }else{
-            cache.get(key)?.let{JSONObject(it)}
+            cache.get(key)?.let{ListingCacheSanitizer.sanitize(it)}?.let{JSONObject(it)}
                 ?:try{fresh(false)}catch(error:Exception){staleOrThrow(error)}
         }
         val data=root.optJSONObject("data")?:throw IllegalStateException(root.optString("message","Invalid directory response"));val array=data.optJSONArray("content")?:JSONArray()

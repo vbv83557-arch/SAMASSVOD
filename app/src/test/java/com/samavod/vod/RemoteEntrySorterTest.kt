@@ -67,4 +67,33 @@ class RemoteEntrySorterTest {
             RemoteEntrySorter.modifiedMillis(" 2026-12-05T10:00:00Z ")
         )
     }
+
+    @Test fun unknownDatesStayLastInBothDirections() {
+        val input = listOf(
+            entry("unknown", modified = "not-a-date"),
+            entry("new", modified = "2026-12-05T10:00:00Z"),
+            entry("old", modified = "2024-01-01T10:00:00Z")
+        )
+        assertEquals(listOf("old", "new", "unknown"),
+            RemoteEntrySorter.sort(input, "date", false).map { it.name })
+        assertEquals(listOf("new", "old", "unknown"),
+            RemoteEntrySorter.sort(input, "date", true).map { it.name })
+    }
+
+    @Test fun equalPrimaryKeysKeepNameOrderInBothDirections() {
+        val input = listOf(entry("b.mp4", size = 5), entry("a.mp4", size = 5), entry("c.mkv", size = 5))
+        assertEquals(listOf("a.mp4", "b.mp4", "c.mkv"),
+            RemoteEntrySorter.sort(input, "size", false).map { it.name })
+        assertEquals(listOf("a.mp4", "b.mp4", "c.mkv"),
+            RemoteEntrySorter.sort(input, "size", true).map { it.name })
+        assertEquals(listOf("c.mkv", "a.mp4", "b.mp4"),
+            RemoteEntrySorter.sort(input, "type", false).map { it.name })
+    }
+
+    @Test fun storedSortSettingMapsToPresentationSort() {
+        assertEquals(FileManagerSort.DATE, FileManagerSort.fromStored("date"))
+        assertEquals(FileManagerSort.SIZE, FileManagerSort.fromStored(" SIZE "))
+        assertEquals(FileManagerSort.NAME, FileManagerSort.fromStored("unsupported"))
+        assertEquals(FileManagerSort.NAME, FileManagerSort.fromStored(null))
+    }
 }
