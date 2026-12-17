@@ -83,7 +83,7 @@ object OrganizationRuleEngine {
         // matched nothing forever — even killing every other condition
         // combined with it. Say so instead, like the extension check.
         if (rule.containsText.isNotBlank() &&
-            VodMediaLibraryPolicy.normalize(rule.containsText).isEmpty()
+            VodEpisodeBrowser.normalize(rule.containsText).isEmpty()
         ) {
             errors += if (arabic) "شرط «الاسم يحتوي» فارغ فعليًا؛ اكتب كلمة أو جزءًا من الاسم."
             else "Name-contains condition is effectively empty; type a word or part of a name"
@@ -144,7 +144,7 @@ object OrganizationRuleEngine {
         valid = rule.enabled && validate(rule).isEmpty() && accountMatches(rule, accountUrl),
         extension = rule.extension.takeIf { it.isNotBlank() }?.let { normalizeExtension(it) },
         containsText = rule.containsText.takeIf { it.isNotBlank() }
-            ?.let { VodMediaLibraryPolicy.normalize(it) }?.takeIf { it.isNotEmpty() },
+            ?.let { VodEpisodeBrowser.normalize(it) }?.takeIf { it.isNotEmpty() },
         minSizeBytes = rule.minSizeBytes,
         maxSizeBytes = rule.maxSizeBytes,
         modifiedBeforeMillis = rule.modifiedBeforeMillis,
@@ -162,7 +162,7 @@ object OrganizationRuleEngine {
             !item.name.substringAfterLast('.', "").equals(prepared.extension, true)
         ) return false
         if (prepared.containsText != null &&
-            !VodMediaLibraryPolicy.normalize(item.name).contains(prepared.containsText)) return false
+            !VodEpisodeBrowser.normalize(item.name).contains(prepared.containsText)) return false
         if (prepared.minSizeBytes != null && (item.size < 0L || item.size < prepared.minSizeBytes)) return false
         if (prepared.maxSizeBytes != null && (item.size < 0L || item.size > prepared.maxSizeBytes)) return false
         if (prepared.pathPrefixRoot != null && !isWithinPath(item.path, prepared.pathPrefixRoot)) return false
