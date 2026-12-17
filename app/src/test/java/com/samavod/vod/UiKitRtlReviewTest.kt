@@ -11,7 +11,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, packageName = "com.samavod.vod")
+@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE)
 class UiKitRtlReviewTest {
     private val context get() = RuntimeEnvironment.getApplication()
 
