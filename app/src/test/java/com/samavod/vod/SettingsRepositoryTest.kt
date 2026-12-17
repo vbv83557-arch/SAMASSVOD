@@ -43,7 +43,7 @@ class SettingsRepositoryTest {
         assertTrue(settings.foldersFirst)
         assertTrue(settings.cacheEnabled)
         assertEquals(2, settings.cacheTtlMinutes)
-        assertEquals(DownloadNetworkPolicy.UNMETERED_ONLY, settings.downloadNetworkPolicy)
+        assertEquals(DownloadNetworkPolicy.ANY, settings.downloadNetworkPolicy)
         assertTrue(settings.operationNotificationProgress)
         assertTrue(settings.operationNotificationCompletion)
         assertTrue(settings.operationNotificationFailure)
@@ -141,7 +141,7 @@ class SettingsRepositoryTest {
         assertEquals("name", settings.sortOrder)
         assertEquals(DateFormatPreference.SYSTEM, settings.dateFormat)
         assertEquals(1, settings.cacheTtlMinutes)
-        assertEquals(DownloadNetworkPolicy.ANY, settings.downloadNetworkPolicy)
+        assertEquals(DownloadNetworkPolicy.UNMETERED_ONLY, settings.downloadNetworkPolicy)
         assertEquals(0L, settings.scheduledBackupIntervalMillis)
     }
 

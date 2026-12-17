@@ -44,9 +44,11 @@ class SettingsNotificationDirectReadTest {
             .putString(SettingsRepository.KEY_OPERATION_NOTIFICATION_PROGRESS, "no")
             .commit()
         val repository = SettingsRepository(context)
-        // Same fallbacks as read(): master off, progress on.
+        // Same fallbacks as read(): master off, corrupt progress fails closed.
         assertFalse(repository.operationNotificationsEnabled())
         prefs.edit().putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATIONS, true).commit()
+        assertFalse(repository.shouldNotifyOperation("Running"))
+        prefs.edit().putBoolean(SettingsRepository.KEY_OPERATION_NOTIFICATION_PROGRESS, true).commit()
         assertTrue(repository.shouldNotifyOperation("Running"))
     }
 }

@@ -36,7 +36,7 @@ class SettingsUseKtxSliceGuardTest {
     fun convertedSettersKeepKtxForm() {
         val settings = source()
         assertTrue(settings.contains("import androidx.core.content.edit"))
-        assertEquals(25, Regex("""prefs\.edit\{""").findAll(settings).count())
+        assertEquals(25, Regex("""prefs\.edit(\(commit=true\))?\{""").findAll(settings).count())
         for (key in listOf(
             "KEY_LANGUAGE", "KEY_TEXT_SCALE", "KEY_ICON_SCALE", "KEY_PAGE_SIZE",
             "KEY_ANIMATIONS", "KEY_HIGH_CONTRAST", "KEY_OPERATION_NOTIFICATIONS",
@@ -46,7 +46,7 @@ class SettingsUseKtxSliceGuardTest {
         )) {
             assertTrue(
                 "$key must stay in KTX edit form",
-                Regex("""prefs\.edit\{put\w+\($key,""").containsMatchIn(settings)
+                Regex("""prefs\.edit(\(commit=true\))?\{put\w+\($key,""").containsMatchIn(settings)
             )
         }
     }

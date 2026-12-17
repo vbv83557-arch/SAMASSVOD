@@ -50,7 +50,10 @@ class UseKtxSliceGuardTest {
 
         val cache = source("CacheManager.kt")
         assertTrue(cache.contains("import androidx.core.content.edit"))
-        assertFalse(cache.contains(".edit()."))
+        assertFalse(cache.contains(".apply()"))
+        // invalidate/invalidatePrefix/clear check commit() results (durable
+        // cache clear); KTX edit returns Unit, so those stay unconverted.
+        assertEquals(3, Regex("""\.commit\(\)""").findAll(cache).count())
 
         val contrast = source("Contrast.kt")
         assertTrue(contrast.contains("import androidx.core.content.edit"))

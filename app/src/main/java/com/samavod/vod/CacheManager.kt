@@ -14,17 +14,17 @@ class CacheManager(context:Context,private val db:ScanDatabase){
         if(!settings.cacheEnabled())return null
         val stored=prefs.all[key]?:return null
         val raw=stored as? String
-        if(raw==null){prefs.edit().remove(key).apply();return null}
+        if(raw==null){prefs.edit{remove(key)};return null}
         val now=System.currentTimeMillis()
         if(!allowStale){
             val entry=try{JSONObject(raw)}catch(_:Exception){null}
             val storedAt=entry?.optLong("stored",0L)?:0L
-            if(storedAt>0L&&storedAt+settings.cacheTtlMillis()<now){prefs.edit().remove(key).apply();return null}
+            if(storedAt>0L&&storedAt+settings.cacheTtlMillis()<now){prefs.edit{remove(key)};return null}
         }
         return when(val decoded=CacheEntryPolicy.decode(raw,now,allowStale)){
             is CacheEntryPolicy.Result.Hit->decoded.value
             CacheEntryPolicy.Result.Miss->null
-            CacheEntryPolicy.Result.Purge->{prefs.edit().remove(key).apply();null}
+            CacheEntryPolicy.Result.Purge->{prefs.edit{remove(key)};null}
         }
     }
     fun get(key:String):String?=read(key,allowStale=false)
