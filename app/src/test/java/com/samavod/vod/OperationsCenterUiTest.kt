@@ -298,6 +298,7 @@ class OperationsCenterUiTest {
         val dialog = ShadowAlertDialog.getLatestAlertDialog()
         assertNotNull(dialog)
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
 
         assertFalse(dialog.isShowing)
         assertEquals(
