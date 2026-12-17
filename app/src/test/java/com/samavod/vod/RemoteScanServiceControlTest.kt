@@ -4,7 +4,9 @@ import android.content.Context
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +48,17 @@ class RemoteScanServiceControlTest {
     private fun gate(): Pair<ScanControlGate, ScanDatabase> {
         val db = ScanDatabase(context).also { database = it }
         return ScanControlGate() to db
+    }
+
+    @Test
+    fun savedAccountLookupSeesAccountSpellingsButNotAnotherPort() {
+        // A resumed scan may carry a raw spelling while profiles are
+        // canonical; it must still find its account (P12-68).
+        val profile = AccountProfile(1, "Main", "https://scan.example", "u", "FULL", false, true)
+        val profiles = listOf(profile)
+        assertEquals(profile, RemoteScanService.findSavedAccount(profiles, "HTTPS://SCAN.EXAMPLE:443/"))
+        assertNull(RemoteScanService.findSavedAccount(profiles, "https://scan.example:8443"))
+        assertNull(RemoteScanService.findSavedAccount(profiles, "https://other.example"))
     }
 
     @Test

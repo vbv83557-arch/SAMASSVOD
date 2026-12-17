@@ -86,4 +86,28 @@ class AnalyticsSnapshotBuilderTest {
         assertEquals(2, result.documentCount)
         assertEquals(1, result.otherCount)
     }
+
+    @Test
+    fun twinMimeSpellingsCountInTheirRealBucket() {
+        val result = AnalyticsSnapshotBuilder.build(
+            localItems = listOf(
+                local("movie.mkv", " Video/MP4; codecs=avc1 ", 100),
+                local("song.mp3", "AUDIO/MPEG", 10),
+                local("cover.jpg", " image/jpeg ; charset=binary", 10),
+                local("manual.pdf", " Application/PDF ", 10),
+                local("opaque.mkv", "application/octet-stream", 10)
+            ),
+            cloudItems = listOf(cloud(name = "clip.mp4", size = 50)),
+            mimeForName = { " Video/MP4; codecs=avc1 " }
+        )
+        assertEquals(2, result.videoCount)
+        assertEquals(1, result.audioCount)
+        assertEquals(1, result.imageCount)
+        assertEquals(1, result.documentCount)
+        assertEquals(1, result.otherCount)
+        assertEquals("video", AnalyticsDashboardBuilder.fileType(" Video/MP4; codecs=avc1 ", "movie.mkv"))
+        assertEquals("document", AnalyticsDashboardBuilder.fileType(" Application/PDF ", "manual.pdf"))
+        assertEquals("archive", AnalyticsDashboardBuilder.fileType("application/octet-stream", "backup.ZIP "))
+        assertEquals("other", AnalyticsDashboardBuilder.fileType("application/octet-stream", "opaque.mkv"))
+    }
 }

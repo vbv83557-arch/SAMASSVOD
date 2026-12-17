@@ -13,14 +13,20 @@ package com.samavod.vod
  * exactly -- activateAccount even cleared every active flag before
  * discovering its padded target matched nothing.
  *
- * Canonical form is the spelling AccountRepository.save stores
- * (trimmed, no trailing slash); the token column is never carried
- * here and stays empty. Host-case/port spelling stays distinct,
- * exactly as the stored baseUrl does.
+ * Canonical form is the one account identity every other table now
+ * uses (AccountTokenKey.normalize: lowercase scheme/host, default
+ * port dropped, no trailing slash; a non-default port or base path
+ * stays a different account). Trim-only canonicalisation here was
+ * the last holdout: re-adding the account as
+ * "https://Example.COM:443/" twinned its source row while
+ * favorites/inventory recognised it, splitting the active flag
+ * across two rows and making activate/set/remove with the other
+ * spelling miss. The token column is never carried here and stays
+ * empty.
  */
 internal object SourceAccountPolicy {
 
-    fun canonicalUrl(url: String): String = url.trim().trimEnd('/')
+    fun canonicalUrl(url: String): String = AccountTokenKey.normalize(url)
 
     fun isValidUrl(url: String): Boolean {
         val clean = canonicalUrl(url)
@@ -43,7 +49,4 @@ internal object SourceAccountPolicy {
 
     fun canonicalPath(path: String): String =
         RemoteInventoryPolicy.canonicalPath(path).ifBlank { "/" }
-
-    /** SQL predicate matching every stored spelling of [url]. */
-    const val URL_MATCH = "trim(rtrim(trim(url),'/'))=?"
 }

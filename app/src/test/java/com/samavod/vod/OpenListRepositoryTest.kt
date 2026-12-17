@@ -12,6 +12,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -97,5 +98,39 @@ class OpenListRepositoryTest {
         val result = repo.deleteIfPresent("/", "missing.txt")
 
         assertTrue(result is ApiResult.Failure)
+    }
+
+    @Test
+    fun cacheIdentityIgnoresAccountAndPathSpellings() {
+        val listCalls = AtomicInteger(0)
+        val body = """{"code":200,"data":{"content":[],"total":0,"write":false}}"""
+        server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).also { http ->
+            http.createContext("/api/fs/list") { exchange ->
+                listCalls.incrementAndGet()
+                val response = body.toByteArray()
+                exchange.sendResponseHeaders(200, response.size.toLong())
+                exchange.responseBody.use { it.write(response) }
+            }
+            http.start()
+        }
+        val context: Context = RuntimeEnvironment.getApplication()
+        database = ScanDatabase(context)
+        val cache = CacheManager(context, database!!)
+        val url = "http://127.0.0.1:${server!!.address.port}"
+        val spelled = OpenListRepository(OpenListApi(ConnectionConfig(url)), cache, "HTTPS://EXAMPLE.COM:443/")
+        val canonical = OpenListRepository(OpenListApi(ConnectionConfig(url)), cache, "https://example.com")
+
+        assertTrue(spelled.list("/Movies/") is ApiResult.Success)
+        // Same account and folder under other spellings: cache hit, no new request.
+        assertTrue(canonical.list("//Movies") is ApiResult.Success)
+        assertEquals(1, listCalls.get())
+        // Invalidation under another spelling reaches the cached listing.
+        canonical.invalidate("/Movies//")
+        assertTrue(spelled.list("/Movies") is ApiResult.Success)
+        assertEquals(2, listCalls.get())
+        // A non-default port is a different account and must not share the cache.
+        val other = OpenListRepository(OpenListApi(ConnectionConfig(url)), cache, "https://example.com:8443")
+        assertTrue(other.list("/Movies") is ApiResult.Success)
+        assertEquals(3, listCalls.get())
     }
 }

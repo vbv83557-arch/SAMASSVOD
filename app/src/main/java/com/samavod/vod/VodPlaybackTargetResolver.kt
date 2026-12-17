@@ -14,7 +14,7 @@ object VodPlaybackTargetResolver {
         activeAccount: String,
         isConnected: Boolean
     ): VodPlaybackTarget {
-        localItems.firstOrNull { it.uri == item.path }?.let {
+        localItems.firstOrNull { sameLocalTarget(it.uri, item.path) }?.let {
             return VodPlaybackTarget.Local(it)
         }
         if (activeAccount.isBlank() || !isConnected) {
@@ -23,5 +23,20 @@ object VodPlaybackTargetResolver {
         return VodPlaybackTarget.Remote(
             RemoteEntry(item.name, item.path, false, item.size, item.modified)
         )
+    }
+
+    // A library row and its local copy can spell one target two ways:
+    // padded, or a plain path with repeated/trailing slashes. Scheme
+    // URIs (content://...) keep exact identity after trimming, since
+    // path canonicalisation would mangle their authority; plain paths
+    // share RemoteInventoryPolicy.canonicalPath, and blank never matches.
+    private fun sameLocalTarget(uri: String, path: String): Boolean {
+        val left = uri.trim()
+        val right = path.trim()
+        if (left.isBlank() || right.isBlank()) return false
+        if (left == right) return true
+        if ("://" in left || "://" in right) return false
+        return RemoteInventoryPolicy.canonicalPath(left) ==
+            RemoteInventoryPolicy.canonicalPath(right)
     }
 }

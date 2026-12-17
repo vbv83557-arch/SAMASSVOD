@@ -12,15 +12,24 @@ data class RemoteSearchSpec(
 ) {
     fun matches(item:RemoteEntry):Boolean {
         if(terms.isNotBlank()&&!item.name.contains(terms,ignoreCase=true)&&!item.path.contains(terms,ignoreCase=true))return false
-        // The lowercased extension is derived once per entry and only when a
-        // filter actually needs it, instead of once per extension/type check.
-        val ext=if((extension!=null&&!item.isDir)||type!=null)item.name.substringAfterLast('.',"").lowercase() else ""
-        if(extension!=null&&!item.isDir&&!ext.equals(extension,true))return false
-        if(type!=null){val video=ext in VIDEO;val image=ext in IMAGE;val audio=ext in AUDIO;val subtitle=ext in SUBTITLE
-            if(when(type){"video"->!video;"image"->!image;"audio"->!audio;"subtitle"->!subtitle;"folder"->!item.isDir;"file"->item.isDir;else->false})return false
+        // Identity spellings (P12): a restored/hand-built spec or a
+        // server name may spell the same filter/file differently
+        // (extension "..MKV.", type " Video ", name "movie.mkv ").
+        // Canonicalise both sides so the twin is not filtered out;
+        // a genuinely different extension/type still excludes. The
+        // extension is derived once per entry and only when a filter
+        // actually needs it.
+        val wantedExtension=extension?.trim()?.trim('.')?.lowercase()?.takeIf{it.isNotEmpty()}
+        val wantedType=type?.trim()?.lowercase()?.takeIf{it.isNotEmpty()}
+        val ext=if((wantedExtension!=null&&!item.isDir)||wantedType!=null)item.name.trim().substringAfterLast('.',"").trim().lowercase() else ""
+        if(wantedExtension!=null&&!item.isDir&&ext!=wantedExtension)return false
+        if(wantedType!=null){val video=ext in VIDEO;val image=ext in IMAGE;val audio=ext in AUDIO;val subtitle=ext in SUBTITLE
+            if(when(wantedType){"video"->!video;"image"->!image;"audio"->!audio;"subtitle"->!subtitle;"folder"->!item.isDir;"file"->item.isDir;else->false})return false
         }
-        if(folder!=null&&!item.path.contains(folder,ignoreCase=true))return false
-        if(year!=null&&!item.modified.contains(year)&&!item.path.contains(year,ignoreCase=true))return false
+        val wantedFolder=folder?.trim()?.takeIf{it.isNotEmpty()}
+        if(wantedFolder!=null&&!item.path.contains(wantedFolder,ignoreCase=true))return false
+        val wantedYear=year?.trim()?.takeIf{it.isNotEmpty()}
+        if(wantedYear!=null&&!item.modified.contains(wantedYear)&&!item.path.contains(wantedYear,ignoreCase=true))return false
         val expected=sizeBytes
         if(expected!=null&&!item.isDir){if(sizeOperator==">"&&item.size<=expected)return false;if(sizeOperator==">="&&item.size<expected)return false;if(sizeOperator=="<"&&item.size>=expected)return false;if(sizeOperator=="<="&&item.size>expected)return false;if(sizeOperator=="="&&item.size!=expected)return false}
         return true
@@ -41,7 +50,7 @@ data class RemoteSearchSpec(
         fun parse(query:String):RemoteSearchSpec {
             var terms=query
             var ext:String?=null;var op:String?=null;var bytes:Long?=null;var type:String?=null;var folder:String?=null;var year:String?=null
-            EXTENSION.find(query)?.let{ext=it.groupValues[1].removePrefix(".");terms=terms.replace(it.value," ")}
+            EXTENSION.find(query)?.let{ext=it.groupValues[1].trim('.').lowercase();terms=terms.replace(it.value," ")}
             SIZE.find(query)?.let{m->op=m.groupValues[1];val value=m.groupValues[2].toDoubleOrNull()?:0.0;val factor=when(m.groupValues[3].uppercase()){"TB"->1L shl 40;"GB"->1L shl 30;"MB"->1L shl 20;"KB"->1L shl 10;else->1L};bytes=(value*factor).toLong();terms=terms.replace(m.value," ")}
             TYPE.find(query)?.let{type=it.groupValues[1].lowercase();terms=terms.replace(it.value," ")}
             FOLDER.find(query)?.let{folder=it.groupValues[1];terms=terms.replace(it.value," ")}

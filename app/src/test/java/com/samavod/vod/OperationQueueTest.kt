@@ -467,6 +467,37 @@ class OperationQueueTest {
     }
 
     @Test
+    fun twinTypeAndAccountSpellingsReuseExistingTask() {
+        val firstStarted = CountDownLatch(1)
+        val releaseFirst = CountDownLatch(1)
+        val dbQueue = newQueue()
+        val work: OperationWork = OperationWork {
+            firstStarted.countDown()
+            releaseFirst.await(5, TimeUnit.SECONDS)
+            it.progress(1)
+        }
+
+        val firstId = dbQueue.enqueue(
+            "Download", "/remote/twin", "content://twin", 1,
+            accountUrls = setOf("https://EXAMPLE.com:443/"), work = work
+        )
+        assertTrue(firstStarted.await(5, TimeUnit.SECONDS))
+        val duplicateId = dbQueue.enqueue(
+            " Download ", "/remote/twin", "content://twin", 1,
+            accountUrls = setOf("https://example.com"), work = work
+        )
+        val otherPortId = dbQueue.enqueue(
+            "Download", "/remote/twin", "content://twin", 1,
+            accountUrls = setOf("https://example.com:8443"), work = work
+        )
+
+        assertEquals(firstId, duplicateId)
+        assertTrue(firstId != otherPortId)
+        assertEquals(2, database!!.tasks().size)
+        releaseFirst.countDown()
+    }
+
+    @Test
     fun concurrentIdenticalEnqueuesAreAtomicAndCreateOneTask() {
         val operationStarted = CountDownLatch(1)
         val releaseOperation = CountDownLatch(1)

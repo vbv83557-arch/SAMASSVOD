@@ -1,6 +1,21 @@
 package com.samavod.vod
 
-/** Validates same-account transfer destinations before any OpenList mutation. */
+/**
+ * Validates same-account transfer destinations before any OpenList
+ * mutation.
+ *
+ * The same-account guards (into itself, same folder) only ran when
+ * the two account strings were literally equal, so the same account
+ * spelled another way ("https://Example.COM:443/" against
+ * "https://example.com", e.g. a rule account restored from backup
+ * against the active account) skipped them entirely and a folder
+ * could be moved into itself. Account identity is the canonical
+ * one every table now uses; a different host, non-default port or
+ * base path stays a different account and keeps the cross-account
+ * allowance. Path comparison likewise collapsed only a trailing
+ * slash, so "//Movies//Series" as destination missed the folder
+ * "/Movies/Series" it names.
+ */
 internal object RemoteTransferPathPolicy {
     fun validate(
         sourceAccount: String,
@@ -19,7 +34,7 @@ internal object RemoteTransferPathPolicy {
                 item.path.substringAfterLast('/') != item.name
         }
         if (unsafeItem != null) return if (arabic) "أحد العناصر المحددة له مسار مصدر غير صالح: ${unsafeItem.path}" else "A selected item has an invalid source path: ${unsafeItem.path}"
-        if (sourceAccount != targetAccount) return null
+        if (AccountTokenKey.normalize(sourceAccount) != AccountTokenKey.normalize(targetAccount)) return null
         val target = normalize(targetPath)
         val invalidFolder = items.firstOrNull { item ->
             if (!item.isDir) false else {
@@ -47,5 +62,11 @@ internal object RemoteTransferPathPolicy {
         return segments.all { it.isEmpty() || isSafeSegment(it) }
     }
 
-    private fun normalize(path: String): String = path.trim().trimEnd('/').ifBlank { "/" }
+    // Same path identity as ScanDatabase.normalizedEntryPath for the
+    // spellings isSafeAbsolutePath lets through (repeated slashes);
+    // "." and ".." segments are already rejected above.
+    private fun normalize(path: String): String {
+        val segments = path.trim().split('/').filter { it.isNotEmpty() }
+        return if (segments.isEmpty()) "/" else "/" + segments.joinToString("/")
+    }
 }

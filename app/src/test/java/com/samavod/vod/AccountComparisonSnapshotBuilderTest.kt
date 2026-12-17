@@ -122,6 +122,20 @@ class AccountComparisonSnapshotBuilderTest {
     }
 
     @Test
+    fun spellingTwinsOfOneAccountDoNotCreateDuplicateRows() {
+        val rows = AccountComparisonSnapshotBuilder.build(
+            listOf(
+                AccountComparisonInput("https://a.example", "A", "https://a.example"),
+                AccountComparisonInput("HTTPS://A.EXAMPLE:443/", "A twin", "HTTPS://A.EXAMPLE:443/"),
+                AccountComparisonInput("https://a.example:8443", "A other port", "https://a.example:8443")
+            )
+        )
+        assertEquals(2, rows.size)
+        assertEquals("A", rows[0].accountName)
+        assertEquals("A other port", rows[1].accountName)
+    }
+
+    @Test
     fun emptyButKnownInventoryIsARealZero() {
         val row = AccountComparisonSnapshotBuilder.build(
             listOf(AccountComparisonInput("a", "A", "https://a.example", inventory = emptyList()))

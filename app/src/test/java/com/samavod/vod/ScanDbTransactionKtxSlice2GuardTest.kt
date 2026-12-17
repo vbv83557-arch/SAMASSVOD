@@ -54,7 +54,7 @@ class ScanDbTransactionKtxSlice2GuardTest {
         for (marker in listOf(
             "fun completeRetriedTask(retryId:Long,originId:Long,total:Int){\n        val database=writableDatabase\n        database.transaction{",
             "fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{",
-            "val db=writableDatabase;val now=System.currentTimeMillis()\n        db.transaction{\n            db.delete(\"scan_stage\"",
+            "val db=writableDatabase;val now=System.currentTimeMillis()\n        db.transaction{\n            deleteStoredAccountSpellings(db,\"scan_stage\"",
             "fun commitRemotePathScan(",
             "val db=writableDatabase\n        val now=System.currentTimeMillis()\n        db.transaction{\n            val staleRowIds=mutableListOf<Long>()",
             "fun rollbackRestoredAccounts(snapshot:List<AccountRestoreState>,insertedAccountIds:Set<Long>){\n        val db=writableDatabase\n        db.transaction{",

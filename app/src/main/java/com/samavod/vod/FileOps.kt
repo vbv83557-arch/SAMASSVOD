@@ -30,7 +30,7 @@ class FileOps(private val context:Context,private val db:ScanDatabase) {
             val size=cursor.getLong(2).coerceAtLeast(0)
             val modified=cursor.getLong(3)
             // Reject metadata changes before opening and hashing the content stream.
-            if(name!=item.name||mime!=item.mime||size!=item.size||modified!=item.modified)return false
+            if(!DuplicateCleanupPolicy.matchesMetadata(item,name,mime,size,modified))return false
             val hash=context.contentResolver.openInputStream(uri)?.use{input->
                 fileOpsSha256Hex(input)
             }?:return false

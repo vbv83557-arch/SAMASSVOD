@@ -481,6 +481,69 @@ class CrossAccountTransferSafetyTest {
     }
 
     @Test
+    fun twinSpelledHashesAreComparedNotSkipped() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(3, 2, 1)
+        source.files["/movie.mkv"] = payload
+        target.directories += "/destination"
+        // Destination spells it {"sha-256": "<digest>"}; the source
+        // row carries the prefixed bare spelling of the same digest.
+        target.hashOnUpload = JSONObject().put("sha-256", "a".repeat(64)).toString()
+
+        fixture(source, target).transferPaths(
+            listOf(CrossAccountTransfer.PathEntry(
+                FileItem("movie.mkv", "/movie.mkv", false, 3, "", 0, "SHA-256:" + "A".repeat(64)),
+                "/", "/destination"
+            )),
+            move = true,
+            isCancelled = { false },
+            progress = {}
+        )
+
+        assertArrayEquals(payload, target.files["/destination/movie.mkv"])
+        assertFalse(source.files.containsKey("/movie.mkv"))
+    }
+
+    @Test
+    fun twinSpelledHashMismatchFailsVerificationAndRetainsSource() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(3, 2, 1)
+        source.files["/movie.mkv"] = payload
+        target.directories += "/destination"
+        // Same algorithm, different digest, spelled differently on
+        // each side: this must be a hash mismatch, not a silent
+        // size-only pass that deletes the source on a move.
+        target.hashOnUpload = JSONObject().put("sha-256", "b".repeat(64)).toString()
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(
+                    FileItem(
+                        "movie.mkv", "/movie.mkv", false, 3, "", 0,
+                        JSONObject().put("algorithm", "SHA-256")
+                            .put("digest", "a".repeat(64)).toString()
+                    ),
+                    "/", "/destination"
+                )),
+                move = true,
+                isCancelled = { false },
+                progress = {},
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull(failure)
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.PARTIAL), statuses)
+    }
+
+    @Test
     fun sourceDeleteFailureIsReportedAndSourceRemainsAvailable() {
         val source = server()
         val target = server()

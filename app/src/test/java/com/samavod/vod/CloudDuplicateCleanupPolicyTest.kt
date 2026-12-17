@@ -93,6 +93,21 @@ class CloudDuplicateCleanupPolicyTest {
     }
 
     @Test
+    fun snapshotValidationSeesPathInstantAndHashSpellings() {
+        val original = candidate("one", "/Movies/movie.mp4", "2026-01-01T00:00:00Z", hash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+        val respelled = original.file.copy(
+            path = "//Movies//movie.mp4/",
+            modified = "2026-01-01T03:00:00+03:00",
+            hash = "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        )
+        assertTrue(CloudDuplicateCleanupPolicy.matchesSnapshot(original, respelled))
+        assertFalse(CloudDuplicateCleanupPolicy.matchesSnapshot(original, respelled.copy(path = "/Movies/other.mp4")))
+        assertFalse(CloudDuplicateCleanupPolicy.matchesSnapshot(original, respelled.copy(modified = "2026-01-01T01:00:00Z")))
+        assertFalse(CloudDuplicateCleanupPolicy.matchesSnapshot(original, respelled.copy(hash = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")))
+        assertFalse(CloudDuplicateCleanupPolicy.matchesSnapshot(original, respelled.copy(hash = null)))
+    }
+
+    @Test
     fun probableNameAndSizeMatchesAreNeverAutoSelectedAsOlder() {
         val older = candidate("one", "/movie.mp4", "2026-01-01T00:00:00Z")
         val newer = candidate("two", "/movie.mp4", "2026-02-01T00:00:00Z")
@@ -207,6 +222,26 @@ class CloudDuplicateCleanupPolicyTest {
         assertTrue(cancelled)
         assertEquals(listOf("first", "cancel"), attempted)
         assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun spellingTwinsOfOneCopyAreNeverAutoSelectedOrDeleted() {
+        fun twin(baseUrl: String, path: String, modified: String) = CloudDuplicateItem(
+            AccountProfile(1, "one", baseUrl, "token", "FULL", false, true),
+            FileItem("movie.mkv", path, false, 100, modified)
+        )
+        val first = twin("https://one.example", "/Movies/movie.mkv", "2026-01-01T00:00:00Z")
+        val sameCopy = twin("HTTPS://ONE.EXAMPLE:443/", "//Movies//movie.mkv/", "2026-02-01T00:00:00Z")
+        val group = RemoteDuplicateGroup("same hash", "hash match", listOf(first, sameCopy), false)
+
+        assertEquals(CloudDuplicateCleanupPolicy.key(first), CloudDuplicateCleanupPolicy.key(sameCopy))
+        assertTrue(CloudDuplicateCleanupPolicy.olderKeys(listOf(group)).isEmpty())
+        val plan = CloudDuplicateCleanupPolicy.plan(
+            listOf(group),
+            setOf(CloudDuplicateCleanupPolicy.key(first), CloudDuplicateCleanupPolicy.key(sameCopy))
+        )
+        assertTrue(plan.deletableKeys.isEmpty())
+        assertEquals(setOf(CloudDuplicateCleanupPolicy.key(first)), plan.retainedKeys)
     }
 
 }

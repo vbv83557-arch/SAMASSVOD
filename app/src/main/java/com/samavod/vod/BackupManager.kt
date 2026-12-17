@@ -55,12 +55,12 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         val baselineId=baseline.optString("backupId").takeIf{it.isNotBlank()} ?: throw IllegalStateException("Baseline backup has no backupId")
         require(baseline.optString("format")=="samavod-library-backup") { "The local incremental baseline is not a Full Backup snapshot" }
         val current=JSONObject(export())
-        val localBefore=objectArrayByKey(baseline.optJSONArray("localFiles"),"uri")
-        val localNow=objectArrayByKey(current.optJSONArray("localFiles"),"uri")
-        val localUpserts=JSONArray();localNow.forEach{(key,value)->if(!backupJsonEquals(localBefore[key],value))localUpserts.put(value)}
+        val localBefore=objectArrayByKey(baseline.optJSONArray("localFiles"),"uri",::localUriKey)
+        val localNow=objectArrayByKey(current.optJSONArray("localFiles"),"uri",::localUriKey)
+        val localUpserts=JSONArray();localNow.forEach{(key,value)->if(!sameRow(localBefore[key],value,"uri",::localUriKey))localUpserts.put(value)}
         val localDeletes=JSONArray();localBefore.keys.filter{it !in localNow}.sorted().forEach{localDeletes.put(it)}
         val remoteBefore=remoteByAccount(baseline.optJSONArray("remoteInventories"));val remoteNow=remoteByAccount(current.optJSONArray("remoteInventories"))
-        val remoteUpserts=JSONArray();remoteNow.forEach{(account,items)->val old=remoteBefore[account].orEmpty();val changed=JSONArray();items.forEach{(path,item)->if(!backupJsonEquals(old[path],item))changed.put(item)};if(changed.length()>0)remoteUpserts.put(JSONObject().put("accountUrl",account).put("files",changed))}
+        val remoteUpserts=JSONArray();remoteNow.forEach{(account,items)->val old=remoteBefore[account].orEmpty();val changed=JSONArray();items.forEach{(path,item)->if(!sameRow(old[path],item,"path",RemoteInventoryPolicy::canonicalPath))changed.put(item)};if(changed.length()>0)remoteUpserts.put(JSONObject().put("accountUrl",account).put("files",changed))}
         val remoteDeletes=JSONArray();remoteBefore.forEach{(account,items)->items.keys.filter{it !in remoteNow[account].orEmpty()}.sorted().forEach{path->remoteDeletes.put(JSONObject().put("accountUrl",account).put("path",path))}}
         val metadata=JSONObject();listOf("accounts","favorites","recent","recentFiles","savedBatchCommands","automationRules","automationRuleItemResults","batchWorkflows","scanRuns","fingerprints","activity","appSettings").forEach{key->if(current.has(key))metadata.put(key,current.opt(key))}
         val delta=JSONObject().put("format","samavod-library-backup-incremental").put("schemaVersion",16).put("appVersion",appVersion()).put("compatibility",JSONObject().put("minReaderSchemaVersion",1).put("maxReaderSchemaVersion",16)).put("backupId",java.util.UUID.randomUUID().toString()).put("baseBackupId",baselineId).put("since",since).put("createdAt",System.currentTimeMillis()).put("delta",JSONObject().put("localUpserts",localUpserts).put("localDeletes",localDeletes).put("remoteUpserts",remoteUpserts).put("remoteDeletes",remoteDeletes)).put("metadata",metadata)
@@ -68,9 +68,58 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         delta.put("sha256",sha256(delta.toString(2)))
         return delta.toString(2)
     }
-    private fun matchesBaselineState(base:JSONObject,current:JSONObject):Boolean{val baseLocal=objectArrayByKey(base.optJSONArray("localFiles"),"uri");val nowLocal=objectArrayByKey(current.optJSONArray("localFiles"),"uri");if(baseLocal.keys!=nowLocal.keys||baseLocal.any{(k,v)->!backupJsonEquals(v,nowLocal[k])})return false;val baseRemote=remoteByAccount(base.optJSONArray("remoteInventories"));val nowRemote=remoteByAccount(current.optJSONArray("remoteInventories"));if(baseRemote.keys!=nowRemote.keys||baseRemote.any{(account,rows)->rows.keys!=nowRemote[account]?.keys||rows.any{(path,item)->!backupJsonEquals(item,nowRemote[account]?.get(path))}})return false;for(key in listOf("accounts","favorites","recent","recentFiles","savedBatchCommands","automationRules","automationRuleItemResults","batchWorkflows","scanRuns","fingerprints","activity","appSettings")){if(!backupJsonEquals(base.opt(key),current.opt(key)))return false};return true}
-    private fun objectArrayByKey(array:JSONArray?,key:String):Map<String,JSONObject>{val out=linkedMapOf<String,JSONObject>();if(array!=null)for(i in 0 until array.length()){val obj=array.optJSONObject(i)?:continue;val id=obj.optString(key);if(id.isNotBlank())out[id]=obj};return out}
-    private fun remoteByAccount(array:JSONArray?):Map<String,Map<String,JSONObject>>{val out=linkedMapOf<String,Map<String,JSONObject>>();if(array!=null)for(i in 0 until array.length()){val group=array.optJSONObject(i)?:continue;val account=group.optString("accountUrl");if(account.isBlank())continue;out[account]=objectArrayByKey(group.optJSONArray("files"),"path")};return out}
+    private fun matchesBaselineState(base:JSONObject,current:JSONObject):Boolean{val baseLocal=objectArrayByKey(base.optJSONArray("localFiles"),"uri",::localUriKey);val nowLocal=objectArrayByKey(current.optJSONArray("localFiles"),"uri",::localUriKey);if(baseLocal.keys!=nowLocal.keys||baseLocal.any{(k,v)->!sameRow(v,nowLocal[k],"uri",::localUriKey)})return false;val baseRemote=remoteByAccount(base.optJSONArray("remoteInventories"));val nowRemote=remoteByAccount(current.optJSONArray("remoteInventories"));if(baseRemote.keys!=nowRemote.keys||baseRemote.any{(account,rows)->rows.keys!=nowRemote[account]?.keys||rows.any{(path,item)->!sameRow(item,nowRemote[account]?.get(path),"path",RemoteInventoryPolicy::canonicalPath)}})return false;for(key in listOf("accounts","favorites","recent","recentFiles","savedBatchCommands","automationRules","automationRuleItemResults","batchWorkflows","scanRuns","fingerprints","activity","appSettings")){if(metadataCanonical(base.opt(key))!=metadataCanonical(current.opt(key)))return false};return true}
+    // The metadata arrays carry the same identities as the inventory
+    // rows above, so a baseline spelled by an older build -- account
+    // "HTTPS://LIST.EXAMPLE:443/" in accounts/favorites/recent/rules,
+    // favorite path "//Movies//Series/", rule target "//Movies/" --
+    // is the same library, not a different one. Literal JSON text
+    // also made object key order (appSettings written by another
+    // build) a mismatch. Canonical form sorts object keys and
+    // normalises only identity fields (account/url, path/itemPath,
+    // rule target/pathPrefix, uri); every other value, and array
+    // order (rule priority, recent recency), must still match.
+    private fun metadataCanonical(value:Any?):String=when(value){
+        null,JSONObject.NULL->"null"
+        is JSONObject->value.keys().asSequence().sorted().joinToString(",","{","}"){key->JSONObject.quote(key)+":"+metadataCanonicalField(key,value.opt(key))}
+        is JSONArray->(0 until value.length()).joinToString(",","[","]"){metadataCanonical(value.opt(it))}
+        is String->JSONObject.quote(value)
+        else->value.toString()
+    }
+    private fun metadataCanonicalField(key:String,value:Any?):String{
+        if(value !is String)return metadataCanonical(value)
+        val identity=when(key){
+            "account","accountUrl","url"->AccountTokenKey.normalize(value)
+            "path","itemPath"->RemoteInventoryPolicy.canonicalPath(value)
+            // Rule paths keep a relative spelling relative (the rule
+            // engine preserves it as written); only absolute twin
+            // spellings collapse.
+            "target","pathPrefix"->value.trim().let{if(it.startsWith("/"))RemoteInventoryPolicy.canonicalPath(it) else it}
+            "uri"->localUriKey(value)
+            else->value
+        }
+        return JSONObject.quote(identity)
+    }
+    // Incremental identity is the same identity the live tables use:
+    // a baseline written before canonicalisation (or restored from an
+    // older full backup) can spell one local file with a padded uri,
+    // one account as "https://EXAMPLE.com:443/" and one remote file
+    // as "//Movies//a.mkv/", while the current export spells all
+    // three canonically. Literal keys made that same library look
+    // changed: the delta re-upserted and re-deleted every such row,
+    // twin account groups overwrote each other whole, and
+    // matchesBaselineState rejected the incremental restore as a
+    // different library. Keys are canonical here, twin groups merge,
+    // the first twin row wins, and row comparison normalises only
+    // the identity field -- every other field must still match.
+    private fun localUriKey(uri:String):String=uri.trim()
+    private fun sameRow(before:JSONObject?,now:JSONObject?,key:String,identity:(String)->String):Boolean{
+        if(before==null||now==null)return before==now
+        fun normalised(row:JSONObject):JSONObject=JSONObject(row.toString()).put(key,identity(row.optString(key)))
+        return backupJsonEquals(normalised(before),normalised(now))
+    }
+    private fun objectArrayByKey(array:JSONArray?,key:String,identity:(String)->String):Map<String,JSONObject>{val out=linkedMapOf<String,JSONObject>();if(array!=null)for(i in 0 until array.length()){val obj=array.optJSONObject(i)?:continue;val id=identity(obj.optString(key));if(id.isNotBlank()&&id !in out)out[id]=obj};return out}
+    private fun remoteByAccount(array:JSONArray?):Map<String,Map<String,JSONObject>>{val out=linkedMapOf<String,MutableMap<String,JSONObject>>();if(array!=null)for(i in 0 until array.length()){val group=array.optJSONObject(i)?:continue;val account=AccountTokenKey.normalize(group.optString("accountUrl"));if(account.isBlank())continue;val rows=out.getOrPut(account){linkedMapOf()};objectArrayByKey(group.optJSONArray("files"),"path",RemoteInventoryPolicy::canonicalPath).forEach{(path,item)->if(path !in rows)rows[path]=item}};return out}
     private fun baselineFile()=context?.let{java.io.File(it.noBackupFilesDir,"samavod-incremental-baseline.json")}
     private fun loadBaseline():JSONObject?=try{val current=baselineFile();val legacy=context?.let{java.io.File(it.filesDir,"samavod-incremental-baseline.json")};val source=current?.takeIf{it.isFile&&it.length()>0}?:legacy?.takeIf{it.isFile&&it.length()>0};val raw=source?.readText(Charsets.UTF_8);if(source!=null&&current!=null&&source!=current){baselineWriter(current,raw!!.toByteArray(Charsets.UTF_8));source.delete()};raw?.let{JSONObject(it)}}catch(_:Exception){null}
     private fun clearBaseline(){baselineFile()?.delete()}

@@ -99,4 +99,48 @@ class RemoteTransferPathPolicyTest {
         assertEquals(null, RemoteTransferPathPolicy.validate("https://one", "/Movies", listOf(folder), "https://one", "/Archive"))
         assertEquals(null, RemoteTransferPathPolicy.validate("https://one", "/Movies", listOf(folder), "https://two", "/Movies/Series"))
     }
+
+    @Test
+    fun sameAccountOtherSpellingStillGuarded() {
+        val folder = entry("/Movies/Series")
+        // Host case / default port / trailing slash is the same
+        // account, so into-itself and same-folder guards still run.
+        assertEquals(
+            "A folder cannot be copied or moved inside itself",
+            RemoteTransferPathPolicy.validate(
+                "https://Example.COM:443/", "/Movies", listOf(folder),
+                "https://example.com", "/Movies/Series/Season 1"
+            ),
+        )
+        assertEquals(
+            "Source and destination are the same folder",
+            RemoteTransferPathPolicy.validate(
+                "https://example.com", "/Movies", listOf(entry("/Movies/a", false)),
+                " HTTPS://EXAMPLE.com:443/ ", "/Movies/"
+            ),
+        )
+        // A non-default port is a different account: allowance stays.
+        assertEquals(
+            null,
+            RemoteTransferPathPolicy.validate(
+                "https://example.com:8443", "/Movies", listOf(folder),
+                "https://example.com", "/Movies/Series"
+            ),
+        )
+    }
+
+    @Test
+    fun repeatedSlashDestinationStillGuarded() {
+        val folder = entry("/Movies/Series")
+        assertEquals(
+            "A folder cannot be copied or moved inside itself",
+            RemoteTransferPathPolicy.validate("https://one", "/Movies", listOf(folder), "https://one", "//Movies//Series//Season 1"),
+        )
+        assertEquals(
+            "Source and destination are the same folder",
+            RemoteTransferPathPolicy.validate("https://one", "/Movies", listOf(entry("/Movies/a", false)), "https://one", "//Movies//"),
+        )
+        // Unrelated repeated-slash destination stays allowed.
+        assertEquals(null, RemoteTransferPathPolicy.validate("https://one", "/Movies", listOf(folder), "https://one", "//Archive//2026"))
+    }
 }

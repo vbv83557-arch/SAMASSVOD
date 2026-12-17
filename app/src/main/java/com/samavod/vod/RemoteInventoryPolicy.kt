@@ -45,8 +45,16 @@ internal object RemoteInventoryPolicy {
         )
     }
 
+    // One account identity everywhere: the same normalisation
+    // favorites/recent, automation-rule accounts, orphan cleanup and
+    // the token key already use (lowercase scheme/host, default port
+    // dropped, no trailing slash; a non-default port or base path is
+    // a different account and stays). Trim-only canonicalisation here
+    // orphaned the whole index when the account was re-added as
+    // "https://Example.COM:443/": favorites still recognised it, but
+    // remoteInventory/counters/clear read a different account.
     fun canonicalAccount(account: String): String =
-        account.trim().trimEnd('/')
+        AccountTokenKey.normalize(account)
 
     fun canonicalPath(path: String): String {
         val trimmed = path.trim()

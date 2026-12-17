@@ -24,12 +24,18 @@ object VodScanner{
     private val movieFolders=setOf("movie","movies","film","films","filmler","cinema","sinema","أفلام","افلام","فيلم","سينما")
     private val genericSeriesFolders=setOf("series","tv","tv shows","tv series","shows","dizi","diziler","مسلسلات","المسلسلات","مسلسلات عربية","المسلسلات العربية","مسلسل","anime","انمي")
     fun analyze(items:List<FileItem>):VodLibraryReport{
-        // One pass over the inventory: each extension is computed once, and each
-        // parsed episode's series title is computed once (it used to be computed
-        // in a filter and again as the groupBy key, and seriesTitle eagerly built
-        // the from-name fallback even when a folder title was usable).
+        // One physical file under twin path spellings ("//Show//Season 1//x.mkv"
+        // beside "/Show/Season 1/x.mkv", e.g. legacy index rows merged with a
+        // transient scan) is one episode/movie, not a duplicate episode.
+        // Blank paths keep their literal identity so unrelated rows never merge.
+        // One pass over the distinct inventory: each extension is computed
+        // once, and each parsed episode's series title is computed once.
+        val seenPaths = HashSet<String>()
         val videos=mutableListOf<FileItem>();val subtitles=mutableListOf<FileItem>()
         for(item in items){
+            val canonical=RemoteInventoryPolicy.canonicalPath(item.path)
+            val identity=if(canonical.isBlank())"\u0000"+item.path+"\u0000"+item.name else canonical
+            if(!seenPaths.add(identity))continue
             if(item.isDirectory)continue
             val ext=extension(item.name)
             if(ext in videoExt)videos+=item else if(ext in subtitleExt)subtitles+=item
@@ -124,5 +130,8 @@ object VodScanner{
         val fromName=e.name.substringBeforeLast('.',e.name).replace(seasonEpisode,"").replace(turkish,"").replace(arabicEpisode,"").replace(genericEpisode,"").replace(separatorPattern," ").trim().takeUnless{it.equals("episode",true)||it.equals("ep",true)}.orEmpty()
         return fromName.ifBlank{"Untitled Series"}
     }
-    private fun extension(name:String)=name.substringAfterLast('.',"").lowercase(Locale.ROOT)
+    // Identity spelling only (P12): a padded server name ("Show S01E01.mkv ")
+    // is the same video/subtitle as its clean spelling; without the trim the
+    // extension "mkv " matched no known set and the file vanished from VOD.
+    private fun extension(name:String)=name.trim().substringAfterLast('.',"").trim().lowercase(Locale.ROOT)
 }

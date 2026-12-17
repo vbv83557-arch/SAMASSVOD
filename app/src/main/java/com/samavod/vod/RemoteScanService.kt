@@ -150,7 +150,7 @@ class RemoteScanService : Service() {
         currentRunId=runId;currentMode=mode;currentCount=database().remoteScanCheckpointCount(runId);currentPath=database().resumableScan()?.activePath?:root
         val db=database();var done=false
         try{
-            val account=db.account(accountUrl)?:throw IllegalStateException("The saved OpenList account no longer exists")
+            val profiles=db.accounts();val account=findSavedAccount(profiles,accountUrl)?:throw IllegalStateException("The saved OpenList account no longer exists")
             val token=AccountRepository(db,SecureStore(this)).token(account);if(token.isBlank())throw IllegalStateException("Re-enter the OpenList token for this account to resume scanning")
             db.setScanStatus(runId,"Running")
             val cache=CacheManager(this,db);val repository=OpenListRepository(OpenListApi(ConnectionConfig(account.baseUrl,token)),cache,account.baseUrl)
@@ -214,6 +214,14 @@ class RemoteScanService : Service() {
         const val ACTION_RESUME="com.samavod.vod.action.SCAN_RESUME"
         const val ACTION_CANCEL="com.samavod.vod.action.SCAN_CANCEL"
         const val ACTION_RECOVER="com.samavod.vod.action.SCAN_RECOVER"
+        // A scan can be started/resumed with a raw spelling of the account
+        // (case, default port, trailing slash) while saved profiles are
+        // canonical (P12); match by canonical identity so a live account is
+        // not reported as deleted. A non-default port stays different.
+        internal fun findSavedAccount(profiles:List<AccountProfile>,accountUrl:String):AccountProfile?{
+            val wanted=AccountTokenKey.normalize(accountUrl)
+            return profiles.firstOrNull{AccountTokenKey.normalize(it.baseUrl)==wanted}
+        }
         fun start(context:Context,id:Long,account:String,mode:String,root:String,taskId:Long=0L){val intent=Intent(context,RemoteScanService::class.java).setAction(ACTION_START).putExtra(EXTRA_RUN_ID,id).putExtra(EXTRA_ACCOUNT,account).putExtra(EXTRA_MODE,mode).putExtra(EXTRA_ROOT,root).putExtra(EXTRA_TASK_ID,taskId);context.startForegroundService(intent)}
         // ACTION_RECOVER and ACTION_RESUME call startForeground() (resume restarts a pause-stopped
         // service from its checkpoint), so both must arrive via startForegroundService(). Pause and

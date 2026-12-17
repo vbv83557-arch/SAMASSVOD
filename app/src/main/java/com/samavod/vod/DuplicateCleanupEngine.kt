@@ -27,7 +27,8 @@ class DuplicateCleanupEngine(
         var survivor: MediaItem? = null
         var total = 0L
         for (item in group) {
-            if (!seen.add(item.uri)) continue
+            val key = DuplicateCleanupPolicy.uriKey(item.uri)
+            if (key.isBlank() || !seen.add(key)) continue
             total += item.size
             val current = survivor
             if (current == null || item.modified > current.modified ||
@@ -60,43 +61,48 @@ class DuplicateCleanupEngine(
 
         // existsItem is still consulted for every provided copy in the same
         // order as before; only the pure collection passes are fused: one
-        // walk partitions verified groups and collects both URI sets instead
-        // of filter/flatten/map rescans of the whole verified inventory.
+        // walk partitions verified groups and collects both URI key sets
+        // instead of filter/flatten/map rescans of the whole verified
+        // inventory. Twin URI spellings are one copy (uriKey).
+        val requestedKeys = uris.mapTo(linkedSetOf()) { DuplicateCleanupPolicy.uriKey(it) }
         val multiCopyGroups = ArrayList<List<MediaItem>>()
         val singleCopyItems = ArrayList<MediaItem>()
-        val singleCopyUris = linkedSetOf<String>()
-        val multiCopyUris = linkedSetOf<String>()
+        val singleCopyKeys = linkedSetOf<String>()
+        val multiCopyKeys = linkedSetOf<String>()
         for (group in groupsProvider()) {
-            val verified = group.filter(existsItem).distinctBy { it.uri }
+            val verified = DuplicateCleanupPolicy.distinctCopies(group.filter(existsItem))
             when {
                 verified.size > 1 -> {
                     multiCopyGroups += verified
-                    for (item in verified) multiCopyUris += item.uri
+                    for (item in verified) multiCopyKeys += DuplicateCleanupPolicy.uriKey(item.uri)
                 }
                 verified.size == 1 -> {
                     singleCopyItems += verified[0]
-                    singleCopyUris += verified[0].uri
+                    singleCopyKeys += DuplicateCleanupPolicy.uriKey(verified[0].uri)
                 }
             }
         }
         val plan = DuplicateCleanupPolicy.plan(multiCopyGroups, uris)
 
         for (item in singleCopyItems) {
-            if (item.uri in uris) {
+            if (DuplicateCleanupPolicy.uriKey(item.uri) in requestedKeys) {
                 if (existsItem(item)) retained += item.uri else skipped += item.uri
             }
         }
-        skipped += uris - multiCopyUris - singleCopyUris
+        skipped += uris.filter { val key = DuplicateCleanupPolicy.uriKey(it); key !in multiCopyKeys && key !in singleCopyKeys }
 
         multiCopyGroups.forEach { initialGroup ->
-            val initialUris = linkedSetOf<String>()
+            val initialKeys = linkedSetOf<String>()
+            val deletableKeys = plan.deletableUris.mapTo(linkedSetOf()) { DuplicateCleanupPolicy.uriKey(it) }
+            val retainedKeys = plan.retainedUris.mapTo(linkedSetOf()) { DuplicateCleanupPolicy.uriKey(it) }
             val deleteQueue = ArrayList<MediaItem>()
             var anySelected = false
             for (item in initialGroup) {
-                initialUris += item.uri
-                if (item.uri in uris) {
+                val key = DuplicateCleanupPolicy.uriKey(item.uri)
+                initialKeys += key
+                if (key in requestedKeys) {
                     anySelected = true
-                    if (item.uri in plan.deletableUris) deleteQueue += item
+                    if (key in deletableKeys) deleteQueue += item
                 }
             }
             if (!anySelected) return@forEach
@@ -105,12 +111,13 @@ class DuplicateCleanupEngine(
             // removeAll(survivor): a queued copy of a survivor is skipped
             // silently when reached, with no exists/delete calls, exactly
             // as removing it from the queue behaved.
-            val suppressedUris = HashSet<String>()
+            val suppressedKeys = HashSet<String>()
             var queueIndex = 0
             while (queueIndex < deleteQueue.size) {
                 val candidate = deleteQueue[queueIndex++]
-                if (candidate.uri in suppressedUris) continue
-                val currentCandidate = itemsProvider().firstOrNull { it.uri == candidate.uri }
+                val candidateKey = DuplicateCleanupPolicy.uriKey(candidate.uri)
+                if (candidateKey in suppressedKeys) continue
+                val currentCandidate = itemsProvider().firstOrNull { DuplicateCleanupPolicy.uriKey(it.uri) == candidateKey }
                 if (currentCandidate == null || !existsItem(currentCandidate)) {
                     skipped += candidate.uri
                     continue
@@ -122,8 +129,9 @@ class DuplicateCleanupEngine(
                     var hasCandidate = false
                     var hasOtherInitial = false
                     for (item in group) {
-                        if (item.uri == candidate.uri) hasCandidate = true
-                        else if (item.uri in initialUris) hasOtherInitial = true
+                        val key = DuplicateCleanupPolicy.uriKey(item.uri)
+                        if (key == candidateKey) hasCandidate = true
+                        else if (key in initialKeys) hasOtherInitial = true
                         if (hasCandidate && hasOtherInitial) break
                     }
                     hasCandidate && hasOtherInitial
@@ -134,32 +142,36 @@ class DuplicateCleanupEngine(
                 }
 
                 val preferredSurvivor = currentGroup.firstOrNull {
-                    it.uri in plan.retainedUris && it.uri != candidate.uri && existsItem(it)
+                    DuplicateCleanupPolicy.uriKey(it.uri) in retainedKeys && DuplicateCleanupPolicy.uriKey(it.uri) != DuplicateCleanupPolicy.uriKey(candidate.uri) && existsItem(it)
                 }
                 val survivor = preferredSurvivor ?: currentGroup.firstOrNull {
-                    it.uri != candidate.uri && existsItem(it)
+                    DuplicateCleanupPolicy.uriKey(it.uri) != DuplicateCleanupPolicy.uriKey(candidate.uri) && existsItem(it)
                 }
                 if (survivor == null) {
                     skipped += candidate.uri
                     continue
                 }
 
-                suppressedUris += survivor.uri
+                suppressedKeys += DuplicateCleanupPolicy.uriKey(survivor.uri)
                 if (deleteItem(currentCandidate)) deleted += candidate.uri else failed += candidate.uri
             }
 
             // Report only policy-retained copies that still exist after all attempts.
             // A candidate whose deletion failed is reported in failedUris, not also retainedUris.
             // A planned survivor that disappears concurrently must never be reported as retained.
+            val failedKeys = failed.mapTo(HashSet()) { DuplicateCleanupPolicy.uriKey(it) }
+            val skippedKeys = skipped.mapTo(HashSet()) { DuplicateCleanupPolicy.uriKey(it) }
+            val deletedKeys = deleted.mapTo(HashSet()) { DuplicateCleanupPolicy.uriKey(it) }
             val remainingUris = linkedSetOf<String>()
             for (item in itemsProvider()) {
-                if (item.uri in initialUris && item.uri !in failed &&
-                    item.uri !in skipped && item.uri !in deleted && existsItem(item)
+                val key = DuplicateCleanupPolicy.uriKey(item.uri)
+                if (key in initialKeys && key !in failedKeys &&
+                    key !in skippedKeys && key !in deletedKeys && existsItem(item)
                 ) remainingUris += item.uri
             }
-            retained.removeAll(initialUris)
+            retained.removeAll { DuplicateCleanupPolicy.uriKey(it) in initialKeys }
             retained += remainingUris
-            skipped += plan.retainedUris.intersect(initialUris) - remainingUris
+            skipped += plan.retainedUris.filter { DuplicateCleanupPolicy.uriKey(it) in initialKeys && DuplicateCleanupPolicy.uriKey(it) !in remainingUris.map { r -> DuplicateCleanupPolicy.uriKey(r) } }
         }
 
         return DuplicateCleanupResult(deleted, failed, skipped, retained)
@@ -167,10 +179,11 @@ class DuplicateCleanupEngine(
 
     /** Existing general Library deletion semantics; duplicate-only cleanup uses removeDuplicates(). */
     fun remove(uris: Set<String>): Int {
-        val safe = DuplicateCleanupPolicy.safeSelection(groupsProvider(), uris)
+        val safeKeys = DuplicateCleanupPolicy.safeSelection(groupsProvider(), uris)
+            .mapTo(linkedSetOf()) { DuplicateCleanupPolicy.uriKey(it) }
         var count = 0
         for (item in itemsProvider()) {
-            if (item.uri in safe && deleteItem(item)) count++
+            if (DuplicateCleanupPolicy.uriKey(item.uri) in safeKeys && deleteItem(item)) count++
         }
         return count
     }
@@ -181,7 +194,8 @@ class DuplicateCleanupEngine(
         val distinct = ArrayList<MediaItem>()
         var newestModified = Long.MIN_VALUE
         for (item in group) {
-            if (!seen.add(item.uri)) continue
+            val key = DuplicateCleanupPolicy.uriKey(item.uri)
+            if (key.isBlank() || !seen.add(key)) continue
             if (item.modified <= 0L) return emptySet()
             distinct += item
             if (item.modified > newestModified) newestModified = item.modified

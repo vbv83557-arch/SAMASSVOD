@@ -98,7 +98,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         val db=writableDatabase;db.transaction{
             // Delete every stored spelling, not just the exact one, so
             // no stale twin library survives the replacement.
-            db.delete("temporary_scan",TemporaryScanPolicy.ACCOUNT_MATCH,arrayOf(cleanAccount))
+            deleteStoredAccountSpellings(db,"temporary_scan",cleanAccount,TemporaryScanPolicy::canonicalAccount)
             val now=System.currentTimeMillis();val cleanRoot=TemporaryScanPolicy.canonicalRoot(root)
             val byPath=linkedMapOf<String,RemoteInventoryPolicy.Entry>()
             items.forEach{item->TemporaryScanPolicy.canonical(cleanAccount,item)?.let{byPath[it.path]=it}}
@@ -108,9 +108,10 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     fun temporaryScan(account:String):List<FileItem>{
         val cleanAccount=TemporaryScanPolicy.canonicalAccount(account);if(cleanAccount.isBlank())return emptyList()
         val byPath=linkedMapOf<String,FileItem>()
-        readableDatabase.rawQuery("SELECT name,path,is_dir,size,modified,hash FROM temporary_scan WHERE ${TemporaryScanPolicy.ACCOUNT_MATCH}",arrayOf(cleanAccount)).use{cursor->
+        readableDatabase.rawQuery("SELECT account_url,name,path,is_dir,size,modified,hash FROM temporary_scan",null).use{cursor->
             while(cursor.moveToNext()){
-                val entry=TemporaryScanPolicy.canonical(cleanAccount,cursor.getString(0).orEmpty(),cursor.getString(1).orEmpty(),cursor.getInt(2)!=0,cursor.getLong(3),cursor.getString(4).orEmpty(),cursor.getString(5))?:continue
+                if(TemporaryScanPolicy.canonicalAccount(cursor.getString(0).orEmpty())!=cleanAccount)continue
+                val entry=TemporaryScanPolicy.canonical(cleanAccount,cursor.getString(1).orEmpty(),cursor.getString(2).orEmpty(),cursor.getInt(3)!=0,cursor.getLong(4),cursor.getString(5).orEmpty(),cursor.getString(6))?:continue
                 byPath[entry.path]=entry.toFileItem()
             }
         }
@@ -439,7 +440,9 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     }
     fun count()=storedMedia().size
     fun totalSize()=storedMedia().sumOf{it.size}
-    fun dupes(): List<List<MediaItem>> = items().filter { it.hash.isNotBlank() }.groupBy { it.hash }.values.filter { it.size>1 }
+    // Same hash identity as DuplicateDetectionEngine (P12): raw/prefixed/JSON
+    // spellings of one digest group together, "null"/"{}" never groups.
+    fun dupes(): List<List<MediaItem>> = items().mapNotNull { item -> DuplicateDetectionEngine.duplicateHashKey(item.hash)?.let { it to item } }.groupBy({ it.first }, { it.second }).values.filter { it.size>1 }
     fun remove(uri:String) {
         val clean=LocalMediaPolicy.canonicalUri(uri)
         if(clean.isBlank())return
@@ -479,17 +482,29 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
             })
         }
     }
+    // Stored source rows of one canonical account: SQL trim/rtrim only
+    // reached padding and a trailing slash, never a host-case or
+    // default-port spelling ("https://EXAMPLE.com:443/") that
+    // canonicalUrl now folds onto the same identity, so matching runs
+    // in Kotlin over the stored spellings and writes go by id.
+    private fun sourceIds(db:SQLiteDatabase,clean:String):List<Long>{
+        if(clean.isBlank())return emptyList()
+        return db.rawQuery("SELECT id,url FROM sources ORDER BY id",null).use{cursor->buildList{while(cursor.moveToNext())if(SourceAccountPolicy.canonicalUrl(cursor.getString(1).orEmpty())==clean)add(cursor.getLong(0))}}
+    }
     fun saveSource(url:String,token:String,path:String="/"){
         val clean=SourceAccountPolicy.canonicalUrl(url);if(!SourceAccountPolicy.isValidUrl(clean))return
         val db=writableDatabase;db.transaction{
             // Re-saving must not REPLACE the row: that reset protected/
             // active/tier and changed the id of an existing account.
-            val ids=db.rawQuery("SELECT id FROM sources WHERE ${SourceAccountPolicy.URL_MATCH} ORDER BY id",arrayOf(clean)).use{cursor->buildList{while(cursor.moveToNext())add(cursor.getLong(0))}}
+            val ids=sourceIds(db,clean)
             if(ids.isNotEmpty()){
                 // Heal the spelling on the first twin only; rewriting
-                // every twin to the same url would break UNIQUE(url).
-                db.update("sources",ContentValues().apply{put("url",clean);put("token","");put("path",SourceAccountPolicy.canonicalPath(path))},"id=?",arrayOf(ids.first().toString()))
-                if(ids.size>1)db.update("sources",ContentValues().apply{put("token","")},SourceAccountPolicy.URL_MATCH,arrayOf(clean))
+                // every twin to the same url would break UNIQUE(url),
+                // and so would healing when a later twin already
+                // stores the canonical spelling exactly.
+                val canonicalStored=db.rawQuery("SELECT 1 FROM sources WHERE url=? AND id<>? LIMIT 1",arrayOf(clean,ids.first().toString())).use{it.moveToFirst()}
+                db.update("sources",ContentValues().apply{if(!canonicalStored)put("url",clean);put("token","");put("path",SourceAccountPolicy.canonicalPath(path))},"id=?",arrayOf(ids.first().toString()))
+                if(ids.size>1)ids.forEach{db.update("sources",ContentValues().apply{put("token","")},"id=?",arrayOf(it.toString()))}
             }else{
                 db.insertWithOnConflict("sources",null,ContentValues().apply{put("url",clean);put("token","");put("path",SourceAccountPolicy.canonicalPath(path));put("synced",0);put("account_name",SourceAccountPolicy.hostOf(clean));put("tier","FULL")},SQLiteDatabase.CONFLICT_IGNORE)
             }
@@ -510,9 +525,9 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         }
         return byUrl.values.sortedBy{it.name.lowercase()}
     }
-    fun setAccount(url:String,name:String,tier:String,protected:Boolean){val clean=SourceAccountPolicy.canonicalUrl(url);val cleanName=SourceAccountPolicy.canonicalName(name,clean);writableDatabase.update("sources",ContentValues().apply{put("account_name",cleanName);put("tier",SourceAccountPolicy.canonicalTier(cleanName,tier));put("protected",if(protected||AccountSafety.isCompleted(cleanName))1 else 0)},SourceAccountPolicy.URL_MATCH,arrayOf(clean))}
-    fun activateAccount(url:String){val clean=SourceAccountPolicy.canonicalUrl(url);val db=writableDatabase;db.transaction{val exists=db.rawQuery("SELECT 1 FROM sources WHERE ${SourceAccountPolicy.URL_MATCH} LIMIT 1",arrayOf(clean)).use{it.moveToFirst()};if(exists){db.execSQL("UPDATE sources SET active=0");db.update("sources",ContentValues().apply{put("active",1)},SourceAccountPolicy.URL_MATCH,arrayOf(clean))}}}
-    fun removeAccount(url:String):Boolean{ return writableDatabase.delete("sources",SourceAccountPolicy.URL_MATCH,arrayOf(SourceAccountPolicy.canonicalUrl(url)))>0 }
+    fun setAccount(url:String,name:String,tier:String,protected:Boolean){val clean=SourceAccountPolicy.canonicalUrl(url);val cleanName=SourceAccountPolicy.canonicalName(name,clean);val db=writableDatabase;sourceIds(db,clean).forEach{db.update("sources",ContentValues().apply{put("account_name",cleanName);put("tier",SourceAccountPolicy.canonicalTier(cleanName,tier));put("protected",if(protected||AccountSafety.isCompleted(cleanName))1 else 0)},"id=?",arrayOf(it.toString()))}}
+    fun activateAccount(url:String){val clean=SourceAccountPolicy.canonicalUrl(url);val db=writableDatabase;db.transaction{val ids=sourceIds(db,clean);if(ids.isNotEmpty()){db.execSQL("UPDATE sources SET active=0");ids.forEach{db.update("sources",ContentValues().apply{put("active",1)},"id=?",arrayOf(it.toString()))}}}}
+    fun removeAccount(url:String):Boolean{val db=writableDatabase;val ids=sourceIds(db,SourceAccountPolicy.canonicalUrl(url));return ids.count{db.delete("sources","id=?",arrayOf(it.toString()))>0}>0}
     // Prompt 14 identity: the same folder arrived as "/Movies" from one
     // screen and "/Movies/" from another, and the same account arrived
     // in another URL spelling (trailing slash, scheme/host case, the
@@ -526,6 +541,20 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     // different account); the root "/" stays "/" and a blank path
     // stays blank.
     private fun normalizedAccount(account:String):String=AccountTokenKey.normalize(account)
+    // Stored spellings of one canonical account in a table: SQL
+    // trim/rtrim only reaches padding and a trailing slash, never a
+    // host-case or default-port spelling ("https://EXAMPLE.com:443/")
+    // that canonicalAccount now folds onto the same identity, so
+    // matching runs in Kotlin over the distinct stored spellings.
+    private fun storedAccountSpellings(db:SQLiteDatabase,table:String,cleanAccount:String,canonical:(String)->String):List<String>{
+        if(cleanAccount.isBlank())return emptyList()
+        val out=mutableListOf<String>()
+        db.rawQuery("SELECT DISTINCT account_url FROM $table",null).use{cursor->while(cursor.moveToNext()){val stored=cursor.getString(0).orEmpty();if(canonical(stored)==cleanAccount)out+=stored}}
+        return out
+    }
+    private fun deleteStoredAccountSpellings(db:SQLiteDatabase,table:String,cleanAccount:String,canonical:(String)->String){
+        storedAccountSpellings(db,table,cleanAccount,canonical).forEach{spelling->db.delete(table,"account_url=?",arrayOf(spelling))}
+    }
     private fun normalizedEntryPath(path:String):String{
         val trimmed=path.trim()
         if(trimmed.isBlank())return trimmed
@@ -722,7 +751,10 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         val database=readableDatabase
         val hasUnknown=database.rawQuery("SELECT COUNT(*) FROM operation_queue WHERE account_scope_known=0",null).use{it.moveToFirst()&&it.getInt(0)>0}
         if(hasUnknown)return null
-        return database.rawQuery("SELECT COUNT(DISTINCT operation_id) FROM operation_accounts WHERE trim(rtrim(trim(account_url),'/'))=?",arrayOf(OperationTaskPolicy.canonicalAccount(accountUrl))).use{if(it.moveToFirst())it.getInt(0)else 0}
+        val cleanAccount=OperationTaskPolicy.canonicalAccount(accountUrl)
+        val operationIds=mutableSetOf<Long>()
+        database.rawQuery("SELECT operation_id,account_url FROM operation_accounts",null).use{cursor->while(cursor.moveToNext())if(OperationTaskPolicy.canonicalAccount(cursor.getString(1).orEmpty())==cleanAccount)operationIds+=cursor.getLong(0)}
+        return operationIds.size
     }
     fun updateTask(id:Long,status:String,completed:Int?=null,error:String?=null){val v=ContentValues().apply{put("status",OperationTaskPolicy.canonicalStatus(status));put("updated",System.currentTimeMillis());completed?.let{put("completed",it.coerceAtLeast(0))};error?.let{put("error",it)}};writableDatabase.update("operation_queue",v,"id=?",arrayOf(id.toString()))}
     /** Atomically records a successful retry and makes its failed origin non-retryable. */
@@ -846,7 +878,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         put("hash",entry.hash?:"");put("thumb",entry.thumbnail);put("scanned",scanned)
     }
     fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach;if(db.insertWithOnConflict("remote_inventory",null,remoteInventoryValues(entry,System.currentTimeMillis()),SQLiteDatabase.CONFLICT_REPLACE)==-1L)throw IllegalStateException("Failed to restore remote inventory row: ${entry.path}")}}}
-    fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{db.delete("remote_inventory","trim(rtrim(trim(account_url),'/'))=?",arrayOf(RemoteInventoryPolicy.canonicalAccount(account)));items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach;db.insertWithOnConflict("remote_inventory",null,remoteInventoryValues(entry,System.currentTimeMillis()),SQLiteDatabase.CONFLICT_REPLACE)}}}
+    fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{deleteStoredAccountSpellings(db,"remote_inventory",RemoteInventoryPolicy.canonicalAccount(account),RemoteInventoryPolicy::canonicalAccount);items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach;db.insertWithOnConflict("remote_inventory",null,remoteInventoryValues(entry,System.currentTimeMillis()),SQLiteDatabase.CONFLICT_REPLACE)}}}
     /** Commit only a fully fetched inventory. A failed or cancelled scan never touches the live index. */
     // Prompt 12 scan_stage: the commit boundary canonicalises like
     // every read does. Raw writes staged twin spellings of one path
@@ -877,14 +909,14 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         val deleted=if(replace)before.keys.count{it !in seen} else 0
         val db=writableDatabase;val now=System.currentTimeMillis()
         db.transaction{
-            db.delete("scan_stage","trim(rtrim(trim(account_url),'/'))=?",arrayOf(cleanAccount))
+            deleteStoredAccountSpellings(db,"scan_stage",cleanAccount,RemoteInventoryPolicy::canonicalAccount)
             entries.forEach{entry->
                 if(db.insertWithOnConflict("scan_stage",null,remoteInventoryValues(entry,now),SQLiteDatabase.CONFLICT_REPLACE)==-1L)
                     throw IllegalStateException("Failed to stage scan row: ${entry.path}")
             }
-            if(replace)db.delete("remote_inventory","trim(rtrim(trim(account_url),'/'))=?",arrayOf(cleanAccount))
+            if(replace)deleteStoredAccountSpellings(db,"remote_inventory",cleanAccount,RemoteInventoryPolicy::canonicalAccount)
             db.execSQL("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned,thumb) SELECT account_url,path,name,is_dir,size,modified,mime,hash,scanned,thumb FROM scan_stage WHERE account_url=?",arrayOf(cleanAccount))
-            db.delete("inventory_fingerprints","trim(rtrim(trim(account_url),'/'))=?",arrayOf(InventoryFingerprintPolicy.canonicalAccount(cleanAccount)))
+            deleteStoredAccountSpellings(db,"inventory_fingerprints",cleanAccount,InventoryFingerprintPolicy::canonicalAccount)
             entries.forEach{entry->InventoryFingerprintPolicy.canonical(cleanAccount,entry.path,inventoryFingerprint(entry.toFileItem()),InventoryFingerprintPolicy.ITEM_ALGORITHM,now,now)?.let{fp->db.insertWithOnConflict("inventory_fingerprints",null,fingerprintValues(fp),SQLiteDatabase.CONFLICT_REPLACE)}}
             folderFingerprints.forEach{(path,fingerprint)->InventoryFingerprintPolicy.canonical(cleanAccount,InventoryFingerprintPolicy.folderPath(path),fingerprint,InventoryFingerprintPolicy.FOLDER_ALGORITHM,now,now)?.let{fp->db.insertWithOnConflict("inventory_fingerprints",null,fingerprintValues(fp),SQLiteDatabase.CONFLICT_REPLACE)}}
             db.delete("scan_stage","account_url=?",arrayOf(cleanAccount))
@@ -936,11 +968,12 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         db.transaction{
             val staleRowIds=mutableListOf<Long>()
             db.rawQuery(
-                "SELECT rowid,path FROM remote_inventory WHERE trim(rtrim(trim(account_url),'/'))=?",
-                arrayOf(cleanAccount)
+                "SELECT rowid,account_url,path FROM remote_inventory",
+                null
             ).use{cursor->
                 while(cursor.moveToNext()){
-                    val storedPath=RemoteInventoryPolicy.canonicalPath(cursor.getString(1).orEmpty())
+                    if(RemoteInventoryPolicy.canonicalAccount(cursor.getString(1).orEmpty())!=cleanAccount)continue
+                    val storedPath=RemoteInventoryPolicy.canonicalPath(cursor.getString(2).orEmpty())
                     if(storedPath.startsWith(itemPrefix))staleRowIds+=cursor.getLong(0)
                 }
             }
@@ -958,8 +991,8 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
             // row/fingerprint stays, as before.
             val staleFingerprintIds=mutableListOf<Long>()
             db.rawQuery(
-                "SELECT rowid,account_url,path,fingerprint,algorithm,created FROM inventory_fingerprints WHERE trim(rtrim(trim(account_url),'/'))=?",
-                arrayOf(InventoryFingerprintPolicy.canonicalAccount(cleanAccount))
+                "SELECT rowid,account_url,path,fingerprint,algorithm,created FROM inventory_fingerprints",
+                null
             ).use{cursor->
                 while(cursor.moveToNext()){
                     val entry=InventoryFingerprintPolicy.canonical(
@@ -967,6 +1000,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
                         cursor.getString(3).orEmpty(),cursor.getString(4).orEmpty(),
                         cursor.getLong(5),now
                     )?:continue
+                    if(entry.account!=cleanAccount)continue
                     val under=if(entry.isFolder){
                         entry.folderPath==normalizedRoot||
                             entry.folderPath.startsWith(itemPrefix)
@@ -1019,19 +1053,15 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     ):List<InventoryFingerprintPolicy.Entry>{
         val now=System.currentTimeMillis()
         val byIdentity=linkedMapOf<Pair<String,String>,InventoryFingerprintPolicy.Entry>()
-        val sql=if(account==null)
-            "SELECT account_url,path,fingerprint,algorithm,created FROM inventory_fingerprints"
-        else
-            "SELECT account_url,path,fingerprint,algorithm,created FROM inventory_fingerprints WHERE trim(rtrim(trim(account_url),'/'))=?"
-        val args=if(account==null)null
-            else arrayOf(InventoryFingerprintPolicy.canonicalAccount(account))
-        db.rawQuery(sql,args).use{cursor->
+        val cleanAccount=account?.let{InventoryFingerprintPolicy.canonicalAccount(it)}
+        db.rawQuery("SELECT account_url,path,fingerprint,algorithm,created FROM inventory_fingerprints",null).use{cursor->
             while(cursor.moveToNext()){
                 val entry=InventoryFingerprintPolicy.canonical(
                     cursor.getString(0).orEmpty(),cursor.getString(1).orEmpty(),
                     cursor.getString(2).orEmpty(),cursor.getString(3).orEmpty(),
                     cursor.getLong(4),now
                 )?:continue
+                if(cleanAccount!=null&&entry.account!=cleanAccount)continue
                 val key=entry.account to entry.path
                 val old=byIdentity[key]
                 if(old==null||entry.created>=old.created)byIdentity[key]=entry
@@ -1240,24 +1270,23 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         val url=SourceAccountPolicy.canonicalUrl(item.optString("url"))
         if(!SourceAccountPolicy.isValidUrl(url))return null
         val name=SourceAccountPolicy.canonicalName(item.optString("name"),url)
-        val exists=db.rawQuery("SELECT protected FROM sources WHERE ${SourceAccountPolicy.URL_MATCH} LIMIT 1",arrayOf(url)).use{cursor->if(cursor.moveToFirst())cursor.getInt(0)!=0 else false}
+        val ids=sourceIds(db,url)
+        val exists=ids.isNotEmpty()&&db.rawQuery("SELECT protected FROM sources WHERE id IN (${ids.joinToString(",")})",null).use{cursor->var any=false;while(cursor.moveToNext())if(cursor.getInt(0)!=0)any=true;any}
         val values=ContentValues().apply{
             put("account_name",name)
             put("tier",SourceAccountPolicy.canonicalTier(name,item.optString("tier","FULL")))
             put("protected",if(exists||item.optBoolean("protected")||AccountSafety.isCompleted(name))1 else 0)
         }
-        val accountExists=db.rawQuery("SELECT 1 FROM sources WHERE ${SourceAccountPolicy.URL_MATCH} LIMIT 1",arrayOf(url)).use{it.moveToFirst()}
-        if(accountExists){
-            if(db.update("sources",values,SourceAccountPolicy.URL_MATCH,arrayOf(url))<1)throw IllegalStateException("Failed to update account metadata for $url")
-            val stillExists=db.rawQuery("SELECT 1 FROM sources WHERE ${SourceAccountPolicy.URL_MATCH} LIMIT 1",arrayOf(url)).use{it.moveToFirst()}
-            if(!stillExists)throw IllegalStateException("Failed to restore account metadata for $url")
+        if(ids.isNotEmpty()){
+            if(ids.count{db.update("sources",values,"id=?",arrayOf(it.toString()))>0}<1)throw IllegalStateException("Failed to update account metadata for $url")
+            if(sourceIds(db,url).isEmpty())throw IllegalStateException("Failed to restore account metadata for $url")
             return null
         }
         val inserted=db.insertWithOnConflict("sources",null,ContentValues(values).apply{
             put("url",url);put("token","");put("path","/");put("synced",0);put("active",0)
         },SQLiteDatabase.CONFLICT_IGNORE)
         if(inserted==-1L){
-            val conflictExists=db.rawQuery("SELECT 1 FROM sources WHERE ${SourceAccountPolicy.URL_MATCH} LIMIT 1",arrayOf(url)).use{it.moveToFirst()}
+            val conflictExists=sourceIds(db,url).isNotEmpty()
             if(!conflictExists)throw IllegalStateException("Failed to restore account metadata for $url")
             return null
         }
@@ -1456,9 +1485,9 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         val clean=ScanRunPolicy.canonicalAccount(account)
         if(clean.isBlank())return emptyList()
         val out=mutableListOf<Pair<Long,ScanRunPolicy.Run>>()
-        db.rawQuery("SELECT id,account_url,mode,started,finished,item_count,status,error,added_count,modified_count,deleted_count,requests_made,folders_skipped,requests_avoided,retry_count FROM scan_runs WHERE trim(rtrim(trim(account_url),'/'))=? ORDER BY id DESC",arrayOf(clean)).use{cursor->
+        db.rawQuery("SELECT id,account_url,mode,started,finished,item_count,status,error,added_count,modified_count,deleted_count,requests_made,folders_skipped,requests_avoided,retry_count FROM scan_runs ORDER BY id DESC",null).use{cursor->
             while(cursor.moveToNext()){
-                ScanRunPolicy.canonical(cursor.getString(1).orEmpty(),cursor.getString(2).orEmpty(),cursor.getLong(3),cursor.getLong(4),cursor.getInt(5),cursor.getString(6).orEmpty(),cursor.getString(7).orEmpty(),cursor.getInt(8),cursor.getInt(9),cursor.getInt(10),cursor.getInt(11),cursor.getInt(12),cursor.getInt(13),cursor.getInt(14))?.let{out+=cursor.getLong(0) to it}
+                ScanRunPolicy.canonical(cursor.getString(1).orEmpty(),cursor.getString(2).orEmpty(),cursor.getLong(3),cursor.getLong(4),cursor.getInt(5),cursor.getString(6).orEmpty(),cursor.getString(7).orEmpty(),cursor.getInt(8),cursor.getInt(9),cursor.getInt(10),cursor.getInt(11),cursor.getInt(12),cursor.getInt(13),cursor.getInt(14))?.takeIf{it.account==clean}?.let{out+=cursor.getLong(0) to it}
             }
         }
         return out
@@ -1482,7 +1511,14 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     fun remoteScannedIndex():Map<String,Long>{val now=System.currentTimeMillis();val out=HashMap<String,Long>();readableDatabase.rawQuery("SELECT account_url,path,COALESCE(scanned,0) FROM remote_inventory",null).use{cursor->while(cursor.moveToNext()){val account=RemoteInventoryPolicy.canonicalAccount(cursor.getString(0).orEmpty());val path=RemoteInventoryPolicy.canonicalPath(cursor.getString(1).orEmpty());if(account.isBlank()||path.isBlank())continue;val key=account+"\n"+path;val scanned=cursor.getLong(2).coerceIn(0L,now);if(scanned>(out[key]?:-1L))out[key]=scanned}};return out}
     fun localScannedIndex():Map<String,Long> =storedMedia().associate{it.uri to it.scanned}
     private fun inventoryFingerprint(item:FileItem):String{val raw=listOf(item.path,item.name,item.isDirectory.toString(),item.size.toString(),item.modified,item.hash.orEmpty(),mimeForName(item.name)).joinToString("\u001f");return java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it)}}
-    fun remoteInventory(account:String):List<FileItem> =remoteInventoryStored(RemoteInventoryPolicy.canonicalAccount(account))
+    // The public inventory read must agree with the counters, sizes,
+    // subtree and recent-videos reads: rows stored under a twin
+    // account spelling (padded / trailing slash) are the same
+    // account, so reading only the canonical spelling hid indexed
+    // files from every MainActivity surface built on this list
+    // (library, compare, duplicates) while the counters counted
+    // them. Canonical spelling wins a twin pair, as elsewhere.
+    fun remoteInventory(account:String):List<FileItem> =canonicalRemoteEntries(account)
     // Exact stored-account read for export, which must reach rows
     // stored under a padded spelling to re-export them canonically.
     private fun remoteInventoryStored(storedAccount:String):List<FileItem>{val byPath=linkedMapOf<String,FileItem>();readableDatabase.rawQuery("SELECT name,path,is_dir,size,modified,mime,hash,thumb FROM remote_inventory WHERE account_url=?",arrayOf(storedAccount)).use{cursor->while(cursor.moveToNext()){val entry=RemoteInventoryPolicy.canonical(storedAccount,cursor.getString(0).orEmpty(),cursor.getString(1).orEmpty(),cursor.getInt(2)!=0,cursor.getLong(3),cursor.getString(4).orEmpty(),cursor.getString(6),cursor.getString(7))?:continue;byPath[entry.path]=entry.toFileItem()}};return byPath.values.toList()}
@@ -1493,7 +1529,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     private fun remoteInventoryAllSpellings(cleanAccount:String):List<FileItem>{
         val byPath=linkedMapOf<String,FileItem>()
         val stored=mutableListOf<String>()
-        readableDatabase.rawQuery("SELECT DISTINCT account_url FROM remote_inventory WHERE trim(rtrim(trim(account_url),'/'))=?",arrayOf(cleanAccount)).use{cursor->while(cursor.moveToNext())stored+=cursor.getString(0).orEmpty()}
+        stored+=storedAccountSpellings(readableDatabase,"remote_inventory",cleanAccount,RemoteInventoryPolicy::canonicalAccount)
         // Canonical spelling last so it wins a twin pair.
         stored.sortedBy{it==cleanAccount}.forEach{spelling->remoteInventoryStored(spelling).forEach{byPath[it.path]=it}}
         return byPath.values.toList()
@@ -1522,7 +1558,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     // spellings globally, and counted one file stored twice under
     // twin spellings as its own duplicate.
     fun totalRemoteSizeAll():Long=canonicalRemoteEntries(null).filter{!it.isDirectory}.sumOf{it.size}
-    fun remoteDuplicateCountAll():Int=canonicalRemoteEntries(null).filter{!it.isDirectory&&!it.hash.isNullOrBlank()}.groupingBy{it.hash}.eachCount().values.sumOf{(it-1).coerceAtLeast(0)}
+    fun remoteDuplicateCountAll():Int=canonicalRemoteEntries(null).filter{!it.isDirectory}.mapNotNull{DuplicateDetectionEngine.duplicateHashKey(it.hash)}.groupingBy{it}.eachCount().values.sumOf{(it-1).coerceAtLeast(0)}
     fun localDuplicateCount():Int=dupes().sumOf{it.size-1}
     // Same canonical-account rule as the counters: the literal
     // account_url match missed videos stored under a padded
@@ -1537,11 +1573,12 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         if(cleanAccount.isBlank())return emptyList()
         val byPath=linkedMapOf<String,FileItem>()
         readableDatabase.rawQuery(
-            "SELECT name,path,is_dir,size,modified,mime,hash,thumb FROM remote_inventory WHERE trim(rtrim(trim(account_url),'/'))=? ORDER BY MIN(MAX(COALESCE(scanned,0),0),${System.currentTimeMillis()}) DESC,(account_url=?) DESC,path ASC",
-            arrayOf(cleanAccount,cleanAccount)
+            "SELECT account_url,name,path,is_dir,size,modified,mime,hash,thumb FROM remote_inventory ORDER BY MIN(MAX(COALESCE(scanned,0),0),${System.currentTimeMillis()}) DESC,(account_url=?) DESC,path ASC",
+            arrayOf(cleanAccount)
         ).use{cursor->
             while(cursor.moveToNext()&&byPath.size<limit.coerceIn(1,100)){
-                val entry=RemoteInventoryPolicy.canonical(cleanAccount,cursor.getString(0).orEmpty(),cursor.getString(1).orEmpty(),cursor.getInt(2)!=0,cursor.getLong(3),cursor.getString(4).orEmpty(),cursor.getString(6),cursor.getString(7))?:continue
+                if(RemoteInventoryPolicy.canonicalAccount(cursor.getString(0).orEmpty())!=cleanAccount)continue
+                val entry=RemoteInventoryPolicy.canonical(cleanAccount,cursor.getString(1).orEmpty(),cursor.getString(2).orEmpty(),cursor.getInt(3)!=0,cursor.getLong(4),cursor.getString(5).orEmpty(),cursor.getString(7),cursor.getString(8))?:continue
                 if(!entry.isDirectory&&mimeForName(entry.name).startsWith("video/")){
                     byPath.putIfAbsent(entry.path,entry.toFileItem())
                 }
@@ -1549,7 +1586,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         }
         return byPath.values.toList()
     }
-    fun clearRemoteInventory(account:String){writableDatabase.delete("remote_inventory","trim(rtrim(trim(account_url),'/'))=?",arrayOf(RemoteInventoryPolicy.canonicalAccount(account)))}
+    fun clearRemoteInventory(account:String){deleteStoredAccountSpellings(writableDatabase,"remote_inventory",RemoteInventoryPolicy.canonicalAccount(account),RemoteInventoryPolicy::canonicalAccount)}
     fun hasActiveScan(account:String):Boolean=scanRunsFor(account).any{it.second.isActive}
     fun clearRemoteIndex(account:String){
         val db=writableDatabase
@@ -1557,22 +1594,45 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
             if(scanRunsFor(account,db).any{it.second.isActive})throw IllegalStateException("Cannot delete an index while a scan is active")
             val cleanAccount=ScanRunPolicy.canonicalAccount(account)
             val runIds=mutableListOf<Long>()
-            db.rawQuery("SELECT id FROM scan_runs WHERE trim(rtrim(trim(account_url),'/'))=?",arrayOf(cleanAccount)).use{cursor->while(cursor.moveToNext())runIds+=cursor.getLong(0)}
-            db.rawQuery("SELECT run_id FROM remote_scan_checkpoint WHERE trim(rtrim(trim(account_url),'/'))=?",arrayOf(cleanAccount)).use{cursor->while(cursor.moveToNext())if(cursor.getLong(0) !in runIds)runIds+=cursor.getLong(0)}
+            db.rawQuery("SELECT id,account_url FROM scan_runs",null).use{cursor->while(cursor.moveToNext())if(ScanRunPolicy.canonicalAccount(cursor.getString(1).orEmpty())==cleanAccount)runIds+=cursor.getLong(0)}
+            db.rawQuery("SELECT run_id,account_url FROM remote_scan_checkpoint",null).use{cursor->while(cursor.moveToNext())if(RemoteScanCheckpointPolicy.canonicalAccount(cursor.getString(1).orEmpty())==cleanAccount&&cursor.getLong(0) !in runIds)runIds+=cursor.getLong(0)}
             runIds.forEach{runId->
                 val args=arrayOf(runId.toString())
                 listOf("remote_scan_pending","remote_scan_visited","remote_scan_page_items","remote_scan_items","remote_scan_fingerprints").forEach{table->db.delete(table,"run_id=?",args)}
                 db.delete("remote_scan_checkpoint","run_id=?",args)
             }
-            db.delete("remote_inventory","trim(rtrim(trim(account_url),'/'))=?",arrayOf(cleanAccount))
-            db.delete("scan_stage","trim(rtrim(trim(account_url),'/'))=?",arrayOf(cleanAccount))
-            db.delete("inventory_fingerprints","trim(rtrim(trim(account_url),'/'))=?",arrayOf(cleanAccount))
-            db.delete("temporary_scan","trim(rtrim(trim(account_url),'/'))=?",arrayOf(cleanAccount))
-            db.delete("scan_runs","trim(rtrim(trim(account_url),'/'))=?",arrayOf(cleanAccount))
+            deleteStoredAccountSpellings(db,"remote_inventory",cleanAccount,RemoteInventoryPolicy::canonicalAccount)
+            deleteStoredAccountSpellings(db,"scan_stage",cleanAccount,RemoteInventoryPolicy::canonicalAccount)
+            deleteStoredAccountSpellings(db,"inventory_fingerprints",cleanAccount,InventoryFingerprintPolicy::canonicalAccount)
+            deleteStoredAccountSpellings(db,"temporary_scan",cleanAccount,TemporaryScanPolicy::canonicalAccount)
+            deleteStoredAccountSpellings(db,"scan_runs",cleanAccount,ScanRunPolicy::canonicalAccount)
         }
     }
-    fun removeRemoteInventory(account:String,path:String){val cleanPath=RemoteInventoryPolicy.canonicalPath(path);writableDatabase.delete("remote_inventory","trim(rtrim(trim(account_url),'/'))=? AND (path=? OR path=?||'/')",arrayOf(RemoteInventoryPolicy.canonicalAccount(account),cleanPath,cleanPath))}
-    fun removeRemoteInventoryTree(account:String,path:String){val cleanPath=RemoteInventoryPolicy.canonicalPath(path);writableDatabase.delete("remote_inventory","trim(rtrim(trim(account_url),'/'))=? AND (path=? OR path=?||'/' OR substr(path,1,length(?)+1)=?||'/')",arrayOf(RemoteInventoryPolicy.canonicalAccount(account),cleanPath,cleanPath,cleanPath,cleanPath))}
+    // Removal must reach every stored spelling of the entry: the
+    // literal path match missed a twin row ("//Movies//a.mkv",
+    // "/Movies/./a.mkv", a padded or relative spelling), so a file
+    // deleted on the server -- or pruned as a duplicate -- kept
+    // answering the counters and the public inventory forever.
+    // Rows are matched by canonical path and deleted by rowid, the
+    // same identity every read collapses to; a blank account/path
+    // removes nothing instead of matching blank stored rows.
+    private fun removeRemoteInventoryMatching(account:String,path:String,tree:Boolean){
+        val cleanAccount=RemoteInventoryPolicy.canonicalAccount(account)
+        val cleanPath=RemoteInventoryPolicy.canonicalPath(path)
+        if(cleanAccount.isBlank()||cleanPath.isBlank())return
+        val db=writableDatabase
+        val rowIds=mutableListOf<Long>()
+        db.rawQuery("SELECT rowid,account_url,path FROM remote_inventory",null).use{cursor->
+            while(cursor.moveToNext()){
+                if(RemoteInventoryPolicy.canonicalAccount(cursor.getString(1).orEmpty())!=cleanAccount)continue
+                val stored=RemoteInventoryPolicy.canonicalPath(cursor.getString(2).orEmpty())
+                if(stored==cleanPath||(tree&&stored.startsWith(if(cleanPath=="/")"/" else "$cleanPath/")))rowIds+=cursor.getLong(0)
+            }
+        }
+        rowIds.forEach{rowId->db.delete("remote_inventory","rowid=?",arrayOf(rowId.toString()))}
+    }
+    fun removeRemoteInventory(account:String,path:String)=removeRemoteInventoryMatching(account,path,tree=false)
+    fun removeRemoteInventoryTree(account:String,path:String)=removeRemoteInventoryMatching(account,path,tree=true)
     fun beginScan(account:String,mode:String):Long=writableDatabase.insert("scan_runs",null,ContentValues().apply{put("account_url",ScanRunPolicy.canonicalAccount(account));put("mode",ScanRunPolicy.canonicalMode(mode).ifBlank{"FULL"});put("started",System.currentTimeMillis());put("status","Running")})
     fun finishScan(id:Long,count:Int,status:String,error:String="",diff:InventoryDiff=InventoryDiff()){writableDatabase.update("scan_runs",ContentValues().apply{put("finished",System.currentTimeMillis());put("item_count",count.coerceAtLeast(0));put("status",ScanRunPolicy.canonicalStatus(status));put("error",ScanRunPolicy.canonicalError(error));put("added_count",diff.added.coerceAtLeast(0));put("modified_count",diff.modified.coerceAtLeast(0));put("deleted_count",diff.deleted.coerceAtLeast(0))} ,"id=?",arrayOf(id.toString()))}
     private fun scanRunLine(run:ScanRunPolicy.Run):String=listOf(run.mode,run.started.toString(),run.items.toString(),run.status,run.error,run.added.toString(),run.modified.toString(),run.deleted.toString()).joinToString("|")
@@ -1661,8 +1721,10 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     private fun mimeForName(name:String):String=LocalMediaPolicy.mimeForName(name)
     // Restored after the canonicalisation merge dropped these main
     // entry points; semantics follow the canonical readers above.
-    fun account(url:String):AccountProfile?=
-        accounts().firstOrNull{it.baseUrl==SourceAccountPolicy.canonicalUrl(url)}
+    fun account(url:String):AccountProfile?{
+        val wanted=AccountTokenKey.normalize(url)
+        return accounts().firstOrNull{AccountTokenKey.normalize(it.baseUrl)==wanted}
+    }
     fun removeAll(uris:List<String>){
         if(uris.isEmpty())return
         writableDatabase.compileStatement("DELETE FROM media WHERE trim(uri)=?").use{statement->

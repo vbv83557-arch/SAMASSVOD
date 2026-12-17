@@ -9,7 +9,11 @@ data class RemoteDuplicateGroup(val signature:String,val confidence:String,val i
  * A remote entry belongs to exactly one account. The path alone is not an identity: two accounts
  * can hold the same path, and collapsing them would hide the real cross-account duplicate.
  */
-internal fun remoteIdentity(account:AccountProfile,file:FileItem):String=account.id.toString()+"\u0000"+account.baseUrl+"\u0000"+file.path
+// Canonical account/path identity (P12): the same entry re-read under
+// another spelling of its account ("HTTPS://A.EXAMPLE:443/") or path
+// ("//Movies//Movie.mkv/") is one entry, never a duplicate of itself.
+// The profile id stays in the key, so two saved profiles never merge.
+internal fun remoteIdentity(account:AccountProfile,file:FileItem):String=account.id.toString()+"\u0000"+AccountTokenKey.normalize(account.baseUrl)+"\u0000"+RemoteInventoryPolicy.canonicalPath(file.path)
 
 class DuplicateManager{
     fun remoteGroups(items:List<Pair<AccountProfile,FileItem>>):List<RemoteDuplicateGroup>{

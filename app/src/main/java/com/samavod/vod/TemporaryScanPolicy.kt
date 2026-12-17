@@ -32,6 +32,4 @@ internal object TemporaryScanPolicy {
         account, name, path, isDirectory, size, modified, hash
     )
 
-    /** SQL predicate matching every stored spelling of the account. */
-    const val ACCOUNT_MATCH = "trim(rtrim(trim(account_url),'/'))=?"
 }

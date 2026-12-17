@@ -107,10 +107,18 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
         }
     }
     fun close(){executor.shutdown()}
+    // Duplicate-enqueue identity must match the stored side: newTask
+    // trims the type and operation_accounts rows are read back through
+    // OperationTaskPolicy.canonicalAccount, so a live enqueue spelled
+    // " Download " / "https://EXAMPLE.com:443/" is the same operation
+    // as the stored "Download" / "https://example.com" -- comparing
+    // the incoming spelling literally queued (and ran) it twice.
+    // Source/target/resumePayload stay literal: they are recovery
+    // identity, and a non-default port stays a different account.
     private fun operationKeyPrefix(type:String,source:String,target:String,resumePayload:String):String =
-        listOf(type,source,target,resumePayload).joinToString("\u0000")+"\u0000"
+        listOf(type.trim(),source,target,resumePayload).joinToString("\u0000")+"\u0000"
     private fun operationKey(type:String,source:String,target:String,resumePayload:String,accountUrls:Set<String>):String =
-        operationKeyPrefix(type,source,target,resumePayload)+accountUrls.toList().sorted().joinToString(",")
+        operationKeyPrefix(type,source,target,resumePayload)+accountUrls.map{OperationTaskPolicy.canonicalAccount(it)}.filter{it.isNotBlank()}.distinct().sorted().joinToString(",")
 }
 
 fun interface OperationWork{fun run(context:OperationContext)}

@@ -174,16 +174,75 @@ class CrossAccountTransfer(private val source:OpenListRepository,private val sou
         return common.all{algorithm->source[algorithm]==destination[algorithm]}
     }
 
+    // One hash identity across servers: the same digest arrives as
+    // {"sha256":"ABC..."} from one driver, {"algorithm":"SHA-256",
+    // "digest":"abc..."} or {"sha-256":"sha256:abc..."} from
+    // another, and as a bare/prefixed hex string from an older
+    // index row. Literal keys found no common algorithm between
+    // those spellings, so verification silently fell back to size
+    // only -- and a move then deleted the source after a copy that
+    // was never hash-checked. Algorithm names fold (-/_/case),
+    // digest prefixes strip, and a bare hex digest takes its
+    // standard algorithm by length; anything else stays "raw" and
+    // only ever compares against the same raw spelling.
     private fun normalizedHashMap(value:String?):Map<String,String>{
-        val raw=value?.trim()?.takeIf{it.isNotEmpty()}?:return emptyMap()
+        val raw=value?.trim()?.takeIf{it.isNotEmpty()&&it!="null"&&it!="{}"}?:return emptyMap()
         return runCatching{
             val json=JSONObject(raw)
-            json.keys().asSequence().mapNotNull{key->
-                val normalizedKey=key.trim().lowercase(java.util.Locale.ROOT)
-                val normalizedValue=json.optString(key).trim().lowercase(java.util.Locale.ROOT)
-                if(normalizedKey.isEmpty()||normalizedValue.isEmpty())null else normalizedKey to normalizedValue
-            }.toMap()
-        }.getOrElse{mapOf("raw" to raw.lowercase(java.util.Locale.ROOT))}
+            val declaredAlgorithm=foldHashAlgorithm(json.optString("algorithm"))
+            val declaredDigest=json.optString("digest").ifBlank{json.optString("value")}
+            if(declaredAlgorithm.isNotEmpty()&&declaredDigest.isNotBlank()){
+                return@runCatching mapOf(declaredAlgorithm to foldHashDigest(declaredAlgorithm,declaredDigest))
+            }
+            val out=linkedMapOf<String,String>()
+            json.keys().asSequence().forEach{key->
+                // A lone "algorithm" label is not a digest entry.
+                if(foldHashAlgorithm(key)=="algorithm")return@forEach
+                val nested=json.optJSONObject(key)
+                val rawValue=nested?.let{it.optString("digest").ifBlank{it.optString("value")}}
+                    ?:json.optString(key)
+                if(rawValue.isBlank())return@forEach
+                var algorithm=foldHashAlgorithm(key)
+                val digest=foldHashDigest(algorithm,rawValue)
+                if(algorithm.isEmpty()||algorithm=="hash"||algorithm=="digest"){
+                    algorithm=inferHashAlgorithm(digest)?:return@forEach
+                }
+                if(algorithm !in out)out[algorithm]=digest
+            }
+            out
+        }.getOrElse{
+            val prefixed=Regex("(?i)^(md5|sha-?1|sha-?256|sha-?512)\\s*[:=]\\s*(.+)$").find(raw)
+            if(prefixed!=null){
+                val algorithm=foldHashAlgorithm(prefixed.groupValues[1])
+                mapOf(algorithm to foldHashDigest(algorithm,prefixed.groupValues[2]))
+            }else{
+                val digest=raw.lowercase(java.util.Locale.ROOT)
+                inferHashAlgorithm(digest)?.let{mapOf(it to digest)}
+                    ?:mapOf("raw" to digest)
+            }
+        }
+    }
+
+    private fun foldHashAlgorithm(value:String):String=
+        value.trim().lowercase(java.util.Locale.ROOT).replace("-","").replace("_","").replace(" ","")
+
+    private fun foldHashDigest(algorithm:String,value:String):String{
+        var digest=value.trim().lowercase(java.util.Locale.ROOT)
+        val separator=digest.indexOfFirst{it==':'||it=='='}
+        if(separator>0){
+            val prefix=foldHashAlgorithm(digest.substring(0,separator))
+            if(prefix==algorithm||prefix in setOf("md5","sha1","sha256","sha512")){
+                digest=digest.substring(separator+1).trim()
+            }
+        }
+        return digest
+    }
+
+    private fun inferHashAlgorithm(digest:String):String?{
+        if(digest.isEmpty()||digest.any{it !in '0'..'9'&&it !in 'a'..'f'})return null
+        return when(digest.length){
+            32->"md5";40->"sha1";64->"sha256";128->"sha512";else->null
+        }
     }
 
     private fun deleteSourceAfterVerifiedCopy(entry:PathEntry,cancellation:RequestCancellation?){

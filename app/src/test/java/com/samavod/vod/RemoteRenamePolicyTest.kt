@@ -38,6 +38,16 @@ class RemoteRenamePolicyTest {
     }
 
     @Test
+    fun paddedCurrentAndExistingSpellingsShareOneIdentity() {
+        assertEquals(RemoteRenameError.UNCHANGED, RemoteRenamePolicy.validate(" old.txt ", "old", false).error)
+        assertEquals("New name.txt", RemoteRenamePolicy.validate("old.txt ", "New name", false).name)
+        // Case-only rename of a padded current name stays allowed.
+        assertEquals("OLD.txt", RemoteRenamePolicy.validate(" old.txt ", "OLD", false).name)
+        assertTrue(RemoteRenamePolicy.isDuplicate("new.txt", "old.txt", setOf(" new.txt ", "other.txt")))
+        assertFalse(RemoteRenamePolicy.isDuplicate("old.txt", " old.txt ", setOf("old.txt")))
+    }
+
+    @Test
     fun rejectsUnchangedNamesAndDetectsCaseInsensitiveDuplicates() {
         assertEquals(RemoteRenameError.UNCHANGED, RemoteRenamePolicy.validate("old.txt", "old", false).error)
         assertTrue(RemoteRenamePolicy.isDuplicate("NEW.TXT", "old.txt", setOf("new.txt", "other.txt")))

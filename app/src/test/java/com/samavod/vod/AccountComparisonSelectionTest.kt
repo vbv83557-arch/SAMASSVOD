@@ -37,4 +37,17 @@ class AccountComparisonSelectionTest {
             )
         )
     }
+
+    @Test
+    fun exclusionSeesAccountSpellingsButNotAnotherPort() {
+        // Persisted exclusion in an older spelling still excludes the
+        // re-saved profile; a non-default port is another account.
+        assertEquals(
+            listOf("https://a.example:8443"),
+            AccountComparisonSelection.includedAccountIds(
+                listOf("https://a.example", "HTTPS://A.EXAMPLE:443/", "https://a.example:8443"),
+                setOf("HTTPS://A.EXAMPLE:443/")
+            )
+        )
+    }
 }
