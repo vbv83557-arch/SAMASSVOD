@@ -324,6 +324,8 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
             editor.putLong(BackupScheduler.PREF_INTERVAL,interval)
         }
         if(!editor.commit())throw IllegalStateException("Unable to persist restored application settings")
+        if(privacyClear.clearRecentHistory)db.clearRecentHistory()
+        if(privacyClear.clearDiagnosticLogs)db.clearLogs()
         // Restored schedule must replace/cancel the registered job, not only fill a missing one.
         BackupScheduler.resync(app)
     }
@@ -352,8 +354,6 @@ internal fun backupSha256Hex(value:String):String {
     for(byte in digest.digest()) {
         val bits=byte.toInt() and 0xFF
         out.append(hex[bits ushr 4]).append(hex[bits and 0x0F])
-        if(privacyClear.clearRecentHistory)db.clearRecentHistory()
-        if(privacyClear.clearDiagnosticLogs)db.clearLogs()
     }
     return out.toString()
 }

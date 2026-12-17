@@ -111,6 +111,14 @@ object BackupScheduler {
             }
         }
     }
+
+    /**
+     * Reconciles the registered job with the stored preference after a
+     * settings restore: unlike ensure(), a restored "off" cancels the
+     * pending job and a restored daily/weekly change replaces its period,
+     * instead of leaving the pre-restore job registered indefinitely.
+     */
+    fun resync(context: Context): Boolean = setInterval(context, interval(context))
 }
 
 /**
@@ -186,13 +194,6 @@ internal fun scheduledBackupEnsureAction(
         ScheduledBackupEnsureAction.SCHEDULE
     }
 
-    /**
-     * Reconciles the registered job with the stored preference after a
-     * settings restore: unlike ensure(), a restored "off" cancels the
-     * pending job and a restored daily/weekly change replaces its period,
-     * instead of leaving the pre-restore job registered indefinitely.
-     */
-    fun resync(context: Context): Boolean = setInterval(context, interval(context))
 }
 
 /** Interval-only form kept for the original reconciliation tests. */
