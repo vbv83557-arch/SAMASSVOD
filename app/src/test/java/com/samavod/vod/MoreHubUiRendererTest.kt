@@ -101,7 +101,7 @@ class MoreHubUiRendererTest {
         val root = render(emptyList())
         val empty = findByTag(root, "more-hub-empty")
         assertNotNull(empty)
-        assertEquals("No additional features are available", (empty as TextView).text.toString())
+        assertEquals("No additional features are available right now", (empty as TextView).text.toString())
         assertEquals(1, (root.getChildAt(0) as ViewGroup).childCount)
         assertNull(findByTag(root, MoreHubUiRenderer.CARD_TAG_PREFIX + "placeholder"))
     }
