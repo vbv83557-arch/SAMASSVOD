@@ -83,9 +83,9 @@ class FileManagerUiPresentationTest {
         )
 
         assertFalse(empty.showEntries)
-        assertEquals("This folder is empty.", empty.stateMessage)
+        assertEquals("This folder is empty. Go back to another folder or refresh the listing.", empty.stateMessage)
         assertFalse(error.showEntries)
-        assertEquals("Could not load this folder.", error.stateMessage)
+        assertEquals("Could not load this folder. Check the connection and try again.", error.stateMessage)
         assertFalse(unauthorized.showEntries)
         assertTrue(unauthorized.stateMessage!!.contains("صلاحية"))
     }

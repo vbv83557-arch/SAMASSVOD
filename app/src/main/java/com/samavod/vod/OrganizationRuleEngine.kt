@@ -8,29 +8,29 @@ import java.util.Locale
 
 /** Pure validation and matching for saved organization rules. */
 object OrganizationRuleEngine {
-    fun validate(rule: AutomationRule): List<String> {
+    fun validate(rule: AutomationRule, arabic: Boolean = false): List<String> {
         val errors = mutableListOf<String>()
-        if (rule.name.isBlank()) errors += "Rule name is required"
-        if (!isSafeAbsolutePath(rule.targetPath)) errors += "Target path must be an absolute safe path"
+        if (rule.name.isBlank()) errors += if (arabic) "أدخل اسمًا للقاعدة." else "Rule name is required"
+        if (!isSafeAbsolutePath(rule.targetPath)) errors += if (arabic) "اختر مجلد وجهة بمسار مطلق آمن يبدأ بـ /." else "Target path must be an absolute safe path"
         if (rule.extension.isBlank() && rule.containsText.isBlank() &&
             rule.minSizeBytes == null && rule.maxSizeBytes == null &&
             rule.modifiedBeforeMillis == null && rule.modifiedAfterMillis == null &&
             rule.pathPrefix.isBlank()
-        ) errors += "At least one matching condition is required"
-        if (rule.minSizeBytes != null && rule.minSizeBytes < 0L) errors += "Minimum size cannot be negative"
-        if (rule.maxSizeBytes != null && rule.maxSizeBytes < 0L) errors += "Maximum size cannot be negative"
+        ) errors += if (arabic) "أضف شرط مطابقة واحدًا على الأقل." else "At least one matching condition is required"
+        if (rule.minSizeBytes != null && rule.minSizeBytes < 0L) errors += if (arabic) "الحد الأدنى للحجم لا يمكن أن يكون سالبًا." else "Minimum size cannot be negative"
+        if (rule.maxSizeBytes != null && rule.maxSizeBytes < 0L) errors += if (arabic) "الحد الأقصى للحجم لا يمكن أن يكون سالبًا." else "Maximum size cannot be negative"
         if (rule.minSizeBytes != null && rule.maxSizeBytes != null &&
             rule.minSizeBytes > rule.maxSizeBytes
-        ) errors += "Minimum size cannot exceed maximum size"
+        ) errors += if (arabic) "الحد الأدنى للحجم أكبر من الحد الأقصى؛ صحّح القيمتين." else "Minimum size cannot exceed maximum size"
         if (rule.modifiedBeforeMillis != null && rule.modifiedAfterMillis != null &&
             rule.modifiedAfterMillis > rule.modifiedBeforeMillis
-        ) errors += "Modified-after date cannot be later than modified-before date"
+        ) errors += if (arabic) "تاريخ «بعد» لا يمكن أن يكون أحدث من تاريخ «قبل»؛ صحّح التاريخين." else "Modified-after date cannot be later than modified-before date"
         if (rule.pathPrefix.isNotBlank() && !isSafeAbsolutePath(rule.pathPrefix)) {
-            errors += "Path condition must be an absolute safe path"
+            errors += if (arabic) "شرط المسار يجب أن يكون مسارًا مطلقًا آمنًا يبدأ بـ /." else "Path condition must be an absolute safe path"
         }
         if (rule.accountUrl.isNotBlank() &&
             !(rule.accountUrl.startsWith("https://", true) || rule.accountUrl.startsWith("http://", true))
-        ) errors += "Account condition must be an HTTP(S) account URL"
+        ) errors += if (arabic) "شرط الحساب يجب أن يكون رابط حساب HTTP(S) صالحًا." else "Account condition must be an HTTP(S) account URL"
         return errors
     }
 

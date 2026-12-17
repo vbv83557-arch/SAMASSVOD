@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-14  
 **Production baseline:** `f83148e9f110ecc2365bcb1b9ce40eb0385ac2dc`  
-**Supersedes historical operational snapshots in:** [SA-PUBLIC-READINESS-2026-12-12.md](SA-PUBLIC-READINESS-2026-12-12.md)  
+**Supersedes historical operational snapshots in:** `SA-PUBLIC-READINESS-2026-12-12.md` (ملف غير موجود في المستودع؛ ذُكر هنا كمرجع تاريخي فقط)
 **Decision:** CHANGES_REQUIRED — no merge or public release authorization.
 
 ## الحقائق الحالية (Current facts)

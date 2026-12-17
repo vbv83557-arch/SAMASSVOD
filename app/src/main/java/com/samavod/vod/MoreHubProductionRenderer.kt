@@ -37,13 +37,13 @@ internal object MoreHubProductionRenderer {
         val content = rendered.getChildAt(0) as? LinearLayout ?: return LinearLayout(context)
 
         content.addView(
-            UiKit.text(context, if (rtl) "مركز المزيد" else "More tools hub", 17f, Ds.ink(), true),
+            UiKit.text(context, if (rtl) "أدوات إضافية" else "More tools", 17f, Ds.ink(), true),
             0
         )
         content.addView(
             UiKit.text(
                 context,
-                if (rtl) "وظائف إنتاجية مرتبطة بوجهات حقيقية" else "Production features linked to real destinations",
+                if (rtl) "طرق إضافية لتصفح مكتبتك والبحث فيها" else "More ways to browse and search your library",
                 12f,
                 Ds.muted()
             ).apply { setPadding(0, UiKit.dp(context, 3), 0, UiKit.dp(context, 10)) },

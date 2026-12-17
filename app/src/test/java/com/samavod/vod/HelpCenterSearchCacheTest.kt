@@ -12,9 +12,11 @@ class HelpCenterSearchCacheTest {
             "no-such-topic-123", "  scan  "
         )
         for (query in queries) {
-            val term = query.trim()
-            val expected = HelpCenterCatalog.guides.filter {
-                it.searchableText().contains(term, ignoreCase = true)
+            val terms = HelpCenterCatalog.normalizeForSearch(query)
+                .split(Regex("\\s+")).filter { it.isNotEmpty() }
+            val expected = HelpCenterCatalog.guides.filter { guide ->
+                val text = HelpCenterCatalog.normalizeForSearch(guide.searchableText())
+                terms.all { term -> text.contains(term) }
             }
             assertEquals("query=$query", expected, HelpCenterCatalog.search(query))
             // A second call reuses the cached texts and must agree exactly.

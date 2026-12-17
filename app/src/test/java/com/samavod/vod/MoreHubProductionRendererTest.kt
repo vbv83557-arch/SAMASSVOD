@@ -87,14 +87,37 @@ class MoreHubProductionRendererTest {
         val ltrCard = findByTag(ltr, MoreHubProductionRenderer.CARD_TAG_PREFIX + "library")!!
         val rtlCard = findByTag(rtl, MoreHubProductionRenderer.CARD_TAG_PREFIX + "library")!!
         assertTrue(ltrCard.contentDescription.contains("Library"))
-        assertTrue(rtlCard.contentDescription.contains("المكتبة"))
+        assertTrue(rtlCard.contentDescription.contains("مكتبتي"))
     }
+    @Test
+    fun headingUsesUserFacingEnglishWithoutDeveloperJargon() {
+        val hub = MoreHubProductionRenderer.render(activity(), MoreHubProductionRoutes.available(), false) {}
+        val texts = mutableListOf<String>()
+        fun collect(view: View) {
+            if (view is TextView) texts.add(view.text?.toString().orEmpty())
+            if (view is ViewGroup) for (index in 0 until view.childCount) collect(view.getChildAt(index))
+        }
+        collect(hub)
+        assertTrue(texts.contains("More tools"))
+        assertTrue(texts.contains("More ways to browse and search your library"))
+        assertTrue(texts.none { it.contains("Production") || it.contains("hub") })
+    }
+
+    @Test
+    fun arabicHeadingMatchesTheEnglishMoreToolsHeading() {
+        val hub = MoreHubProductionRenderer.render(
+            activity(), MoreHubProductionRoutes.available(), true
+        ) {}
+        val heading = hub.getChildAt(0) as TextView
+        assertEquals("أدوات إضافية", heading.text.toString())
+    }
+
     @Test
     fun emptyProductionRoutesUseTheSharedRendererEmptyState() {
         val hub = MoreHubProductionRenderer.render(activity(), emptyList(), true) {}
         val empty = findByTag(hub, "more-hub-empty") as? TextView
         assertNotNull(empty)
-        assertEquals("لا توجد وظائف إضافية متاحة حالياً", empty?.text?.toString())
+        assertEquals("لا توجد وظائف إضافية متاحة حاليًا", empty?.text?.toString())
     }
 
 }

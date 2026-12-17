@@ -117,14 +117,14 @@ internal object DashboardUiPresentation {
 
     private fun connectionLabel(state: DashboardUiConnection, ar: Boolean): String = when (state) {
         DashboardUiConnection.CONNECTED -> if (ar) "متصل" else "CONNECTED"
-        DashboardUiConnection.CONNECTING -> if (ar) "جارٍ الاتصال" else "CONNECTING"
+        DashboardUiConnection.CONNECTING -> if (ar) "جارٍ الاتصال…" else "CONNECTING…"
         DashboardUiConnection.OFFLINE -> if (ar) "غير متصل" else "OFFLINE"
         DashboardUiConnection.SESSION_EXPIRED -> if (ar) "انتهت الجلسة" else "SESSION EXPIRED"
         DashboardUiConnection.ERROR -> if (ar) "تعذر الاتصال" else "CONNECTION ERROR"
     }
 
     private fun dataStateLabel(state: DashboardUiDataState, ar: Boolean): String = when (state) {
-        DashboardUiDataState.Loading -> if (ar) "جارٍ تحميل بيانات اللوحة" else "Loading dashboard data"
+        DashboardUiDataState.Loading -> if (ar) "جارٍ تحميل بيانات اللوحة…" else "Loading dashboard data…"
         DashboardUiDataState.Success -> if (ar) "تم تحميل بيانات اللوحة" else "Dashboard data loaded"
         DashboardUiDataState.Empty -> if (ar) "لا توجد بيانات للوحة" else "No dashboard data"
         DashboardUiDataState.Error -> if (ar) "تعذر تحميل بيانات اللوحة" else "Dashboard data unavailable"
@@ -133,13 +133,13 @@ internal object DashboardUiPresentation {
 
     private fun accountSummary(input: DashboardUiFixture, ar: Boolean): String {
         val count = input.savedAccountCount
-            ?: return if (ar) "الحسابات المحفوظة: غير متاح" else "Saved accounts: Unavailable"
+            ?: return if (ar) "الحسابات المحفوظة: غير متاحة" else "Saved accounts: Unavailable"
         val active = input.activeAccountName
         val activeAccountIsSaved = input.activeAccountId != null &&
             input.activeAccountId in input.accountIds
         return when {
-            count < 0 -> if (ar) "الحسابات المحفوظة: غير متاح" else "Saved accounts: Unavailable"
-            count == 0 -> if (ar) "لا توجد حسابات محفوظة" else "No saved accounts"
+            count < 0 -> if (ar) "الحسابات المحفوظة: غير متاحة" else "Saved accounts: Unavailable"
+            count == 0 -> if (ar) "لا توجد حسابات محفوظة. أضف حساب OpenList للبدء." else "No saved accounts. Add an OpenList account to get started."
             !activeAccountIsSaved || active.isNullOrBlank() ->
                 if (ar) "لا يوجد حساب نشط" else "No active account"
             else -> if (ar) "الحساب النشط: $active" else "Active account: $active"
@@ -147,12 +147,12 @@ internal object DashboardUiPresentation {
     }
 
     private fun indexSummary(state: DashboardUiIndex, ar: Boolean): String = when (state) {
-        DashboardUiIndex.EMPTY -> if (ar) "لم تتم فهرسة بيانات بعد" else "No indexed data"
-        DashboardUiIndex.INDEXING -> if (ar) "جارٍ فهرسة البيانات" else "Indexing"
+        DashboardUiIndex.EMPTY -> if (ar) "لم تتم فهرسة بيانات بعد. افحص مكتبتك لعرض بياناتها هنا." else "No indexed data yet. Scan your library to see its data here."
+        DashboardUiIndex.INDEXING -> if (ar) "جارٍ فهرسة البيانات…" else "Indexing…"
         DashboardUiIndex.UP_TO_DATE -> if (ar) "الفهرس محدث" else "Index up to date"
-        DashboardUiIndex.STALE -> if (ar) "الفهرس قديم" else "Index is stale"
-        DashboardUiIndex.FAILED -> if (ar) "فشلت آخر فهرسة" else "Last indexing failed"
-        DashboardUiIndex.OFFLINE -> if (ar) "الفهرس غير متاح دون اتصال" else "Index unavailable offline"
+        DashboardUiIndex.STALE -> if (ar) "الفهرس قديم — شغّل فحصًا لتحديثه" else "Index is stale — run a scan to refresh it"
+        DashboardUiIndex.FAILED -> if (ar) "فشلت آخر فهرسة — حاول الفحص مجددًا" else "Last indexing failed — try scanning again"
+        DashboardUiIndex.OFFLINE -> if (ar) "غير متصل — يعرض الفهرس المحفوظ" else "Offline — showing the saved index"
     }
 
     private fun activeOperationsCount(operations: DashboardUiOperations): Long? {
@@ -163,7 +163,7 @@ internal object DashboardUiPresentation {
 
     private fun operationsSummary(activeCount: Long?, ar: Boolean): String {
         val count = activeCount
-            ?: return if (ar) "العمليات النشطة: غير متاح" else "Active operations: Unavailable"
+            ?: return if (ar) "العمليات النشطة: غير متاحة" else "Active operations: Unavailable"
         return if (ar) "العمليات النشطة: $count" else "Active operations: $count"
     }
 
@@ -208,7 +208,7 @@ internal object DashboardUiPresentation {
             ),
             DashboardUiMetric(
                 DashboardUiMetricId.DUPLICATE_GROUPS,
-                if (ar) "مجموعات التكرار" else "Duplicate groups",
+                if (ar) "مجموعات المكررات" else "Duplicate groups",
                 duplicateValue,
                 DashboardUiDestination.DUPLICATES
             )
@@ -232,7 +232,7 @@ internal object DashboardUiPresentation {
             DashboardUiDestination.COMPARE
         ),
         DashboardUiShortcut(
-            if (ar) "التكرارات" else "Duplicates",
+            if (ar) "المكررات" else "Duplicates",
             "⧉",
             DashboardUiDestination.DUPLICATES
         ),

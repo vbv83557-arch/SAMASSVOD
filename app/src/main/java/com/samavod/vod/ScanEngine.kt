@@ -164,7 +164,7 @@ class ScanEngine(
             )
             AppLog.info(
                 "scan",
-                "$count files scanned; $unreadable content reads unavailable; removed $removed stale entries; " +
+                "$count ${EnglishPlural.files(count)} scanned; $unreadable ${EnglishPlural.noun(unreadable, "content read", "content reads")} unavailable; removed $removed ${EnglishPlural.staleEntries(removed)}; " +
                     when {
                         result.cancelled -> "cancelled"
                         result.error != null -> "failed: ${result.error}"

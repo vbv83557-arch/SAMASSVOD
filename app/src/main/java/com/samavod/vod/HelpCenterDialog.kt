@@ -14,6 +14,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.view.inputmethod.EditorInfo
 
 /**
  * A searchable Help Center index with separate topic pages and an in-dialog
@@ -29,6 +30,7 @@ internal class HelpCenterDialog(
     private lateinit var headerTitle: TextView
     private lateinit var headerBack: TextView
     private lateinit var search: EditText
+    private lateinit var scrollView: ScrollView
     private lateinit var content: LinearLayout
     private var directionLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
 
@@ -71,6 +73,9 @@ internal class HelpCenterDialog(
 
         search = EditText(viewContext).apply {
             hint = if (arabic) "ابحث في التعليمات" else "Search help topics"
+            contentDescription = hint
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setOnEditorActionListener { view, _, _ -> view.clearFocus(); true }
             setSingleLine()
             UiKit.styleInput(this)
             // Apply explicit directions after shared styling so the widget cannot
@@ -99,6 +104,7 @@ internal class HelpCenterDialog(
         val searchContainer = search.parent as LinearLayout
 
         val scroll = ScrollView(viewContext).apply {
+            scrollView = this
             layoutDirection = desiredLayoutDirection
             isFillViewport = true
             clipToPadding = false
@@ -222,6 +228,10 @@ internal class HelpCenterDialog(
         search.visibility = if (guide == null) View.VISIBLE else View.GONE
         content.removeAllViews()
         if (guide == null) renderIndex() else renderTopic(guide)
+        // A topic opened from the bottom of the index (or the index reached
+        // by going back) must start at its top, not at the old scroll offset.
+        scrollView.scrollTo(0, 0)
+        scrollView.post { scrollView.scrollTo(0, 0) }
     }
 
     private fun renderIndex() {
@@ -243,6 +253,8 @@ internal class HelpCenterDialog(
                 }
                 isClickable = true
                 isFocusable = true
+                // Decorative emoji: announce the topic title only.
+                contentDescription = HelpCenterCatalog.title(guide, arabic)
             }
             card.addView(UiKit.text(
                 viewContext,
@@ -267,10 +279,13 @@ internal class HelpCenterDialog(
         if (guides.isEmpty()) {
             content.addView(UiKit.text(
                 viewContext,
-                if (arabic) "لا توجد تعليمات مطابقة." else "No matching help topics.",
+                if (arabic) "لا توجد تعليمات مطابقة. جرّب كلمة أقصر أو امسح البحث لعرض كل المواضيع."
+                else "No matching help topics. Try a shorter word or clear the search to see every topic.",
                 14f,
                 Ds.muted()
-            ))
+            ).apply {
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            })
         }
     }
 
@@ -284,7 +299,7 @@ internal class HelpCenterDialog(
             20f,
             Ds.ink(),
             true
-        ))
+        ).apply { contentDescription = HelpCenterCatalog.title(guide, arabic) })
         intro.addView(UiKit.text(viewContext, HelpCenterCatalog.purpose(guide, arabic), 14f, Ds.ink()))
         content.addView(intro, cardLayout())
 
@@ -308,7 +323,7 @@ internal class HelpCenterDialog(
             val card = UiKit.card(viewContext)
             card.addView(UiKit.text(
                 viewContext,
-                if (arabic) "مواضيع ذات صلة" else "Related topics",
+                if (arabic) "موضوعات ذات صلة" else "Related topics",
                 16f,
                 Ds.ink(),
                 true
@@ -320,6 +335,8 @@ internal class HelpCenterDialog(
                 ) {
                     navigation.open(relatedGuide.id)
                     render()
+                }.apply {
+                    contentDescription = HelpCenterCatalog.title(relatedGuide, arabic)
                 }, LinearLayout.LayoutParams(-1, -2).apply {
                     topMargin = dp(6)
                 })
