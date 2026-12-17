@@ -50,14 +50,13 @@ internal object RemoteTransferPathPolicy {
     }
 
     private fun isSafeSegment(value: String): Boolean =
-        value.isNotBlank() &&
-            value != "." &&
-            value != ".." &&
-            value.none { it == '/' || it == '\\' || it.code < 32 || it.code == 127 }
+        RemoteRenamePolicy.isSafeSegment(value)
 
     private fun isSafeAbsolutePath(value: String): Boolean {
         val path = value.trim()
-        if (!path.startsWith('/') || path.contains('\\') || path.any { it.code < 32 || it.code == 127 }) return false
+        if (!path.startsWith('/') ||
+            path.any { (it != '/' && RemoteRenamePolicy.isSeparator(it)) || RemoteRenamePolicy.isControlCharacter(it) }
+        ) return false
         val segments = path.split('/').drop(1)
         return segments.all { it.isEmpty() || isSafeSegment(it) }
     }
