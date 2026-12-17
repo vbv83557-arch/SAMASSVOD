@@ -154,7 +154,12 @@ internal object FileManagerUiRenderer {
         }
 
         if (model.showEntries) {
-            model.entries.forEach { entry ->
+            model.entryRows.forEach { entryRow ->
+                val rowContainer = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutDirection = direction
+                }
+                entryRow.forEachIndexed { column, entry ->
                 val card = UiKit.card(context).apply {
                     tag = itemTag(entry.path)
                     isClickable = true
@@ -234,7 +239,11 @@ internal object FileManagerUiRenderer {
                     }
                     card.addView(actionRow)
                 }
-                root.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                rowContainer.addView(card, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    if (column < entryRow.lastIndex) marginEnd = UiKit.dp(context, 7)
+                })
+                }
+                root.addView(rowContainer, LinearLayout.LayoutParams(-1, -2).apply {
                     topMargin = UiKit.dp(context, 8)
                 })
             }

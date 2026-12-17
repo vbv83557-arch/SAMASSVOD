@@ -7,15 +7,42 @@ import org.json.JSONObject
 class CacheManager(context:Context,private val db:ScanDatabase){
     private val settings=SettingsRepository(context)
     private val prefs=context.getSharedPreferences("samavod_cache",0)
-    fun get(key:String):String?{if(!settings.cacheEnabled())return null;val raw=prefs.getString(key,null)?:return null;return try{val o=JSONObject(raw);val now=System.currentTimeMillis();val stored=o.optLong("stored",0L);val expires=o.optLong("expires");val effectiveExpires=if(stored>0L)minOf(expires,stored+settings.cacheTtlMillis())else expires;if(effectiveExpires<now){prefs.edit{remove(key)};null}else o.optString("value")}catch(_:Exception){prefs.edit{remove(key)};null}}
-    fun getStale(key:String):String?{if(!settings.cacheEnabled())return null;val raw=prefs.getString(key,null)?:return null;return try{JSONObject(raw).optString("value").takeIf{it.isNotBlank()}}catch(_:Exception){prefs.edit{remove(key)};null}}
+    // Read through `all` with an explicit type check: a corrupted/restored
+    // value of the wrong SharedPreferences type must be a purged miss, not a
+    // ClassCastException from getString on the listing path.
+    private fun read(key:String,allowStale:Boolean):String?{
+        if(!settings.cacheEnabled())return null
+        val stored=prefs.all[key]?:return null
+        val raw=stored as? String
+        if(raw==null){prefs.edit{remove(key)};return null}
+        val now=System.currentTimeMillis()
+        if(!allowStale){
+            val entry=try{JSONObject(raw)}catch(_:Exception){null}
+            val storedAt=entry?.optLong("stored",0L)?:0L
+            if(storedAt>0L&&storedAt+settings.cacheTtlMillis()<now){prefs.edit{remove(key)};return null}
+        }
+        return when(val decoded=CacheEntryPolicy.decode(raw,now,allowStale)){
+            is CacheEntryPolicy.Result.Hit->decoded.value
+            CacheEntryPolicy.Result.Miss->null
+            CacheEntryPolicy.Result.Purge->{prefs.edit{remove(key)};null}
+        }
+    }
+    fun get(key:String):String?=read(key,allowStale=false)
+    fun getStale(key:String):String?=read(key,allowStale=true)
     fun put(key:String,value:String,ttlMillis:Long?=null){
-        if(!settings.cacheEnabled())return
+        if(!settings.cacheEnabled()||!CacheEntryPolicy.isStorable(key,value))return
         val ttl=SettingsPolicy.cacheTtlMillis(ttlMillis?:settings.cacheTtlMillis())
         val now=System.currentTimeMillis();prefs.edit{putString(key,JSONObject().put("value",value).put("stored",now).put("expires",now+ttl).toString())}
     }
-    fun invalidate(key:String){prefs.edit{remove(key)}}
-    fun invalidatePrefix(prefix:String){prefs.edit{prefs.all.keys.filter{it.startsWith(prefix)}.forEach{remove(it)}}}
+    // Removals commit() synchronously and report success: with apply() a
+    // process kill right after the user clears the cache (or after a remote
+    // mutation invalidates a listing) could resurrect the old entries on
+    // next launch — cached paths the user was told were cleared, or a stale
+    // listing hiding the mutation. put() stays apply(): losing a write is
+    // only a cache miss. Callers that announce success must check the
+    // returned value instead of assuming the clear persisted.
+    fun invalidate(key:String):Boolean=prefs.edit().remove(key).commit()
+    fun invalidatePrefix(prefix:String):Boolean{val editor=prefs.edit();prefs.all.keys.filter{it.startsWith(prefix)}.forEach(editor::remove);return editor.commit()}
     fun cacheSizeBytes():Long = prefs.all.entries.sumOf{entry->entry.key.toByteArray(Charsets.UTF_8).size.toLong()+(entry.value?.toString()?.toByteArray(Charsets.UTF_8)?.size?.toLong()?:0L)}
-    fun clear(){prefs.edit{clear()}}
+    fun clear():Boolean=prefs.edit().clear().commit()
 }

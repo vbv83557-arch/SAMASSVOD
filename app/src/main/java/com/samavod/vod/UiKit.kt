@@ -15,6 +15,18 @@ object UiKit {
     var iconScale:Float=1f
     var pageSize:Int=100
     var animationsEnabled:Boolean=true
+    /** Re-seed the display globals from persisted settings (startup, restore/import). Values are re-clamped so a corrupt snapshot cannot break layout. */
+    internal fun applySettings(settings:AppSettings){
+        textScale=SettingsPolicy.textScale(settings.textScale)
+        iconScale=SettingsPolicy.iconScale(settings.iconScale)
+        pageSize=SettingsPolicy.pageSize(settings.pageSize)
+        animationsEnabled=settings.animationsEnabled
+    }
+    /** Fresh re-read + apply, for callers outside MainActivity after settings change on disk. */
+    internal fun refreshFrom(repository:SettingsRepository){
+        textScale=repository.textScale();iconScale=repository.iconScale()
+        pageSize=repository.pageSize();animationsEnabled=repository.animationsEnabled()
+    }
     fun shouldAnimate():Boolean = MotionPolicy.shouldAnimate(animationsEnabled, android.animation.ValueAnimator.areAnimatorsEnabled())
     fun dp(c: Context, value: Int): Int = (value * c.resources.displayMetrics.density + 0.5f).toInt()
     // The Cairo variable font is opened and parsed once and shared by every

@@ -1972,6 +1972,37 @@ class BackupRestoreIntegrityTest {
         assertEquals(0, db.localDuplicateCount())
     }
 
+
+    @Test
+    fun restoringPrivacyOffClearsRecordedHistoryAndLogs() {
+        val db = ScanDatabase(context)
+        database = db
+        db.put("keep.mp4", "content://media/keep", 10L, "video/mp4", 1L, "keep")
+        db.addRecent("https://example.invalid", "/Movies")
+        db.addRecentFile("https://example.invalid", "/Movies/keep.mp4")
+        db.operation("TEST", "diagnostic detail")
+        assertTrue(db.recent().isNotEmpty())
+        assertTrue(db.recentFiles().isNotEmpty())
+        assertTrue(db.logs().isNotEmpty())
+
+        val manager = BackupManager(db, context)
+        val incoming = JSONObject(manager.export())
+        incoming.getJSONObject("appSettings")
+            .put("recent_history_enabled", false)
+            .put("diagnostic_logging_enabled", false)
+        replaceChecksum(incoming)
+
+        manager.restore(incoming.toString(2), setOf("settings"))
+
+        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+        assertFalse(prefs.getBoolean("recent_history_enabled", true))
+        assertFalse(prefs.getBoolean("diagnostic_logging_enabled", true))
+        assertTrue("Restored privacy-off must clear recorded recent locations", db.recent().isEmpty())
+        assertTrue("Restored privacy-off must clear recorded recent files", db.recentFiles().isEmpty())
+        assertTrue("Restored privacy-off must clear diagnostic logs", db.logs().isEmpty())
+        assertEquals(listOf("content://media/keep"), db.items().map { it.uri })
+    }
+
     private fun replaceChecksum(json: JSONObject) {
         json.remove("sha256")
         json.put("sha256", sha256(json.toString(2)))

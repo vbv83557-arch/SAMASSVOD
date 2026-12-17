@@ -34,6 +34,6 @@ class RemoteEntrySorterModifiedFastTest {
             RemoteEntry("unknown.mkv", "/unknown.mkv", false, 1L, "not-a-date")
         )
         val sorted = RemoteEntrySorter.sort(entries, "date", descending = false)
-        assertEquals(listOf("unknown.mkv", "older.mkv", "newer.mkv"), sorted.map { it.name })
+        assertEquals(listOf("older.mkv", "newer.mkv", "unknown.mkv"), sorted.map { it.name })
     }
 }

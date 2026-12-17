@@ -394,4 +394,48 @@ class ScheduledBackupConstraintsTest {
         assertEquals(60_000L, prefs.getLong(BackupScheduler.PREF_INTERVAL, 0L))
         assertTrue(onlyPendingJob().isPeriodic)
     }
+
+    @Test
+    fun disablingSchedulePersistsOffAndCancelsJobTogether() {
+        assertTrue(BackupScheduler.setInterval(context, BackupScheduler.DAILY))
+        assertTrue(BackupScheduler.setInterval(context, 0L))
+
+        // Preference and registered job must agree on "off" so a later
+        // ensure() cannot resurrect a schedule the user disabled.
+        assertEquals(0L, prefs.getLong(BackupScheduler.PREF_INTERVAL, -1L))
+        assertTrue(scheduler.allPendingJobs.isEmpty())
+        BackupScheduler.ensure(context)
+        assertTrue(scheduler.allPendingJobs.isEmpty())
+    }
+
+    @Test
+    fun resyncCancelsPendingJobWhenRestoredPreferenceIsOff() {
+        assertTrue(BackupScheduler.setInterval(context, BackupScheduler.DAILY))
+        prefs.edit().putLong(BackupScheduler.PREF_INTERVAL, 0L).commit()
+
+        assertTrue(BackupScheduler.resync(context))
+
+        assertTrue("restored off cancels the job", scheduler.allPendingJobs.isEmpty())
+    }
+
+    @Test
+    fun resyncReplacesPendingJobPeriodFromRestoredPreference() {
+        assertTrue(BackupScheduler.setInterval(context, BackupScheduler.WEEKLY))
+        prefs.edit().putLong(BackupScheduler.PREF_INTERVAL, BackupScheduler.DAILY).commit()
+
+        assertTrue(BackupScheduler.resync(context))
+
+        assertEquals(BackupScheduler.DAILY, onlyPendingJob().intervalMillis)
+    }
+
+    @Test
+    fun wrongTypedIntervalDisablesScheduleInsteadOfThrowing() {
+        prefs.edit().putString(BackupScheduler.PREF_INTERVAL, "daily").commit()
+
+        assertEquals(0L, BackupScheduler.interval(context))
+        BackupScheduler.ensure(context)
+        assertTrue(scheduler.allPendingJobs.isEmpty())
+        assertTrue(BackupScheduler.resync(context))
+        assertTrue(scheduler.allPendingJobs.isEmpty())
+    }
 }

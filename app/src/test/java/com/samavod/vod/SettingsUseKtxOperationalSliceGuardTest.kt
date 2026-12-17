@@ -46,7 +46,7 @@ class SettingsUseKtxOperationalSliceGuardTest {
         )) {
             assertTrue(
                 "$key must stay in KTX edit form",
-                Regex("""prefs\.edit\{put\w+\($key,""").containsMatchIn(settings)
+                Regex("""prefs\.edit(\(commit=true\))?\{put\w+\($key,""").containsMatchIn(settings)
             )
         }
     }

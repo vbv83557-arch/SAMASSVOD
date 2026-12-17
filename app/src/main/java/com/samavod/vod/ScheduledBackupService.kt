@@ -64,6 +64,17 @@ object BackupScheduler {
     }
 
     /**
+     * Stored interval, read type-safely: a corrupted/restored value of the
+     * wrong SharedPreferences type must disable the schedule, not throw
+     * ClassCastException on the startup (ensure) or job-start path. Only the
+     * supported daily/weekly values survive normalization.
+     */
+    fun interval(context: Context): Long {
+        val raw = context.getSharedPreferences("samavod_settings", 0).all[PREF_INTERVAL]
+        return SettingsPolicy.scheduledBackupIntervalMillis((raw as? Number)?.toLong() ?: 0L)
+    }
+
+    /**
      * Reconciles JobScheduler with the stored preference, not just fills a
      * missing job: a disabled preference cancels a leftover pending job, and
      * a pending job whose interval — or whose persisted/battery/backoff/
@@ -77,8 +88,7 @@ object BackupScheduler {
      */
     fun ensure(context: Context) {
         synchronized(lock) {
-            val interval = context.getSharedPreferences("samavod_settings", 0)
-                .getLong(PREF_INTERVAL, 0L)
+            val interval = interval(context)
             val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
             val pending = scheduler.getPendingJob(JOB_ID)
             when (scheduledBackupEnsureAction(
@@ -99,6 +109,27 @@ object BackupScheduler {
                 ScheduledBackupEnsureAction.CANCEL -> scheduler.cancel(JOB_ID)
                 ScheduledBackupEnsureAction.SCHEDULE -> setInterval(context, interval)
             }
+        }
+    }
+
+    /**
+     * Reconciles the registered job with the stored preference after a
+     * settings restore: unlike ensure(), a restored "off" cancels the
+     * pending job and a restored daily/weekly change replaces its period,
+     * instead of leaving the pre-restore job registered indefinitely.
+     */
+    fun resync(context: Context): Boolean = synchronized(lock) {
+        val interval = interval(context)
+        val prefs = context.getSharedPreferences("samavod_settings", 0)
+        if (interval <= 0L && !prefs.contains(PREF_INTERVAL)) {
+            // Absent preference already means "off": cancel any leftover job
+            // without materializing a 0 value, so a settings restore does
+            // not change the exported appSettings snapshot (incremental
+            // baseline matching compares it exactly).
+            context.getSystemService(JobScheduler::class.java)?.cancel(JOB_ID)
+            true
+        } else {
+            setInterval(context, interval)
         }
     }
 }
@@ -175,6 +206,7 @@ internal fun scheduledBackupEnsureAction(
     } else {
         ScheduledBackupEnsureAction.SCHEDULE
     }
+
 }
 
 /** Interval-only form kept for the original reconciliation tests. */
@@ -461,7 +493,7 @@ class ScheduledBackupService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         val prefs = getSharedPreferences("samavod_settings", 0)
-        val interval = prefs.getLong(BackupScheduler.PREF_INTERVAL, 0L)
+        val interval = BackupScheduler.interval(this)
         // Permanent: scheduled backups are disabled. Returning false completes
         // this run with no jobFinished owed and no reschedule requested.
         if (interval <= 0L) return false
