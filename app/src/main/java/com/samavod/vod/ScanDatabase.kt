@@ -457,7 +457,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     }
     fun recentFiles():List<Triple<String,String,Long>>{val a=mutableListOf<Triple<String,String,Long>>();val now=System.currentTimeMillis();readableDatabase.rawQuery("SELECT account_url,path,opened FROM recent_files ORDER BY MIN(MAX(opened,0),$now) DESC, id DESC LIMIT 50",null).use{while(it.moveToNext())a+=Triple(it.getString(0),it.getString(1),saneOpened(it.getLong(2),now))};return a}
     fun recentFileEntries():List<RecentFileEntry>{val out=mutableListOf<RecentFileEntry>();val now=System.currentTimeMillis();readableDatabase.rawQuery("SELECT account_url,path,opened,label,kind FROM recent_files ORDER BY MIN(MAX(opened,0),$now) DESC, id DESC LIMIT 50",null).use{while(it.moveToNext())out+=RecentFileEntry(it.getString(0),it.getString(1),saneOpened(it.getLong(2),now),recentFileLabel(it.getString(3).orEmpty(),"",it.getString(1)),recentFileKind(it.getString(4).orEmpty(),""))};return out}
-    @Synchronized fun clearRecentHistory(){val db=writableDatabase;db.beginTransaction();try{db.delete("recent_files",null,null);db.delete("recent_locations",null,null);db.setTransactionSuccessful()}finally{db.endTransaction()}}
+    @Synchronized fun clearRecentHistory(){val db=writableDatabase;db.transaction{db.delete("recent_files",null,null);db.delete("recent_locations",null,null)}}
     fun removeRecentFile(account:String,path:String){writableDatabase.delete("recent_files","account_url=? AND path=?",arrayOf(normalizedAccount(account),normalizedEntryPath(path)))}
     // A stale recent folder could only be removed by clearing all history;
     // files already had single removal. This gives folders the same.
@@ -485,13 +485,13 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     }
     @Synchronized fun removeOrphanFavoritesAndRecent(existingAccounts:Collection<String>):Int{
         val existing=normalizedExistingAccounts(existingAccounts)
-        val db=writableDatabase;db.beginTransaction();try{
+        val db=writableDatabase;return db.transaction{
             var removed=0
             listOf("favorites","recent_files","recent_locations").forEach{table->
                 orphanRowIds(db,table,existing).forEach{id->removed+=db.delete(table,"id=?",arrayOf(id.toString()))}
             }
-            db.setTransactionSuccessful();return removed
-        }finally{db.endTransaction()}
+            removed
+        }
     }
     fun newTask(type:String,source:String,target:String,total:Int,resumePayload:String="",accountUrls:Collection<String> = emptyList(),accountScopeKnown:Boolean=accountUrls.isNotEmpty()):Long{val database=writableDatabase;database.beginTransaction();try{val now=System.currentTimeMillis();val id=database.insert("operation_queue",null,ContentValues().apply{put("type",type);put("source",source);put("target",target);put("total",total);put("completed",0);put("status","Waiting");put("error","");put("created",now);put("updated",now);put("resume_payload",resumePayload);put("account_scope_known",if(accountScopeKnown)1 else 0)});accountUrls.filter{it.isNotBlank()}.distinct().forEach{url->database.insertWithOnConflict("operation_accounts",null,ContentValues().apply{put("operation_id",id);put("account_url",url)},SQLiteDatabase.CONFLICT_IGNORE)};database.setTransactionSuccessful();return id}finally{database.endTransaction()}}
     private fun backfillOperationAccounts(database:SQLiteDatabase){
@@ -570,7 +570,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     // Prompt 12: deleting a rule left its per-item results behind forever
     // (no foreign-key cascade); they resurfaced in backups as orphans.
     // Remove both in one transaction, scoped to this rule only.
-    fun removeAutomationRule(id:Long){val db=writableDatabase;db.beginTransaction();try{db.delete("automation_rule_item_results","rule_id=?",arrayOf(id.toString()));db.delete("automation_rules","id=?",arrayOf(id.toString()));db.setTransactionSuccessful()}finally{db.endTransaction()}}
+    fun removeAutomationRule(id:Long){val db=writableDatabase;db.transaction{db.delete("automation_rule_item_results","rule_id=?",arrayOf(id.toString()));db.delete("automation_rules","id=?",arrayOf(id.toString()))}}
     fun saveWorkflow(workflow:SavedWorkflow):Long=writableDatabase.insert("batch_workflows",null,ContentValues().apply{put("name",workflow.name);put("extension",workflow.extension);put("contains_text",workflow.containsText);put("rename_mode",workflow.renameMode);put("first_arg",workflow.first);put("second_arg",workflow.second);put("action",workflow.action);put("target_path",workflow.targetPath);put("created",System.currentTimeMillis())})
     fun updateWorkflow(workflow:SavedWorkflow){writableDatabase.update("batch_workflows",ContentValues().apply{put("name",workflow.name);put("extension",workflow.extension);put("contains_text",workflow.containsText);put("rename_mode",workflow.renameMode);put("first_arg",workflow.first);put("second_arg",workflow.second);put("action",workflow.action);put("target_path",workflow.targetPath)},"id=?",arrayOf(workflow.id.toString()))}
     fun workflows():List<SavedWorkflow>{val out=mutableListOf<SavedWorkflow>();readableDatabase.rawQuery("SELECT id,name,extension,contains_text,rename_mode,first_arg,second_arg,action,target_path FROM batch_workflows ORDER BY name COLLATE NOCASE",null).use{while(it.moveToNext())out+=SavedWorkflow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getInt(4),it.getString(5),it.getString(6),it.getString(7),it.getString(8))};return out}
@@ -1163,18 +1163,6 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
                             statement.bindString(8,item.optString("hash"));statement.bindLong(9,System.currentTimeMillis())
                             statement.executeInsert()
                         }
-                    }
-                }
-            }
-            if(included("favorites")){
-                val rows=root.optJSONArray("favorites")?:JSONArray()
-                db.compileStatement("INSERT OR REPLACE INTO favorites(account_url,path,label,kind) VALUES(?,?,?,?)").use{statement->
-                    for(i in 0 until rows.length()){
-                        val item=rows.optJSONObject(i)?:continue
-                        statement.clearBindings()
-                        statement.bindString(1,item.optString("account"));statement.bindString(2,item.optString("path"))
-                        statement.bindString(3,item.optString("label"));statement.bindString(4,item.optString("kind","folder"))
-                        statement.executeInsert()
                     }
                 }
             }
