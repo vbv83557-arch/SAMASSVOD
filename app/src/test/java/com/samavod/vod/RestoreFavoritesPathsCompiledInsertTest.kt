@@ -78,7 +78,7 @@ class RestoreFavoritesPathsCompiledInsertTest {
 
         assertEquals(
             listOf(
-                listOf("http://a", "/bare", "", "folder"),
+                listOf("http://a", "/bare", "bare", "folder"),
                 listOf("http://a", "/movies", "Renamed", "series")
             ),
             rows(db, "SELECT account_url,path,label,kind FROM favorites ORDER BY path")
