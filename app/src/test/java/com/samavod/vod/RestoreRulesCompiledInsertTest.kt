@@ -70,12 +70,12 @@ class RestoreRulesCompiledInsertTest {
         assertEquals(
             listOf(
                 listOf(
-                    "0", "nulls", "", "", "", "0", "1", "0",
-                    "NULL", "NULL", "NULL", "NULL", "", "", "NULL", ""
-                ),
-                listOf(
                     "42", "full", "mp4", "ep", "/dst", "1", "0", "3",
                     "10", "99", "111", "222", "/in", "https://a", "333", "ok"
+                ),
+                listOf(
+                    "44", "nulls", "", "", "", "0", "0", "0",
+                    "NULL", "NULL", "NULL", "NULL", "", "", "NULL", ""
                 )
             ),
             rows(
@@ -93,7 +93,7 @@ class RestoreRulesCompiledInsertTest {
         )
         assertEquals(1, bare.size)
         assertTrue(bare[0][0].toLong() > 0)
-        assertEquals(listOf("0", "1", "0", "NULL", "NULL"), bare[0].drop(1))
+        assertEquals(listOf("0", "0", "0", "NULL", "NULL"), bare[0].drop(1))
         assertTrue(rows(db, "SELECT created FROM automation_rules").all { it[0].toLong() > 0 })
     }
 }
