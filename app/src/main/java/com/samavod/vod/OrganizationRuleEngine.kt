@@ -132,6 +132,11 @@ object OrganizationRuleEngine {
         val normalized = value.trim()
         if (normalized.isEmpty()) return null
         normalized.toLongOrNull()?.let { return if (it in -100_000_000_000L..100_000_000_000L) it * 1000L else it }
+        // Common OpenList shape parsed arithmetically (StrictIsoModified,
+        // pair 45); anything it does not prove valid falls through to the
+        // original parse attempts below, so epoch scaling and the
+        // date-only UTC fallback keep their exact semantics.
+        StrictIsoModified.parseMillisOrNull(normalized)?.let { return it }
         return runCatching { Instant.parse(normalized).toEpochMilli() }.getOrNull()
             ?: runCatching { OffsetDateTime.parse(normalized).toInstant().toEpochMilli() }.getOrNull()
             ?: runCatching { LocalDate.parse(normalized).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull()

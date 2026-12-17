@@ -86,40 +86,52 @@ class DuplicateDetectionEngine {
         identity: (FileItem) -> String,
         label: (String) -> String,
     ) {
-        files.asSequence()
-            .filter { identity(it) !in used }
-            .mapNotNull { item -> keyOf(item)?.let { it to item } }
-            .groupBy({ it.first }, { it.second })
-            .filterValues { it.size > 1 }
-            .forEach { (key, grouped) ->
-                if (isCancelled()) throw DuplicateScanCancelled()
-                val distinct = grouped.distinctBy { identity(it) }
-                if (distinct.size > 1) {
-                    output += DuplicateDetectionGroup(distinct, level, label(key))
-                    used += distinct.map { identity(it) }
+        // One pass per evidence level. The identity of each file is computed exactly
+        // once per pass (a remote identity concatenates account id, base URL and path,
+        // so recomputing it in filter/distinct/map multiplied that string work), and
+        // grouping keeps first-seen key order and in-group file order exactly as the
+        // previous sequence/groupBy pipeline did. Cancellation is still checked only
+        // for candidate groups of more than one entry, before de-duplication.
+        val grouped = LinkedHashMap<String, MutableList<Pair<String, FileItem>>>()
+        for (item in files) {
+            val id = identity(item)
+            if (id in used) continue
+            val key = keyOf(item) ?: continue
+            grouped.getOrPut(key) { mutableListOf() } += id to item
+        }
+        for ((key, entries) in grouped) {
+            if (entries.size <= 1) continue
+            if (isCancelled()) throw DuplicateScanCancelled()
+            val seen = HashSet<String>()
+            val distinct = mutableListOf<FileItem>()
+            val distinctIds = mutableListOf<String>()
+            for ((id, item) in entries) {
+                if (seen.add(id)) {
+                    distinct += item
+                    distinctIds += id
                 }
             }
+            if (distinct.size > 1) {
+                output += DuplicateDetectionGroup(distinct, level, label(key))
+                used += distinctIds
+            }
+        }
     }
 
     private fun canonicalHash(raw: FileItem): String? {
         val text = raw.hash?.trim().orEmpty()
         if (text.isBlank() || text == "null" || text == "{}") return null
-        val digest = "([a-fA-F0-9]{32,128})"
-        val algorithm = "(sha256|sha1|md5|hash)"
-        val jsonAlgorithmDigest = Regex(
-            "\\\"algorithm\\\"\\s*:\\s*\\\"$algorithm\\\".*?\\\"(?:digest|value)\\\"\\s*:\\s*\\\"$digest\\\"",
-            RegexOption.IGNORE_CASE,
-        ).find(text)
+        val jsonAlgorithmDigest = JSON_ALGORITHM_DIGEST.find(text)
         if (jsonAlgorithmDigest != null) {
             return "${jsonAlgorithmDigest.groupValues[1].lowercase()}:${jsonAlgorithmDigest.groupValues[2].lowercase()}"
         }
-        val jsonNamedDigest = Regex("\\\"$algorithm\\\"\\s*:\\s*\\\"$digest\\\"", RegexOption.IGNORE_CASE).find(text)
+        val jsonNamedDigest = JSON_NAMED_DIGEST.find(text)
         if (jsonNamedDigest != null) {
             return "${jsonNamedDigest.groupValues[1].lowercase()}:${jsonNamedDigest.groupValues[2].lowercase()}"
         }
-        val prefixed = Regex("^$algorithm\\s*[:=]\\s*$digest$", RegexOption.IGNORE_CASE).find(text)
+        val prefixed = PREFIXED_DIGEST.find(text)
         if (prefixed != null) return "${prefixed.groupValues[1].lowercase()}:${prefixed.groupValues[2].lowercase()}"
-        val rawDigest = text.lowercase().takeIf { it.matches(Regex("[a-f0-9]{32,128}")) }
+        val rawDigest = text.lowercase().takeIf { it.matches(RAW_DIGEST) }
         return rawDigest?.let { algorithmForDigest(it) + ":" + it }
     }
 
@@ -137,7 +149,24 @@ class DuplicateDetectionEngine {
     private fun sizeKey(item: FileItem): String = item.size.toString()
 
     private fun canonicalName(name: String): String = name.lowercase()
-        .replace(Regex("\\s*(?:\\(\\d+\\)|\\[?copy(?:\\s*\\d+)?\\]?|[-_]copy(?:[-_ ]?\\d+)?)\\s*(?=\\.[^.]+$|$)"), "")
-        .replace(Regex("\\s+"), " ")
+        .replace(COPY_SUFFIX, "")
+        .replace(WHITESPACE, " ")
         .trim()
+
+    private companion object {
+        // Compiled once for the whole scan. Building these patterns per file made a
+        // large-library scan recompile the same expressions for every hashed entry
+        // (canonicalHash) and every remaining entry (canonicalName).
+        private const val DIGEST = "([a-fA-F0-9]{32,128})"
+        private const val ALGORITHM = "(sha256|sha1|md5|hash)"
+        val JSON_ALGORITHM_DIGEST = Regex(
+            "\\\"algorithm\\\"\\s*:\\s*\\\"$ALGORITHM\\\".*?\\\"(?:digest|value)\\\"\\s*:\\s*\\\"$DIGEST\\\"",
+            RegexOption.IGNORE_CASE,
+        )
+        val JSON_NAMED_DIGEST = Regex("\\\"$ALGORITHM\\\"\\s*:\\s*\\\"$DIGEST\\\"", RegexOption.IGNORE_CASE)
+        val PREFIXED_DIGEST = Regex("^$ALGORITHM\\s*[:=]\\s*$DIGEST$", RegexOption.IGNORE_CASE)
+        val RAW_DIGEST = Regex("[a-f0-9]{32,128}")
+        val COPY_SUFFIX = Regex("\\s*(?:\\(\\d+\\)|\\[?copy(?:\\s*\\d+)?\\]?|[-_]copy(?:[-_ ]?\\d+)?)\\s*(?=\\.[^.]+$|$)")
+        val WHITESPACE = Regex("\\s+")
+    }
 }
