@@ -1,5 +1,6 @@
 package com.samavod.vod
 
+import android.content.ContentValues
 import android.content.Context
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -135,5 +136,185 @@ class RemoteScanInventoryTest {
             db.recentRemoteVideos("https://account.example")
                 .first { it.path == "/poster.mp4" }.thumbnail
         )
+    }
+
+    @Test
+    fun twinSpellingsAndPaddedAccountCommitAsOneCanonicalRow() {
+        val db = db()
+        val diff = db.commitRemoteScan(
+            " https://account.example/ ",
+            listOf(
+                FileItem("", "//Movies//a.mkv", false, -5, " 2026-12-01 ", hash = "  "),
+                FileItem("a.mkv", "/Movies/a.mkv", false, 100, "2026-12-01")
+            ),
+            replace = true
+        )
+        assertEquals(1, diff.added)
+        assertEquals(0, diff.deleted)
+        val rows = db.remoteInventory("https://account.example")
+        assertEquals(listOf("/Movies/a.mkv"), rows.map { it.path })
+        assertEquals("a.mkv", rows.single().name)
+        assertEquals(100L, rows.single().size)
+        assertNull(rows.single().hash)
+        assertEquals(listOf("/Movies/a.mkv"),
+            db.recentRemoteVideos("https://account.example").map { it.path })
+    }
+
+    @Test
+    fun fullReplaceClearsStoredTwinAccountAndStageRows() {
+        val db = db()
+        val raw = db.writableDatabase
+        fun seed(table: String, account: String, path: String) {
+            raw.insert(table, null, ContentValues().apply {
+                put("account_url", account); put("path", path)
+                put("name", path.substringAfterLast('/')); put("is_dir", 0)
+                put("size", 10L); put("modified", "2026-12-01")
+                put("mime", "video/x-matroska"); put("scanned", 1L)
+            })
+        }
+        seed("remote_inventory", " https://account.example/ ", "/old.mkv")
+        seed("scan_stage", "https://account.example/", "/stale.mkv")
+        seed("remote_inventory", "https://other.example", "/private.mkv")
+
+        val diff = db.commitRemoteScan(
+            "https://account.example",
+            listOf(FileItem("new.mkv", "/new.mkv", false, 50, "2026-12-02")),
+            replace = true
+        )
+
+        assertEquals(1, diff.added)
+        assertEquals(1, diff.deleted)
+        assertEquals(listOf("/new.mkv"),
+            db.remoteInventory("https://account.example").map { it.path })
+        assertEquals(listOf("/private.mkv"),
+            db.remoteInventory("https://other.example").map { it.path })
+        val exported = db.exportSnapshot().toString()
+        assertEquals(false, exported.contains("/old.mkv"))
+        assertEquals(false, exported.contains("/stale.mkv"))
+        raw.rawQuery("SELECT COUNT(*) FROM scan_stage", null).use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
+    }
+
+    @Test
+    fun countersCollapseStoredTwinsAndSkipInvalidRows() {
+        val db = db()
+        val raw = db.writableDatabase
+        fun seed(account: String, path: String, isDir: Int) {
+            raw.insert("remote_inventory", null, ContentValues().apply {
+                put("account_url", account); put("path", path)
+                put("name", path.substringAfterLast('/')); put("is_dir", isDir)
+                put("size", 10L); put("modified", "2026-12-01")
+                put("mime", "video/x-matroska"); put("scanned", 1L)
+            })
+        }
+        val account = "https://account.example"
+        seed(account, "/Movies/a.mkv", 0)
+        seed(" https://account.example/ ", "//Movies//a.mkv", 0)
+        seed(" https://account.example/ ", "//Movies//", 1)
+        seed("https://other.example", "/b.mkv", 0)
+        seed(account, "  ", 0)
+        seed("  ", "/ghost.mkv", 0)
+
+        assertEquals(2, db.remoteCount(account))
+        assertEquals(2, db.remoteCount(" https://account.example/ "))
+        assertEquals(1, db.remoteFileCount(account))
+        assertEquals(1, db.remoteFolderCount(account))
+        assertEquals(2, db.remoteFileCount())
+        assertEquals(1, db.remoteFolderCount())
+        assertEquals(0, db.remoteCount("  "))
+    }
+
+    @Test
+    fun remoteSizesAndDuplicatesCollapseStoredTwins() {
+        val db = db()
+        val raw = db.writableDatabase
+        fun seed(account: String, path: String, isDir: Int, size: Long, hash: String?) {
+            raw.insert("remote_inventory", null, ContentValues().apply {
+                put("account_url", account); put("path", path)
+                put("name", path.substringAfterLast('/')); put("is_dir", isDir)
+                put("size", size); put("modified", "2026-12-01")
+                put("mime", "video/x-matroska"); put("hash", hash); put("scanned", 1L)
+            })
+        }
+        val account = "https://account.example"
+        seed(account, "/Movies/a.mkv", 0, 100L, "hash-a")
+        seed(" https://account.example/ ", "//Movies//a.mkv", 0, 100L, " hash-a ")
+        seed(account, "/Movies", 1, 999L, "hash-a")
+        seed(account, "/Movies/c.mkv", 0, -5L, "  ")
+        seed("https://other.example", "/b.mkv", 0, 50L, "hash-a")
+        seed("  ", "/ghost.mkv", 0, 1000L, "hash-a")
+        seed(account, "  ", 0, 1000L, "hash-a")
+
+        assertEquals(100L, db.totalRemoteSize(account))
+        assertEquals(100L, db.totalRemoteSize(" https://account.example/ "))
+        assertEquals(150L, db.totalRemoteSizeAll())
+        // Only a.mkv/b.mkv are a real duplicate pair; the twin
+        // spelling of a.mkv is the same file, not a second copy.
+        assertEquals(1, db.remoteDuplicateCountAll())
+    }
+
+    @Test
+    fun remoteSubtreeSeesStoredTwinSpellingsBelowDirectChildren() {
+        val db = db()
+        val raw = db.writableDatabase
+        fun seed(account: String, path: String, isDir: Int, size: Long) {
+            raw.insert("remote_inventory", null, ContentValues().apply {
+                put("account_url", account); put("path", path)
+                put("name", path.trimEnd('/').substringAfterLast('/')); put("is_dir", isDir)
+                put("size", size); put("modified", "2026-12-01")
+                put("mime", "video/x-matroska"); put("scanned", 1L)
+            })
+        }
+        val account = "https://account.example"
+        // Direct child: excluded, the caller adds the fresh listing.
+        seed(account, "/Movies/direct.mkv", 0, 10L)
+        // Deeper entry only under twin spellings of account and path.
+        seed(" https://account.example/ ", "//Movies//Series//a.mkv", 0, 100L)
+        // Canonical twin of the same deeper file wins the collapse.
+        seed(account, "/Movies/Series/a.mkv", 0, 200L)
+        seed(account, "/Movies/Series", 1, 0L)
+        seed("https://other.example", "/Movies/Series/private.mkv", 0, 50L)
+        seed(account, "/Other/Series/b.mkv", 0, 50L)
+
+        val subtree = db.remoteSubtree(" https://account.example/ ", "//Movies//")
+        // /Movies/Series itself is a direct child, so only the
+        // deeper file is retained here.
+        assertEquals(listOf("/Movies/Series/a.mkv"), subtree.map { it.path })
+        assertEquals(200L, subtree.first { it.path == "/Movies/Series/a.mkv" }.size)
+        assertEquals(emptyList<String>(), db.remoteSubtree("  ", "/Movies").map { it.path })
+    }
+
+    @Test
+    fun recentRemoteVideosSeesStoredTwinSpellingsNewestFirst() {
+        val db = db()
+        val raw = db.writableDatabase
+        fun seed(account: String, path: String, name: String, isDir: Int, scanned: Long) {
+            raw.insert("remote_inventory", null, ContentValues().apply {
+                put("account_url", account); put("path", path); put("name", name)
+                put("is_dir", isDir); put("size", 10L); put("modified", "2026-12-01")
+                put("mime", "application/octet-stream"); put("scanned", scanned)
+            })
+        }
+        val account = "https://account.example"
+        // Only under twin spellings, with a padded file name.
+        seed(" https://account.example/ ", "//Movies//new.mkv", " new.mkv ", 0, 300L)
+        // Twin of the same file, older sighting: collapses, newest wins.
+        seed(account, "/Movies/new.mkv", "new.mkv", 0, 100L)
+        seed(account, "/Movies/old.mp4", "old.mp4", 0, 200L)
+        seed(account, "/Movies/notes.srt", "notes.srt", 0, 400L)
+        seed(account, "/Movies/folder.mkv", "folder.mkv", 1, 500L)
+        seed("https://other.example", "/private.mkv", "private.mkv", 0, 600L)
+
+        assertEquals(
+            listOf("/Movies/new.mkv", "/Movies/old.mp4"),
+            db.recentRemoteVideos(" https://account.example/ ").map { it.path }
+        )
+        assertEquals(
+            listOf("/Movies/new.mkv"),
+            db.recentRemoteVideos(account, limit = 1).map { it.path }
+        )
+        assertEquals(emptyList<String>(), db.recentRemoteVideos("  ").map { it.path })
     }
 }

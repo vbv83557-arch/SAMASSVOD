@@ -53,6 +53,10 @@ class RestoreSavedCompiledInsertTest {
                     .put(JSONObject().put("name", "bare"))
             )
             .put(
+                "automationRules", JSONArray()
+                    .put(JSONObject().put("id", 7).put("name", "r").put("target", "/dst"))
+            )
+            .put(
                 "automationRuleItemResults", JSONArray()
                     .put(
                         JSONObject().put("ruleId", 7).put("operationId", 9)

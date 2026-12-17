@@ -30,19 +30,21 @@ internal object AutomationRuleSummary {
         } else {
             conditions.joinToString(" • ")
         }
-        return head + " • " + actionLabel(rule.move, arabic) + " " + rule.targetPath
+        return head + " • " + actionLabel(rule.move, arabic) + " " +
+            OrganizationRuleEngine.canonicalRulePath(rule.targetPath)
     }
 
     /** One readable phrase per condition the rule actually sets. */
     fun conditions(rule: AutomationRule, arabic: Boolean): List<String> {
         val parts = mutableListOf<String>()
         if (rule.extension.isNotBlank()) {
-            val extension = "." + rule.extension.trim().removePrefix(".")
+            val extension = "." + OrganizationRuleEngine.canonicalExtension(rule.extension)
             parts += if (arabic) "الامتداد $extension" else "Extension $extension"
         }
         if (rule.containsText.isNotBlank()) {
-            parts += if (arabic) "الاسم يحتوي «${rule.containsText}»"
-            else "Name contains \"${rule.containsText}\""
+            val contains = OrganizationRuleEngine.canonicalContainsText(rule.containsText)
+            parts += if (arabic) "الاسم يحتوي «$contains»"
+            else "Name contains \"$contains\""
         }
         // A minimum of 0 and a from-epoch date narrow nothing (validate
         // refuses them without a real condition); do not dress them up
@@ -63,8 +65,8 @@ internal object AutomationRuleSummary {
             parts += when {
                 rootScope && arabic -> "في كل المجلدات"
                 rootScope -> "In all folders"
-                arabic -> "داخل ${rule.pathPrefix}"
-                else -> "Inside ${rule.pathPrefix}"
+                arabic -> "داخل ${OrganizationRuleEngine.canonicalRulePath(rule.pathPrefix)}"
+                else -> "Inside ${OrganizationRuleEngine.canonicalRulePath(rule.pathPrefix)}"
             }
         }
         return parts

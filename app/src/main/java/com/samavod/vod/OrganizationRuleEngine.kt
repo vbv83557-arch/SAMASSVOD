@@ -208,6 +208,66 @@ object OrganizationRuleEngine {
     private fun normalizeExtension(raw: String): String =
         raw.trim().removePrefix("*.").removePrefix(".").trim()
 
+    // The editor stores extension as typed minus one leading dot, so
+    // "*.MKV" was saved verbatim: matching normalised it, but the card
+    // summary printed ".*.mkv", the editor reopened with "*.mkv", and
+    // backups re-exported the spelling forever. A plain extension is
+    // stored in the one live spelling (bare, lowercase); anything that
+    // is not plain ("tar.gz", "*") is only trimmed, so validate() still
+    // rejects it visibly instead of canonicalisation hiding the error.
+    fun canonicalExtension(raw: String): String {
+        val normalized = normalizeExtension(raw)
+        return if (isPlainExtension(normalized)) normalized.lowercase(Locale.ROOT)
+        else raw.trim()
+    }
+
+    // Same family for the name condition: padding around the phrase is
+    // not part of it (the editor trims, matching folds it away), but a
+    // restored rule carried it into the card («  حلقة  »), the editor,
+    // and every later backup. Whitespace-only is no condition.
+    fun canonicalContainsText(raw: String): String = raw.trim()
+
+    // Account-condition spelling: " https://Example.COM:443/ " restored
+    // from a backup validated and matched (validate trims, matching
+    // compares AccountTokenKey identity), but the raw spelling was
+    // stored, reopened in the editor, and re-exported forever, and the
+    // editor's literal account comparison could refuse to open the
+    // rule although its account exists. A valid account URL is stored
+    // in the one identity spelling AccountTokenKey already uses for
+    // favorites/recent (lowercase scheme/host, default port dropped,
+    // no trailing slash; a non-default port or base path stays, as it
+    // is a different account). Blank is no account condition. Anything
+    // validate() must reject (hostless, query, fragment, credentials,
+    // out-of-range port) is only trimmed, so the error stays visible
+    // and the rule still restores disabled.
+    fun canonicalAccountUrl(raw: String): String {
+        val trimmed = raw.trim()
+        return if (trimmed.isNotEmpty() && isAccountUrl(trimmed)) {
+            AccountTokenKey.normalize(trimmed)
+        } else {
+            trimmed
+        }
+    }
+
+    // Slash spelling of the target / path condition: "//Movies//Series/"
+    // typed in the editor or restored passed validation (matching
+    // normalises slashes), but the raw spelling was printed on the
+    // card, reopened in the editor, exported in backups, and handed
+    // verbatim to the copy/move engine as the destination. Collapse
+    // duplicate/trailing slashes to the one live spelling. Anything
+    // validate() must reject stays byte-for-byte raw so the error
+    // remains visible: a padded folder name ("/Movies " is a different
+    // folder; trimming could redirect a MOVE), "." / ".." segments,
+    // backslashes, and relative paths. Blank stays blank (no path
+    // condition / no target invented), root stays "/".
+    fun canonicalRulePath(raw: String): String {
+        if (raw.isBlank()) return ""
+        if (!raw.startsWith('/') || raw.contains('\\') || hasPaddedSegment(raw) ||
+            raw.split('/').any { it == "." || it == ".." }
+        ) return raw
+        return normalizePath(raw)
+    }
+
     private fun isPlainExtension(value: String): Boolean =
         value.isNotEmpty() && value.all { it.isLetterOrDigit() }
 

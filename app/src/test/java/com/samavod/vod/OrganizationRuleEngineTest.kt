@@ -442,4 +442,104 @@ class OrganizationRuleEngineTest {
             ).map { it.path }
         )
     }
+
+    @Test
+    fun extensionAndContainsSpellingsCanonicalizeWithoutHidingInvalidOnes() {
+        // "*.MKV" typed in the editor was stored verbatim (only one
+        // leading dot was stripped): matching normalised it, but the
+        // summary printed ".*.mkv" and backups re-exported it.
+        for (spelling in listOf("*.MKV", ".mkv", " mkv ", "MKV")) {
+            assertEquals("mkv", OrganizationRuleEngine.canonicalExtension(spelling))
+        }
+        assertEquals("", OrganizationRuleEngine.canonicalExtension("   "))
+        // Not a plain extension: only trimmed, so validate() still
+        // rejects it visibly instead of it being silently rewritten.
+        assertEquals("tar.gz", OrganizationRuleEngine.canonicalExtension(" tar.gz "))
+        assertEquals("*", OrganizationRuleEngine.canonicalExtension(" * "))
+        assertFalse(
+            OrganizationRuleEngine.validate(
+                rule(extension = OrganizationRuleEngine.canonicalExtension(" tar.gz "))
+            ).isEmpty()
+        )
+        assertEquals("حلقة", OrganizationRuleEngine.canonicalContainsText("  حلقة  "))
+        assertEquals("", OrganizationRuleEngine.canonicalContainsText("   "))
+        // The card summary shows the canonical spelling too.
+        val summary = AutomationRuleSummary.summary(
+            rule(extension = "*.MKV", contains = "  حلقة  "), arabic = true
+        )
+        assertTrue(summary, summary.contains("الامتداد .mkv"))
+        assertTrue(summary, summary.contains("«حلقة»"))
+        assertFalse(summary, summary.contains(".*."))
+    }
+
+    @Test
+    fun rulePathSlashSpellingsCanonicalizeWithoutHidingInvalidOnes() {
+        // "//Movies//Series/" passed validation (matching normalises
+        // slashes) but was printed on the card, exported in backups,
+        // and handed verbatim to the copy/move engine as destination.
+        assertEquals("/Movies/Series", OrganizationRuleEngine.canonicalRulePath("//Movies//Series/"))
+        assertEquals("/My Movies", OrganizationRuleEngine.canonicalRulePath("/My Movies/"))
+        assertEquals("/.hidden", OrganizationRuleEngine.canonicalRulePath("//.hidden/"))
+        assertEquals("/", OrganizationRuleEngine.canonicalRulePath("//"))
+        assertEquals("", OrganizationRuleEngine.canonicalRulePath(""))
+        assertEquals("", OrganizationRuleEngine.canonicalRulePath("   "))
+        // Invalid spellings stay byte-for-byte raw so validate() still
+        // rejects them visibly; trimming "/Movies " could redirect a
+        // MOVE into a different folder than the one named.
+        for (invalid in listOf("/Movies ", "/ Movies", "/Movies/../etc", "/Movies/./x", "Movies", "/Movies\\x")) {
+            assertEquals(invalid, OrganizationRuleEngine.canonicalRulePath(invalid))
+            assertFalse(
+                "invalid path accepted: '$invalid'",
+                OrganizationRuleEngine.validate(
+                    rule(extension = "mkv").copy(
+                        targetPath = OrganizationRuleEngine.canonicalRulePath(invalid)
+                    )
+                ).isEmpty()
+            )
+        }
+        val summary = AutomationRuleSummary.summary(
+            rule(extension = "mkv", path = "//Movies//").copy(targetPath = "//Archive//"),
+            arabic = false
+        )
+        assertTrue(summary, summary.contains("Inside /Movies"))
+        assertTrue(summary, summary.endsWith("Copy to /Archive"))
+    }
+
+    @Test
+    fun accountUrlSpellingsCanonicalizeWithoutHidingInvalidOnes() {
+        // " https://Example.COM:443/ " validated and matched by identity
+        // but was stored/exported raw, and the editor's literal account
+        // comparison could refuse to open the rule.
+        assertEquals(
+            "https://example.com",
+            OrganizationRuleEngine.canonicalAccountUrl(" https://Example.COM:443/ ")
+        )
+        assertEquals(
+            "http://example.com/openlist",
+            OrganizationRuleEngine.canonicalAccountUrl("HTTP://example.com:80/openlist/")
+        )
+        // A non-default port or base path is a different account: kept.
+        assertEquals(
+            "https://example.com:8443/base",
+            OrganizationRuleEngine.canonicalAccountUrl("https://EXAMPLE.com:8443/base/")
+        )
+        assertEquals("", OrganizationRuleEngine.canonicalAccountUrl("   "))
+        // Invalid account conditions are only trimmed, so validate()
+        // still rejects them visibly instead of canonicalisation
+        // quietly turning them into a working (or wider) rule.
+        for (invalid in listOf(
+            "https://", "https://example.com?x=1", "https://example.com#frag",
+            "https://user:pass@example.com", "https://example.com:99999"
+        )) {
+            assertEquals(invalid, OrganizationRuleEngine.canonicalAccountUrl(" $invalid "))
+            assertFalse(
+                "invalid account accepted: '$invalid'",
+                OrganizationRuleEngine.validate(
+                    rule(extension = "mkv").copy(
+                        accountUrl = OrganizationRuleEngine.canonicalAccountUrl(invalid)
+                    )
+                ).isEmpty()
+            )
+        }
+    }
 }

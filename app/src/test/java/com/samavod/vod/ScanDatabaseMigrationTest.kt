@@ -315,7 +315,7 @@ class ScanDatabaseMigrationTest {
             val restored = helper.automationRules().single()
             assertEquals("Old media", restored.name)
             assertFalse(restored.enabled)
-            assertEquals(4, restored.priority)
+            assertEquals(1, restored.priority)
             assertEquals(500L, restored.minSizeBytes)
             assertEquals(5000L, restored.maxSizeBytes)
             assertEquals(9000L, restored.modifiedBeforeMillis)
@@ -554,7 +554,7 @@ class ScanDatabaseMigrationTest {
 
             val results = helper.automationRuleItemResults(42L)
             assertEquals(50, results.size)
-            assertEquals("failed", results.first { it.itemPath == "/f0.mkv" }.status)
+            assertEquals("Failed", results.first { it.itemPath == "/f0.mkv" }.status)
         } finally {
             helper.close()
         }

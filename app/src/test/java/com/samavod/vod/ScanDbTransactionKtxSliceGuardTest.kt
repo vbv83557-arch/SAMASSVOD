@@ -43,15 +43,15 @@ class ScanDbTransactionKtxSliceGuardTest {
         // 10 from this slice + 6 from the HANA-119 second slice (PR #320)
         // + 2 from the HANA-127 sensitive slice (PR #322)
         // + 2 from the HANA-129 nested restore pair = 22 at closure (20 + removeOrphanFavoritesAndRecent + removeAutomationRule from Haya batch 2).
-        assertEquals(22, Regex("""\.transaction\{""").findAll(db).count())
+        assertEquals(23, Regex("""\.transaction\{""").findAll(db).count())
         for (marker in listOf(
             "fun recoverInterruptedScans(){\n        val db=writableDatabase\n        db.transaction{",
-            "fun replaceTemporaryScan(account:String,root:String,items:List<FileItem>){val db=writableDatabase;db.transaction{",
-            "fun saveRemoteScanPage(runId:Long,path:String,page:Int,total:Int,firstPageFingerprint:String,items:List<FileItem>){\n        val db=writableDatabase;db.transaction{",
-            "fun resetRemoteScanPages(runId:Long,path:String){val db=writableDatabase;db.transaction{",
+            "@Synchronized fun replaceTemporaryScan(account:String,root:String,items:List<FileItem>){\n        val cleanAccount=TemporaryScanPolicy.canonicalAccount(account);if(cleanAccount.isBlank())return\n        val db=writableDatabase;db.transaction{",
+            "@Synchronized fun saveRemoteScanPage(runId:Long,path:String,page:Int,total:Int,firstPageFingerprint:String,items:List<FileItem>){\n        val folder=RemoteScanPagePolicy.canonicalFolder(path);val cleanPage=RemoteScanPagePolicy.canonicalPage(page)\n        val db=writableDatabase;db.transaction{",
+            "@Synchronized fun resetRemoteScanPages(runId:Long,path:String){val folder=RemoteScanPagePolicy.canonicalFolder(path);val db=writableDatabase;db.transaction{",
             "db.transaction{db.insert(\"remote_scan_checkpoint\"",
-            "fun recordRemoteScanFolder(runId:Long,path:String,items:List<FileItem>,children:List<String>,fingerprint:String,retainedFingerprints:Map<String,String>){\n        val db=writableDatabase;db.transaction{",
-            "fun activateAccount(url:String){writableDatabase.transaction{",
+            "@Synchronized fun recordRemoteScanFolder(runId:Long,path:String,items:List<FileItem>,children:List<String>,fingerprint:String,retainedFingerprints:Map<String,String>){\n        val folder=RemoteScanPagePolicy.canonicalFolder(path)\n        val db=writableDatabase;db.transaction{",
+            "fun activateAccount(url:String){val clean=SourceAccountPolicy.canonicalUrl(url);val db=writableDatabase;db.transaction{",
             "fun clearRecentHistory(){val db=writableDatabase;db.transaction{",
             "fun saveClipboard(account:String,path:String,operation:String,items:List<RemoteEntry>){val db=writableDatabase;db.transaction{",
             "fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{"
