@@ -10,10 +10,14 @@ import org.robolectric.RuntimeEnvironment
 @RunWith(RobolectricTestRunner::class)
 class UiKitFontSizeTest {
     @Test fun smallTextIsRaisedToMinimum() {
+        val previousScale = UiKit.textScale
+        UiKit.textScale = 1f
+        try {
         val context = RuntimeEnvironment.getApplication()
         val scaledDensity = context.resources.displayMetrics.scaledDensity
         val view = UiKit.text(context, "بيانات", 10f)
         assertEquals(UiKit.MIN_TEXT_SIZE_SP * scaledDensity, view.textSize, 0.01f)
+        } finally { UiKit.textScale = previousScale }
     }
 
     @Test fun normalTextKeepsItsSize() {
