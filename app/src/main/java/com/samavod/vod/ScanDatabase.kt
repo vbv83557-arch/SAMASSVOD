@@ -176,7 +176,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
         // refresh. Same pattern, same default locale, same row text/order.
         val format=java.text.SimpleDateFormat("MM-dd HH:mm",java.util.Locale.getDefault())
         val x=ArrayList<String>(200)
-        readableDatabase.rawQuery("SELECT action,detail,time FROM operations ORDER BY time DESC LIMIT 200",null).use{
+        readableDatabase.rawQuery("SELECT action,detail,time FROM operations ORDER BY time DESC, id DESC LIMIT 200",null).use{
             while(it.moveToNext())x+="${format.format(java.util.Date(it.getLong(2)))} • ${it.getString(0)} • ${it.getString(1)}"
         }
         return x
