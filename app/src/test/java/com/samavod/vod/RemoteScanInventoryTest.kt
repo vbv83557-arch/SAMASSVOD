@@ -3,6 +3,7 @@ package com.samavod.vod
 import android.content.Context
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -108,5 +109,31 @@ class RemoteScanInventoryTest {
         val rows = db.recentRemoteVideos("https://account.example")
         assertEquals(listOf("/clip.mkv"), rows.map { it.path })
         assertEquals("h1", rows.single().hash)
+    }
+
+    @Test
+    fun unsignedThumbnailSurvivesIndexRoundTripButSignedOneIsDropped() {
+        val db = db()
+        db.commitRemoteScan(
+            "https://account.example",
+            listOf(
+                FileItem("poster.mp4", "/poster.mp4", false, 100, "2026-12-01",
+                    thumbnail = "https://image.example/poster.jpg"),
+                FileItem("signed.mp4", "/signed.mp4", false, 100, "2026-12-01",
+                    thumbnail = "https://account.example/d/signed.mp4?sign=secret"),
+                FileItem("relative.mp4", "/relative.mp4", false, 100, "2026-12-01",
+                    thumbnail = "/thumbs/relative.jpg")
+            ),
+            replace = true
+        )
+        val byPath = db.remoteInventory("https://account.example").associateBy { it.path }
+        assertEquals("https://image.example/poster.jpg", byPath["/poster.mp4"]?.thumbnail)
+        assertNull(byPath["/signed.mp4"]?.thumbnail)
+        assertEquals("/thumbs/relative.jpg", byPath["/relative.mp4"]?.thumbnail)
+        assertEquals(
+            "https://image.example/poster.jpg",
+            db.recentRemoteVideos("https://account.example")
+                .first { it.path == "/poster.mp4" }.thumbnail
+        )
     }
 }

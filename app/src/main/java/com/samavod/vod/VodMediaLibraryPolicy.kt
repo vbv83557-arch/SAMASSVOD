@@ -356,6 +356,29 @@ object VodThumbnailPolicy {
         return uri
     }
 
+    /**
+     * The thumbnail value safe to persist in the saved index, or null.
+     *
+     * Indexed library cards are built from the saved inventory, which
+     * dropped `thumb` entirely, so they could only ever show a
+     * placeholder. Persisting the raw value would store signed URLs
+     * (`?sign=...`) at rest, which the app deliberately never does for
+     * `raw_url`. So only an unsigned value survives: an absolute
+     * http(s) URL or a root-relative path with no query, fragment or
+     * user-info, length-capped. A signed thumbnail is dropped and the
+     * card keeps its placeholder until a fresh listing supplies one
+     * in memory.
+     */
+    fun persistableThumbnail(rawThumbnail: String?): String? {
+        val raw = rawThumbnail?.trim().orEmpty()
+        if (raw.isEmpty() || raw.length > 2048) return null
+        if ('?' in raw || '#' in raw) return null
+        if (parseHttpUrl(raw) != null) return raw
+        val rootRelative = raw.startsWith("/") && !raw.startsWith("//") &&
+            '\\' !in raw && raw.none { it.isWhitespace() || it.isISOControl() }
+        return raw.takeIf { rootRelative }
+    }
+
     /** Thumbnail decision for a single movie/video file. */
     fun forFile(
         item: FileItem,

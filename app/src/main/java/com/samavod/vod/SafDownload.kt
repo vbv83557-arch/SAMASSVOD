@@ -1,17 +1,40 @@
 package com.samavod.vod
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.net.Uri
 import java.io.File
 import java.io.FileOutputStream
 
 object SafDownload {
+
+    /**
+     * Prompt 16 download-network policy, as a pure decision so it is testable
+     * without a live network: any-network always allows; unmetered-only
+     * blocks a metered connection. A download already running is not cut
+     * off mid-file — the gate is checked once, before any byte is fetched.
+     */
+    internal fun networkAllows(policy: DownloadNetworkPolicy, metered: Boolean): Boolean =
+        policy == DownloadNetworkPolicy.ANY || !metered
+
     fun downloadTo(
         context: Context,
         target: Uri,
         expectedSize: Long,
         download: (java.io.OutputStream) -> Unit
     ) {
+        // Enforce the setting at the single download-engine entry point, so
+        // both the immediate and the restored-operation paths obey it. The
+        // failure message follows the in-app language and tells the user the
+        // next step instead of failing with a generic network error.
+        val settings = SettingsRepository(context).read()
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val metered = connectivity?.isActiveNetworkMetered ?: false
+        if (!networkAllows(settings.downloadNetworkPolicy, metered)) {
+            throw IllegalStateException(
+                SettingsTexts.downloadBlockedMetered(settings.language == "ar")
+            )
+        }
         val staged = File.createTempFile("samavod_download_", ".part", context.cacheDir)
         try {
             FileOutputStream(staged).use(download)

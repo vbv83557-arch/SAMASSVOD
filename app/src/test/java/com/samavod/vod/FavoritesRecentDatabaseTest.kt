@@ -153,4 +153,27 @@ class FavoritesRecentDatabaseTest {
         assertEquals(1, reopened.recentFileEntries().size)
         assertEquals("Film", reopened.recentFileEntries().single().label)
     }
+
+    @Test
+    fun recentHistorySettingStopsRecordingButKeepsExistingRows() {
+        val db = database()
+        val settings = SettingsRepository(context)
+        db.addRecentFile("https://a.example", "/Movies/before.mkv", "Before", "video/mp4")
+        db.addRecent("https://a.example", "/Movies")
+        try {
+            settings.setRecentHistoryEnabled(false)
+            db.addRecentFile("https://a.example", "/Movies/during.mkv", "During", "video/mp4")
+            db.addRecent("https://a.example", "/Series")
+            // Nothing new is recorded, and what was already there is not erased.
+            assertEquals(listOf("/Movies/before.mkv"), db.recentFileEntries().map { it.path })
+            assertEquals(listOf("/Movies"), db.recent().map { it.second })
+        } finally {
+            settings.setRecentHistoryEnabled(true)
+        }
+        db.addRecentFile("https://a.example", "/Movies/after.mkv", "After", "video/mp4")
+        assertEquals(
+            setOf("/Movies/before.mkv", "/Movies/after.mkv"),
+            db.recentFileEntries().map { it.path }.toSet()
+        )
+    }
 }

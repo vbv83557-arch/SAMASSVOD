@@ -165,6 +165,17 @@ class VodMediaLibraryPolicyTest {
             VodThumbnailPolicy.validUrl(" https://cdn.example.com/a.jpg ")
         )
         assertEquals("http://example.com/a.jpg", VodThumbnailPolicy.validUrl("http://example.com/a.jpg"))
+        // Only unsigned thumbnails may be persisted in the saved index.
+        assertEquals(
+            "https://image.example/p.jpg",
+            VodThumbnailPolicy.persistableThumbnail("https://image.example/p.jpg")
+        )
+        assertEquals("/thumbs/p.jpg", VodThumbnailPolicy.persistableThumbnail("/thumbs/p.jpg"))
+        assertNull(VodThumbnailPolicy.persistableThumbnail("https://h.example/d/a.mp4?sign=x"))
+        assertNull(VodThumbnailPolicy.persistableThumbnail("/thumbs/p.jpg?sign=x"))
+        assertNull(VodThumbnailPolicy.persistableThumbnail("https://image.example/p.jpg#frag"))
+        assertNull(VodThumbnailPolicy.persistableThumbnail("https://user@image.example/p.jpg"))
+        assertNull(VodThumbnailPolicy.persistableThumbnail(null))
         assertNull(VodThumbnailPolicy.validUrl(null))
         assertNull(VodThumbnailPolicy.validUrl("  "))
         assertNull(VodThumbnailPolicy.validUrl("file:///sdcard/a.jpg"))

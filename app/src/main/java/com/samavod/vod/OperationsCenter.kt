@@ -51,6 +51,7 @@ class OperationsCenter(
         // A fresh instance per render keeps locale changes effective, exactly
         // as creating one per card did.
         val createdFormat by lazy { java.text.DateFormat.getDateTimeInstance() }
+        val dateFormat=SettingsRepository(context).read().dateFormat
         val direction=if(rtl)View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         page.layoutDirection=direction
         page.addView(UiKit.text(context,if(rtl)"مركز العمليات" else "Operations center",26f,Ds.ink(),true))
@@ -85,7 +86,7 @@ class OperationsCenter(
                 if(task.status=="Running")lastProgress[task.id]=task.completed to now
                 if(speed!=null&&speed>0){val eta=((task.total-task.completed).coerceAtLeast(0)/speed).coerceAtLeast(0);card.addView(UiKit.text(context,"${if(rtl)"السرعة" else "Speed"}: $speed ${if(rtl)"عنصر/ثانية" else "items/s"}  •  ${if(rtl)"المتبقي تقريبًا" else "ETA"}: $eta ${if(rtl)"ثانية" else "s"}",12f,Ds.muted()))}
                 if(task.error.isNotBlank())card.addView(UiKit.text(context,AppErrorMapper.userMessageFor(task.error,rtl),12f,Ds.danger()).apply{maxLines=6})
-                card.addView(UiKit.text(context,"${if(rtl)"أُنشئت" else "Created"}: ${formatOperationCreated(task.created,createdFormat)}",11f,Ds.muted()))
+                card.addView(UiKit.text(context,"${if(rtl)"أُنشئت" else "Created"}: ${AppDateFormatter.format(task.created,dateFormat,rtl)}",11f,Ds.muted()))
             }
             val actions=LinearLayout(context).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
             // Per-operation actions repeat on every card; name the operation
