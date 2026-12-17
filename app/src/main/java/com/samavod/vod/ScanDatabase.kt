@@ -806,6 +806,10 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     // (no foreign-key cascade); they resurfaced in backups as orphans.
     // Remove both in one transaction, scoped to this rule only.
     fun removeAutomationRule(id:Long){val db=writableDatabase;db.transaction{db.delete("automation_rule_item_results","rule_id=?",arrayOf(id.toString()));db.delete("automation_rules","id=?",arrayOf(id.toString()))}}
+    private fun workflowValues(workflow:SavedWorkflow):ContentValues{
+        val w=SavedWorkflowPolicy.canonical(workflow)
+        return ContentValues().apply{put("name",w.name);put("extension",w.extension);put("contains_text",w.containsText);put("rename_mode",w.renameMode);put("first_arg",w.first);put("second_arg",w.second);put("action",w.action);put("target_path",w.targetPath);put("created",System.currentTimeMillis())}
+    }
     fun saveWorkflow(workflow:SavedWorkflow):Long=writableDatabase.insert("batch_workflows",null,ContentValues().apply{put("name",workflow.name);put("extension",workflow.extension);put("contains_text",workflow.containsText);put("rename_mode",workflow.renameMode);put("first_arg",workflow.first);put("second_arg",workflow.second);put("action",workflow.action);put("target_path",workflow.targetPath);put("created",System.currentTimeMillis())})
     fun updateWorkflow(workflow:SavedWorkflow){writableDatabase.update("batch_workflows",ContentValues().apply{put("name",workflow.name);put("extension",workflow.extension);put("contains_text",workflow.containsText);put("rename_mode",workflow.renameMode);put("first_arg",workflow.first);put("second_arg",workflow.second);put("action",workflow.action);put("target_path",workflow.targetPath)},"id=?",arrayOf(workflow.id.toString()))}
     fun workflows():List<SavedWorkflow>{val out=mutableListOf<SavedWorkflow>();readableDatabase.rawQuery("SELECT id,name,extension,contains_text,rename_mode,first_arg,second_arg,action,target_path FROM batch_workflows ORDER BY name COLLATE NOCASE",null).use{while(it.moveToNext())out+=SavedWorkflow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getInt(4),it.getString(5),it.getString(6),it.getString(7),it.getString(8))};return out}
@@ -1066,7 +1070,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         // made a SMART skip quadratic in folders x inventory size.
         val paths=mutableListOf<String>()
         readableDatabase.rawQuery("SELECT path FROM remote_inventory WHERE account_url=?",arrayOf(account)).use{while(it.moveToNext())paths+=it.getString(0).orEmpty()}
-        return cachedSubtreeRequestCountFromPaths(dirs,paths,pageSize)
+        return cachedSubtreeRequestCountFromPaths(dirs.toList(),paths,pageSize)
     }
     fun updateScanTelemetry(id:Long,requests:Int,foldersSkipped:Int,requestsAvoided:Int,retries:Int){writableDatabase.update("scan_runs",ContentValues().apply{put("requests_made",requests.coerceAtLeast(0));put("folders_skipped",foldersSkipped.coerceAtLeast(0));put("requests_avoided",requestsAvoided.coerceAtLeast(0));put("retry_count",retries.coerceAtLeast(0))},"id=?",arrayOf(id.toString()))}
     fun totalRemoteSize(account:String):Long=canonicalRemoteEntries(account).filter{!it.isDirectory}.sumOf{it.size}
@@ -1460,12 +1464,12 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     fun recordBackup(id:String,created:Long,size:Long,sha256:String,destination:String,status:String="Completed"){val entry=BackupHistoryPolicy.canonical(id,created,size,sha256,destination,status);writableDatabase.insert("backup_history",null,ContentValues().apply{put("backup_id",entry.id.ifBlank{java.util.UUID.randomUUID().toString()});put("created",entry.created);put("size",entry.size);put("sha256",entry.sha256);put("destination",entry.destination);put("status",entry.status)})}
     private fun storedBackupHistory(limit:Int):List<BackupHistoryPolicy.Entry>{val now=System.currentTimeMillis();val out=mutableListOf<BackupHistoryPolicy.Entry>();readableDatabase.rawQuery("SELECT backup_id,created,size,sha256,destination,status FROM backup_history ORDER BY MIN(MAX(created,0),$now) DESC,id DESC LIMIT ?",arrayOf(limit.coerceIn(1,50).toString())).use{cursor->while(cursor.moveToNext())out+=BackupHistoryPolicy.canonical(cursor.getString(0).orEmpty(),cursor.getLong(1),cursor.getLong(2),cursor.getString(3).orEmpty(),cursor.getString(4).orEmpty(),cursor.getString(5).orEmpty(),now=now)};return out}
     fun lastBackup():String?=storedBackupHistory(1).firstOrNull()?.toPipeString()
-    fun backupHistoryList(limit:Int=12):List<String>=storedBackupHistory(limit).map{it.toPipeString()}
+    fun backupHistoryList(limit:Int=12):List<String> =storedBackupHistory(limit).map{it.toPipeString()}
     fun latestBackupTime():Long{val now=System.currentTimeMillis();var latest=0L;readableDatabase.rawQuery("SELECT created,status FROM backup_history",null).use{cursor->while(cursor.moveToNext()){val entry=BackupHistoryPolicy.canonical("",cursor.getLong(0),0L,"","",cursor.getString(1).orEmpty(),now=now);if(entry.isSuccessful&&entry.created>latest)latest=entry.created}};return latest}
     fun remoteScannedIndex():Map<String,Long>{val now=System.currentTimeMillis();val out=HashMap<String,Long>();readableDatabase.rawQuery("SELECT account_url,path,COALESCE(scanned,0) FROM remote_inventory",null).use{cursor->while(cursor.moveToNext()){val account=RemoteInventoryPolicy.canonicalAccount(cursor.getString(0).orEmpty());val path=RemoteInventoryPolicy.canonicalPath(cursor.getString(1).orEmpty());if(account.isBlank()||path.isBlank())continue;val key=account+"\n"+path;val scanned=cursor.getLong(2).coerceIn(0L,now);if(scanned>(out[key]?:-1L))out[key]=scanned}};return out}
     fun localScannedIndex():Map<String,Long>=storedMedia().associate{it.uri to it.scanned}
     private fun inventoryFingerprint(item:FileItem):String{val raw=listOf(item.path,item.name,item.isDirectory.toString(),item.size.toString(),item.modified,item.hash.orEmpty(),mimeForName(item.name)).joinToString("\u001f");return java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it)}}
-    fun remoteInventory(account:String):List<FileItem>=remoteInventoryStored(RemoteInventoryPolicy.canonicalAccount(account))
+    fun remoteInventory(account:String):List<FileItem> =remoteInventoryStored(RemoteInventoryPolicy.canonicalAccount(account))
     // Exact stored-account read for export, which must reach rows
     // stored under a padded spelling to re-export them canonically.
     private fun remoteInventoryStored(storedAccount:String):List<FileItem>{val byPath=linkedMapOf<String,FileItem>();readableDatabase.rawQuery("SELECT name,path,is_dir,size,modified,mime,hash,thumb FROM remote_inventory WHERE account_url=?",arrayOf(storedAccount)).use{cursor->while(cursor.moveToNext()){val entry=RemoteInventoryPolicy.canonical(storedAccount,cursor.getString(0).orEmpty(),cursor.getString(1).orEmpty(),cursor.getInt(2)!=0,cursor.getLong(3),cursor.getString(4).orEmpty(),cursor.getString(6),cursor.getString(7))?:continue;byPath[entry.path]=entry.toFileItem()}};return byPath.values.toList()}
@@ -1642,23 +1646,6 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         }
     }
     private fun mimeForName(name:String):String=LocalMediaPolicy.mimeForName(name)
-}
-
-/**
- * Requests a cached subtree would have needed, from retained folder paths and
- * inventory paths. Direct children are counted in a single pass over [paths]
- * instead of rescanning every path for every folder; the parent rule and the
- * per-folder page rounding (including duplicate folders counting twice) are
- * exactly the ones the previous quadratic count used.
- */
-internal fun cachedSubtreeRequestCountFromPaths(dirs:List<String>,paths:List<String>,pageSize:Int):Int{
-    if(dirs.isEmpty())return 0
-    val wanted=dirs.toHashSet();val direct=HashMap<String,Int>()
-    for(path in paths){
-        val parent=path.substringBeforeLast('/').ifBlank{"/"}
-        if(parent in wanted)direct[parent]=(direct[parent]?:0)+1
-    }
-    return dirs.sumOf{dir->(((direct[dir]?:0)+pageSize-1)/pageSize).coerceAtLeast(1)}
     // Restored after the canonicalisation merge dropped these main
     // entry points; semantics follow the canonical readers above.
     fun account(url:String):AccountProfile?=
@@ -1680,4 +1667,21 @@ internal fun cachedSubtreeRequestCountFromPaths(dirs:List<String>,paths:List<Str
     fun taskById(id:Long):FileOperation?=
         tasks().firstOrNull{it.id==id}
 
+}
+
+/**
+ * Requests a cached subtree would have needed, from retained folder paths and
+ * inventory paths. Direct children are counted in a single pass over [paths]
+ * instead of rescanning every path for every folder; the parent rule and the
+ * per-folder page rounding (including duplicate folders counting twice) are
+ * exactly the ones the previous quadratic count used.
+ */
+internal fun cachedSubtreeRequestCountFromPaths(dirs:List<String>,paths:List<String>,pageSize:Int):Int{
+    if(dirs.isEmpty())return 0
+    val wanted=dirs.toHashSet();val direct=HashMap<String,Int>()
+    for(path in paths){
+        val parent=path.substringBeforeLast('/').ifBlank{"/"}
+        if(parent in wanted)direct[parent]=(direct[parent]?:0)+1
+    }
+    return dirs.sumOf{dir->(((direct[dir]?:0)+pageSize-1)/pageSize).coerceAtLeast(1)}
 }
