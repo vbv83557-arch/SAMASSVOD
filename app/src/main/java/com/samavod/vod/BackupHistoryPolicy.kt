@@ -91,10 +91,17 @@ internal object BackupHistoryPolicy {
             // millis stamp can look like a card number) and orphan
             // the rollback file. Only URL destinations can carry a
             // signed query worth redacting.
-            destination = if ("://" in destination) {
-                AppLog.redact(destination).trim().replace('|', '/')
-            } else {
-                pipeSafe(destination)
+            destination = when {
+                "://" in destination ->
+                    AppLog.redact(destination).trim().replace('|', '/')
+                // A query/fragment on a non-URL destination can still
+                // carry a signed secret; drop it, keep the path.
+                '?' in destination || '#' in destination ->
+                    pipeSafe(
+                        destination.substringBefore('?')
+                            .substringBefore('#')
+                    ) + "?<redacted>"
+                else -> pipeSafe(destination)
             },
             status = canonicalStatus(status)
         )
