@@ -10,7 +10,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class MediaItem(val id: Long, val name: String, val uri: String, val size: Long, val mime: String, val modified: Long, val hash: String, val selected: Boolean = false)
-data class FavoriteEntry(val account:String,val path:String,val label:String,val kind:String)
+data class FavoriteEntry(val account:String,val path:String,val label:String,val kind:String,val addedAt:Long=0L)
 data class RecentFileEntry(val account:String,val path:String,val opened:Long,val label:String,val kind:String)
 data class AutomationRuleItemResult(val ruleId:Long,val operationId:Long,val itemPath:String,val status:String,val error:String,val updatedAt:Long)
 data class InventoryDiff(val added:Int=0,val modified:Int=0,val deleted:Int=0)
@@ -27,7 +27,7 @@ data class AccountRestoreState(
     val active:Int,
 )
 
-class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 23) {
+class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     private val appContext: Context = c.applicationContext
 
     // Prompt 16 recent-history setting: when off, newly opened files and
@@ -40,7 +40,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 23) {
         db.execSQL("CREATE TABLE media(id INTEGER PRIMARY KEY, name TEXT, uri TEXT UNIQUE, size INTEGER, mime TEXT, modified INTEGER, hash TEXT, scanned INTEGER)")
         db.execSQL("CREATE TABLE operations(id INTEGER PRIMARY KEY, action TEXT, detail TEXT, time INTEGER)")
         db.execSQL("CREATE TABLE sources(id INTEGER PRIMARY KEY, url TEXT UNIQUE, token TEXT, path TEXT, synced INTEGER, account_name TEXT NOT NULL DEFAULT '', tier TEXT NOT NULL DEFAULT 'FULL', protected INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 0)")
-        db.execSQL("CREATE TABLE favorites(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, label TEXT NOT NULL, kind TEXT NOT NULL, UNIQUE(account_url,path))")
+        db.execSQL("CREATE TABLE favorites(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, label TEXT NOT NULL, kind TEXT NOT NULL, added_at INTEGER NOT NULL DEFAULT 0, UNIQUE(account_url,path))")
         db.execSQL("CREATE TABLE recent_locations(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, UNIQUE(account_url,path))")
         db.execSQL("CREATE TABLE recent_files(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, label TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'file', UNIQUE(account_url,path))")
         db.execSQL("CREATE TABLE operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER, resume_payload TEXT NOT NULL DEFAULT '', account_scope_known INTEGER NOT NULL DEFAULT 1)");db.execSQL("CREATE TABLE operation_accounts(operation_id INTEGER NOT NULL, account_url TEXT NOT NULL, PRIMARY KEY(operation_id,account_url))");db.execSQL("CREATE INDEX idx_operation_accounts_account ON operation_accounts(account_url)")
@@ -140,7 +140,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 23) {
     fun remoteScanCheckpointFingerprints(runId:Long):Map<String,String>{val out=linkedMapOf<String,String>();readableDatabase.rawQuery("SELECT path,fingerprint FROM remote_scan_fingerprints WHERE run_id=?",arrayOf(runId.toString())).use{while(it.moveToNext())out[it.getString(0).removePrefix("folder:")]=it.getString(1)};return out}
     fun remoteScanCheckpointCount(runId:Long):Int=readableDatabase.rawQuery("SELECT COUNT(*) FROM remote_scan_items WHERE run_id=?",arrayOf(runId.toString())).use{if(it.moveToFirst())it.getInt(0)else 0}
     @Synchronized fun clearRemoteScanCheckpoint(runId:Long){val db=writableDatabase;listOf("remote_scan_pending","remote_scan_visited","remote_scan_page_items","remote_scan_items","remote_scan_fingerprints","remote_scan_checkpoint").forEach{db.delete(it,"run_id=?",arrayOf(runId.toString()))}}
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {if(oldVersion<2){db.execSQL("ALTER TABLE sources ADD COLUMN account_name TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE sources ADD COLUMN tier TEXT NOT NULL DEFAULT 'FULL'");db.execSQL("ALTER TABLE sources ADD COLUMN protected INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE sources ADD COLUMN active INTEGER NOT NULL DEFAULT 0");db.execSQL("CREATE TABLE IF NOT EXISTS favorites(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, label TEXT NOT NULL, kind TEXT NOT NULL, UNIQUE(account_url,path))");db.execSQL("CREATE TABLE IF NOT EXISTS recent_locations(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, UNIQUE(account_url,path))");db.execSQL("CREATE TABLE IF NOT EXISTS operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER)")};if(oldVersion<3)db.execSQL("CREATE TABLE IF NOT EXISTS remote_inventory(account_url TEXT NOT NULL, path TEXT NOT NULL, name TEXT, is_dir INTEGER, size INTEGER, modified TEXT, mime TEXT, hash TEXT, scanned INTEGER, PRIMARY KEY(account_url,path))");if(oldVersion<4)db.execSQL("CREATE TABLE IF NOT EXISTS scan_runs(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, mode TEXT NOT NULL, started INTEGER NOT NULL, finished INTEGER NOT NULL DEFAULT 0, item_count INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, error TEXT NOT NULL DEFAULT '')");if(oldVersion<5)db.execSQL("CREATE TABLE IF NOT EXISTS app_clipboard(item_order INTEGER PRIMARY KEY, source_account TEXT NOT NULL, source_path TEXT NOT NULL, operation TEXT NOT NULL, created INTEGER NOT NULL, name TEXT NOT NULL, path TEXT NOT NULL, is_dir INTEGER NOT NULL, size INTEGER NOT NULL, modified TEXT NOT NULL, url TEXT NOT NULL DEFAULT '', type INTEGER NOT NULL DEFAULT 0, hash TEXT)");if(oldVersion<6)db.execSQL("CREATE TABLE IF NOT EXISTS saved_batch_commands(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,mode INTEGER NOT NULL,first_arg TEXT NOT NULL,second_arg TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)");if(oldVersion<7)db.execSQL("CREATE TABLE IF NOT EXISTS automation_rules(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',target_path TEXT NOT NULL,move INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL)");if(oldVersion<8)db.execSQL("ALTER TABLE operation_queue ADD COLUMN resume_payload TEXT NOT NULL DEFAULT ''");if(oldVersion<9)db.execSQL("CREATE TABLE recent_files(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, UNIQUE(account_url,path))");if(oldVersion<10)db.execSQL("CREATE TABLE batch_workflows(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',rename_mode INTEGER NOT NULL DEFAULT -1,first_arg TEXT NOT NULL DEFAULT '',second_arg TEXT NOT NULL DEFAULT '',action TEXT NOT NULL DEFAULT 'NONE',target_path TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)");if(oldVersion<11)createScanSupport(db);if(oldVersion<12){db.execSQL("ALTER TABLE scan_runs ADD COLUMN added_count INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE scan_runs ADD COLUMN modified_count INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE scan_runs ADD COLUMN deleted_count INTEGER NOT NULL DEFAULT 0")};if(oldVersion<13)createRemoteScanCheckpointSupport(db);if(oldVersion<14)createRemoteScanPageSupport(db);if(oldVersion<15)createScanTelemetrySupport(db);if(oldVersion<16)createScanTelemetrySupport(db);if(oldVersion<17)createTemporaryScanSupport(db);if(oldVersion<18){db.execSQL("ALTER TABLE operation_queue ADD COLUMN account_scope_known INTEGER NOT NULL DEFAULT 0");db.execSQL("CREATE TABLE IF NOT EXISTS operation_accounts(operation_id INTEGER NOT NULL, account_url TEXT NOT NULL, PRIMARY KEY(operation_id,account_url))");db.execSQL("CREATE INDEX IF NOT EXISTS idx_operation_accounts_account ON operation_accounts(account_url)");backfillOperationAccounts(db)};if(oldVersion<19){db.execSQL("ALTER TABLE automation_rules ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1");db.execSQL("ALTER TABLE automation_rules ADD COLUMN priority INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE automation_rules ADD COLUMN min_size_bytes INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN max_size_bytes INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN modified_before INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN modified_after INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN path_prefix TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE automation_rules ADD COLUMN account_url TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE automation_rules ADD COLUMN last_run_at INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN last_result TEXT NOT NULL DEFAULT ''")};if(oldVersion<20){db.execSQL("CREATE TABLE IF NOT EXISTS automation_rule_item_results(id INTEGER PRIMARY KEY AUTOINCREMENT,rule_id INTEGER NOT NULL,operation_id INTEGER NOT NULL,item_path TEXT NOT NULL,status TEXT NOT NULL,error TEXT NOT NULL DEFAULT '',updated_at INTEGER NOT NULL,UNIQUE(operation_id,item_path))");db.execSQL("CREATE INDEX IF NOT EXISTS idx_rule_item_results_rule ON automation_rule_item_results(rule_id,operation_id)")};if(oldVersion<21)upgradeRecentFiles(db);if(oldVersion<22)zeroSourceTokens(db);if(oldVersion<23)addThumbnailColumns(db)}
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {if(oldVersion<2){db.execSQL("ALTER TABLE sources ADD COLUMN account_name TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE sources ADD COLUMN tier TEXT NOT NULL DEFAULT 'FULL'");db.execSQL("ALTER TABLE sources ADD COLUMN protected INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE sources ADD COLUMN active INTEGER NOT NULL DEFAULT 0");db.execSQL("CREATE TABLE IF NOT EXISTS favorites(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, label TEXT NOT NULL, kind TEXT NOT NULL, UNIQUE(account_url,path))");db.execSQL("CREATE TABLE IF NOT EXISTS recent_locations(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, UNIQUE(account_url,path))");db.execSQL("CREATE TABLE IF NOT EXISTS operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER)")};if(oldVersion<3)db.execSQL("CREATE TABLE IF NOT EXISTS remote_inventory(account_url TEXT NOT NULL, path TEXT NOT NULL, name TEXT, is_dir INTEGER, size INTEGER, modified TEXT, mime TEXT, hash TEXT, scanned INTEGER, PRIMARY KEY(account_url,path))");if(oldVersion<4)db.execSQL("CREATE TABLE IF NOT EXISTS scan_runs(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, mode TEXT NOT NULL, started INTEGER NOT NULL, finished INTEGER NOT NULL DEFAULT 0, item_count INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, error TEXT NOT NULL DEFAULT '')");if(oldVersion<5)db.execSQL("CREATE TABLE IF NOT EXISTS app_clipboard(item_order INTEGER PRIMARY KEY, source_account TEXT NOT NULL, source_path TEXT NOT NULL, operation TEXT NOT NULL, created INTEGER NOT NULL, name TEXT NOT NULL, path TEXT NOT NULL, is_dir INTEGER NOT NULL, size INTEGER NOT NULL, modified TEXT NOT NULL, url TEXT NOT NULL DEFAULT '', type INTEGER NOT NULL DEFAULT 0, hash TEXT)");if(oldVersion<6)db.execSQL("CREATE TABLE IF NOT EXISTS saved_batch_commands(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,mode INTEGER NOT NULL,first_arg TEXT NOT NULL,second_arg TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)");if(oldVersion<7)db.execSQL("CREATE TABLE IF NOT EXISTS automation_rules(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',target_path TEXT NOT NULL,move INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL)");if(oldVersion<8)db.execSQL("ALTER TABLE operation_queue ADD COLUMN resume_payload TEXT NOT NULL DEFAULT ''");if(oldVersion<9)db.execSQL("CREATE TABLE recent_files(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, UNIQUE(account_url,path))");if(oldVersion<10)db.execSQL("CREATE TABLE batch_workflows(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',rename_mode INTEGER NOT NULL DEFAULT -1,first_arg TEXT NOT NULL DEFAULT '',second_arg TEXT NOT NULL DEFAULT '',action TEXT NOT NULL DEFAULT 'NONE',target_path TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)");if(oldVersion<11)createScanSupport(db);if(oldVersion<12){db.execSQL("ALTER TABLE scan_runs ADD COLUMN added_count INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE scan_runs ADD COLUMN modified_count INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE scan_runs ADD COLUMN deleted_count INTEGER NOT NULL DEFAULT 0")};if(oldVersion<13)createRemoteScanCheckpointSupport(db);if(oldVersion<14)createRemoteScanPageSupport(db);if(oldVersion<15)createScanTelemetrySupport(db);if(oldVersion<16)createScanTelemetrySupport(db);if(oldVersion<17)createTemporaryScanSupport(db);if(oldVersion<18){db.execSQL("ALTER TABLE operation_queue ADD COLUMN account_scope_known INTEGER NOT NULL DEFAULT 0");db.execSQL("CREATE TABLE IF NOT EXISTS operation_accounts(operation_id INTEGER NOT NULL, account_url TEXT NOT NULL, PRIMARY KEY(operation_id,account_url))");db.execSQL("CREATE INDEX IF NOT EXISTS idx_operation_accounts_account ON operation_accounts(account_url)");backfillOperationAccounts(db)};if(oldVersion<19){db.execSQL("ALTER TABLE automation_rules ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1");db.execSQL("ALTER TABLE automation_rules ADD COLUMN priority INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE automation_rules ADD COLUMN min_size_bytes INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN max_size_bytes INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN modified_before INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN modified_after INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN path_prefix TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE automation_rules ADD COLUMN account_url TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE automation_rules ADD COLUMN last_run_at INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN last_result TEXT NOT NULL DEFAULT ''")};if(oldVersion<20){db.execSQL("CREATE TABLE IF NOT EXISTS automation_rule_item_results(id INTEGER PRIMARY KEY AUTOINCREMENT,rule_id INTEGER NOT NULL,operation_id INTEGER NOT NULL,item_path TEXT NOT NULL,status TEXT NOT NULL,error TEXT NOT NULL DEFAULT '',updated_at INTEGER NOT NULL,UNIQUE(operation_id,item_path))");db.execSQL("CREATE INDEX IF NOT EXISTS idx_rule_item_results_rule ON automation_rule_item_results(rule_id,operation_id)")};if(oldVersion<21)upgradeRecentFiles(db);if(oldVersion<22)zeroSourceTokens(db);if(oldVersion<23)addThumbnailColumns(db);if(oldVersion<24)addFavoriteAddedAtColumn(db);if(oldVersion<25)collapseFavoriteRecentTwins(db)}
     // Prompt 9: unsigned poster reference for indexed cards; signed
     // thumbnail URLs are never persisted (VodThumbnailPolicy).
     private fun addThumbnailColumns(db:SQLiteDatabase){
@@ -150,6 +150,68 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 23) {
             val columns=mutableSetOf<String>()
             db.rawQuery("PRAGMA table_info($table)",null).use{while(it.moveToNext())columns+=it.getString(1)}
             if("thumb" !in columns)db.execSQL("ALTER TABLE $table ADD COLUMN thumb TEXT")
+        }
+    }
+    // Prompt 14: when a favorite was first added, so the favorites screen
+    // can offer newest-first sorting. Existing rows keep 0 (unknown) rather
+    // than a fabricated timestamp; re-adding a favorite preserves it.
+    private fun addFavoriteAddedAtColumn(db:SQLiteDatabase){
+        val exists=db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='favorites'",null).use{it.moveToFirst()}
+        if(!exists)return
+        val columns=mutableSetOf<String>()
+        db.rawQuery("PRAGMA table_info(favorites)",null).use{while(it.moveToNext())columns+=it.getString(1)}
+        if("added_at" !in columns)db.execSQL("ALTER TABLE favorites ADD COLUMN added_at INTEGER NOT NULL DEFAULT 0")
+    }
+    // Prompt 14 migration: rows stored before identity normalisation
+    // ("/Movies" beside "/Movies/", the same account URL in another
+    // spelling such as "https://A.example:443/")
+    // stayed twins forever -- writes and restore collapse new arrivals,
+    // but the live table kept both, so isFavorite/removal missed one.
+    // Version 25 merges each twin group once, with the same rules as
+    // restore: earliest known added_at, latest opened, and the label/kind
+    // of the already-canonical (or latest-seen) row.
+    private fun collapseFavoriteRecentTwins(db:SQLiteDatabase){
+        fun tableExists(name:String)=db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",arrayOf(name)).use{it.moveToFirst()}
+        fun columns(name:String):Set<String>{val out=mutableSetOf<String>();db.rawQuery("PRAGMA table_info($name)",null).use{while(it.moveToNext())out+=it.getString(1)};return out}
+        if(tableExists("favorites")){
+            val hasAddedAt="added_at" in columns("favorites")
+            data class Row(val account:String,val path:String,val label:String,val kind:String,val addedAt:Long)
+            val rows=mutableListOf<Row>()
+            db.rawQuery("SELECT account_url,path,label,kind${if(hasAddedAt)",added_at" else ""} FROM favorites ORDER BY id",null).use{while(it.moveToNext())rows+=Row(it.getString(0).orEmpty(),it.getString(1).orEmpty(),it.getString(2).orEmpty(),it.getString(3).orEmpty(),if(hasAddedAt)it.getLong(4) else 0L)}
+            val merged=rows.groupBy{normalizedAccount(it.account) to normalizedEntryPath(it.path)}.map{(identity,group)->
+                val canonical=group.firstOrNull{it.account==identity.first&&it.path==identity.second}?:group.first()
+                Row(identity.first,identity.second,canonical.label.ifBlank{group.firstOrNull{it.label.isNotBlank()}?.label.orEmpty()},canonical.kind.ifBlank{group.firstOrNull{it.kind.isNotBlank()}?.kind.orEmpty()},group.map{saneAddedAt(it.addedAt)}.filter{it>0}.minOrNull()?:0L)
+            }
+            if(merged.size!=rows.size||merged.zip(rows).any{(a,b)->a.account!=b.account||a.path!=b.path}){
+                db.delete("favorites",null,null)
+                merged.forEach{row->db.insertOrThrow("favorites",null,ContentValues().apply{put("account_url",row.account);put("path",row.path);put("label",row.label);put("kind",row.kind);if(hasAddedAt)put("added_at",row.addedAt)})}
+            }
+        }
+        if(tableExists("recent_locations")){
+            val rows=mutableListOf<Triple<String,String,Long>>()
+            db.rawQuery("SELECT account_url,path,opened FROM recent_locations ORDER BY id",null).use{while(it.moveToNext())rows+=Triple(it.getString(0).orEmpty(),it.getString(1).orEmpty(),it.getLong(2))}
+            val merged=rows.groupBy{normalizedAccount(it.first) to normalizedEntryPath(it.second)}.map{(identity,group)->Triple(identity.first,identity.second,group.maxOf{it.third})}
+            if(merged.size!=rows.size||merged.zip(rows).any{(a,b)->a.first!=b.first||a.second!=b.second}){
+                db.delete("recent_locations",null,null)
+                merged.forEach{row->db.insertOrThrow("recent_locations",null,ContentValues().apply{put("account_url",row.first);put("path",row.second);put("opened",row.third)})}
+            }
+        }
+        if(tableExists("recent_files")){
+            val cols=columns("recent_files");val hasLabel="label" in cols;val hasKind="kind" in cols
+            data class RecentRow(val account:String,val path:String,val opened:Long,val label:String,val kind:String)
+            val rows=mutableListOf<RecentRow>()
+            db.rawQuery("SELECT account_url,path,opened${if(hasLabel)",label" else ""}${if(hasKind)",kind" else ""} FROM recent_files ORDER BY id",null).use{while(it.moveToNext()){var i=3;rows+=RecentRow(it.getString(0).orEmpty(),it.getString(1).orEmpty(),it.getLong(2),if(hasLabel)it.getString(i++).orEmpty() else "",if(hasKind)it.getString(i).orEmpty() else "")}}
+            val merged=rows.groupBy{normalizedAccount(it.account) to normalizedEntryPath(it.path)}.map{(identity,group)->
+                val latest=group.maxByOrNull{it.opened}!!
+                val byNewest=group.sortedByDescending{it.opened}
+                RecentRow(identity.first,identity.second,latest.opened,
+                    recentFileLabel(latest.label,byNewest.firstOrNull{it.label.isNotBlank()}?.label.orEmpty(),identity.second),
+                    recentFileKind(latest.kind,byNewest.firstOrNull{it.kind.isNotBlank()}?.kind.orEmpty()))
+            }
+            if(merged.size!=rows.size||merged.zip(rows).any{(a,b)->a.account!=b.account||a.path!=b.path}){
+                db.delete("recent_files",null,null)
+                merged.forEach{row->db.insertOrThrow("recent_files",null,ContentValues().apply{put("account_url",row.account);put("path",row.path);put("opened",row.opened);if(hasLabel)put("label",row.label);if(hasKind)put("kind",row.kind)})}
+            }
         }
     }
     override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {zeroSourceTokens(db)}
@@ -261,17 +323,176 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 23) {
     fun setAccount(url:String,name:String,tier:String,protected:Boolean){writableDatabase.update("sources",ContentValues().apply{put("account_name",name);put("tier",tier);put("protected",if(protected)1 else 0)},"url=?",arrayOf(url))}
     fun activateAccount(url:String){writableDatabase.transaction{writableDatabase.execSQL("UPDATE sources SET active=0");writableDatabase.update("sources",ContentValues().apply{put("active",1)},"url=?",arrayOf(url))}}
     fun removeAccount(url:String):Boolean{ return writableDatabase.delete("sources","url=?",arrayOf(url))>0 }
-    fun favorite(account:String,path:String,label:String,kind:String){writableDatabase.insertWithOnConflict("favorites",null,ContentValues().apply{put("account_url",account);put("path",path);put("label",label);put("kind",kind)},SQLiteDatabase.CONFLICT_REPLACE)}
-    fun favorites():List<Triple<String,String,String>>{val a=mutableListOf<Triple<String,String,String>>();readableDatabase.rawQuery("SELECT account_url,path,label FROM favorites ORDER BY label COLLATE NOCASE",null).use{while(it.moveToNext())a+=Triple(it.getString(0),it.getString(1),it.getString(2))};return a}
-    fun favoriteEntries():List<FavoriteEntry>{val out=mutableListOf<FavoriteEntry>();readableDatabase.rawQuery("SELECT account_url,path,label,kind FROM favorites ORDER BY label COLLATE NOCASE",null).use{while(it.moveToNext())out+=FavoriteEntry(it.getString(0),it.getString(1),it.getString(2),it.getString(3))};return out}
-    fun removeFavorite(account:String,path:String){writableDatabase.delete("favorites","account_url=? AND path=?",arrayOf(account,path))}
-    fun addRecent(account:String,path:String){if(!recentHistoryEnabled())return;writableDatabase.insertWithOnConflict("recent_locations",null,ContentValues().apply{put("account_url",account);put("path",path);put("opened",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)}
-    fun recent():List<Triple<String,String,Long>>{val a=mutableListOf<Triple<String,String,Long>>();readableDatabase.rawQuery("SELECT account_url,path,opened FROM recent_locations ORDER BY opened DESC LIMIT 50",null).use{while(it.moveToNext())a+=Triple(it.getString(0),it.getString(1),it.getLong(2))};return a}
-    fun addRecentFile(account:String,path:String,label:String=path.substringAfterLast('/'),kind:String="file"){if(!recentHistoryEnabled())return;writableDatabase.insertWithOnConflict("recent_files",null,ContentValues().apply{put("account_url",account);put("path",path);put("opened",System.currentTimeMillis());put("label",label);put("kind",kind)},SQLiteDatabase.CONFLICT_REPLACE)}
-    fun recentFiles():List<Triple<String,String,Long>>{val a=mutableListOf<Triple<String,String,Long>>();readableDatabase.rawQuery("SELECT account_url,path,opened FROM recent_files ORDER BY opened DESC LIMIT 50",null).use{while(it.moveToNext())a+=Triple(it.getString(0),it.getString(1),it.getLong(2))};return a}
-    fun recentFileEntries():List<RecentFileEntry>{val out=mutableListOf<RecentFileEntry>();readableDatabase.rawQuery("SELECT account_url,path,opened,label,kind FROM recent_files ORDER BY opened DESC LIMIT 50",null).use{while(it.moveToNext())out+=RecentFileEntry(it.getString(0),it.getString(1),it.getLong(2),it.getString(3).orEmpty().ifBlank{it.getString(1).substringAfterLast('/')},it.getString(4).orEmpty().ifBlank{"file"})};return out}
+    // Prompt 14 identity: the same folder arrived as "/Movies" from one
+    // screen and "/Movies/" from another, and the same account arrived
+    // in another URL spelling (trailing slash, scheme/host case, the
+    // default port written out, padding) after re-adding or restoring
+    // it, and UNIQUE(account_url,path) treated them as different
+    // favorites/recent rows: duplicates on screen, isFavorite answering
+    // false for a favorited folder, and removal/rename missing the twin.
+    // Writes, lookups, restore and the v25 twin migration now share the
+    // one canonical account identity AccountTokenKey already defines
+    // (a different host, non-default port or base path stays a
+    // different account); the root "/" stays "/" and a blank path
+    // stays blank.
+    private fun normalizedAccount(account:String):String=AccountTokenKey.normalize(account)
+    private fun normalizedEntryPath(path:String):String{
+        val trimmed=path.trim()
+        if(trimmed.isBlank())return trimmed
+        // Repeated slashes and "." segments are the same folder spelled
+        // another way ("//Movies//Series/", "/Movies/./Series" from a
+        // restored backup or a joined path): collapse them so they do
+        // not twin against "/Movies/Series". ".." is kept as written
+        // (never resolved into a different folder), a leading slash is
+        // preserved, a relative path stays relative, and names like
+        // ".hidden" or "..." are untouched.
+        val segments=trimmed.split('/').filter{it.isNotEmpty()&&it!="."}
+        return when{
+            segments.isEmpty()->if(trimmed.startsWith('/'))"/" else trimmed
+            trimmed.startsWith('/')->"/"+segments.joinToString("/")
+            else->segments.joinToString("/")
+        }
+    }
+    // Prompt 14 blank label: a favorite added or restored with an empty
+    // label showed as a nameless row (recent files already fell back to
+    // the file name on read; favorites never did). The display label is
+    // now derived in one place -- the typed label trimmed, else the last
+    // path segment, else the path itself for the root -- and applied on
+    // write, on restore, and on read so rows stored blank earlier heal
+    // on screen without a migration. A custom rename is untouched.
+    private fun favoriteLabel(label:String,entryPath:String):String=
+        label.trim().ifBlank{entryPath.substringAfterLast('/').ifBlank{entryPath}}
+    // Prompt 14 blank kind: re-adding or restoring a favorite with no kind
+    // captured overwrote "file"/"video/mp4" with blank, so the row then
+    // opened as if its file path were a folder (FavoriteOpenTarget). A
+    // blank kind means "not captured", never a real kind: keep the stored
+    // one, and trim a captured kind like the label. With no stored kind
+    // the blank stays blank -- file vs folder is never guessed.
+    private fun favoriteKind(kind:String,existingKind:String):String=
+        kind.trim().ifBlank{existingKind.trim()}
+    fun favorite(account:String,path:String,label:String,kind:String,addedAt:Long=System.currentTimeMillis()){
+        val accountUrl=normalizedAccount(account);val entryPath=normalizedEntryPath(path)
+        // Prompt 14 blank identity: a row with no account or no path
+        // (a partial/hand-edited backup, or a caller with no active
+        // account yet) can never be opened, shows nameless, counts as
+        // an orphan forever, and exports back into every backup.
+        // Blank identity is not a favorite/recent entry: skip it on
+        // write and on restore instead of storing a dead row.
+        if(accountUrl.isBlank()||entryPath.isBlank())return
+        val db=writableDatabase
+        val existing=db.rawQuery("SELECT label,added_at,kind FROM favorites WHERE account_url=? AND path=?",arrayOf(accountUrl,entryPath)).use{if(it.moveToFirst())Triple(it.getString(0),it.getLong(1),it.getString(2).orEmpty())else null}
+        // Re-adding with no label captured must not erase a custom name.
+        val keptLabel=label.ifBlank{existing?.first.orEmpty()}
+        db.insertWithOnConflict("favorites",null,ContentValues().apply{put("account_url",accountUrl);put("path",entryPath);put("label",favoriteLabel(keptLabel,entryPath));put("kind",favoriteKind(kind,existing?.third.orEmpty()));put("added_at",if(existing!=null&&existing.second>0)saneAddedAt(existing.second) else saneAddedAt(addedAt))},SQLiteDatabase.CONFLICT_REPLACE)
+    }
+    fun favorites():List<Triple<String,String,String>>{val a=mutableListOf<Triple<String,String,String>>();readableDatabase.rawQuery("SELECT account_url,path,label FROM favorites ORDER BY label COLLATE NOCASE",null).use{while(it.moveToNext())a+=Triple(it.getString(0),it.getString(1),favoriteLabel(it.getString(2).orEmpty(),it.getString(1)))};return a}
+    fun favoriteEntries():List<FavoriteEntry>{val out=mutableListOf<FavoriteEntry>();readableDatabase.rawQuery("SELECT account_url,path,label,kind,added_at FROM favorites ORDER BY label COLLATE NOCASE",null).use{while(it.moveToNext())out+=FavoriteEntry(it.getString(0),it.getString(1),favoriteLabel(it.getString(2).orEmpty(),it.getString(1)),it.getString(3),saneAddedAt(it.getLong(4)))};return out}
+    fun removeFavorite(account:String,path:String){writableDatabase.delete("favorites","account_url=? AND path=?",arrayOf(normalizedAccount(account),normalizedEntryPath(path)))}
+    // Prompt 14 rename: a favorite's label is the file/folder name captured
+    // when it was added, with no way to give it a recognisable name (two
+    // accounts can hold identically named folders). Renaming touches only
+    // the label of the exact account+path row: path, kind and added_at are
+    // preserved, a blank name changes nothing, and the result says whether
+    // a row actually changed so the UI toast can be honest. The label is
+    // already exported/restored with backups, so a custom name survives.
+    fun renameFavorite(account:String,path:String,newLabel:String):Boolean{
+        val label=newLabel.trim()
+        if(label.isBlank())return false
+        return writableDatabase.update("favorites",ContentValues().apply{put("label",label)},"account_url=? AND path=?",arrayOf(normalizedAccount(account),normalizedEntryPath(path)))>0
+    }
+    // Prompt 14: menus always offered "Add favorite" even for an existing
+    // favorite, with no way to tell or undo from there. isFavorite lets the
+    // menu label itself honestly; toggleFavorite flips and reports the new
+    // state so the toast can match what actually happened.
+    fun isFavorite(account:String,path:String):Boolean=readableDatabase.rawQuery("SELECT 1 FROM favorites WHERE account_url=? AND path=? LIMIT 1",arrayOf(normalizedAccount(account),normalizedEntryPath(path))).use{it.moveToFirst()}
+    fun toggleFavorite(account:String,path:String,label:String,kind:String):Boolean{
+        if(normalizedAccount(account).isBlank()||normalizedEntryPath(path).isBlank())return false
+        return if(isFavorite(account,path)){removeFavorite(account,path);false}
+        else{favorite(account,path,label,kind);true}
+    }
+    // Prompt 14 recent history: reads show the newest 50, so storage is
+    // pruned to the same newest 50 on every add instead of growing forever
+    // with rows the user can never see. Ties on the same millisecond break
+    // by row id so ordering is deterministic.
+    // Prompt 14 opened sanity: a restored/hand-edited opened time in the
+    // far future (or negative) used to pin that row at the top of the
+    // recent list forever -- newer real openings could never pass it and
+    // pruning kept it while evicting real rows -- or bury it at the
+    // bottom to be pruned first. An opening cannot be in the future or
+    // before the epoch, so clamp to [0, now] on restore, and order/prune/
+    // report by the clamped value so rows stored before this heal too.
+    private fun saneOpened(opened:Long,now:Long=System.currentTimeMillis()):Long=opened.coerceIn(0L,now)
+    // Prompt 14 added-at sanity, the favorite twin of saneOpened: a
+    // restored/hand-edited future added_at pinned its row at the top of
+    // the "newest added" sort forever and exported back into every
+    // backup, while a negative value is not a real stamp either. Future
+    // clamps to now; negative becomes 0 = unknown (never fabricated),
+    // so unknown rows still sort last. Applied on write, restore, twin
+    // merge, and read, so rows stored before this heal without a
+    // migration.
+    private fun saneAddedAt(addedAt:Long,now:Long=System.currentTimeMillis()):Long=
+        if(addedAt<=0L)0L else addedAt.coerceAtMost(now)
+    private fun pruneRecent(table:String){val now=System.currentTimeMillis();writableDatabase.execSQL("DELETE FROM $table WHERE id NOT IN (SELECT id FROM $table ORDER BY MIN(MAX(opened,0),$now) DESC, id DESC LIMIT 50)")}
+    fun addRecent(account:String,path:String){if(!recentHistoryEnabled())return;val accountUrl=normalizedAccount(account);val entryPath=normalizedEntryPath(path);if(accountUrl.isBlank()||entryPath.isBlank())return;writableDatabase.insertWithOnConflict("recent_locations",null,ContentValues().apply{put("account_url",accountUrl);put("path",entryPath);put("opened",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE);pruneRecent("recent_locations")}
+    fun recent():List<Triple<String,String,Long>>{val a=mutableListOf<Triple<String,String,Long>>();val now=System.currentTimeMillis();readableDatabase.rawQuery("SELECT account_url,path,opened FROM recent_locations ORDER BY MIN(MAX(opened,0),$now) DESC, id DESC LIMIT 50",null).use{while(it.moveToNext())a+=Triple(it.getString(0),it.getString(1),saneOpened(it.getLong(2),now))};return a}
+    // Prompt 14 blank recent-file label/kind: re-adding or restoring a
+    // recent file with no label/kind captured overwrote the stored
+    // "video/mp4" with blank (read then fell back to generic "file")
+    // and stored a nameless row that export carried on. Blank means
+    // "not captured": keep the stored value, trim a captured one, and
+    // with nothing stored fall back to the path name / "file" (this
+    // table holds files by definition, unlike favorites). Applied on
+    // write, restore, twin collapse, and read so old blank rows heal.
+    private fun recentFileLabel(label:String,existingLabel:String,entryPath:String):String=
+        label.trim().ifBlank{existingLabel.trim()}.ifBlank{entryPath.substringAfterLast('/').ifBlank{entryPath}}
+    private fun recentFileKind(kind:String,existingKind:String):String=
+        kind.trim().ifBlank{existingKind.trim()}.ifBlank{"file"}
+    fun addRecentFile(account:String,path:String,label:String=path.substringAfterLast('/'),kind:String="file"){
+        if(!recentHistoryEnabled())return
+        val accountUrl=normalizedAccount(account);val entryPath=normalizedEntryPath(path)
+        if(accountUrl.isBlank()||entryPath.isBlank())return
+        val db=writableDatabase
+        val existing=db.rawQuery("SELECT label,kind FROM recent_files WHERE account_url=? AND path=?",arrayOf(accountUrl,entryPath)).use{if(it.moveToFirst())it.getString(0).orEmpty() to it.getString(1).orEmpty() else null}
+        db.insertWithOnConflict("recent_files",null,ContentValues().apply{put("account_url",accountUrl);put("path",entryPath);put("opened",System.currentTimeMillis());put("label",recentFileLabel(label,existing?.first.orEmpty(),entryPath));put("kind",recentFileKind(kind,existing?.second.orEmpty()))},SQLiteDatabase.CONFLICT_REPLACE);pruneRecent("recent_files")
+    }
+    fun recentFiles():List<Triple<String,String,Long>>{val a=mutableListOf<Triple<String,String,Long>>();val now=System.currentTimeMillis();readableDatabase.rawQuery("SELECT account_url,path,opened FROM recent_files ORDER BY MIN(MAX(opened,0),$now) DESC, id DESC LIMIT 50",null).use{while(it.moveToNext())a+=Triple(it.getString(0),it.getString(1),saneOpened(it.getLong(2),now))};return a}
+    fun recentFileEntries():List<RecentFileEntry>{val out=mutableListOf<RecentFileEntry>();val now=System.currentTimeMillis();readableDatabase.rawQuery("SELECT account_url,path,opened,label,kind FROM recent_files ORDER BY MIN(MAX(opened,0),$now) DESC, id DESC LIMIT 50",null).use{while(it.moveToNext())out+=RecentFileEntry(it.getString(0),it.getString(1),saneOpened(it.getLong(2),now),recentFileLabel(it.getString(3).orEmpty(),"",it.getString(1)),recentFileKind(it.getString(4).orEmpty(),""))};return out}
     @Synchronized fun clearRecentHistory(){val db=writableDatabase;db.transaction{db.delete("recent_files",null,null);db.delete("recent_locations",null,null)}}
-    fun removeRecentFile(account:String,path:String){writableDatabase.delete("recent_files","account_url=? AND path=?",arrayOf(account,path))}
+    fun removeRecentFile(account:String,path:String){writableDatabase.delete("recent_files","account_url=? AND path=?",arrayOf(normalizedAccount(account),normalizedEntryPath(path)))}
+    // A stale recent folder could only be removed by clearing all history;
+    // files already had single removal. This gives folders the same.
+    fun removeRecentLocation(account:String,path:String){writableDatabase.delete("recent_locations","account_url=? AND path=?",arrayOf(normalizedAccount(account),normalizedEntryPath(path)))}
+    // Prompt 14 orphans: removing an account leaves its favorites and
+    // recent rows behind, unopenable and removable only one by one.
+    // Cleanup is explicit (never automatic on account removal, so
+    // re-adding the same account URL restores them): the UI shows
+    // orphanFavoriteRecentCount first and confirms before removing.
+    // Account identity here is the canonical one (AccountTokenKey), not
+    // the raw spelling: an account re-added as "https://A.example:443/"
+    // is the same account whose favorites were stored under
+    // "https://a.example", and a raw NOT IN comparison counted those
+    // rows as orphans and deleted them on cleanup.
+    private fun orphanRowIds(db:SQLiteDatabase,table:String,existing:Set<String>):List<Long>{
+        val ids=mutableListOf<Long>()
+        db.rawQuery("SELECT id,account_url FROM $table",null).use{while(it.moveToNext())if(AccountTokenKey.normalize(it.getString(1).orEmpty()) !in existing)ids+=it.getLong(0)}
+        return ids
+    }
+    private fun normalizedExistingAccounts(existingAccounts:Collection<String>):Set<String> =
+        existingAccounts.filter{it.isNotBlank()}.map{AccountTokenKey.normalize(it)}.toSet()
+    fun orphanFavoriteRecentCount(existingAccounts:Collection<String>):Int{
+        val existing=normalizedExistingAccounts(existingAccounts)
+        return listOf("favorites","recent_files","recent_locations").sumOf{table->orphanRowIds(readableDatabase,table,existing).size}
+    }
+    @Synchronized fun removeOrphanFavoritesAndRecent(existingAccounts:Collection<String>):Int{
+        val existing=normalizedExistingAccounts(existingAccounts)
+        val db=writableDatabase;return db.transaction{
+            var removed=0
+            listOf("favorites","recent_files","recent_locations").forEach{table->
+                orphanRowIds(db,table,existing).forEach{id->removed+=db.delete(table,"id=?",arrayOf(id.toString()))}
+            }
+            removed
+        }
+    }
     fun newTask(type:String,source:String,target:String,total:Int,resumePayload:String="",accountUrls:Collection<String> = emptyList(),accountScopeKnown:Boolean=accountUrls.isNotEmpty()):Long{val database=writableDatabase;return database.transaction{val now=System.currentTimeMillis();val id=database.insert("operation_queue",null,ContentValues().apply{put("type",type);put("source",source);put("target",target);put("total",total);put("completed",0);put("status","Waiting");put("error","");put("created",now);put("updated",now);put("resume_payload",resumePayload);put("account_scope_known",if(accountScopeKnown)1 else 0)});accountUrls.filter{it.isNotBlank()}.distinct().forEach{url->database.insertWithOnConflict("operation_accounts",null,ContentValues().apply{put("operation_id",id);put("account_url",url)},SQLiteDatabase.CONFLICT_IGNORE)};id}}
     private fun backfillOperationAccounts(database:SQLiteDatabase){
         val rows=mutableListOf<Pair<Long,String>>()
@@ -323,10 +544,21 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 23) {
     fun updateAutomationRuleRun(id:Long,result:String,at:Long=System.currentTimeMillis()){writableDatabase.update("automation_rules",ContentValues().apply{put("last_run_at",at);put("last_result",result)},"id=?",arrayOf(id.toString()))}
     fun updateAutomationRulePreview(id:Long,result:String){writableDatabase.update("automation_rules",ContentValues().apply{put("last_result",result)},"id=?",arrayOf(id.toString()))}
     fun automationRules():List<AutomationRule>{val out=mutableListOf<AutomationRule>();readableDatabase.rawQuery("SELECT id,name,extension,contains_text,target_path,move,enabled,priority,min_size_bytes,max_size_bytes,modified_before,modified_after,path_prefix,account_url,last_run_at,last_result FROM automation_rules ORDER BY priority DESC,name COLLATE NOCASE,id",null).use{while(it.moveToNext())out+=AutomationRule(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getString(4),it.getInt(5)!=0,it.getInt(6)!=0,it.getInt(7),if(it.isNull(8))null else it.getLong(8),if(it.isNull(9))null else it.getLong(9),if(it.isNull(10))null else it.getLong(10),if(it.isNull(11))null else it.getLong(11),it.getString(12),it.getString(13),if(it.isNull(14))null else it.getLong(14),it.getString(15))};return out}
+    // Prompt 12: per-item rule results were only ever removed with their
+    // rule, so every run added rows forever and backups carried them all,
+    // although results are only reachable from an operation and tasks()
+    // shows the newest 200. Keep results for the newest 200 operations
+    // (by their latest row), pruning once per newly seen operation so a
+    // run recording thousands of items does not rescan on every item.
+    @Volatile private var lastPrunedRuleResultOperation:Long=Long.MIN_VALUE
     fun recordAutomationRuleItemResult(ruleId:Long,operationId:Long,itemPath:String,status:String,error:String=""){
         writableDatabase.insertWithOnConflict("automation_rule_item_results",null,ContentValues().apply{
             put("rule_id",ruleId);put("operation_id",operationId);put("item_path",itemPath);put("status",status);put("error",error);put("updated_at",System.currentTimeMillis())
         },SQLiteDatabase.CONFLICT_REPLACE)
+        if(operationId!=lastPrunedRuleResultOperation){
+            lastPrunedRuleResultOperation=operationId
+            writableDatabase.execSQL("DELETE FROM automation_rule_item_results WHERE operation_id NOT IN (SELECT operation_id FROM automation_rule_item_results GROUP BY operation_id ORDER BY MAX(id) DESC LIMIT 200)")
+        }
     }
     fun automationRuleItemResults(operationId:Long):List<AutomationRuleItemResult>{
         val out=mutableListOf<AutomationRuleItemResult>()
@@ -335,7 +567,10 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 23) {
         }
         return out
     }
-    fun removeAutomationRule(id:Long){writableDatabase.delete("automation_rules","id=?",arrayOf(id.toString()))}
+    // Prompt 12: deleting a rule left its per-item results behind forever
+    // (no foreign-key cascade); they resurfaced in backups as orphans.
+    // Remove both in one transaction, scoped to this rule only.
+    fun removeAutomationRule(id:Long){val db=writableDatabase;db.transaction{db.delete("automation_rule_item_results","rule_id=?",arrayOf(id.toString()));db.delete("automation_rules","id=?",arrayOf(id.toString()))}}
     fun saveWorkflow(workflow:SavedWorkflow):Long=writableDatabase.insert("batch_workflows",null,ContentValues().apply{put("name",workflow.name);put("extension",workflow.extension);put("contains_text",workflow.containsText);put("rename_mode",workflow.renameMode);put("first_arg",workflow.first);put("second_arg",workflow.second);put("action",workflow.action);put("target_path",workflow.targetPath);put("created",System.currentTimeMillis())})
     fun updateWorkflow(workflow:SavedWorkflow){writableDatabase.update("batch_workflows",ContentValues().apply{put("name",workflow.name);put("extension",workflow.extension);put("contains_text",workflow.containsText);put("rename_mode",workflow.renameMode);put("first_arg",workflow.first);put("second_arg",workflow.second);put("action",workflow.action);put("target_path",workflow.targetPath)},"id=?",arrayOf(workflow.id.toString()))}
     fun workflows():List<SavedWorkflow>{val out=mutableListOf<SavedWorkflow>();readableDatabase.rawQuery("SELECT id,name,extension,contains_text,rename_mode,first_arg,second_arg,action,target_path FROM batch_workflows ORDER BY name COLLATE NOCASE",null).use{while(it.moveToNext())out+=SavedWorkflow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getInt(4),it.getString(5),it.getString(6),it.getString(7),it.getString(8))};return out}
@@ -435,7 +670,85 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 23) {
     }
     fun updateScanTelemetry(id:Long,requests:Int,foldersSkipped:Int,requestsAvoided:Int,retries:Int){writableDatabase.update("scan_runs",ContentValues().apply{put("requests_made",requests);put("folders_skipped",foldersSkipped);put("requests_avoided",requestsAvoided);put("retry_count",retries)},"id=?",arrayOf(id.toString()))}
     fun totalRemoteSize(account:String):Long=readableDatabase.rawQuery("SELECT COALESCE(SUM(size),0) FROM remote_inventory WHERE account_url=? AND is_dir=0",arrayOf(account)).use{if(it.moveToFirst())it.getLong(0)else 0L}
+    // Prompt 14 restore identity: backup rows used to be inserted raw, so a
+    // backup holding "/Movies" and "/Movies/" (or an account URL with its
+    // trailing slash) restored as twin favorites/recent rows that the
+    // normalised lookups then missed. Restores now write through the same
+    // normalised identity as favorite()/addRecent(): twins collapse to one
+    // row, a favorite keeps the earliest known added_at (0 = unknown, never
+    // fabricated), and a recent row keeps the latest opened time with the
+    // label/kind of that newest sighting.
+    private fun insertRestoredFavorite(db:SQLiteDatabase,account:String,path:String,label:String,kind:String,addedAt:Long){
+        val accountUrl=normalizedAccount(account);val entryPath=normalizedEntryPath(path)
+        if(accountUrl.isBlank()||entryPath.isBlank())return
+        val existing=db.rawQuery("SELECT label,added_at,kind FROM favorites WHERE account_url=? AND path=?",arrayOf(accountUrl,entryPath)).use{if(it.moveToFirst())Triple(it.getString(0),it.getLong(1),it.getString(2).orEmpty())else null}
+        val mergedAddedAt=listOf(saneAddedAt(existing?.second?:0L),saneAddedAt(addedAt)).filter{it>0}.minOrNull()?:0L
+        insertRestoreRow(db,"favorites",ContentValues().apply{
+            put("account_url",accountUrl);put("path",entryPath)
+            put("label",favoriteLabel(label.ifBlank{existing?.first.orEmpty()},entryPath));put("kind",favoriteKind(kind,existing?.third.orEmpty()));put("added_at",mergedAddedAt)
+        },SQLiteDatabase.CONFLICT_REPLACE)
+    }
+    private fun insertRestoredRecentLocation(db:SQLiteDatabase,account:String,path:String,opened:Long){
+        val accountUrl=normalizedAccount(account);val entryPath=normalizedEntryPath(path)
+        if(accountUrl.isBlank()||entryPath.isBlank())return
+        val existing=db.rawQuery("SELECT opened FROM recent_locations WHERE account_url=? AND path=?",arrayOf(accountUrl,entryPath)).use{if(it.moveToFirst())it.getLong(0)else null}
+        insertRestoreRow(db,"recent_locations",ContentValues().apply{
+            put("account_url",accountUrl);put("path",entryPath);put("opened",saneOpened(maxOf(existing?:opened,opened)))
+        },SQLiteDatabase.CONFLICT_REPLACE)
+    }
+    private fun insertRestoredRecentFile(db:SQLiteDatabase,account:String,path:String,opened:Long,label:String,kind:String){
+        val accountUrl=normalizedAccount(account);val entryPath=normalizedEntryPath(path)
+        if(accountUrl.isBlank()||entryPath.isBlank())return
+        val existing=db.rawQuery("SELECT opened,label,kind FROM recent_files WHERE account_url=? AND path=?",arrayOf(accountUrl,entryPath)).use{if(it.moveToFirst())Triple(it.getLong(0),it.getString(1),it.getString(2))else null}
+        val incomingIsNewest=existing==null||saneOpened(opened)>=saneOpened(existing.first)
+        insertRestoreRow(db,"recent_files",ContentValues().apply{
+            put("account_url",accountUrl);put("path",entryPath);put("opened",saneOpened(maxOf(existing?.first?:opened,opened)))
+            put("label",recentFileLabel(if(incomingIsNewest)label else existing?.second.orEmpty(),if(incomingIsNewest)existing?.second.orEmpty() else label,entryPath))
+            put("kind",recentFileKind(if(incomingIsNewest)kind else existing?.third.orEmpty(),if(incomingIsNewest)existing?.third.orEmpty() else kind))
+        },SQLiteDatabase.CONFLICT_REPLACE)
+    }
     /** Replace only user collections explicitly selected for backup restore; account credentials remain untouched. */
+    // Prompt 12 restored-rule sanity: the editor validates before saving,
+    // but a restored/hand-edited rule bypassed it -- an enabled rule with
+    // no real condition, a padded target, or a dead account condition
+    // restored as enabled and then silently matched nothing on every run
+    // (matchingFiles refuses invalid rules), looking exactly like a
+    // working rule that found nothing. Restore such a rule disabled, so
+    // its card says so and opening the editor shows the validation error
+    // to fix; a valid restored rule keeps its stored enabled state.
+    private fun restoredRuleEnabled(item:JSONObject,restoredName:String):Boolean{
+        if(!item.optBoolean("enabled",true))return false
+        fun nullableLong(key:String):Long?=if(item.has(key)&&!item.isNull(key))item.optLong(key) else null
+        val rule=AutomationRule(
+            id=0L,name=restoredName,extension=item.optString("extension"),
+            containsText=item.optString("contains"),targetPath=item.optString("target"),
+            move=item.optBoolean("move"),enabled=true,priority=item.optInt("priority",0),
+            minSizeBytes=nullableLong("minSizeBytes"),maxSizeBytes=nullableLong("maxSizeBytes"),
+            modifiedBeforeMillis=nullableLong("modifiedBeforeMillis"),
+            modifiedAfterMillis=nullableLong("modifiedAfterMillis"),
+            pathPrefix=item.optString("pathPrefix"),accountUrl=item.optString("accountUrl")
+        )
+        return OrganizationRuleEngine.validate(rule).isEmpty()
+    }
+    // Prompt 12 restored rule ids: a backup carrying the same rule id
+    // twice (merged/hand-edited backups) hit the PRIMARY KEY on the
+    // second insertOrThrow and rolled back the whole restore; a stored
+    // id of 0 or negative also collides with the unsaved-rule sentinel
+    // and can never own item results (which require ruleId > 0). The
+    // first positive id keeps its identity (item results attach to it);
+    // duplicates, missing, and non-positive ids get fresh ids above
+    // every id reserved in the backup, so a fresh id can never collide
+    // with a later explicit one either.
+    private fun restoredRuleIdAllocator(rules:JSONArray):(JSONObject)->Long{
+        val reserved=mutableSetOf<Long>()
+        for(i in 0 until rules.length()){val id=rules.optJSONObject(i)?.optLong("id",0L)?:0L;if(id>0L)reserved+=id}
+        val taken=mutableSetOf<Long>()
+        var next=(reserved.maxOrNull()?:0L)+1L
+        return {item->
+            val id=item.optLong("id",0L)
+            if(id>0L&&taken.add(id))id else{while(next in taken)next++;taken+=next;next++}
+        }
+    }
     private fun restoreAccountMetadata(db:SQLiteDatabase,item:JSONObject):Long?{
         val url=item.optString("url").trimEnd('/')
         if(!url.startsWith("http"))return null
@@ -535,46 +848,23 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 23) {
             if("favorites" in groups){
                 db.delete("favorites",null,null)
                 val rows=root.optJSONArray("favorites")?:JSONArray()
-                // One compiled INSERT OR REPLACE rebound per restored row
-                // instead of a fresh ContentValues and SQL build per row;
-                // same columns, values, defaults, and REPLACE semantics.
-                // The old -1-to-throw path is unreachable: every NOT NULL
-                // column binds a non-null value and REPLACE resolves the
-                // only conflict (UNIQUE(account_url,path)).
-                db.compileStatement("INSERT OR REPLACE INTO favorites(account_url,path,label,kind) VALUES(?,?,?,?)").use{statement->
-                    for(i in 0 until rows.length()){
-                        val x=rows.optJSONObject(i)?:continue
-                        statement.clearBindings()
-                        statement.bindString(1,x.optString("account"));statement.bindString(2,x.optString("path"))
-                        statement.bindString(3,x.optString("label"));statement.bindString(4,x.optString("kind","folder"))
-                        statement.executeInsert()
-                    }
+                for(i in 0 until rows.length()){
+                    val x=rows.optJSONObject(i)?:continue
+                    insertRestoredFavorite(db,x.optString("account"),x.optString("path"),x.optString("label"),x.optString("kind","folder"),x.optLong("addedAt",0L))
                 }
             }
             if("paths" in groups){
                 db.delete("recent_locations",null,null);db.delete("recent_files",null,null)
                 val rows=root.optJSONArray("recent")?:JSONArray()
-                db.compileStatement("INSERT OR REPLACE INTO recent_locations(account_url,path,opened) VALUES(?,?,?)").use{statement->
-                    for(i in 0 until rows.length()){
-                        val x=rows.optJSONObject(i)?:continue
-                        statement.clearBindings()
-                        statement.bindString(1,x.optString("account"));statement.bindString(2,x.optString("path"))
-                        statement.bindLong(3,x.optLong("opened",System.currentTimeMillis()))
-                        statement.executeInsert()
-                    }
+                for(i in 0 until rows.length()){
+                    val x=rows.optJSONObject(i)?:continue
+                    insertRestoredRecentLocation(db,x.optString("account"),x.optString("path"),x.optLong("opened",System.currentTimeMillis()))
                 }
                 val files=root.optJSONArray("recentFiles")?:JSONArray()
-                db.compileStatement("INSERT OR REPLACE INTO recent_files(account_url,path,opened,label,kind) VALUES(?,?,?,?,?)").use{statement->
-                    for(i in 0 until files.length()){
-                        val x=files.optJSONObject(i)?:continue
-                        val filePath=x.optString("path")
-                        statement.clearBindings()
-                        statement.bindString(1,x.optString("account"));statement.bindString(2,filePath)
-                        statement.bindLong(3,x.optLong("opened",System.currentTimeMillis()))
-                        statement.bindString(4,x.optString("label",filePath.substringAfterLast('/')))
-                        statement.bindString(5,x.optString("kind","file"))
-                        statement.executeInsert()
-                    }
+                for(i in 0 until files.length()){
+                    val x=files.optJSONObject(i)?:continue
+                    val filePath=x.optString("path")
+                    insertRestoredRecentFile(db,x.optString("account"),filePath,x.optLong("opened",System.currentTimeMillis()),x.optString("label",normalizedEntryPath(filePath).substringAfterLast('/')),x.optString("kind","file"))
                 }
             }
             if("saved" in groups){
@@ -604,24 +894,24 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 23) {
                 // created stamp, and insertOrThrow failure semantics
                 // (executeInsert throws on constraint failure).
                 val rules=root.optJSONArray("automationRules")?:JSONArray()
-                db.compileStatement("INSERT INTO automation_rules(id,name,extension,contains_text,target_path,move,created,enabled,priority,min_size_bytes,max_size_bytes,modified_before,modified_after,path_prefix,account_url,last_run_at,last_result) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").use{statement->
-                    for(i in 0 until rules.length()){
-                        val x=rules.optJSONObject(i)?:continue
-                        statement.clearBindings()
-                        if(x.has("id"))statement.bindLong(1,x.optLong("id"))else statement.bindNull(1)
-                        statement.bindString(2,x.optString("name"));statement.bindString(3,x.optString("extension"))
-                        statement.bindString(4,x.optString("contains"));statement.bindString(5,x.optString("target"))
-                        statement.bindLong(6,if(x.optBoolean("move"))1L else 0L);statement.bindLong(7,System.currentTimeMillis())
-                        statement.bindLong(8,if(x.optBoolean("enabled",true))1L else 0L);statement.bindLong(9,x.optInt("priority",0).toLong())
-                        if(x.has("minSizeBytes")&&!x.isNull("minSizeBytes"))statement.bindLong(10,x.optLong("minSizeBytes"))else statement.bindNull(10)
-                        if(x.has("maxSizeBytes")&&!x.isNull("maxSizeBytes"))statement.bindLong(11,x.optLong("maxSizeBytes"))else statement.bindNull(11)
-                        if(x.has("modifiedBeforeMillis")&&!x.isNull("modifiedBeforeMillis"))statement.bindLong(12,x.optLong("modifiedBeforeMillis"))else statement.bindNull(12)
-                        if(x.has("modifiedAfterMillis")&&!x.isNull("modifiedAfterMillis"))statement.bindLong(13,x.optLong("modifiedAfterMillis"))else statement.bindNull(13)
-                        statement.bindString(14,x.optString("pathPrefix"));statement.bindString(15,x.optString("accountUrl"))
-                        if(x.has("lastRunAtMillis")&&!x.isNull("lastRunAtMillis"))statement.bindLong(16,x.optLong("lastRunAtMillis"))else statement.bindNull(16)
-                        statement.bindString(17,x.optString("lastResult"))
-                        statement.executeInsert()
-                    }
+                val takenRuleNames=mutableSetOf<String>();val allocateRuleId=restoredRuleIdAllocator(rules)
+                for(i in 0 until rules.length()){
+                    val x=rules.optJSONObject(i)?:continue
+                    val restoredName=AutomationRuleManagement.uniqueRestoredName(x.optString("name"),takenRuleNames)
+                    db.insertOrThrow("automation_rules",null,ContentValues().apply{
+                        put("id",allocateRuleId(x))
+                        put("name",restoredName);put("extension",x.optString("extension"))
+                        put("contains_text",x.optString("contains"));put("target_path",x.optString("target"))
+                        put("move",if(x.optBoolean("move"))1 else 0);put("created",System.currentTimeMillis())
+                        put("enabled",if(restoredRuleEnabled(x,restoredName))1 else 0);put("priority",x.optInt("priority",0))
+                        if(x.has("minSizeBytes")&&!x.isNull("minSizeBytes"))put("min_size_bytes",x.optLong("minSizeBytes"))
+                        if(x.has("maxSizeBytes")&&!x.isNull("maxSizeBytes"))put("max_size_bytes",x.optLong("maxSizeBytes"))
+                        if(x.has("modifiedBeforeMillis")&&!x.isNull("modifiedBeforeMillis"))put("modified_before",x.optLong("modifiedBeforeMillis"))
+                        if(x.has("modifiedAfterMillis")&&!x.isNull("modifiedAfterMillis"))put("modified_after",x.optLong("modifiedAfterMillis"))
+                        put("path_prefix",x.optString("pathPrefix"));put("account_url",x.optString("accountUrl"))
+                        if(x.has("lastRunAtMillis")&&!x.isNull("lastRunAtMillis"))put("last_run_at",x.optLong("lastRunAtMillis"))
+                        put("last_result",x.optString("lastResult"))
+                    })
                 }
                 val itemResults=root.optJSONArray("automationRuleItemResults")?:JSONArray()
                 db.compileStatement("INSERT INTO automation_rule_item_results(rule_id,operation_id,item_path,status,error,updated_at) VALUES(?,?,?,?,?,?)").use{statement->
@@ -795,7 +1085,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 23) {
                 cloudFiles!!.put(JSONObject().put("name",cursor.getString(1)?:"").put("path",cursor.getString(2)?:"").put("directory",cursor.getInt(3)!=0).put("size",cursor.getLong(4)).put("modified",cursor.getString(5)?:"").put("hash",cursor.getString(6)?:""))
             }
         }
-        root.put("remoteInventories",cloud);val fav=JSONArray();favoriteEntries().forEach{fav.put(JSONObject().put("account",it.account).put("path",it.path).put("label",it.label).put("kind",it.kind))};root.put("favorites",fav);val recentRows=JSONArray();recent().forEach{(account,path,opened)->recentRows.put(JSONObject().put("account",account).put("path",path).put("opened",opened))};root.put("recent",recentRows);val recentFilesArray=JSONArray();recentFileEntries().forEach{item->recentFilesArray.put(JSONObject().put("account",item.account).put("path",item.path).put("opened",item.opened).put("label",item.label).put("kind",item.kind))};root.put("recentFiles",recentFilesArray);val commands=JSONArray();batchCommands().forEach{commands.put(JSONObject().put("name",it.name).put("mode",it.mode).put("first",it.first).put("second",it.second))};root.put("savedBatchCommands",commands);val rules=JSONArray();automationRules().forEach{rules.put(JSONObject().put("id",it.id).put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("target",it.targetPath).put("move",it.move).put("enabled",it.enabled).put("priority",it.priority).put("minSizeBytes",it.minSizeBytes).put("maxSizeBytes",it.maxSizeBytes).put("modifiedBeforeMillis",it.modifiedBeforeMillis).put("modifiedAfterMillis",it.modifiedAfterMillis).put("pathPrefix",it.pathPrefix).put("accountUrl",it.accountUrl).put("lastRunAtMillis",it.lastRunAtMillis).put("lastResult",it.lastResult))};root.put("automationRules",rules);val itemResults=JSONArray();readableDatabase.rawQuery("SELECT rule_id,operation_id,item_path,status,error,updated_at FROM automation_rule_item_results ORDER BY id",null).use{while(it.moveToNext()){itemResults.put(JSONObject().put("ruleId",it.getLong(0)).put("operationId",it.getLong(1)).put("itemPath",it.getString(2)).put("status",it.getString(3)).put("error",it.getString(4)).put("updatedAt",it.getLong(5)))}};root.put("automationRuleItemResults",itemResults);val workflows=JSONArray();workflows().forEach{workflows.put(JSONObject().put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("renameMode",it.renameMode).put("first",it.first).put("second",it.second).put("action",it.action).put("target",it.targetPath))};root.put("batchWorkflows",workflows);root.put("activity",activitySnapshot());return root}
+        root.put("remoteInventories",cloud);val fav=JSONArray();favoriteEntries().forEach{fav.put(JSONObject().put("account",it.account).put("path",it.path).put("label",it.label).put("kind",it.kind).put("addedAt",it.addedAt))};root.put("favorites",fav);val recentRows=JSONArray();recent().forEach{(account,path,opened)->recentRows.put(JSONObject().put("account",account).put("path",path).put("opened",opened))};root.put("recent",recentRows);val recentFilesArray=JSONArray();recentFileEntries().forEach{item->recentFilesArray.put(JSONObject().put("account",item.account).put("path",item.path).put("opened",item.opened).put("label",item.label).put("kind",item.kind))};root.put("recentFiles",recentFilesArray);val commands=JSONArray();batchCommands().forEach{commands.put(JSONObject().put("name",it.name).put("mode",it.mode).put("first",it.first).put("second",it.second))};root.put("savedBatchCommands",commands);val rules=JSONArray();automationRules().forEach{rules.put(JSONObject().put("id",it.id).put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("target",it.targetPath).put("move",it.move).put("enabled",it.enabled).put("priority",it.priority).put("minSizeBytes",it.minSizeBytes).put("maxSizeBytes",it.maxSizeBytes).put("modifiedBeforeMillis",it.modifiedBeforeMillis).put("modifiedAfterMillis",it.modifiedAfterMillis).put("pathPrefix",it.pathPrefix).put("accountUrl",it.accountUrl).put("lastRunAtMillis",it.lastRunAtMillis).put("lastResult",it.lastResult))};root.put("automationRules",rules);val itemResults=JSONArray();readableDatabase.rawQuery("SELECT rule_id,operation_id,item_path,status,error,updated_at FROM automation_rule_item_results ORDER BY id",null).use{while(it.moveToNext()){itemResults.put(JSONObject().put("ruleId",it.getLong(0)).put("operationId",it.getLong(1)).put("itemPath",it.getString(2)).put("status",it.getString(3)).put("error",it.getString(4)).put("updatedAt",it.getLong(5)))}};root.put("automationRuleItemResults",itemResults);val workflows=JSONArray();workflows().forEach{workflows.put(JSONObject().put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("renameMode",it.renameMode).put("first",it.first).put("second",it.second).put("action",it.action).put("target",it.targetPath))};root.put("batchWorkflows",workflows);root.put("activity",activitySnapshot());return root}
     /** Exact replacement for selected non-secret data groups, wrapped in one SQLite transaction. */
     fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{
         val db=writableDatabase
@@ -876,45 +1166,14 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 23) {
                     }
                 }
             }
-            if(included("favorites")){
-                val rows=root.optJSONArray("favorites")?:JSONArray()
-                db.compileStatement("INSERT OR REPLACE INTO favorites(account_url,path,label,kind) VALUES(?,?,?,?)").use{statement->
-                    for(i in 0 until rows.length()){
-                        val item=rows.optJSONObject(i)?:continue
-                        statement.clearBindings()
-                        statement.bindString(1,item.optString("account"));statement.bindString(2,item.optString("path"))
-                        statement.bindString(3,item.optString("label"));statement.bindString(4,item.optString("kind","folder"))
-                        statement.executeInsert()
-                    }
-                }
-            }
+            if(included("favorites")){val rows=root.optJSONArray("favorites")?:JSONArray();for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;insertRestoredFavorite(db,item.optString("account"),item.optString("path"),item.optString("label"),item.optString("kind","folder"),item.optLong("addedAt",0L))}}
             if(included("paths")){
-                val recentRows=root.optJSONArray("recent")?:JSONArray()
-                db.compileStatement("INSERT OR REPLACE INTO recent_locations(account_url,path,opened) VALUES(?,?,?)").use{statement->
-                    for(i in 0 until recentRows.length()){
-                        val item=recentRows.optJSONObject(i)?:continue
-                        statement.clearBindings()
-                        statement.bindString(1,item.optString("account"));statement.bindString(2,item.optString("path"))
-                        statement.bindLong(3,item.optLong("opened",System.currentTimeMillis()))
-                        statement.executeInsert()
-                    }
-                }
-                val recentFileRows=root.optJSONArray("recentFiles")?:JSONArray()
-                db.compileStatement("INSERT OR REPLACE INTO recent_files(account_url,path,opened,label,kind) VALUES(?,?,?,?,?)").use{statement->
-                    for(i in 0 until recentFileRows.length()){
-                        val item=recentFileRows.optJSONObject(i)?:continue;val filePath=item.optString("path")
-                        statement.clearBindings()
-                        statement.bindString(1,item.optString("account"));statement.bindString(2,filePath)
-                        statement.bindLong(3,item.optLong("opened",System.currentTimeMillis()))
-                        statement.bindString(4,item.optString("label",filePath.substringAfterLast('/')))
-                        statement.bindString(5,item.optString("kind","file"))
-                        statement.executeInsert()
-                    }
-                }
+                val recentRows=root.optJSONArray("recent")?:JSONArray();for(i in 0 until recentRows.length()){val item=recentRows.optJSONObject(i)?:continue;insertRestoredRecentLocation(db,item.optString("account"),item.optString("path"),item.optLong("opened",System.currentTimeMillis()))}
+                val recentFileRows=root.optJSONArray("recentFiles")?:JSONArray();for(i in 0 until recentFileRows.length()){val item=recentFileRows.optJSONObject(i)?:continue;val filePath=item.optString("path");insertRestoredRecentFile(db,item.optString("account"),filePath,item.optLong("opened",System.currentTimeMillis()),item.optString("label",normalizedEntryPath(filePath).substringAfterLast('/')),item.optString("kind","file"))}
             }
             if(included("saved")){
                 val commands=root.optJSONArray("savedBatchCommands")?:JSONArray();for(i in 0 until commands.length()){val item=commands.optJSONObject(i)?:continue;db.insertOrThrow("saved_batch_commands",null,ContentValues().apply{put("name",item.optString("name"));put("mode",item.optInt("mode"));put("first_arg",item.optString("first"));put("second_arg",item.optString("second"));put("created",System.currentTimeMillis())})}
-                val rules=root.optJSONArray("automationRules")?:JSONArray();for(i in 0 until rules.length()){val item=rules.optJSONObject(i)?:continue;db.insertOrThrow("automation_rules",null,ContentValues().apply{if(item.has("id"))put("id",item.optLong("id"));put("name",item.optString("name"));put("extension",item.optString("extension"));put("contains_text",item.optString("contains"));put("target_path",item.optString("target"));put("move",if(item.optBoolean("move"))1 else 0);put("created",System.currentTimeMillis());put("enabled",if(item.optBoolean("enabled",true))1 else 0);put("priority",item.optInt("priority",0));if(item.has("minSizeBytes")&&!item.isNull("minSizeBytes"))put("min_size_bytes",item.optLong("minSizeBytes"));if(item.has("maxSizeBytes")&&!item.isNull("maxSizeBytes"))put("max_size_bytes",item.optLong("maxSizeBytes"));if(item.has("modifiedBeforeMillis")&&!item.isNull("modifiedBeforeMillis"))put("modified_before",item.optLong("modifiedBeforeMillis"));if(item.has("modifiedAfterMillis")&&!item.isNull("modifiedAfterMillis"))put("modified_after",item.optLong("modifiedAfterMillis"));put("path_prefix",item.optString("pathPrefix"));put("account_url",item.optString("accountUrl"));if(item.has("lastRunAtMillis")&&!item.isNull("lastRunAtMillis"))put("last_run_at",item.optLong("lastRunAtMillis"));put("last_result",item.optString("lastResult"))})}
+                val rules=root.optJSONArray("automationRules")?:JSONArray();val takenRuleNames=mutableSetOf<String>();val allocateRuleId=restoredRuleIdAllocator(rules);for(i in 0 until rules.length()){val item=rules.optJSONObject(i)?:continue;val restoredName=AutomationRuleManagement.uniqueRestoredName(item.optString("name"),takenRuleNames);db.insertOrThrow("automation_rules",null,ContentValues().apply{put("id",allocateRuleId(item));put("name",restoredName);put("extension",item.optString("extension"));put("contains_text",item.optString("contains"));put("target_path",item.optString("target"));put("move",if(item.optBoolean("move"))1 else 0);put("created",System.currentTimeMillis());put("enabled",if(restoredRuleEnabled(item,restoredName))1 else 0);put("priority",item.optInt("priority",0));if(item.has("minSizeBytes")&&!item.isNull("minSizeBytes"))put("min_size_bytes",item.optLong("minSizeBytes"));if(item.has("maxSizeBytes")&&!item.isNull("maxSizeBytes"))put("max_size_bytes",item.optLong("maxSizeBytes"));if(item.has("modifiedBeforeMillis")&&!item.isNull("modifiedBeforeMillis"))put("modified_before",item.optLong("modifiedBeforeMillis"));if(item.has("modifiedAfterMillis")&&!item.isNull("modifiedAfterMillis"))put("modified_after",item.optLong("modifiedAfterMillis"));put("path_prefix",item.optString("pathPrefix"));put("account_url",item.optString("accountUrl"));if(item.has("lastRunAtMillis")&&!item.isNull("lastRunAtMillis"))put("last_run_at",item.optLong("lastRunAtMillis"));put("last_result",item.optString("lastResult"))})}
                 val itemResults=root.optJSONArray("automationRuleItemResults")?:JSONArray()
                 for(i in 0 until itemResults.length()){
                     val item=itemResults.optJSONObject(i)?:continue

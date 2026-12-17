@@ -42,8 +42,8 @@ class ScanDbTransactionKtxSliceGuardTest {
         assertTrue(db.contains("import androidx.core.database.sqlite.transaction"))
         // 10 from this slice + 6 from the HANA-119 second slice (PR #320)
         // + 2 from the HANA-127 sensitive slice (PR #322)
-        // + 2 from the HANA-129 nested restore pair = 20 at closure.
-        assertEquals(20, Regex("""\.transaction\{""").findAll(db).count())
+        // + 2 from the HANA-129 nested restore pair = 22 at closure (20 + removeOrphanFavoritesAndRecent + removeAutomationRule from Haya batch 2).
+        assertEquals(22, Regex("""\.transaction\{""").findAll(db).count())
         for (marker in listOf(
             "fun recoverInterruptedScans(){\n        val db=writableDatabase\n        db.transaction{",
             "fun replaceTemporaryScan(account:String,root:String,items:List<FileItem>){val db=writableDatabase;db.transaction{",

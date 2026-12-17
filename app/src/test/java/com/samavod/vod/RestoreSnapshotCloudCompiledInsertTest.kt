@@ -104,7 +104,7 @@ class RestoreSnapshotCloudCompiledInsertTest {
         )
         assertTrue(rows(db, "SELECT scanned FROM remote_inventory").all { it[0].toLong() > 0 })
         assertEquals(
-            listOf(listOf("http://a", "/fav", "", "folder")),
+            listOf(listOf("http://a", "/fav", "fav", "folder")),
             rows(db, "SELECT account_url,path,label,kind FROM favorites")
         )
         assertEquals(

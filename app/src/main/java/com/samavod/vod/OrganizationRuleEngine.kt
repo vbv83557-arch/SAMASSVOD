@@ -1,5 +1,6 @@
 package com.samavod.vod
 
+import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -11,12 +12,41 @@ object OrganizationRuleEngine {
     fun validate(rule: AutomationRule, arabic: Boolean = false): List<String> {
         val errors = mutableListOf<String>()
         if (rule.name.isBlank()) errors += if (arabic) "أدخل اسمًا للقاعدة." else "Rule name is required"
-        if (!isSafeAbsolutePath(rule.targetPath)) errors += if (arabic) "اختر مجلد وجهة بمسار مطلق آمن يبدأ بـ /." else "Target path must be an absolute safe path"
-        if (rule.extension.isBlank() && rule.containsText.isBlank() &&
-            rule.minSizeBytes == null && rule.maxSizeBytes == null &&
-            rule.modifiedBeforeMillis == null && rule.modifiedAfterMillis == null &&
-            rule.pathPrefix.isBlank()
-        ) errors += if (arabic) "أضف شرط مطابقة واحدًا على الأقل." else "At least one matching condition is required"
+        // A folder name padded with spaces ("/Movies ", "/ Movies",
+        // typed or restored) is a different folder from "/Movies":
+        // as a path condition it silently matched nothing, and as a
+        // target it would copy/move into a look-alike folder. Trimming
+        // silently could redirect a MOVE, so say so instead; spaces
+        // inside a name ("/My Movies") stay valid.
+        if (!isSafeAbsolutePath(rule.targetPath) || hasPaddedSegment(rule.targetPath)) errors += if (arabic) "اختر مجلد وجهة بمسار مطلق آمن يبدأ بـ / ودون مسافات في أول اسم مجلد أو آخره." else "Target path must be an absolute safe path without leading or trailing spaces in a folder name"
+        // Conditions that narrow nothing: a minimum size of 0, a
+        // modified-from date at/before the epoch (1970-01-01 in the
+        // editor), and the root path "/" each pass the old "at least
+        // one condition" check while matching every file of known
+        // size/date outside the target -- alone, or combined with
+        // each other (root + min 0 swept the whole account while the
+        // card looked scoped). Beside a real condition they are
+        // harmless redundancy; without one the rule has no matching
+        // condition at all. A maximum size (even 0 = empty files
+        // only), a modified-until date, and a narrower folder are
+        // real conditions.
+        val hasRealCondition = rule.extension.isNotBlank() || rule.containsText.isNotBlank() ||
+            (rule.minSizeBytes != null && rule.minSizeBytes > 0L) || rule.maxSizeBytes != null ||
+            rule.modifiedBeforeMillis != null ||
+            (rule.modifiedAfterMillis != null && rule.modifiedAfterMillis > 0L) ||
+            (rule.pathPrefix.isNotBlank() && normalizePath(rule.pathPrefix) != "/")
+        val hasAnyCondition = rule.extension.isNotBlank() || rule.containsText.isNotBlank() ||
+            rule.minSizeBytes != null || rule.maxSizeBytes != null ||
+            rule.modifiedBeforeMillis != null || rule.modifiedAfterMillis != null ||
+            rule.pathPrefix.isNotBlank()
+        if (!hasRealCondition) {
+            errors += when {
+                !hasAnyCondition && arabic -> "أضف شرط مطابقة واحدًا على الأقل."
+                !hasAnyCondition -> "At least one matching condition is required"
+                arabic -> "الشروط الحالية لا تضيّق المطابقة (حد أدنى للحجم 0 أو مسار «/» أو تاريخ من 1970) فتطابق كل الملفات تقريبًا؛ أضف شرطًا حقيقيًا مثل امتداد أو اسم أو حجم أكبر من صفر."
+                else -> "The current conditions narrow nothing (minimum size 0, path \"/\", or a from-1970 date) and would match almost every file; add a real condition such as an extension, a name, or a minimum size above zero"
+            }
+        }
         if (rule.minSizeBytes != null && rule.minSizeBytes < 0L) errors += if (arabic) "الحد الأدنى للحجم لا يمكن أن يكون سالبًا." else "Minimum size cannot be negative"
         if (rule.maxSizeBytes != null && rule.maxSizeBytes < 0L) errors += if (arabic) "الحد الأقصى للحجم لا يمكن أن يكون سالبًا." else "Maximum size cannot be negative"
         if (rule.minSizeBytes != null && rule.maxSizeBytes != null &&
@@ -25,12 +55,60 @@ object OrganizationRuleEngine {
         if (rule.modifiedBeforeMillis != null && rule.modifiedAfterMillis != null &&
             rule.modifiedAfterMillis > rule.modifiedBeforeMillis
         ) errors += if (arabic) "تاريخ «بعد» لا يمكن أن يكون أحدث من تاريخ «قبل»؛ صحّح التاريخين." else "Modified-after date cannot be later than modified-before date"
-        if (rule.pathPrefix.isNotBlank() && !isSafeAbsolutePath(rule.pathPrefix)) {
-            errors += if (arabic) "شرط المسار يجب أن يكون مسارًا مطلقًا آمنًا يبدأ بـ /." else "Path condition must be an absolute safe path"
+        // The mirror of the from-1970 no-op: a modified-until date at or
+        // before the epoch (1970-01-01 in the editor is end-of-day, so
+        // this arrives only from a restored/hand-edited rule) matches no
+        // real file -- unknown dates already fail the date check -- yet
+        // it passed validation, stayed enabled, silently matched nothing
+        // on every run, and killed every real condition combined with
+        // it, like the phantom contains check below. Say so instead.
+        if (rule.modifiedBeforeMillis != null && rule.modifiedBeforeMillis <= 0L) {
+            errors += if (arabic) "تاريخ «عُدّل حتى» عند 1970 أو قبله لا يطابق أي ملف حقيقي؛ اختر تاريخًا أحدث أو احذف الشرط."
+            else "Modified-until date at or before 1970 matches no real file; pick a later date or remove the condition"
         }
-        if (rule.accountUrl.isNotBlank() &&
-            !(rule.accountUrl.startsWith("https://", true) || rule.accountUrl.startsWith("http://", true))
-        ) errors += if (arabic) "شرط الحساب يجب أن يكون رابط حساب HTTP(S) صالحًا." else "Account condition must be an HTTP(S) account URL"
+        if (rule.pathPrefix.isNotBlank() && (!isSafeAbsolutePath(rule.pathPrefix) || hasPaddedSegment(rule.pathPrefix))) {
+            errors += if (arabic) "شرط المسار يجب أن يكون مسارًا مطلقًا آمنًا يبدأ بـ / ودون مسافات في أول اسم مجلد أو آخره." else "Path condition must be an absolute safe path without leading or trailing spaces in a folder name"
+        }
+        // An extension typed as "*.mkv" or restored from an old backup as
+        // " mkv " used to be accepted and then silently match nothing.
+        // Normalise the harmless spellings in matches(); anything that is
+        // still not a plain extension is a visible validation error.
+        if (rule.extension.isNotBlank() && !isPlainExtension(normalizeExtension(rule.extension))) {
+            errors += if (arabic) "الامتداد يجب أن يكون امتدادًا واحدًا مثل mkv دون مسافات أو رموز."
+            else "Extension must be a single extension such as mkv, without spaces or symbols"
+        }
+        // A "name contains" condition made only of tatweel, diacritics or
+        // separators ("ـــ", "ًٌ", "._-") folds to empty in matches(), so
+        // the rule passed validation, stayed enabled, and silently
+        // matched nothing forever — even killing every other condition
+        // combined with it. Say so instead, like the extension check.
+        if (rule.containsText.isNotBlank() &&
+            VodEpisodeBrowser.normalize(rule.containsText).isEmpty()
+        ) {
+            errors += if (arabic) "شرط «الاسم يحتوي» فارغ فعليًا؛ اكتب كلمة أو جزءًا من الاسم."
+            else "Name-contains condition is effectively empty; type a word or part of a name"
+        }
+        // A restored rule can carry padding around the account URL; that
+        // is the same account, not an invalid condition. But a prefix
+        // alone ("https://", "https:///path", a host with spaces) used
+        // to pass this check and then match no account ever, so the
+        // rule stayed enabled and silently did nothing -- the same
+        // phantom-condition family as the blank contains/root/no-op
+        // checks above. Require a parseable HTTP(S) URL with a host;
+        // spelling variants of a real account (case, default port,
+        // trailing slash, base path) stay valid and match by
+        // AccountTokenKey identity in accountMatches(). A query,
+        // fragment, embedded credentials, or an out-of-range port is
+        // the same dead condition one step later: the host parses,
+        // but AccountTokenKey.normalize keeps those parts, so the
+        // rule can never equal a real account URL (which carries
+        // none of them) and silently matches nothing -- and embedded
+        // credentials would also be exported in backups.
+        val accountUrl = rule.accountUrl.trim()
+        if (accountUrl.isNotBlank() && !isAccountUrl(accountUrl)) {
+            errors += if (arabic) "شرط الحساب يجب أن يكون رابط حساب HTTP(S) كاملًا باسم خادم ودون استعلام أو جزء أو بيانات دخول، مثل https://example.com."
+            else "Account condition must be a complete HTTP(S) account URL with a host and no query, fragment, or credentials, such as https://example.com"
+        }
         return errors
     }
 
@@ -58,27 +136,33 @@ object OrganizationRuleEngine {
         val maxSizeBytes: Long?,
         val modifiedBeforeMillis: Long?,
         val modifiedAfterMillis: Long?,
-        val pathPrefixRoot: String?
+        val pathPrefixRoot: String?,
+        val targetRoot: String
     )
 
     private fun prepare(rule: AutomationRule, accountUrl: String): PreparedRule = PreparedRule(
-        valid = rule.enabled && validate(rule).isEmpty() &&
-            (rule.accountUrl.isBlank() || rule.accountUrl == accountUrl),
-        extension = rule.extension.takeIf { it.isNotBlank() }?.removePrefix("."),
-        containsText = rule.containsText.takeIf { it.isNotBlank() },
+        valid = rule.enabled && validate(rule).isEmpty() && accountMatches(rule, accountUrl),
+        extension = rule.extension.takeIf { it.isNotBlank() }?.let { normalizeExtension(it) },
+        containsText = rule.containsText.takeIf { it.isNotBlank() }
+            ?.let { VodEpisodeBrowser.normalize(it) }?.takeIf { it.isNotEmpty() },
         minSizeBytes = rule.minSizeBytes,
         maxSizeBytes = rule.maxSizeBytes,
         modifiedBeforeMillis = rule.modifiedBeforeMillis,
         modifiedAfterMillis = rule.modifiedAfterMillis,
-        pathPrefixRoot = rule.pathPrefix.takeIf { it.isNotBlank() }?.let { normalizePath(it) }
+        pathPrefixRoot = rule.pathPrefix.takeIf { it.isNotBlank() }?.let { normalizePath(it) },
+        targetRoot = normalizePath(rule.targetPath)
     )
 
     private fun matchesPrepared(prepared: PreparedRule, item: FileItem): Boolean {
         if (!prepared.valid || item.isDirectory || !isSafeAbsolutePath(item.path)) return false
+        // A file already in the exact target folder must not match again
+        // (copy/move onto itself); subfolders of the target still match.
+        if (normalizePath(item.path.substringBeforeLast('/', "/")) == prepared.targetRoot) return false
         if (prepared.extension != null &&
             !item.name.substringAfterLast('.', "").equals(prepared.extension, true)
         ) return false
-        if (prepared.containsText != null && !item.name.contains(prepared.containsText, true)) return false
+        if (prepared.containsText != null &&
+            !VodEpisodeBrowser.normalize(item.name).contains(prepared.containsText)) return false
         if (prepared.minSizeBytes != null && (item.size < 0L || item.size < prepared.minSizeBytes)) return false
         if (prepared.maxSizeBytes != null && (item.size < 0L || item.size > prepared.maxSizeBytes)) return false
         if (prepared.pathPrefixRoot != null && !isWithinPath(item.path, prepared.pathPrefixRoot)) return false
@@ -89,6 +173,25 @@ object OrganizationRuleEngine {
         }
         return true
     }
+
+
+    // A rule scoped to an account silently matched nothing when the same
+    // account was re-added (or restored) in another spelling of its URL:
+    // trailing slash, scheme/host case, or the default port written out.
+    // Account identity is the one AccountTokenKey already canonicalises
+    // for token storage, so rule scoping uses exactly that; a different
+    // host, non-default port, or base path is still a different account.
+    private fun isAccountUrl(value: String): Boolean {
+        val uri = runCatching { URI(value) }.getOrNull() ?: return false
+        val scheme = uri.scheme?.lowercase(Locale.ROOT)
+        return (scheme == "https" || scheme == "http") && !uri.host.isNullOrBlank() &&
+            uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
+            (uri.port == -1 || uri.port in 1..65535)
+    }
+
+    private fun accountMatches(rule: AutomationRule, accountUrl: String): Boolean =
+        rule.accountUrl.isBlank() ||
+            AccountTokenKey.normalize(rule.accountUrl) == AccountTokenKey.normalize(accountUrl)
 
     fun ordered(rules: List<AutomationRule>): List<AutomationRule> =
         // Lowercase each name once instead of once per comparison; the sort
@@ -101,6 +204,13 @@ object OrganizationRuleEngine {
             )
             .map { it.first }
 
+    /** " *.MKV " / ".mkv" / "mkv" all mean the mkv extension. */
+    private fun normalizeExtension(raw: String): String =
+        raw.trim().removePrefix("*.").removePrefix(".").trim()
+
+    private fun isPlainExtension(value: String): Boolean =
+        value.isNotEmpty() && value.all { it.isLetterOrDigit() }
+
     private fun isWithinPath(path: String, root: String): Boolean {
         val candidate = normalizePath(path)
         return root == "/" || candidate == root || candidate.startsWith("$root/")
@@ -110,6 +220,9 @@ object OrganizationRuleEngine {
         val segments = path.trim().split('/').filter { it.isNotBlank() }
         return if (segments.isEmpty()) "/" else "/" + segments.joinToString("/")
     }
+
+    private fun hasPaddedSegment(path: String): Boolean =
+        path.split('/').any { it.isNotEmpty() && it != it.trim() }
 
     private fun isSafeAbsolutePath(path: String): Boolean {
         if (!path.startsWith('/')) return false
