@@ -6,8 +6,29 @@ import org.json.JSONObject
 class OpenListRepository(private val api:OpenListApi,private val cache:CacheManager,private val accountKey:String){
     fun list(path:String="/",page:Int=1,limit:Int=100,refresh:Boolean=false,cancellation:RequestCancellation?=null):ApiResult<DirectoryPage> = result {
         val key="$accountKey|$path|$page|$limit";var stale=false
-        cancellation?.throwIfCancelled();val raw=if(refresh)try{api.listDirectory(path,page,limit,true,cancellation).also{cache.put(key,it)}}catch(error:Exception){if(cancellation?.isCancelled==true)throw InterruptedException("Scan cancelled");cache.getStale(key)?.also{stale=true}?:throw error}else cache.get(key)?:try{api.listDirectory(path,page,limit,false,cancellation).also{cache.put(key,it)}}catch(error:Exception){if(cancellation?.isCancelled==true)throw InterruptedException("Scan cancelled");cache.getStale(key)?.also{stale=true}?:throw error}
-        val root=JSONObject(raw);val data=root.optJSONObject("data")?:throw IllegalStateException(root.optString("message","Invalid directory response"));val array=data.optJSONArray("content")?:JSONArray()
+        cancellation?.throwIfCancelled()
+        // Fresh listings reuse the envelope OpenListApi already parsed to
+        // validate the response code, so a page is parsed once, not twice;
+        // the raw body is still cached unchanged. Cached/stale bodies have
+        // no live parse, so they are parsed here exactly as before.
+        fun fresh(refreshFlag:Boolean):JSONObject{
+            val (raw,envelope)=api.listDirectoryEnvelope(path,page,limit,refreshFlag,cancellation)
+            cache.put(key,raw)
+            return envelope
+        }
+        fun staleOrThrow(error:Exception):JSONObject{
+            if(cancellation?.isCancelled==true)throw InterruptedException("Scan cancelled")
+            val raw=cache.getStale(key)?:throw error
+            stale=true
+            return JSONObject(raw)
+        }
+        val root=if(refresh){
+            try{fresh(true)}catch(error:Exception){staleOrThrow(error)}
+        }else{
+            cache.get(key)?.let{JSONObject(it)}
+                ?:try{fresh(false)}catch(error:Exception){staleOrThrow(error)}
+        }
+        val data=root.optJSONObject("data")?:throw IllegalStateException(root.optString("message","Invalid directory response"));val array=data.optJSONArray("content")?:JSONArray()
         val items=(0 until array.length()).mapNotNull{i->array.optJSONObject(i)?.let{f->val name=f.optString("name");FileItem(name,path.trimEnd('/')+"/"+name,f.optBoolean("is_dir"),f.optLong("size"),f.optString("modified"),f.optInt("type"),f.optJSONObject("hash_info")?.toString(),f.optString("raw_url").takeIf{it.isNotBlank()},f.optString("thumb").takeIf{it.isNotBlank()})}}.sortedWith(compareByDescending<FileItem>{it.isDirectory}.thenBy{it.name.lowercase()})
         DirectoryPage(path,items,data.optInt("total",items.size),data.optBoolean("write",false),stale)
     }
