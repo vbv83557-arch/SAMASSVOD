@@ -21,6 +21,7 @@ class FileManagerUiPresentationTest {
         searchQuery: String = "",
         sort: FileManagerSort = FileManagerSort.NAME,
         descending: Boolean = false,
+        foldersFirst: Boolean = true,
         supportedActions: Set<FileManagerAction> = emptySet(),
         message: String? = null
     ) = FileManagerUiFixture(
@@ -34,6 +35,7 @@ class FileManagerUiPresentationTest {
         searchQuery = searchQuery,
         sort = sort,
         descending = descending,
+        foldersFirst = foldersFirst,
         supportedActions = supportedActions,
         message = message
     )
@@ -220,5 +222,22 @@ class FileManagerUiPresentationTest {
         assertTrue(model.selectionActions.isEmpty())
         assertFalse(model.hasMore)
         assertNull(model.stateMessage)
+    }
+
+    @Test
+    fun foldersFirstSettingReachesTheSorter() {
+        val entries = listOf(
+            RemoteEntry("z-folder", "/z-folder", true, 0L, ""),
+            RemoteEntry("a.mp4", "/a.mp4", false, 1L, "")
+        )
+        val foldersFirst = FileManagerUiPresentation.present(
+            fixture(entries = entries), arabic = true
+        )
+        assertEquals(listOf("z-folder", "a.mp4"), foldersFirst.entries.map { it.name })
+
+        val mixed = FileManagerUiPresentation.present(
+            fixture(entries = entries, foldersFirst = false), arabic = true
+        )
+        assertEquals(listOf("a.mp4", "z-folder"), mixed.entries.map { it.name })
     }
 }

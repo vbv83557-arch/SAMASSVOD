@@ -19,8 +19,9 @@ object OperationNotifications {
     // notification (or vice versa).
     internal fun notificationId(taskId:Long):Int=100_000+(taskId.mod(1_000_000_000L)).toInt()
     fun update(context:Context,task:FileOperation){
-        if(!shouldNotify(context,task.status)||!permissionGranted(context))return
         val manager=context.getSystemService(NotificationManager::class.java)?:return
+        if(!shouldNotify(context,task.status)){manager.cancel(notificationId(task.id));return}
+        if(!permissionGranted(context))return
         val arabic=LanguageManager.rtl(context)
         manager.createNotificationChannel(NotificationChannel(CHANNEL,NotificationTexts.operationsChannel(arabic),NotificationManager.IMPORTANCE_LOW))
         val percent=if(task.total>0)(task.completed*100/task.total).coerceIn(0,100) else 0

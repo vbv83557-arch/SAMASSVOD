@@ -75,4 +75,37 @@ class CacheManagerTest {
         assertFalse(manager.cacheSizeBytes()==0L)
         database.close()
     }
+
+    @Test fun shorteningLifetimeExpiresAlreadyStoredEntries() {
+        val database=ScanDatabase(context)
+        val manager=CacheManager(context,database)
+        val prefs=context.getSharedPreferences("samavod_cache",Context.MODE_PRIVATE)
+        val now=System.currentTimeMillis()
+        // Stored 10 minutes ago with a long baked-in expiry, as written when
+        // the lifetime setting was 60 minutes.
+        prefs.edit().putString("account:test:/old",org.json.JSONObject()
+            .put("value","cached listing").put("stored",now-10*60_000L)
+            .put("expires",now+50*60_000L).toString()).commit()
+        SettingsRepository(context).setCacheTtlMinutes(60)
+        assertEquals("cached listing",manager.get("account:test:/old"))
+        // Shortening the setting takes effect on the stored entry too, and
+        // the expired entry is evicted instead of lingering.
+        SettingsRepository(context).setCacheTtlMinutes(2)
+        assertNull(manager.get("account:test:/old"))
+        assertNull(prefs.getString("account:test:/old",null))
+        database.close()
+    }
+
+    @Test fun lengtheningLifetimeDoesNotResurrectExpiredEntries() {
+        val database=ScanDatabase(context)
+        val manager=CacheManager(context,database)
+        val prefs=context.getSharedPreferences("samavod_cache",Context.MODE_PRIVATE)
+        val now=System.currentTimeMillis()
+        prefs.edit().putString("account:test:/dead",org.json.JSONObject()
+            .put("value","cached listing").put("stored",now-10*60_000L)
+            .put("expires",now-8*60_000L).toString()).commit()
+        SettingsRepository(context).setCacheTtlMinutes(1440)
+        assertNull(manager.get("account:test:/dead"))
+        database.close()
+    }
 }
