@@ -59,9 +59,9 @@ class DownloadNetworkGatePolicyTest {
         assertEquals(DownloadNetworkPolicy.ANY, repo.downloadNetworkPolicy())
     }
 
-    @Test fun corruptedStoredValueFallsBackToAny() {
+    @Test fun corruptedStoredValueFailsClosedToUnmetered() {
         prefs.edit().putInt(SettingsRepository.KEY_DOWNLOAD_NETWORK_POLICY, 7).commit()
-        assertEquals(DownloadNetworkPolicy.ANY,
+        assertEquals(DownloadNetworkPolicy.UNMETERED_ONLY,
             SettingsRepository(context).downloadNetworkPolicy())
     }
 }

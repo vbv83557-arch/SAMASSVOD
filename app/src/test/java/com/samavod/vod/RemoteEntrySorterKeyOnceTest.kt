@@ -33,21 +33,41 @@ class RemoteEntrySorterKeyOnceTest {
         descending: Boolean,
         foldersFirst: Boolean
     ): List<RemoteEntry> {
-        val comparator = when (sortBy) {
-            "date" -> compareBy<RemoteEntry> {
-                RemoteEntrySorter.modifiedMillis(it.modified) ?: Long.MIN_VALUE
+        val direction = if (descending) -1 else 1
+        val comparator = Comparator<RemoteEntry> { first, second ->
+            val primary = when (sortBy) {
+                "date" -> {
+                    val a = RemoteEntrySorter.modifiedMillis(first.modified)
+                    val b = RemoteEntrySorter.modifiedMillis(second.modified)
+                    when {
+                        a == null && b == null -> 0
+                        a == null -> 1
+                        b == null -> -1
+                        else -> direction * a.compareTo(b)
+                    }
+                }
+                "size" -> direction * first.size.compareTo(second.size)
+                "type" -> direction * first.name.trim().substringAfterLast('.', "").lowercase(Locale.ROOT)
+                    .compareTo(second.name.trim().substringAfterLast('.', "").lowercase(Locale.ROOT))
+                else -> direction * first.name.trim().lowercase(Locale.ROOT)
+                    .compareTo(second.name.trim().lowercase(Locale.ROOT))
             }
-            "size" -> compareBy { it.size }
-            "type" -> compareBy { it.name.substringAfterLast('.', "").lowercase(Locale.ROOT) }
-            else -> compareBy { it.name.lowercase(Locale.ROOT) }
-        }.let { if (descending) it.reversed() else it }
+            if (primary != 0) primary
+            else {
+                val byName = first.name.trim().lowercase(Locale.ROOT)
+                    .compareTo(second.name.trim().lowercase(Locale.ROOT))
+                if (byName != 0) byName
+                else first.path.trim().lowercase(Locale.ROOT)
+                    .compareTo(second.path.trim().lowercase(Locale.ROOT))
+            }
+        }
         if (!foldersFirst) return entries.sortedWith(comparator)
         return entries.filter { it.isDir }.sortedWith(comparator) +
             entries.filterNot { it.isDir }.sortedWith(comparator)
     }
 
     @Test
-    fun everySortDirectionAndGroupingMatchesLegacyOrdering() {
+    fun everySortDirectionAndGroupingMatchesOrderingOracle() {
         for (sortBy in listOf("date", "size", "type", "name", "unknown", "")) {
             for (descending in listOf(false, true)) {
                 for (foldersFirst in listOf(true, false)) {
@@ -63,7 +83,7 @@ class RemoteEntrySorterKeyOnceTest {
     }
 
     @Test
-    fun equalKeysKeepInputOrderEvenDescending() {
+    fun equalKeysKeepNameOrderEvenDescending() {
         val tied = listOf(entry("first.mp4", size = 7), entry("second.mp4", size = 7))
         assertEquals(
             listOf("first.mp4", "second.mp4"),

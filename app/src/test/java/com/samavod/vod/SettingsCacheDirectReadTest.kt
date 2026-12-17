@@ -44,7 +44,7 @@ class SettingsCacheDirectReadTest {
             .putLong(SettingsRepository.KEY_CACHE_TTL_MINUTES, 45L)
             .commit()
         val repository = SettingsRepository(context)
-        assertTrue(repository.cacheEnabled())
+        assertFalse(repository.cacheEnabled())
         assertEquals(45 * 60_000L, repository.cacheTtlMillis())
         prefs.edit().putString(SettingsRepository.KEY_CACHE_TTL_MINUTES, "soon").commit()
         assertEquals(

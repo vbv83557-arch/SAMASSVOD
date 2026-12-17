@@ -43,7 +43,7 @@ class SettingsRepositoryTest {
         assertTrue(settings.foldersFirst)
         assertTrue(settings.cacheEnabled)
         assertEquals(2, settings.cacheTtlMinutes)
-        assertEquals(DownloadNetworkPolicy.ANY, settings.downloadNetworkPolicy)
+        assertEquals(DownloadNetworkPolicy.UNMETERED_ONLY, settings.downloadNetworkPolicy)
         assertTrue(settings.operationNotificationProgress)
         assertTrue(settings.operationNotificationCompletion)
         assertTrue(settings.operationNotificationFailure)

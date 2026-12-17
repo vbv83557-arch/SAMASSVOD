@@ -288,7 +288,7 @@ internal class SettingsRepository(context:Context) {
     fun setPageSize(value:Int) { prefs.edit{putInt(KEY_PAGE_SIZE,SettingsPolicy.pageSize(value))} }
     fun setAnimationsEnabled(value:Boolean) { prefs.edit{putBoolean(KEY_ANIMATIONS,value)} }
     fun setHighContrast(value:Boolean) { prefs.edit{putBoolean(KEY_HIGH_CONTRAST,value)} }
-    fun setOperationNotifications(value:Boolean) { prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATIONS,value).commit() }
+    fun setOperationNotifications(value:Boolean) { prefs.edit(commit=true){putBoolean(KEY_OPERATION_NOTIFICATIONS,value)} }
     fun setGridView(value:Boolean) { prefs.edit{putBoolean(KEY_GRID_VIEW,value)} }
     fun setSortOrder(value:String) { prefs.edit{putString(KEY_SORT_ORDER,SettingsPolicy.sortOrder(value))} }
     fun setSortDescending(value:Boolean) { prefs.edit{putBoolean(KEY_SORT_DESCENDING,value)} }
@@ -296,23 +296,23 @@ internal class SettingsRepository(context:Context) {
     fun setShowFileModified(value:Boolean) { prefs.edit{putBoolean(KEY_SHOW_FILE_MODIFIED,value)} }
     fun setDateFormat(value:DateFormatPreference) { prefs.edit{putString(KEY_DATE_FORMAT,value.storedValue)} }
     fun setFoldersFirst(value:Boolean) { prefs.edit{putBoolean(KEY_FOLDERS_FIRST,value)} }
-    fun setCacheEnabled(value:Boolean) { prefs.edit().putBoolean(KEY_CACHE_ENABLED,value).commit() }
+    fun setCacheEnabled(value:Boolean) { prefs.edit(commit=true){putBoolean(KEY_CACHE_ENABLED,value)} }
     fun setCacheTtlMinutes(value:Int) {
         // commit(): a shortened retention window must not resurrect the
         // longer old value if the process is killed right after the change.
-        prefs.edit().putInt(KEY_CACHE_TTL_MINUTES,SettingsPolicy.cacheTtlMinutes(value)).commit()
+        prefs.edit(commit=true){putInt(KEY_CACHE_TTL_MINUTES,SettingsPolicy.cacheTtlMinutes(value))}
     }
     fun setDownloadNetworkPolicy(value:DownloadNetworkPolicy) {
-        prefs.edit().putString(KEY_DOWNLOAD_NETWORK_POLICY,value.storedValue).commit()
+        prefs.edit(commit=true){putString(KEY_DOWNLOAD_NETWORK_POLICY,value.storedValue)}
     }
     fun setOperationNotificationProgress(value:Boolean) {
-        prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATION_PROGRESS,value).commit()
+        prefs.edit(commit=true){putBoolean(KEY_OPERATION_NOTIFICATION_PROGRESS,value)}
     }
     fun setOperationNotificationCompletion(value:Boolean) {
-        prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATION_COMPLETION,value).commit()
+        prefs.edit(commit=true){putBoolean(KEY_OPERATION_NOTIFICATION_COMPLETION,value)}
     }
     fun setOperationNotificationFailure(value:Boolean) {
-        prefs.edit().putBoolean(KEY_OPERATION_NOTIFICATION_FAILURE,value).commit()
+        prefs.edit(commit=true){putBoolean(KEY_OPERATION_NOTIFICATION_FAILURE,value)}
     }
     /**
      * Delegates to BackupScheduler so the persisted preference and the actual
@@ -323,26 +323,26 @@ internal class SettingsRepository(context:Context) {
     fun setAutoBackupAfterFullScan(value:Boolean) {
         // commit(): switching automatic backup off must survive an immediate
         // process kill, not revive on the next full scan.
-        prefs.edit().putBoolean(KEY_AUTO_BACKUP_AFTER_FULL,value).commit()
+        prefs.edit(commit=true){putBoolean(KEY_AUTO_BACKUP_AFTER_FULL,value)}
     }
     // Privacy/safety toggles commit() synchronously: with apply() a process
     // kill right after switching one off could resurrect the old value.
     fun setRecentHistoryEnabled(value:Boolean) {
-        prefs.edit().putBoolean(KEY_RECENT_HISTORY_ENABLED,value).commit()
+        prefs.edit(commit=true){putBoolean(KEY_RECENT_HISTORY_ENABLED,value)}
     }
     fun setDiagnosticLoggingEnabled(value:Boolean) {
-        prefs.edit().putBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED,value).commit()
+        prefs.edit(commit=true){putBoolean(KEY_DIAGNOSTIC_LOGGING_ENABLED,value)}
     }
     fun setConfirmBeforeDelete(value:Boolean) {
-        prefs.edit().putBoolean(KEY_CONFIRM_BEFORE_DELETE,value).commit()
+        prefs.edit(commit=true){putBoolean(KEY_CONFIRM_BEFORE_DELETE,value)}
     }
 
     // Notification checks run on every operation progress update, so they read
     // only their own keys instead of read(): parsing all ~26 settings (each
     // copying the whole prefs map through `all` on this base) for four flags.
     // A wrong-typed restored value falls back to the same default read() used.
-    private fun directBoolean(key:String,default:Boolean):Boolean =
-        try { prefs.getBoolean(key,default) } catch (_:ClassCastException) { default }
+    private fun directBoolean(key:String,default:Boolean,corruptValue:Boolean=default):Boolean =
+        try { prefs.getBoolean(key,default) } catch (_:ClassCastException) { corruptValue }
 
     fun operationNotificationsEnabled():Boolean =
         directBoolean(KEY_OPERATION_NOTIFICATIONS,false)
@@ -353,9 +353,9 @@ internal class SettingsRepository(context:Context) {
         if(!operationNotificationsEnabled()) return false
         return SettingsPolicy.shouldNotifyOperation(
             status,true,
-            directBoolean(KEY_OPERATION_NOTIFICATION_PROGRESS,true),
-            directBoolean(KEY_OPERATION_NOTIFICATION_COMPLETION,true),
-            directBoolean(KEY_OPERATION_NOTIFICATION_FAILURE,true))
+            directBoolean(KEY_OPERATION_NOTIFICATION_PROGRESS,true,false),
+            directBoolean(KEY_OPERATION_NOTIFICATION_COMPLETION,true,false),
+            directBoolean(KEY_OPERATION_NOTIFICATION_FAILURE,true,false))
     }
 
     companion object {

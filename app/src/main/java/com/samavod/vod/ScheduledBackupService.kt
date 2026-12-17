@@ -118,7 +118,20 @@ object BackupScheduler {
      * pending job and a restored daily/weekly change replaces its period,
      * instead of leaving the pre-restore job registered indefinitely.
      */
-    fun resync(context: Context): Boolean = setInterval(context, interval(context))
+    fun resync(context: Context): Boolean = synchronized(lock) {
+        val interval = interval(context)
+        val prefs = context.getSharedPreferences("samavod_settings", 0)
+        if (interval <= 0L && !prefs.contains(PREF_INTERVAL)) {
+            // Absent preference already means "off": cancel any leftover job
+            // without materializing a 0 value, so a settings restore does
+            // not change the exported appSettings snapshot (incremental
+            // baseline matching compares it exactly).
+            context.getSystemService(JobScheduler::class.java)?.cancel(JOB_ID)
+            true
+        } else {
+            setInterval(context, interval)
+        }
+    }
 }
 
 /**
