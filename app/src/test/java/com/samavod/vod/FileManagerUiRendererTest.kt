@@ -297,4 +297,15 @@ class FileManagerUiRendererTest {
         assertTrue(findByTag(root, FileManagerUiRenderer.itemTag(file.path))!!.performClick())
         assertEquals(file, clicked)
     }
+
+    @Test
+    fun metadataLabelMatchesSizeAndModifiedCombinations() {
+        assertEquals("2048 B • 2026-12-01", FileManagerUiRenderer.metadataLabel(file, rtl = false))
+        assertEquals("2048 B", FileManagerUiRenderer.metadataLabel(file.copy(modified = " "), rtl = false))
+        assertEquals("2026-12-01", FileManagerUiRenderer.metadataLabel(file.copy(size = -1L), rtl = false))
+        assertEquals("", FileManagerUiRenderer.metadataLabel(file.copy(size = -1L, modified = ""), rtl = false))
+        assertEquals("0 B", FileManagerUiRenderer.metadataLabel(file.copy(size = 0L, modified = ""), rtl = false))
+        assertEquals("Folder", FileManagerUiRenderer.metadataLabel(folder, rtl = false))
+        assertEquals("مجلد", FileManagerUiRenderer.metadataLabel(folder, rtl = true))
+    }
 }

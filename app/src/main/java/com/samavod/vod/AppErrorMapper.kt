@@ -23,11 +23,39 @@ internal enum class AppErrorKind {
  * Original diagnostics remain in AppLog, which redacts credentials.
  */
 internal object AppErrorMapper {
+    // Compiled once instead of on every classify() call; the patterns are
+    // unchanged, so digit-boundary matching is identical.
+    private val sessionCodePattern=Regex("(^|\\D)401(\\D|$)")
+    private val authCodePattern=Regex("(^|\\D)403(\\D|$)")
+    private val serverCodePattern=Regex("(^|\\D)(429|5\\d\\d)(\\D|$)")
+
     fun classify(error:Throwable, fileOperation:Boolean=false):AppErrorKind {
-        val chain=generateSequence(error){it.cause}.take(8).toList()
-        val text=chain.joinToString(" "){it.message.orEmpty()}.lowercase()
-        val classes=chain.map{it.javaClass.simpleName.lowercase()}
-        val apiCode=chain.filterIsInstance<OpenListApiException>().firstOrNull()?.apiCode
+        // One walk over the (at most 8 deep) cause chain collects everything
+        // the checks below need, instead of materializing the chain and
+        // rescanning it for the text, the class names, the API code and
+        // each exception type. Check order and outcomes are unchanged.
+        val textBuilder=StringBuilder()
+        var apiCode:Int?=null
+        var hasTimeout=false
+        var hasUnknownHost=false
+        var hasConnect=false
+        var hasStorageClass=false
+        var depth=0
+        var current:Throwable?=error
+        while(current!=null&&depth<8){
+            if(depth>0)textBuilder.append(' ')
+            textBuilder.append(current.message.orEmpty())
+            if(apiCode==null&&current is OpenListApiException)apiCode=current.apiCode
+            if(current is SocketTimeoutException)hasTimeout=true
+            if(current is UnknownHostException||current is NoRouteToHostException)hasUnknownHost=true
+            if(current is ConnectException)hasConnect=true
+            val className=current.javaClass.simpleName.lowercase()
+            if(className.contains("sqlite")||className.contains("storage")||
+                className.contains("database"))hasStorageClass=true
+            current=current.cause
+            depth++
+        }
+        val text=textBuilder.toString().lowercase()
         if(apiCode==401)return AppErrorKind.SESSION_EXPIRED
         if(apiCode==403)return AppErrorKind.AUTHENTICATION_FAILED
         if(apiCode==429||apiCode in 500..599)return AppErrorKind.SERVER_ERROR
@@ -36,27 +64,27 @@ internal object AppErrorMapper {
             text.contains("not enough space") || text.contains("disk full") ||
             text.contains("database or disk is full")) return AppErrorKind.INSUFFICIENT_STORAGE
 
-        if (chain.any{it is SocketTimeoutException} ||
+        if (hasTimeout ||
             text.contains("timed out") || text.contains("timeout")) return AppErrorKind.REQUEST_TIMEOUT
 
-        if (chain.any{it is UnknownHostException || it is NoRouteToHostException} ||
+        if (hasUnknownHost ||
             text.contains("network is unreachable") || text.contains("no internet") ||
             text.contains("unable to resolve host")) return AppErrorKind.INTERNET_UNAVAILABLE
 
         if (text.contains("session expired") || text.contains("token expired") ||
-            Regex("(^|\\D)401(\\D|$)").containsMatchIn(text)) return AppErrorKind.SESSION_EXPIRED
+            sessionCodePattern.containsMatchIn(text)) return AppErrorKind.SESSION_EXPIRED
 
-        if (Regex("(^|\\D)403(\\D|$)").containsMatchIn(text) ||
+        if (authCodePattern.containsMatchIn(text) ||
             text.contains("unauthorized") || text.contains("authentication failed") ||
             text.contains("invalid credentials")) return AppErrorKind.AUTHENTICATION_FAILED
 
-        if (Regex("(^|\\D)(429|5\\d\\d)(\\D|$)").containsMatchIn(text)) return AppErrorKind.SERVER_ERROR
+        if (serverCodePattern.containsMatchIn(text)) return AppErrorKind.SERVER_ERROR
 
-        if (classes.any{it.contains("sqlite") || it.contains("storage") || it.contains("database")} ||
+        if (hasStorageClass ||
             text.contains("database is locked") || text.contains("disk i/o error") ||
             text.contains("local storage")) return AppErrorKind.LOCAL_STORAGE_ERROR
 
-        if (chain.any{it is ConnectException} || text.contains("connection refused") ||
+        if (hasConnect || text.contains("connection refused") ||
             text.contains("failed to connect") || text.contains("openlist unavailable"))
             return AppErrorKind.OPENLIST_UNAVAILABLE
 

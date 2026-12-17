@@ -158,10 +158,11 @@ internal object FileManagerUiRenderer {
                     gravity = Gravity.CENTER_VERTICAL
                     layoutDirection = direction
                 }
-                if (model.selectedPaths.isNotEmpty() || entry.path in model.selectedPaths) {
+                val selected = entry.path in model.selectedPaths
+                if (model.selectedPaths.isNotEmpty() || selected) {
                     row.addView(CheckBox(context).apply {
                         tag = selectionTag(entry.path)
-                        isChecked = entry.path in model.selectedPaths
+                        isChecked = selected
                         setOnCheckedChangeListener { _, checked ->
                             onToggleSelection(entry.path, checked)
                         }
@@ -175,14 +176,7 @@ internal object FileManagerUiRenderer {
                     maxLines = 2
                     ellipsize = android.text.TextUtils.TruncateAt.END
                 })
-                val metadata = if (entry.isDir) {
-                    if (rtl) "مجلد" else "Folder"
-                } else {
-                    listOfNotNull(
-                        entry.size.takeIf { it >= 0L }?.let { "$it B" },
-                        entry.modified.takeIf { it.isNotBlank() }
-                    ).joinToString(" • ")
-                }
+                val metadata = metadataLabel(entry, rtl)
                 if (metadata.isNotBlank()) {
                     details.addView(UiKit.text(context, metadata, 11f, Ds.muted()).apply {
                         maxLines = 1
@@ -231,6 +225,18 @@ internal object FileManagerUiRenderer {
             )
         }
         return root
+    }
+
+    internal fun metadataLabel(entry: RemoteEntry, rtl: Boolean): String {
+        if (entry.isDir) return if (rtl) "مجلد" else "Folder"
+        val hasSize = entry.size >= 0L
+        val hasModified = entry.modified.isNotBlank()
+        return when {
+            hasSize && hasModified -> "${entry.size} B • ${entry.modified}"
+            hasSize -> "${entry.size} B"
+            hasModified -> entry.modified
+            else -> ""
+        }
     }
 
     private fun sortLabel(sort: FileManagerSort, rtl: Boolean): String = when (sort) {

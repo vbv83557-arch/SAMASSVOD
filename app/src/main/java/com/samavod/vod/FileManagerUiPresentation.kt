@@ -116,21 +116,48 @@ internal object FileManagerUiPresentation {
             selectedPaths = selectedPaths,
             selectionActions = availableSelectionActions(input),
             refreshEnabled = FileManagerAction.REFRESH in input.supportedActions,
-            itemActions = if (showEntries) entries.associate { it.path to availableItemActions(it, input) } else emptyMap(),
+            itemActions = if (showEntries) itemActions(entries, input) else emptyMap(),
             hasMore = input.hasMore && FileManagerAction.LOAD_MORE in input.supportedActions
         )
     }
 
+    /**
+     * Item actions depend only on whether the entry is a directory (plus the
+     * fixture-wide clipboard/writable/supported inputs), so a large listing
+     * has at most two distinct action lists. Compute each once and share the
+     * instance instead of filtering the action order again for every entry;
+     * the map is presized for the listing. Duplicate paths keep the last
+     * entry's actions, exactly as associate{} did.
+     */
+    private fun itemActions(
+        entries: List<RemoteEntry>,
+        input: FileManagerUiFixture
+    ): Map<String, List<FileManagerAction>> {
+        var directoryActions: List<FileManagerAction>? = null
+        var fileActions: List<FileManagerAction>? = null
+        val result = LinkedHashMap<String, List<FileManagerAction>>(entries.size)
+        for (entry in entries) {
+            result[entry.path] = if (entry.isDir) {
+                directoryActions ?: availableItemActions(isDir = true, input)
+                    .also { directoryActions = it }
+            } else {
+                fileActions ?: availableItemActions(isDir = false, input)
+                    .also { fileActions = it }
+            }
+        }
+        return result
+    }
+
     private fun availableItemActions(
-        entry: RemoteEntry,
+        isDir: Boolean,
         input: FileManagerUiFixture
     ): List<FileManagerAction> = itemActionOrder.filter { action ->
         action in input.supportedActions && when (action) {
-            FileManagerAction.OPEN_FOLDER -> entry.isDir
+            FileManagerAction.OPEN_FOLDER -> isDir
             FileManagerAction.DOWNLOAD,
             FileManagerAction.PLAY_OR_OPEN,
-            FileManagerAction.SHARE_LINK -> !entry.isDir
-            FileManagerAction.PASTE -> entry.isDir && input.clipboardCount > 0 && input.writable
+            FileManagerAction.SHARE_LINK -> !isDir
+            FileManagerAction.PASTE -> isDir && input.clipboardCount > 0 && input.writable
             FileManagerAction.CUT,
             FileManagerAction.MOVE_TO_ACCOUNT -> input.writable
             else -> true
