@@ -24,50 +24,90 @@ internal object DuplicateCleanupPolicy {
             current.modified == item.modified &&
             item.hash.isNotBlank() && current.contentHash == item.hash
 
-    private fun newest(group: List<MediaItem>): MediaItem? =
-        group.maxWithOrNull(compareBy<MediaItem> { it.modified }.thenBy { it.uri })
-
     /**
      * Plans duplicate-only deletion. Requested URIs which are no longer in a current duplicate
      * group are stale and must never be treated as ordinary delete requests.
+     *
+     * One pass per group: de-duplication by URI (first occurrence wins, as
+     * distinctBy did), the selected/unselected split, and the survivor
+     * (newest modified, then largest URI) are all tracked together instead
+     * of materializing distinct/flattened/filtered copies of every group.
+     * Insertion order into deletable/retained is unchanged.
      */
     fun plan(groups: List<List<MediaItem>>, requestedUris: Set<String>): LocalDuplicateCleanupPlan {
-        val distinctGroups = groups
-            .map { group -> group.distinctBy { it.uri } }
-            .filter { it.size > 1 }
-        val members = distinctGroups.flatten().mapTo(linkedSetOf()) { it.uri }
-        val stale = requestedUris - members
+        val members = HashSet<String>()
         val deletable = linkedSetOf<String>()
         val retained = linkedSetOf<String>()
 
-        distinctGroups.forEach { group ->
-            val selected = group.filter { it.uri in requestedUris }
-            if (selected.isEmpty()) return@forEach
-
-            val unselected = group.filterNot { it.uri in requestedUris }
-            if (unselected.isNotEmpty()) {
+        for (group in groups) {
+            val seen = HashSet<String>()
+            var distinctCount = 0
+            var selected: MutableList<String>? = null
+            var unselected: MutableList<String>? = null
+            var survivor: MediaItem? = null
+            for (item in group) {
+                if (!seen.add(item.uri)) continue
+                distinctCount++
+                if (item.uri in requestedUris) {
+                    (selected ?: mutableListOf<String>().also { selected = it }).add(item.uri)
+                } else {
+                    (unselected ?: mutableListOf<String>().also { unselected = it }).add(item.uri)
+                }
+                val current = survivor
+                if (current == null || item.modified > current.modified ||
+                    (item.modified == current.modified && item.uri > current.uri)
+                ) {
+                    survivor = item
+                }
+            }
+            if (distinctCount <= 1) continue
+            members.addAll(seen)
+            val selectedUris = selected ?: continue
+            val unselectedUris = unselected
+            if (!unselectedUris.isNullOrEmpty()) {
                 // Every unselected copy remains untouched; list all of them in the confirmation.
-                retained += unselected.map { it.uri }
-                deletable += selected.map { it.uri }
+                retained.addAll(unselectedUris)
+                deletable.addAll(selectedUris)
             } else {
-                val survivor = newest(group) ?: return@forEach
-                retained += survivor.uri
-                selected.filterNot { it.uri == survivor.uri }.forEach { deletable += it.uri }
+                val keep = survivor ?: continue
+                retained += keep.uri
+                for (uri in selectedUris) {
+                    if (uri != keep.uri) deletable += uri
+                }
             }
         }
 
-        return LocalDuplicateCleanupPlan(deletable, retained, stale)
+        return LocalDuplicateCleanupPlan(deletable, retained, requestedUris - members)
     }
 
-    fun protectedUris(groups: List<List<MediaItem>>, requestedUris: Set<String>): Set<String> =
-        groups.mapNotNull { group ->
-            val distinct = group.distinctBy { it.uri }
-            if (distinct.size > 1 && distinct.all { it.uri in requestedUris }) {
-                newest(distinct)?.uri
-            } else {
-                null
+    fun protectedUris(groups: List<List<MediaItem>>, requestedUris: Set<String>): Set<String> {
+        val protected = linkedSetOf<String>()
+        for (group in groups) {
+            val seen = HashSet<String>()
+            var distinctCount = 0
+            var allSelected = true
+            var survivor: MediaItem? = null
+            for (item in group) {
+                if (!seen.add(item.uri)) continue
+                distinctCount++
+                if (item.uri !in requestedUris) {
+                    // One unselected distinct copy settles this group: nothing is protected.
+                    allSelected = false
+                    break
+                }
+                val current = survivor
+                if (current == null || item.modified > current.modified ||
+                    (item.modified == current.modified && item.uri > current.uri)
+                ) {
+                    survivor = item
+                }
             }
-        }.toSet()
+            if (allSelected && distinctCount > 1) {
+                survivor?.let { protected += it.uri }
+            }
+        }
+        return protected
+    }
 
     /** General Library deletion keeps its existing semantics; duplicate-only deletion uses plan(). */
     fun safeSelection(groups: List<List<MediaItem>>, requestedUris: Set<String>): Set<String> =

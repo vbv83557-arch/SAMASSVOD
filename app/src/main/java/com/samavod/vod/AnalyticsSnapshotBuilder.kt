@@ -1,5 +1,7 @@
 package com.samavod.vod
 
+import java.util.PriorityQueue
+
 /**
  * Immutable projection of one indexed OpenList entry needed by Analytics.
  * It deliberately contains no Activity, database, or network dependencies.
@@ -21,21 +23,58 @@ data class AnalyticsLargestFile(
 
 /** Returns real indexed files only; folders never contribute to the largest-file ranking. */
 object AnalyticsLargestFiles {
+    // Ranking is size descending, then account label and path ascending
+    // (case-insensitive), then original input order for full ties. The heap
+    // keeps only [limit] candidates with the worst of them at its head, so a
+    // large library is neither copied into one list nor fully sorted.
+    private class Candidate(
+        val file: AnalyticsLargestFile,
+        val accountKey: String,
+        val pathKey: String,
+        val sequence: Int
+    )
+
+    private fun compareRank(a: Candidate, b: Candidate): Int {
+        if (a.file.size != b.file.size) return if (a.file.size > b.file.size) -1 else 1
+        val byAccount = a.accountKey.compareTo(b.accountKey)
+        if (byAccount != 0) return byAccount
+        val byPath = a.pathKey.compareTo(b.pathKey)
+        if (byPath != 0) return byPath
+        return a.sequence.compareTo(b.sequence)
+    }
+
     fun top(
         localItems: List<MediaItem>,
         cloudItems: List<Pair<String, AnalyticsCloudFile>>,
         limit: Int = 10
     ): List<AnalyticsLargestFile> {
         if (limit <= 0) return emptyList()
-        val local = localItems.map { AnalyticsLargestFile("Device", it.name, it.uri, it.size) }
-        val cloud = cloudItems.filterNot { it.second.isDirectory }.map { (account, item) ->
-            AnalyticsLargestFile(account, item.name, item.path, item.size)
+        // Worst candidate first, so it can be evicted in O(log limit).
+        val heap = PriorityQueue<Candidate>(limit) { a, b -> compareRank(b, a) }
+        var sequence = 0
+        fun offer(file: AnalyticsLargestFile) {
+            val candidate = Candidate(
+                file,
+                file.accountLabel.lowercase(),
+                file.path.lowercase(),
+                sequence++
+            )
+            if (heap.size < limit) {
+                heap.add(candidate)
+            } else if (compareRank(candidate, heap.peek()) < 0) {
+                heap.poll()
+                heap.add(candidate)
+            }
         }
-        return (local + cloud)
-            .sortedWith(compareByDescending<AnalyticsLargestFile> { it.size }
-                .thenBy { it.accountLabel.lowercase() }
-                .thenBy { it.path.lowercase() })
-            .take(limit)
+        for (item in localItems) {
+            offer(AnalyticsLargestFile("Device", item.name, item.uri, item.size))
+        }
+        for ((account, item) in cloudItems) {
+            if (!item.isDirectory) {
+                offer(AnalyticsLargestFile(account, item.name, item.path, item.size))
+            }
+        }
+        return heap.sortedWith { a, b -> compareRank(a, b) }.map { it.file }
     }
 }
 
@@ -62,27 +101,47 @@ object AnalyticsSnapshotBuilder {
         cloudItems: List<AnalyticsCloudFile>,
         mimeForName: (String) -> String
     ): AnalyticsCounts {
-        val cloudFiles = cloudItems.filterNot { it.isDirectory }
-        val videoCount = localItems.count { it.mime.startsWith("video/") } +
-            cloudFiles.count { mimeForName(it.name).startsWith("video/") }
-        val audioCount = localItems.count { it.mime.startsWith("audio/") } +
-            cloudFiles.count { mimeForName(it.name).startsWith("audio/") }
-        val imageCount = localItems.count { it.mime.startsWith("image/") } +
-            cloudFiles.count { mimeForName(it.name).startsWith("image/") }
-        val documentCount = localItems.count {
-            it.mime.startsWith("text/") || it.mime == "application/pdf"
-        } + cloudFiles.count {
-            val mime = mimeForName(it.name)
-            mime.startsWith("text/") || mime == "application/pdf"
+        // One pass per input. Previously the cloud list was filtered into a
+        // copy and then scanned once per category (calling mimeForName four
+        // times per cloud file) plus again for folders and total bytes.
+        var videoCount = 0
+        var audioCount = 0
+        var imageCount = 0
+        var documentCount = 0
+        var totalBytes = 0L
+
+        fun classify(mime: String) {
+            when {
+                mime.startsWith("video/") -> videoCount++
+                mime.startsWith("audio/") -> audioCount++
+                mime.startsWith("image/") -> imageCount++
+                mime.startsWith("text/") || mime == "application/pdf" -> documentCount++
+            }
         }
-        val files = localItems.size + cloudFiles.size
+
+        for (item in localItems) {
+            classify(item.mime)
+            totalBytes += item.size
+        }
+        var cloudFiles = 0
+        var folders = 0
+        for (item in cloudItems) {
+            if (item.isDirectory) {
+                folders++
+            } else {
+                cloudFiles++
+                classify(mimeForName(item.name))
+                totalBytes += item.size
+            }
+        }
+        val files = localItems.size + cloudFiles
 
         return AnalyticsCounts(
             files = files,
-            folders = cloudItems.count { it.isDirectory },
+            folders = folders,
             localFileCount = localItems.size,
             cloudEntryCount = cloudItems.size,
-            totalBytes = localItems.sumOf { it.size } + cloudFiles.sumOf { it.size },
+            totalBytes = totalBytes,
             videoCount = videoCount,
             audioCount = audioCount,
             imageCount = imageCount,
