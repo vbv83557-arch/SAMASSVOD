@@ -54,9 +54,9 @@ class ScanDbTransactionKtxSlice2GuardTest {
         for (marker in listOf(
             "fun completeRetriedTask(retryId:Long,originId:Long,total:Int){\n        val database=writableDatabase\n        database.transaction{",
             "fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{",
-            "var deleted=0;db.transaction{db.delete(\"scan_stage\"",
+            "val db=writableDatabase;val now=System.currentTimeMillis()\n        db.transaction{\n            db.delete(\"scan_stage\"",
             "fun commitRemotePathScan(",
-            "val now=System.currentTimeMillis()\n        db.transaction{\n            db.delete(\n                \"remote_inventory\",",
+            "val db=writableDatabase\n        val now=System.currentTimeMillis()\n        db.transaction{\n            val staleRowIds=mutableListOf<Long>()",
             "fun rollbackRestoredAccounts(snapshot:List<AccountRestoreState>,insertedAccountIds:Set<Long>){\n        val db=writableDatabase\n        db.transaction{",
             "fun clearRemoteIndex(account:String){\n        val db=writableDatabase\n        db.transaction{"
         )) {
@@ -86,7 +86,7 @@ class ScanDbTransactionKtxSlice2GuardTest {
             "throw IllegalStateException(\"Failed to restore local account state for",
             "throw IllegalStateException(\"Cannot delete an index while a scan is active\")",
             // Returns stay after the transaction closes, never inside it.
-            "db.delete(\"scan_stage\",\"account_url=?\",arrayOf(account))};return InventoryDiff(added,changed,deleted)}",
+            "db.delete(\"scan_stage\",\"account_url=?\",arrayOf(cleanAccount))\n        }\n        return InventoryDiff(added,changed,deleted)",
             "        }\n        return InventoryDiff(added,modified,deleted)"
         )) {
             assertTrue("behavior marker missing: $marker", db.contains(marker))
@@ -102,7 +102,7 @@ class ScanDbTransactionKtxSlice2GuardTest {
         for (marker in listOf(
             "):Long{val database=writableDatabase;return database.transaction{val now=System.currentTimeMillis();val id=database.insert(\"operation_queue\"",
             "fun replaceBackupCollections(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        db.transaction{",
-            "        }\n        return insertedAccountIds\n    }\n    fun scanTelemetry"
+            "        }\n        return insertedAccountIds\n    }\n    // Prompt 12 scan runs"
         )) {
             assertTrue("converted sensitive site missing: $marker", db.contains(marker))
         }

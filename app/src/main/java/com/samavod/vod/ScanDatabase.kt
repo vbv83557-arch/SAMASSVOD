@@ -377,15 +377,20 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         if(items.isEmpty())return
         writableDatabase.compileStatement("INSERT OR REPLACE INTO media(name,uri,size,mime,modified,hash,scanned) VALUES(?,?,?,?,?,?,?)").use{statement->
             items.forEach{item->
+                val now=System.currentTimeMillis()
+                val entry=LocalMediaPolicy.canonical(
+                    item.id,item.name,item.uri,item.size,item.mime,
+                    item.modified,item.hash,now,now
+                )?:return@forEach
                 synchronized(this){
                     statement.clearBindings()
-                    statement.bindString(1,item.name)
-                    statement.bindString(2,item.uri)
-                    statement.bindLong(3,item.size)
-                    statement.bindString(4,item.mime)
-                    statement.bindLong(5,item.modified)
-                    statement.bindString(6,item.hash)
-                    statement.bindLong(7,System.currentTimeMillis())
+                    statement.bindString(1,entry.name)
+                    statement.bindString(2,entry.uri)
+                    statement.bindLong(3,entry.size)
+                    statement.bindString(4,entry.mime)
+                    statement.bindLong(5,entry.modified)
+                    statement.bindString(6,entry.hash)
+                    statement.bindLong(7,entry.scanned)
                     try{statement.executeInsert()}catch(error:android.database.sqlite.SQLiteException){
                         throw IllegalStateException("Failed to restore or persist media row",error)
                     }
@@ -400,7 +405,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         val prefix=treeUri.trim().trimEnd('/')+"/document/"
         return writableDatabase.delete(
             "media",
-            "substr(trim(uri),1,?)=? AND MIN(MAX(COALESCE(scanned,0),0),$now)<?",
+            "substr(trim(uri),1,CAST(? AS INTEGER))=? AND MIN(MAX(COALESCE(scanned,0),0),$now)<CAST(? AS INTEGER)",
             arrayOf(
                 prefix.length.toString(),prefix,
                 scanStartedAt.coerceIn(0L,now).toString()
@@ -452,15 +457,23 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     private fun insertRestoredActivity(db:SQLiteDatabase,root:JSONObject,clearFirst:Boolean){
         if(clearFirst)db.delete("operations",null,null)
         val now=System.currentTimeMillis()
-        val seen=mutableSetOf<ActivityLogPolicy.Entry>()
+        val seen=mutableListOf<ActivityLogPolicy.Entry>()
         if(!clearFirst)db.rawQuery("SELECT action,detail,time FROM operations",null).use{while(it.moveToNext())ActivityLogPolicy.canonical(it.getString(0).orEmpty(),it.getString(1).orEmpty(),it.getLong(2),now)?.let{entry->seen+=entry}}
         val rows=root.optJSONArray("activity")?:JSONArray()
         for(i in 0 until rows.length()){
             val x=rows.optJSONObject(i)?:continue
             // A missing time stays 0 = unknown; restore used to invent
             // "now" for it, claiming the event just happened.
-            val entry=ActivityLogPolicy.canonical(x.optString("action"),x.optString("detail"),x.optLong("time",0L),now)?:continue
-            if(!seen.add(entry))continue
+            val rawTime=x.optLong("time",0L)
+            val entry=ActivityLogPolicy.canonical(x.optString("action"),x.optString("detail"),rawTime,now)?:continue
+            // A future time clamps to a different "now" on every
+            // restore, so exact-triple dedupe alone re-added the same
+            // future-dated row each time; match it by action/detail.
+            val duplicate=entry in seen||(rawTime>now&&seen.any{
+                it.action==entry.action&&it.detail==entry.detail&&it.time>0L
+            })
+            if(duplicate)continue
+            seen+=entry
             db.insertOrThrow("operations",null,ContentValues().apply{
                 put("action",entry.action);put("detail",entry.detail);put("time",entry.time)
             })
@@ -806,13 +819,13 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     // (no foreign-key cascade); they resurfaced in backups as orphans.
     // Remove both in one transaction, scoped to this rule only.
     fun removeAutomationRule(id:Long){val db=writableDatabase;db.transaction{db.delete("automation_rule_item_results","rule_id=?",arrayOf(id.toString()));db.delete("automation_rules","id=?",arrayOf(id.toString()))}}
-    private fun workflowValues(workflow:SavedWorkflow):ContentValues{
+    private fun workflowValues(workflow:SavedWorkflow,includeCreated:Boolean=true):ContentValues{
         val w=SavedWorkflowPolicy.canonical(workflow)
-        return ContentValues().apply{put("name",w.name);put("extension",w.extension);put("contains_text",w.containsText);put("rename_mode",w.renameMode);put("first_arg",w.first);put("second_arg",w.second);put("action",w.action);put("target_path",w.targetPath);put("created",System.currentTimeMillis())}
+        return ContentValues().apply{put("name",w.name);put("extension",w.extension);put("contains_text",w.containsText);put("rename_mode",w.renameMode);put("first_arg",w.first);put("second_arg",w.second);put("action",w.action);put("target_path",w.targetPath);if(includeCreated)put("created",System.currentTimeMillis())}
     }
-    fun saveWorkflow(workflow:SavedWorkflow):Long=writableDatabase.insert("batch_workflows",null,ContentValues().apply{put("name",workflow.name);put("extension",workflow.extension);put("contains_text",workflow.containsText);put("rename_mode",workflow.renameMode);put("first_arg",workflow.first);put("second_arg",workflow.second);put("action",workflow.action);put("target_path",workflow.targetPath);put("created",System.currentTimeMillis())})
-    fun updateWorkflow(workflow:SavedWorkflow){writableDatabase.update("batch_workflows",ContentValues().apply{put("name",workflow.name);put("extension",workflow.extension);put("contains_text",workflow.containsText);put("rename_mode",workflow.renameMode);put("first_arg",workflow.first);put("second_arg",workflow.second);put("action",workflow.action);put("target_path",workflow.targetPath)},"id=?",arrayOf(workflow.id.toString()))}
-    fun workflows():List<SavedWorkflow>{val out=mutableListOf<SavedWorkflow>();readableDatabase.rawQuery("SELECT id,name,extension,contains_text,rename_mode,first_arg,second_arg,action,target_path FROM batch_workflows ORDER BY name COLLATE NOCASE",null).use{while(it.moveToNext())out+=SavedWorkflow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getInt(4),it.getString(5),it.getString(6),it.getString(7),it.getString(8))};return out}
+    fun saveWorkflow(workflow:SavedWorkflow):Long=writableDatabase.insert("batch_workflows",null,workflowValues(workflow))
+    fun updateWorkflow(workflow:SavedWorkflow){writableDatabase.update("batch_workflows",workflowValues(workflow,includeCreated=false),"id=?",arrayOf(workflow.id.toString()))}
+    fun workflows():List<SavedWorkflow>{val out=mutableListOf<SavedWorkflow>();readableDatabase.rawQuery("SELECT id,name,extension,contains_text,rename_mode,first_arg,second_arg,action,target_path FROM batch_workflows ORDER BY name COLLATE NOCASE",null).use{while(it.moveToNext())out+=SavedWorkflowPolicy.canonical(SavedWorkflow(it.getLong(0),it.getString(1).orEmpty(),it.getString(2).orEmpty(),it.getString(3).orEmpty(),it.getInt(4),it.getString(5).orEmpty(),it.getString(6).orEmpty(),it.getString(7).orEmpty(),it.getString(8).orEmpty()))};return out}
     fun removeWorkflow(id:Long){writableDatabase.delete("batch_workflows","id=?",arrayOf(id.toString()))}
     // Both restore paths share this insert so blank/duplicate restored
     // workflow names get one identifiable unique name per workflow,
@@ -830,7 +843,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         put("account_url",entry.account);put("path",entry.path);put("name",entry.name)
         put("is_dir",if(entry.isDirectory)1 else 0);put("size",entry.size)
         put("modified",entry.modified);put("mime",mimeForName(entry.name))
-        put("hash",entry.hash);put("thumb",entry.thumbnail);put("scanned",scanned)
+        put("hash",entry.hash?:"");put("thumb",entry.thumbnail);put("scanned",scanned)
     }
     fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach;if(db.insertWithOnConflict("remote_inventory",null,remoteInventoryValues(entry,System.currentTimeMillis()),SQLiteDatabase.CONFLICT_REPLACE)==-1L)throw IllegalStateException("Failed to restore remote inventory row: ${entry.path}")}}}
     fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{db.delete("remote_inventory","trim(rtrim(trim(account_url),'/'))=?",arrayOf(RemoteInventoryPolicy.canonicalAccount(account)));items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach;db.insertWithOnConflict("remote_inventory",null,remoteInventoryValues(entry,System.currentTimeMillis()),SQLiteDatabase.CONFLICT_REPLACE)}}}
@@ -1569,7 +1582,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     fun hasSuccessfulIndexedScan(account:String):Boolean=scanRunsFor(account).any{it.second.isSuccessfulIndexed}
     /** Returns the finished time and item count of the last successful non-temporary index scan. */
     fun lastSuccessfulIndexedScan(account:String):Pair<Long,Int>?=scanRunsFor(account).firstOrNull{it.second.isSuccessfulIndexed}?.second?.let{it.finished to it.items}
-    fun exportSnapshot():JSONObject{val root=JSONObject().put("format","samavod-library-backup").put("version",1).put("createdAt",System.currentTimeMillis());val local=JSONArray();items().forEach{local.put(JSONObject().put("name",it.name).put("uri",it.uri).put("size",it.size).put("mime",it.mime).put("modified",it.modified).put("hash",it.hash))};root.put("localFiles",local);val accountRows=JSONArray();accounts().forEach{accountRows.put(JSONObject().put("name",it.name).put("url",it.baseUrl).put("tier",it.tier).put("protected",it.protected))};root.put("accounts",accountRows);val cloud=JSONArray();val cloudByAccount=linkedMapOf<String,LinkedHashMap<String,FileItem>>();readableDatabase.rawQuery("SELECT DISTINCT account_url FROM remote_inventory",null).use{cursor->while(cursor.moveToNext()){val storedAccount=cursor.getString(0).orEmpty();val account=RemoteInventoryPolicy.canonicalAccount(storedAccount);if(account.isBlank())continue;val byPath=cloudByAccount.getOrPut(account){linkedMapOf()};remoteInventoryStored(storedAccount).forEach{item->byPath[item.path]=item}}};cloudByAccount.forEach{(account,byPath)->val files=JSONArray();byPath.values.forEach{item->files.put(JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("hash",item.hash?:""))};cloud.put(JSONObject().put("accountUrl",account).put("files",files))};root.put("remoteInventories",cloud);val fav=JSONArray();favoriteEntries().forEach{fav.put(JSONObject().put("account",it.account).put("path",it.path).put("label",it.label).put("kind",it.kind).put("addedAt",it.addedAt))};root.put("favorites",fav);val recentRows=JSONArray();recent().forEach{(account,path,opened)->recentRows.put(JSONObject().put("account",account).put("path",path).put("opened",opened))};root.put("recent",recentRows);val recentFilesArray=JSONArray();recentFileEntries().forEach{item->recentFilesArray.put(JSONObject().put("account",item.account).put("path",item.path).put("opened",item.opened).put("label",item.label).put("kind",item.kind))};root.put("recentFiles",recentFilesArray);val commands=JSONArray();batchCommands().forEach{commands.put(JSONObject().put("name",it.name).put("mode",it.mode).put("first",it.first).put("second",it.second))};root.put("savedBatchCommands",commands);val rules=JSONArray();automationRules().forEach{rules.put(JSONObject().put("id",it.id).put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("target",it.targetPath).put("move",it.move).put("enabled",it.enabled).put("priority",it.priority).put("minSizeBytes",it.minSizeBytes).put("maxSizeBytes",it.maxSizeBytes).put("modifiedBeforeMillis",it.modifiedBeforeMillis).put("modifiedAfterMillis",it.modifiedAfterMillis).put("pathPrefix",it.pathPrefix).put("accountUrl",it.accountUrl).put("lastRunAtMillis",it.lastRunAtMillis).put("lastResult",it.lastResult))};root.put("automationRules",rules);val itemResults=JSONArray();readableDatabase.rawQuery("SELECT rule_id,operation_id,item_path,status,error,updated_at FROM automation_rule_item_results ORDER BY id",null).use{while(it.moveToNext()){itemResults.put(JSONObject().put("ruleId",it.getLong(0)).put("operationId",it.getLong(1)).put("itemPath",normalizedEntryPath(it.getString(2))).put("status",AutomationRuleRunTexts.canonicalItemStatus(it.getString(3))).put("error",AutomationRuleRunTexts.canonicalItemError(it.getString(4).orEmpty())).put("updatedAt",saneItemResultUpdatedAt(it.getLong(5))))}};root.put("automationRuleItemResults",itemResults);val workflows=JSONArray();workflows().forEach{workflows.put(JSONObject().put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("renameMode",it.renameMode).put("first",it.first).put("second",it.second).put("action",it.action).put("target",it.targetPath))};root.put("batchWorkflows",workflows);root.put("activity",activitySnapshot());return root}
+    fun exportSnapshot():JSONObject{val root=JSONObject().put("format","samavod-library-backup").put("version",1).put("createdAt",System.currentTimeMillis());val local=JSONArray();items().forEach{local.put(JSONObject().put("name",it.name).put("uri",it.uri).put("size",it.size).put("mime",it.mime).put("modified",it.modified).put("hash",it.hash))};root.put("localFiles",local);val accountRows=JSONArray();accounts().forEach{accountRows.put(JSONObject().put("name",it.name).put("url",it.baseUrl).put("tier",it.tier).put("protected",it.protected))};root.put("accounts",accountRows);val cloud=JSONArray();val cloudByAccount=linkedMapOf<String,LinkedHashMap<String,FileItem>>();readableDatabase.rawQuery("SELECT DISTINCT account_url FROM remote_inventory",null).use{cursor->while(cursor.moveToNext()){val storedAccount=cursor.getString(0).orEmpty();val account=RemoteInventoryPolicy.canonicalAccount(storedAccount);if(account.isBlank())continue;val byPath=cloudByAccount.getOrPut(account){linkedMapOf()};remoteInventoryStored(storedAccount).forEach{item->byPath[item.path]=item}}};cloudByAccount.toSortedMap().forEach{(account,byPath)->val files=JSONArray();byPath.values.sortedBy{it.path}.forEach{item->files.put(JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("hash",item.hash?:""))};cloud.put(JSONObject().put("accountUrl",account).put("files",files))};root.put("remoteInventories",cloud);val fav=JSONArray();favoriteEntries().forEach{fav.put(JSONObject().put("account",it.account).put("path",it.path).put("label",it.label).put("kind",it.kind).put("addedAt",it.addedAt))};root.put("favorites",fav);val recentRows=JSONArray();recent().forEach{(account,path,opened)->recentRows.put(JSONObject().put("account",account).put("path",path).put("opened",opened))};root.put("recent",recentRows);val recentFilesArray=JSONArray();recentFileEntries().forEach{item->recentFilesArray.put(JSONObject().put("account",item.account).put("path",item.path).put("opened",item.opened).put("label",item.label).put("kind",item.kind))};root.put("recentFiles",recentFilesArray);val commands=JSONArray();batchCommands().forEach{commands.put(JSONObject().put("name",it.name).put("mode",it.mode).put("first",it.first).put("second",it.second))};root.put("savedBatchCommands",commands);val rules=JSONArray();automationRules().forEach{rules.put(JSONObject().put("id",it.id).put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("target",it.targetPath).put("move",it.move).put("enabled",it.enabled).put("priority",it.priority).put("minSizeBytes",it.minSizeBytes).put("maxSizeBytes",it.maxSizeBytes).put("modifiedBeforeMillis",it.modifiedBeforeMillis).put("modifiedAfterMillis",it.modifiedAfterMillis).put("pathPrefix",it.pathPrefix).put("accountUrl",it.accountUrl).put("lastRunAtMillis",it.lastRunAtMillis).put("lastResult",it.lastResult))};root.put("automationRules",rules);val itemResults=JSONArray();readableDatabase.rawQuery("SELECT rule_id,operation_id,item_path,status,error,updated_at FROM automation_rule_item_results ORDER BY id",null).use{while(it.moveToNext()){itemResults.put(JSONObject().put("ruleId",it.getLong(0)).put("operationId",it.getLong(1)).put("itemPath",normalizedEntryPath(it.getString(2))).put("status",AutomationRuleRunTexts.canonicalItemStatus(it.getString(3))).put("error",AutomationRuleRunTexts.canonicalItemError(it.getString(4).orEmpty())).put("updatedAt",saneItemResultUpdatedAt(it.getLong(5))))}};root.put("automationRuleItemResults",itemResults);val workflows=JSONArray();workflows().forEach{workflows.put(JSONObject().put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("renameMode",it.renameMode).put("first",it.first).put("second",it.second).put("action",it.action).put("target",it.targetPath))};root.put("batchWorkflows",workflows);root.put("activity",activitySnapshot());return root}
     /** Exact replacement for selected non-secret data groups, wrapped in one SQLite transaction. */
     fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{
         val db=writableDatabase
@@ -1603,20 +1616,20 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
                 db.compileStatement("INSERT OR REPLACE INTO media(name,uri,size,mime,modified,hash,scanned) VALUES(?,?,?,?,?,?,?)").use{statement->
                     for(i in 0 until rows.length()){
                         val item=rows.optJSONObject(i)?:continue
-                        val uri=item.optString("uri")
-                        if(uri.isBlank()||uri=="null")continue
-                        val name=item.optString("name")
-                        val size=item.optLong("size")
-                        val mime=item.optString("mime","application/octet-stream")
-                        val modified=item.optLong("modified")
-                        val hash=item.optString("hash")
                         val scannedAt=System.currentTimeMillis()
+                        val entry=LocalMediaPolicy.canonical(
+                            0L,item.optString("name"),item.optString("uri"),
+                            item.optLong("size"),
+                            item.optString("mime","application/octet-stream"),
+                            item.optLong("modified"),item.optString("hash"),
+                            scannedAt,scannedAt
+                        )?:continue
                         synchronized(this){
                             statement.clearBindings()
-                            statement.bindString(1,name);statement.bindString(2,uri)
-                            statement.bindLong(3,size);statement.bindString(4,mime)
-                            statement.bindLong(5,modified);statement.bindString(6,hash)
-                            statement.bindLong(7,scannedAt)
+                            statement.bindString(1,entry.name);statement.bindString(2,entry.uri)
+                            statement.bindLong(3,entry.size);statement.bindString(4,entry.mime)
+                            statement.bindLong(5,entry.modified);statement.bindString(6,entry.hash)
+                            statement.bindLong(7,entry.scanned)
                             try{statement.executeInsert()}catch(e:SQLiteException){throw IllegalStateException("Failed to restore or persist media row")}
                         }
                     }
@@ -1652,7 +1665,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         accounts().firstOrNull{it.baseUrl==SourceAccountPolicy.canonicalUrl(url)}
     fun removeAll(uris:List<String>){
         if(uris.isEmpty())return
-        writableDatabase.compileStatement("DELETE FROM media WHERE uri=?").use{statement->
+        writableDatabase.compileStatement("DELETE FROM media WHERE trim(uri)=?").use{statement->
             uris.forEach{uri->
                 statement.clearBindings()
                 statement.bindString(1,LocalMediaPolicy.canonicalUri(uri))

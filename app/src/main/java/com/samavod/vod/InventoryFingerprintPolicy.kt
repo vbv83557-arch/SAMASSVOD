@@ -74,7 +74,8 @@ internal object InventoryFingerprintPolicy {
         val kindAlgorithm = if (isFolder) FOLDER_ALGORITHM else ITEM_ALGORITHM
         return when {
             clean.isBlank() -> kindAlgorithm
-            clean == ITEM_ALGORITHM || clean == FOLDER_ALGORITHM -> kindAlgorithm
+            clean.equals(ITEM_ALGORITHM, ignoreCase = true) ||
+                clean.equals(FOLDER_ALGORITHM, ignoreCase = true) -> kindAlgorithm
             else -> algorithm.trim()
         }
     }

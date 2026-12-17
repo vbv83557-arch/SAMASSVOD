@@ -78,7 +78,7 @@ class RestoreScanActivityCompiledInsertTest {
             rows(db, "SELECT account_url,path,fingerprint,algorithm,created FROM inventory_fingerprints")
         )
         assertEquals(
-            listOf(listOf("https://a.example", "Full", "10", "20", "3", "Completed", "", "1", "2", "0")),
+            listOf(listOf("https://a.example", "FULL", "10", "20", "3", "Completed", "", "1", "2", "0")),
             rows(
                 db,
                 "SELECT account_url,mode,started,finished,item_count,status,error," +

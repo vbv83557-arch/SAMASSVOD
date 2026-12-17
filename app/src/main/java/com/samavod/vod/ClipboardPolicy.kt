@@ -73,8 +73,10 @@ internal object ClipboardPolicy {
 
     /** Same path identity as ScanDatabase.normalizedEntryPath. */
     fun normalizePath(path: String): String {
-        val trimmed = path.trim()
-        if (trimmed.isBlank()) return trimmed
+        if (path.isBlank()) return ""
+        // Only leading padding is outer padding; a trailing space can
+        // be part of the last segment's real folder name.
+        val trimmed = path.trimStart()
         val segments = trimmed.split('/').filter { it.isNotEmpty() && it != "." }
         return when {
             segments.isEmpty() -> if (trimmed.startsWith('/')) "/" else trimmed

@@ -17,7 +17,7 @@ class FileClipboard(private val db:ScanDatabase){
         // account for the same-folder / inside-itself guards.
         val sameAccount=AccountTokenKey.normalize(snapshot.sourceAccount)==AccountTokenKey.normalize(targetAccount)
         if(sameAccount&&normalized==ClipboardPolicy.normalizePath(snapshot.sourcePath).ifBlank{"/"})return if(arabic)"المصدر والوجهة هما المجلد نفسه؛ اختر مجلدًا آخر." else "Source and destination are the same folder"
-        if(sameAccount){snapshot.items.firstOrNull{it.isDir&& (normalized==ClipboardPolicy.normalizePath(it.path)||normalized.startsWith(ClipboardPolicy.normalizePath(it.path)+"/"))}?.let{return if(arabic)"لا يمكن لصق مجلد داخل نفسه؛ اختر وجهة خارج هذا المجلد." else "A folder cannot be pasted inside itself"}}
+        if(sameAccount){snapshot.items.firstOrNull{it.isDir&& run{val itemPath=ClipboardPolicy.normalizePath(it.path);val prefix=if(itemPath=="/")"/" else itemPath+"/";normalized==itemPath||normalized.startsWith(prefix)}}?.let{return if(arabic)"لا يمكن لصق مجلد داخل نفسه؛ اختر وجهة خارج هذا المجلد." else "A folder cannot be pasted inside itself"}}
         return null
     }
     }
