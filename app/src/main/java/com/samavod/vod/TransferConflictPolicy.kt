@@ -65,7 +65,14 @@ internal object TransferRenamePlanner {
     fun suggestAvailableName(currentName: String, taken: Set<String>): String {
         val trimmed = currentName.trim()
         require(RemoteRenamePolicy.isSafeSegment(trimmed)) { "Unsafe name" }
-        val takenLower = taken.map { it.lowercase() }.toSet()
+        return suggestWithTakenLower(trimmed, taken.mapTo(HashSet()) { it.lowercase() })
+    }
+
+    // [takenLower] must already hold every taken name lowercased. Batch
+    // planning maintains that set incrementally instead of lowercasing the
+    // whole destination folder again for every name in the batch, which
+    // made planning quadratic in (batch size x destination size).
+    private fun suggestWithTakenLower(trimmed: String, takenLower: Set<String>): String {
         if (trimmed.lowercase() !in takenLower) return trimmed
         val dot = trimmed.lastIndexOf('.')
         val base: String
@@ -82,11 +89,17 @@ internal object TransferRenamePlanner {
 
     /** Plan unique target names for a batch, reserving each planned name. */
     fun planBatchNames(names: List<String>, destinationNames: Set<String>): List<String> {
-        val taken = destinationNames.toMutableSet()
-        return names.map { name ->
-            val planned = suggestAvailableName(name, taken)
-            taken += planned
-            planned
+        // Same taken set the old loop rebuilt (and lowercased) per name:
+        // destination names plus each planned name, compared lowercased.
+        val takenLower = destinationNames.mapTo(HashSet()) { it.lowercase() }
+        val plannedNames = ArrayList<String>(names.size)
+        for (name in names) {
+            val trimmed = name.trim()
+            require(RemoteRenamePolicy.isSafeSegment(trimmed)) { "Unsafe name" }
+            val planned = suggestWithTakenLower(trimmed, takenLower)
+            takenLower += planned.lowercase()
+            plannedNames += planned
         }
+        return plannedNames
     }
 }

@@ -18,15 +18,31 @@ class DuplicateCleanupEngine(
 
     fun groups() = groupsProvider()
 
-    fun reclaimable(group: List<MediaItem>): Long {
-        val distinct = group.distinctBy { it.uri }
-        val survivor = distinct.maxWithOrNull(compareBy<MediaItem> { it.modified }.thenBy { it.uri })?.uri
-        return distinct.filterNot { it.uri == survivor }.sumOf { it.size }
+    // One pass over the group (first copy of a URI wins, as distinctBy did)
+    // tracks the survivor — newest modified, URI breaking ties, exactly the
+    // old comparator — and the distinct size total, instead of building the
+    // distinct list, allocating a comparator and rescanning to sum.
+    private fun survivorAndDistinctSize(group: List<MediaItem>): Pair<MediaItem?, Long> {
+        val seen = HashSet<String>()
+        var survivor: MediaItem? = null
+        var total = 0L
+        for (item in group) {
+            if (!seen.add(item.uri)) continue
+            total += item.size
+            val current = survivor
+            if (current == null || item.modified > current.modified ||
+                (item.modified == current.modified && item.uri > current.uri)
+            ) survivor = item
+        }
+        return survivor to total
     }
 
-    fun keepNewest(group: List<MediaItem>) =
-        group.distinctBy { it.uri }
-            .maxWithOrNull(compareBy<MediaItem> { it.modified }.thenBy { it.uri })?.uri
+    fun reclaimable(group: List<MediaItem>): Long {
+        val (survivor, total) = survivorAndDistinctSize(group)
+        return if (survivor == null) 0L else total - survivor.size
+    }
+
+    fun keepNewest(group: List<MediaItem>) = survivorAndDistinctSize(group).first?.uri
 
     internal fun previewDuplicates(uris: Set<String>): LocalDuplicateCleanupPlan =
         DuplicateCleanupPolicy.plan(groupsProvider(), uris)
@@ -42,28 +58,58 @@ class DuplicateCleanupEngine(
         val skipped = linkedSetOf<String>()
         val retained = linkedSetOf<String>()
 
-        val verifiedGroups = groupsProvider()
-            .map { group -> group.filter(existsItem).distinctBy { it.uri } }
-            .filter { it.isNotEmpty() }
-        val multiCopyGroups = verifiedGroups.filter { it.size > 1 }
-        val singleCopyGroups = verifiedGroups.filter { it.size == 1 }
-        val singleCopyUris = singleCopyGroups.flatten().mapTo(linkedSetOf()) { it.uri }
-        val multiCopyUris = multiCopyGroups.flatten().mapTo(linkedSetOf()) { it.uri }
+        // existsItem is still consulted for every provided copy in the same
+        // order as before; only the pure collection passes are fused: one
+        // walk partitions verified groups and collects both URI sets instead
+        // of filter/flatten/map rescans of the whole verified inventory.
+        val multiCopyGroups = ArrayList<List<MediaItem>>()
+        val singleCopyItems = ArrayList<MediaItem>()
+        val singleCopyUris = linkedSetOf<String>()
+        val multiCopyUris = linkedSetOf<String>()
+        for (group in groupsProvider()) {
+            val verified = group.filter(existsItem).distinctBy { it.uri }
+            when {
+                verified.size > 1 -> {
+                    multiCopyGroups += verified
+                    for (item in verified) multiCopyUris += item.uri
+                }
+                verified.size == 1 -> {
+                    singleCopyItems += verified[0]
+                    singleCopyUris += verified[0].uri
+                }
+            }
+        }
         val plan = DuplicateCleanupPolicy.plan(multiCopyGroups, uris)
 
-        singleCopyGroups.flatten().filter { it.uri in uris }.forEach { item ->
-            if (existsItem(item)) retained += item.uri else skipped += item.uri
+        for (item in singleCopyItems) {
+            if (item.uri in uris) {
+                if (existsItem(item)) retained += item.uri else skipped += item.uri
+            }
         }
         skipped += uris - multiCopyUris - singleCopyUris
 
         multiCopyGroups.forEach { initialGroup ->
-            val initialUris = initialGroup.mapTo(linkedSetOf()) { it.uri }
-            val selected = initialGroup.filter { it.uri in uris }
-            if (selected.isEmpty()) return@forEach
+            val initialUris = linkedSetOf<String>()
+            val deleteQueue = ArrayList<MediaItem>()
+            var anySelected = false
+            for (item in initialGroup) {
+                initialUris += item.uri
+                if (item.uri in uris) {
+                    anySelected = true
+                    if (item.uri in plan.deletableUris) deleteQueue += item
+                }
+            }
+            if (!anySelected) return@forEach
 
-            val deleteQueue = selected.filter { it.uri in plan.deletableUris }.toMutableList()
-            while (deleteQueue.isNotEmpty()) {
-                val candidate = deleteQueue.removeAt(0)
+            // Index pointer plus a suppressed set replaces removeAt(0) and
+            // removeAll(survivor): a queued copy of a survivor is skipped
+            // silently when reached, with no exists/delete calls, exactly
+            // as removing it from the queue behaved.
+            val suppressedUris = HashSet<String>()
+            var queueIndex = 0
+            while (queueIndex < deleteQueue.size) {
+                val candidate = deleteQueue[queueIndex++]
+                if (candidate.uri in suppressedUris) continue
                 val currentCandidate = itemsProvider().firstOrNull { it.uri == candidate.uri }
                 if (currentCandidate == null || !existsItem(currentCandidate)) {
                     skipped += candidate.uri
@@ -73,8 +119,14 @@ class DuplicateCleanupEngine(
                 // Refresh the database duplicate group so a stale hash/group membership cannot
                 // authorize deletion. SAF queries are limited to the candidate and one survivor.
                 val currentGroup = groupsProvider().firstOrNull { group ->
-                    group.any { it.uri == candidate.uri } &&
-                        group.any { it.uri in initialUris && it.uri != candidate.uri }
+                    var hasCandidate = false
+                    var hasOtherInitial = false
+                    for (item in group) {
+                        if (item.uri == candidate.uri) hasCandidate = true
+                        else if (item.uri in initialUris) hasOtherInitial = true
+                        if (hasCandidate && hasOtherInitial) break
+                    }
+                    hasCandidate && hasOtherInitial
                 }
                 if (currentGroup == null) {
                     skipped += candidate.uri
@@ -92,16 +144,19 @@ class DuplicateCleanupEngine(
                     continue
                 }
 
-                deleteQueue.removeAll { it.uri == survivor.uri }
+                suppressedUris += survivor.uri
                 if (deleteItem(currentCandidate)) deleted += candidate.uri else failed += candidate.uri
             }
 
             // Report only policy-retained copies that still exist after all attempts.
             // A candidate whose deletion failed is reported in failedUris, not also retainedUris.
             // A planned survivor that disappears concurrently must never be reported as retained.
-            val remainingUris = itemsProvider()
-                .filter { it.uri in initialUris && it.uri !in failed && it.uri !in skipped && it.uri !in deleted && existsItem(it) }
-                .mapTo(linkedSetOf()) { it.uri }
+            val remainingUris = linkedSetOf<String>()
+            for (item in itemsProvider()) {
+                if (item.uri in initialUris && item.uri !in failed &&
+                    item.uri !in skipped && item.uri !in deleted && existsItem(item)
+                ) remainingUris += item.uri
+            }
             retained.removeAll(initialUris)
             retained += remainingUris
             skipped += plan.retainedUris.intersect(initialUris) - remainingUris
@@ -114,15 +169,28 @@ class DuplicateCleanupEngine(
     fun remove(uris: Set<String>): Int {
         val safe = DuplicateCleanupPolicy.safeSelection(groupsProvider(), uris)
         var count = 0
-        itemsProvider().filter { it.uri in safe }.forEach { if (deleteItem(it)) count++ }
+        for (item in itemsProvider()) {
+            if (item.uri in safe && deleteItem(item)) count++
+        }
         return count
     }
 
     /** Unknown or tied modification times are not enough evidence to auto-select an "older" copy. */
     fun autoSelect(group: List<MediaItem>): Set<String> {
-        val distinct = group.distinctBy { it.uri }
-        if (distinct.size < 2 || distinct.any { it.modified <= 0L }) return emptySet()
-        val newestModified = distinct.maxOf { it.modified }
-        return distinct.filter { it.modified < newestModified }.mapTo(linkedSetOf()) { it.uri }
+        val seen = HashSet<String>()
+        val distinct = ArrayList<MediaItem>()
+        var newestModified = Long.MIN_VALUE
+        for (item in group) {
+            if (!seen.add(item.uri)) continue
+            if (item.modified <= 0L) return emptySet()
+            distinct += item
+            if (item.modified > newestModified) newestModified = item.modified
+        }
+        if (distinct.size < 2) return emptySet()
+        val selected = linkedSetOf<String>()
+        for (item in distinct) {
+            if (item.modified < newestModified) selected += item.uri
+        }
+        return selected
     }
 }

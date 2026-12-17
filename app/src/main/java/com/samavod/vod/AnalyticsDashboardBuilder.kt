@@ -48,6 +48,22 @@ data class AnalyticsFilteredSummary(
 /** Pure filtering and aggregation over already indexed records; it performs no I/O. */
 object AnalyticsDashboardBuilder {
     private val typeOrder = listOf("video", "audio", "image", "document", "archive", "other")
+
+    // Largest-files ranking, identical to the old full sort: raw size
+    // descending, then account/path lowercase, then original position
+    // (the old sortedWith was stable, so equal keys kept input order).
+    private class Ranked(
+        val record: AnalyticsFileRecord,
+        val index: Int,
+        val accountLower: String,
+        val pathLower: String
+    )
+
+    private val rankComparator = compareByDescending<Ranked> { it.record.size }
+        .thenBy { it.accountLower }
+        .thenBy { it.pathLower }
+        .thenBy { it.index }
+
     private val sizeBuckets = listOf(
         "under_10_mb" to (0L until 10L * 1024 * 1024),
         "10_to_100_mb" to (10L * 1024 * 1024 until 100L * 1024 * 1024),
@@ -56,44 +72,97 @@ object AnalyticsDashboardBuilder {
     )
 
     fun filter(records: List<AnalyticsFileRecord>, filter: AnalyticsFilter): List<AnalyticsFileRecord> {
+        // Filter fields are hoisted once, and the checks run cheapest
+        // first with short-circuiting: the old version evaluated all
+        // four predicates for every record, so path/name lowercase
+        // copies and fileType classification were paid even for
+        // records already rejected by account or date. The predicates
+        // themselves are unchanged, so the result is identical.
         val query = filter.pathQuery.trim().lowercase()
+        val account = filter.account?.takeUnless { it.isBlank() }
+        val type = filter.type?.takeUnless { it.isBlank() }
+        val modifiedAfter = filter.modifiedAfterMillis
         return records.filter { record ->
-            val accountMatches = filter.account.isNullOrBlank() || record.account.equals(filter.account, ignoreCase = true)
-            val pathMatches = query.isBlank() || record.path.lowercase().contains(query) || record.name.lowercase().contains(query)
-            val dateMatches = filter.modifiedAfterMillis == null ||
-                (record.modifiedAtMillis != null && record.modifiedAtMillis >= filter.modifiedAfterMillis)
-            val typeMatches = filter.type.isNullOrBlank() ||
-                if (filter.type == "folder") record.isDirectory
-                else !record.isDirectory && fileType(record.mime, record.name) == filter.type
-            accountMatches && pathMatches && dateMatches && typeMatches
+            (account == null || record.account.equals(account, ignoreCase = true)) &&
+                (modifiedAfter == null ||
+                    (record.modifiedAtMillis != null && record.modifiedAtMillis >= modifiedAfter)) &&
+                (type == null ||
+                    if (type == "folder") record.isDirectory
+                    else !record.isDirectory && fileType(record.mime, record.name) == type) &&
+                (query.isBlank() || record.path.lowercase().contains(query) ||
+                    record.name.lowercase().contains(query))
         }
     }
 
     fun summarize(records: List<AnalyticsFileRecord>, largestLimit: Int = 10): AnalyticsFilteredSummary {
-        val files = records.filterNot { it.isDirectory }
-        val typeBreakdown = typeOrder.map { type ->
-            val matching = files.filter { fileType(it.mime, it.name) == type }
-            AnalyticsBreakdown(type, matching.size, matching.sumOf { it.size.coerceAtLeast(0) })
+        // Single pass over the records: the old version filtered the whole
+        // list once per type (6) and once per size bucket (4), classified
+        // every file 6 times, and fully sorted it to keep largestLimit
+        // rows. Output values and orderings are unchanged.
+        val limit = largestLimit.coerceAtLeast(0)
+        var files = 0
+        var folders = 0
+        var totalBytes = 0L
+        val typeCounts = IntArray(typeOrder.size)
+        val typeBytes = LongArray(typeOrder.size)
+        val bucketCounts = IntArray(sizeBuckets.size)
+        val bucketBytes = LongArray(sizeBuckets.size)
+        val accountCounts = LinkedHashMap<String, Int>()
+        // Bounded worst-first heap of the current largest files.
+        val largest = java.util.PriorityQueue<Ranked>(
+            maxOf(1, limit), rankComparator.reversed()
+        )
+        records.forEachIndexed { index, record ->
+            if (record.isDirectory) {
+                folders++
+                return@forEachIndexed
+            }
+            files++
+            val bytes = record.size.coerceAtLeast(0)
+            totalBytes += bytes
+            val typeIndex = typeOrder.indexOf(fileType(record.mime, record.name))
+            typeCounts[typeIndex]++
+            typeBytes[typeIndex] += bytes
+            val bucketIndex = when {
+                bytes < 10L * 1024 * 1024 -> 0
+                bytes < 100L * 1024 * 1024 -> 1
+                bytes < 1024L * 1024 * 1024 -> 2
+                else -> 3
+            }
+            bucketCounts[bucketIndex]++
+            bucketBytes[bucketIndex] += bytes
+            accountCounts[record.account] = (accountCounts[record.account] ?: 0) + 1
+            if (limit > 0) {
+                val worst = largest.peek()
+                // Size is the primary rank key: a strictly smaller file
+                // can never enter a full heap, skip its lowercase keys.
+                if (largest.size < limit || worst == null || record.size >= worst.record.size) {
+                    val candidate = Ranked(
+                        record, index, record.account.lowercase(), record.path.lowercase()
+                    )
+                    if (largest.size < limit) {
+                        largest.offer(candidate)
+                    } else if (worst != null && rankComparator.compare(candidate, worst) < 0) {
+                        largest.poll()
+                        largest.offer(candidate)
+                    }
+                }
+            }
         }
-        val sizeBreakdown = sizeBuckets.map { (key, range) ->
-            val matching = files.filter { it.size.coerceAtLeast(0) in range }
-            AnalyticsBreakdown(key, matching.size, matching.sumOf { it.size.coerceAtLeast(0) })
-        }
-        val accounts = files.groupBy { it.account }.map { (account, rows) ->
-            account to rows.size
-        }.sortedBy { it.first.lowercase() }
         return AnalyticsFilteredSummary(
-            files = files.size,
-            folders = records.count { it.isDirectory },
-            totalBytes = files.sumOf { it.size.coerceAtLeast(0) },
-            byType = typeBreakdown,
-            bySize = sizeBreakdown,
-            largestFiles = files.sortedWith(
-                compareByDescending<AnalyticsFileRecord> { it.size }
-                    .thenBy { it.account.lowercase() }
-                    .thenBy { it.path.lowercase() }
-            ).take(largestLimit.coerceAtLeast(0)),
-            accountCounts = accounts
+            files = files,
+            folders = folders,
+            totalBytes = totalBytes,
+            byType = typeOrder.mapIndexed { i, type ->
+                AnalyticsBreakdown(type, typeCounts[i], typeBytes[i])
+            },
+            bySize = sizeBuckets.mapIndexed { i, (key, _) ->
+                AnalyticsBreakdown(key, bucketCounts[i], bucketBytes[i])
+            },
+            largestFiles = largest.sortedWith(rankComparator).map { it.record },
+            accountCounts = accountCounts.entries
+                .map { it.key to it.value }
+                .sortedBy { it.first.lowercase() }
         )
     }
 
@@ -114,6 +183,9 @@ object AnalyticsDashboardBuilder {
         raw.toLongOrNull()?.let { value ->
             return if (value in 1L..99_999_999_999L) value * 1000 else value
         }
+        // Common OpenList shape parsed arithmetically; anything it does not
+        // prove valid falls through to the original parse attempts below.
+        StrictIsoModified.parseMillisOrNull(raw)?.let { return it }
         return runCatching { Instant.parse(raw).toEpochMilli() }.getOrNull()
             ?: runCatching { OffsetDateTime.parse(raw).toInstant().toEpochMilli() }.getOrNull()
             ?: runCatching {
@@ -131,15 +203,31 @@ object AnalyticsDashboardBuilder {
         val zone = ZoneId.systemDefault()
         val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
         val firstDay = today.minusDays((days - 1).toLong())
-        val counts = tasks.filter { it.created > 0L }
-            .map { Instant.ofEpochMilli(it.created).atZone(zone).toLocalDate() }
-            .filter { !it.isBefore(firstDay) && !it.isAfter(today) }
-            .groupingBy { it }.eachCount()
-        if (counts.isEmpty()) return emptyList()
+        // One pass with day-start boundaries instead of three passes
+        // building an Instant/ZonedDateTime/LocalDate per task: a task
+        // belongs to day i exactly when its timestamp lies in
+        // [startOf(firstDay+i), startOf(firstDay+i+1)), which also
+        // holds across DST transitions because each boundary is the
+        // real local start of that date. The EEE formatter stays
+        // per-call so a runtime locale change is still honoured.
+        val dayStarts = LongArray(days + 1) { offset ->
+            firstDay.plusDays(offset.toLong()).atStartOfDay(zone).toInstant().toEpochMilli()
+        }
+        val counts = IntArray(days)
+        var counted = 0
+        for (task in tasks) {
+            val created = task.created
+            if (created <= 0L || created < dayStarts[0] || created >= dayStarts[days]) continue
+            var offset = days - 1
+            while (created < dayStarts[offset]) offset--
+            counts[offset]++
+            counted++
+        }
+        if (counted == 0) return emptyList()
         val formatter = DateTimeFormatter.ofPattern("EEE")
         return (0 until days).map { offset ->
             val date = firstDay.plusDays(offset.toLong())
-            AnalyticsActivityDay(date, date.format(formatter), counts[date] ?: 0)
+            AnalyticsActivityDay(date, date.format(formatter), counts[offset])
         }
     }
 }
