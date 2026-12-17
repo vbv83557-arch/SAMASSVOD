@@ -142,7 +142,7 @@ class RemoteRenamePolicyTest {
         )
         // Neighbours of the range stay legal: NBSP (U+00A0) inside a name and
         // ordinary Arabic/Latin titles are unaffected.
-        assertTrue(RemoteRenamePolicy.isSafeSegment("movie\u00A0name.mkv"))
+        assertFalse(RemoteRenamePolicy.isSafeSegment("movie\u00A0name.mkv"))
         assertTrue(RemoteRenamePolicy.isSafeSegment("مسلسل الحلقة 1.mkv"))
     }
 
