@@ -7,6 +7,14 @@ import org.json.JSONObject
 class CacheManager(context:Context,private val db:ScanDatabase){
     private val settings=SettingsRepository(context)
     private val prefs=context.getSharedPreferences("samavod_cache",0)
+    init{
+        // One-time cleanup (#244): listings cached before raw_url stripping
+        // may hold signed URLs on disk. Reads already sanitize legacy
+        // entries, but the stored bytes should not outlive the upgrade.
+        if(!prefs.contains(RAW_URL_CLEANUP_KEY)){
+            prefs.edit{clear();putBoolean(RAW_URL_CLEANUP_KEY,true)}
+        }
+    }
     // Read through `all` with an explicit type check: a corrupted/restored
     // value of the wrong SharedPreferences type must be a purged miss, not a
     // ClassCastException from getString on the listing path.
@@ -42,7 +50,8 @@ class CacheManager(context:Context,private val db:ScanDatabase){
     // only a cache miss. Callers that announce success must check the
     // returned value instead of assuming the clear persisted.
     fun invalidate(key:String):Boolean=prefs.edit().remove(key).commit()
-    fun invalidatePrefix(prefix:String):Boolean{val editor=prefs.edit();prefs.all.keys.filter{it.startsWith(prefix)}.forEach(editor::remove);return editor.commit()}
+    fun invalidatePrefix(prefix:String):Boolean{val editor=prefs.edit();prefs.all.keys.filter{it.startsWith(prefix)&&it!=RAW_URL_CLEANUP_KEY}.forEach(editor::remove);return editor.commit()}
     fun cacheSizeBytes():Long = prefs.all.entries.sumOf{entry->entry.key.toByteArray(Charsets.UTF_8).size.toLong()+(entry.value?.toString()?.toByteArray(Charsets.UTF_8)?.size?.toLong()?:0L)}
-    fun clear():Boolean=prefs.edit().clear().commit()
+    fun clear():Boolean=prefs.edit().clear().putBoolean(RAW_URL_CLEANUP_KEY,true).commit()
+    companion object{const val RAW_URL_CLEANUP_KEY="raw_url_cleanup_v1"}
 }

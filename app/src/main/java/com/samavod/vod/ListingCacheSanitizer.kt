@@ -17,15 +17,21 @@ internal object ListingCacheSanitizer {
 
     fun sanitize(raw: String): String? {
         val root = runCatching { JSONObject(raw) }.getOrNull() ?: return null
-        val data = root.optJSONObject("data") ?: return null
-        sensitiveKeys.forEach { data.remove(it) }
-        val content = data.optJSONArray("content")
-        if (content != null) {
-            for (i in 0 until content.length()) {
-                val entry = content.optJSONObject(i) ?: continue
-                sensitiveKeys.forEach { entry.remove(it) }
-            }
-        }
+        root.optJSONObject("data") ?: return null
+        strip(root)
         return root.toString()
+    }
+
+    // Any depth (#244): a raw_url nested below content entries is still a
+    // signed link and must not reach disk.
+    private fun strip(node: Any?) {
+        when (node) {
+            is JSONObject -> {
+                sensitiveKeys.forEach { node.remove(it) }
+                val keys = node.keys()
+                while (keys.hasNext()) strip(node.opt(keys.next()))
+            }
+            is org.json.JSONArray -> for (i in 0 until node.length()) strip(node.opt(i))
+        }
     }
 }
