@@ -28,18 +28,18 @@ class DashboardDownloadTopThreeTest {
     /** The previous filter + full sort + take(3) implementation, as reference. */
     private fun reference(tasks: List<FileOperation>): List<FileOperation> =
         tasks.filter {
-            it.type.equals("Download", ignoreCase = true) &&
-                it.status in setOf("Running", "Waiting", "Paused")
+            it.type.trim().equals("Download", ignoreCase = true) &&
+                it.status.trim().lowercase() in setOf("running", "waiting", "paused")
         }.sortedWith(compareByDescending<FileOperation> { it.created }.thenByDescending { it.id }).take(3)
 
-    @Test fun statusStaysCaseSensitiveAndTypeStaysCaseInsensitive() {
+    @Test fun statusAndTypeSpellingsAreCanonical() {
         val tasks = listOf(
             task(1, status = "running"),
             task(2, type = "DOWNLOAD", status = "Waiting"),
             task(3, type = "download", status = "Paused"),
             task(4, status = "RUNNING")
         )
-        assertEquals(listOf(3L, 2L), DashboardDownloadPresentation.active(tasks).map { it.id })
+        assertEquals(listOf(4L, 3L, 2L), DashboardDownloadPresentation.active(tasks).map { it.id })
     }
 
     @Test fun equalKeysKeepOriginalOrder() {

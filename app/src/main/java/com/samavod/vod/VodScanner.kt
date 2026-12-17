@@ -89,7 +89,8 @@ object VodScanner{
             val expectedCount=maxFinal?:maxEpisode
             expected[season]=expectedCount
             missing[season]=(1..expectedCount).filter{it !in found}
-            dup[season]=byEpisode.values.filter{it.size>1}.flatten()
+            val duplicates=byEpisode.values.filter{it.size>1}.flatten()
+            if(duplicates.isNotEmpty())dup[season]=duplicates
         }
         return SeriesReport(title,seasons,unseasoned,expected,missing,dup)
     }

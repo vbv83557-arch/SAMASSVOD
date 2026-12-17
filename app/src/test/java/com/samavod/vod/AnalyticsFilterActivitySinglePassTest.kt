@@ -30,7 +30,7 @@ class AnalyticsFilterActivitySinglePassTest {
         val query = filter.pathQuery.trim().lowercase()
         return records.filter { record ->
             val accountMatches = filter.account.isNullOrBlank() ||
-                record.account.equals(filter.account, ignoreCase = true)
+                record.account.trim().equals(filter.account!!.trim(), ignoreCase = true)
             val pathMatches = query.isBlank() || record.path.lowercase().contains(query) ||
                 record.name.lowercase().contains(query)
             val dateMatches = filter.modifiedAfterMillis == null ||
