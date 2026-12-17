@@ -9,6 +9,7 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.view.inputmethod.EditorInfo
 
 /** Isolated renderer. All navigation and mutations are delegated to the supplied callbacks. */
 internal object FileManagerUiRenderer {
@@ -51,6 +52,9 @@ internal object FileManagerUiRenderer {
         val search = EditText(context).apply {
             tag = SEARCH_TAG
             hint = model.searchHint
+            contentDescription = model.searchHint
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setOnEditorActionListener { view, _, _ -> view.clearFocus(); true }
             setSingleLine(true)
             layoutDirection = direction
             textDirection = if (rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
@@ -77,8 +81,13 @@ internal object FileManagerUiRenderer {
             sortRow.addView(
                 UiKit.button(context, sortLabel(sort, rtl), sort == model.sort) {
                     onSortChanged(sort, model.descending)
-                }.apply { tag = sortTag(sort); textSize = 12f * UiKit.textScale },
-                LinearLayout.LayoutParams(0, UiKit.dp(context, 44), 1f).apply {
+                }.apply {
+                    tag = sortTag(sort); textSize = 12f * UiKit.textScale
+                    isSelected = sort == model.sort
+                    if (isSelected) contentDescription =
+                        sortLabel(sort, rtl) + if (rtl) "، محدد" else ", selected"
+                },
+                LinearLayout.LayoutParams(0, UiKit.dp(context, 48), 1f).apply {
                     marginEnd = UiKit.dp(context, 4)
                     marginStart = UiKit.dp(context, 4)
                 }
@@ -88,7 +97,7 @@ internal object FileManagerUiRenderer {
             UiKit.button(context, if (rtl) "↕" else "↕", false) {
                 onSortChanged(model.sort, !model.descending)
             }.apply { tag = SORT_DIRECTION_TAG; contentDescription = model.directionLabel },
-            LinearLayout.LayoutParams(UiKit.dp(context, 46), UiKit.dp(context, 44))
+            LinearLayout.LayoutParams(UiKit.dp(context, 48), UiKit.dp(context, 48))
         )
         root.addView(sortRow, LinearLayout.LayoutParams(-1, -2).apply {
             topMargin = UiKit.dp(context, 8)
@@ -96,19 +105,23 @@ internal object FileManagerUiRenderer {
 
         root.addView(UiKit.text(context, model.summaryLabel, 12f, Ds.muted()).apply {
             tag = SUMMARY_TAG
+            // Search/sort re-renders change the count silently; announce it.
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }, LinearLayout.LayoutParams(-1, -2).apply {
             topMargin = UiKit.dp(context, 8)
         })
 
         if (model.showProgress) {
-            root.addView(ProgressBar(context).apply { tag = PROGRESS_TAG }, LinearLayout.LayoutParams(-1, -2).apply {
+            root.addView(ProgressBar(context).apply { tag = PROGRESS_TAG; contentDescription = if (rtl) "جارٍ التحميل" else "Loading" }, LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = UiKit.dp(context, 8)
             })
         }
         model.stateMessage?.let { message ->
             root.addView(UiKit.card(context).apply {
                 tag = STATUS_TAG
-                addView(UiKit.text(context, message, 13f, Ds.muted(), true))
+                addView(UiKit.text(context, message, 13f, Ds.muted(), true).apply {
+                    accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                })
             }, LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = UiKit.dp(context, 8)
             })
@@ -126,7 +139,7 @@ internal object FileManagerUiRenderer {
                         onSelectionAction(action)
                     }.apply {
                         tag = selectionActionTag(action)
-                        textSize = 11f * UiKit.textScale
+                        textSize = UiKit.MIN_TEXT_SIZE_SP * UiKit.textScale
                         minWidth = UiKit.dp(context, 42)
                     },
                     LinearLayout.LayoutParams(0, UiKit.dp(context, 46), 1f).apply {
@@ -146,6 +159,12 @@ internal object FileManagerUiRenderer {
                     tag = itemTag(entry.path)
                     isClickable = true
                     isFocusable = true
+                    isSelected = entry.path in model.selectedPaths
+                    contentDescription = entry.name + if (entry.isDir) {
+                        if (rtl) "، مجلد" else ", folder"
+                    } else {
+                        if (rtl) "، ملف" else ", file"
+                    }
                     layoutDirection = direction
                     setOnClickListener { onEntryClick(entry) }
                     setOnLongClickListener {
@@ -163,6 +182,10 @@ internal object FileManagerUiRenderer {
                     row.addView(CheckBox(context).apply {
                         tag = selectionTag(entry.path)
                         isChecked = selected
+                        contentDescription = if (rtl) "تحديد «${entry.name}»" else "Select \"${entry.name}\""
+                        minWidth = UiKit.dp(context, 48)
+                        minHeight = UiKit.dp(context, 48)
+                        isChecked = entry.path in model.selectedPaths
                         setOnCheckedChangeListener { _, checked ->
                             onToggleSelection(entry.path, checked)
                         }
@@ -198,7 +221,10 @@ internal object FileManagerUiRenderer {
                                 onItemAction(entry, action)
                             }.apply {
                                 tag = itemActionTag(entry.path, action)
-                                textSize = 11f * UiKit.textScale
+                                textSize = UiKit.MIN_TEXT_SIZE_SP * UiKit.textScale
+                                // Repeated per-entry actions ("Delete", "Copy")
+                                // are ambiguous out of visual context.
+                                contentDescription = "${actionLabel(action, rtl)} «${entry.name}»"
                             },
                             LinearLayout.LayoutParams(0, UiKit.dp(context, 42), 1f).apply {
                                 marginEnd = UiKit.dp(context, 3)
@@ -228,15 +254,34 @@ internal object FileManagerUiRenderer {
     }
 
     internal fun metadataLabel(entry: RemoteEntry, rtl: Boolean): String {
-        if (entry.isDir) return if (rtl) "مجلد" else "Folder"
-        val hasSize = entry.size >= 0L
-        val hasModified = entry.modified.isNotBlank()
-        return when {
-            hasSize && hasModified -> "${entry.size} B • ${entry.modified}"
-            hasSize -> "${entry.size} B"
-            hasModified -> entry.modified
-            else -> ""
+        val modified = entry.modified.trim().takeIf { it.isNotEmpty() }?.let(::displayModified)
+        return if (entry.isDir) {
+            listOfNotNull(if (rtl) "مجلد" else "Folder", modified).joinToString(" • ")
+        } else {
+            listOfNotNull(
+                entry.size.takeIf { it >= 0L }?.let(::readableSize),
+                modified
+            ).joinToString(" • ")
         }
+    }
+
+    private fun readableSize(bytes: Long): String {
+        if (bytes < 1024L) return "$bytes B"
+        val units = arrayOf("KB", "MB", "GB", "TB", "PB")
+        var value = bytes.toDouble()
+        var unit = -1
+        do {
+            value /= 1024.0
+            unit++
+        } while (value >= 1024.0 && unit < units.lastIndex)
+        return String.format(java.util.Locale.ROOT, "%.1f %s", value, units[unit])
+    }
+
+    private fun displayModified(raw: String): String {
+        // OpenList commonly returns ISO timestamps; the card only needs the
+        // readable date/time prefix, without inventing a timezone conversion.
+        val iso = Regex("""^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})""").find(raw)
+        return if (iso != null) "${iso.groupValues[1]} ${iso.groupValues[2]}" else raw
     }
 
     private fun sortLabel(sort: FileManagerSort, rtl: Boolean): String = when (sort) {
@@ -247,24 +292,24 @@ internal object FileManagerUiRenderer {
     }
 
     private fun actionLabel(action: FileManagerAction, rtl: Boolean): String = when (action) {
-        FileManagerAction.OPEN_FOLDER -> if (rtl) "فتح" else "Open"
+        FileManagerAction.OPEN_FOLDER -> if (rtl) "فتح المجلد" else "Open folder"
         FileManagerAction.COPY -> if (rtl) "نسخ" else "Copy"
         FileManagerAction.CUT -> if (rtl) "قص" else "Cut"
         FileManagerAction.PASTE -> if (rtl) "لصق" else "Paste"
-        FileManagerAction.MOVE_TO_ACCOUNT -> if (rtl) "نقل" else "Move"
+        FileManagerAction.MOVE_TO_ACCOUNT -> if (rtl) "نقل لحساب" else "Move to account"
         FileManagerAction.DOWNLOAD -> if (rtl) "تنزيل" else "Download"
         FileManagerAction.PLAY_OR_OPEN -> if (rtl) "فتح الملف" else "Play / Open"
         FileManagerAction.COPY_PATH -> if (rtl) "نسخ المسار" else "Copy path"
-        FileManagerAction.ADD_FAVORITE -> if (rtl) "مفضلة" else "Favorite"
-        FileManagerAction.DETAILS -> if (rtl) "التفاصيل" else "Details"
-        FileManagerAction.SHARE_LINK -> if (rtl) "مشاركة" else "Share"
+        FileManagerAction.ADD_FAVORITE -> if (rtl) "أضف للمفضلة" else "Add to favorites"
+        FileManagerAction.DETAILS -> if (rtl) "عرض التفاصيل" else "Show details"
+        FileManagerAction.SHARE_LINK -> if (rtl) "مشاركة الرابط" else "Share link"
         FileManagerAction.RENAME -> if (rtl) "إعادة تسمية" else "Rename"
         FileManagerAction.EXPORT -> if (rtl) "تصدير" else "Export"
         FileManagerAction.DELETE -> if (rtl) "حذف" else "Delete"
         FileManagerAction.SELECT_ALL -> if (rtl) "تحديد الكل" else "Select all"
-        FileManagerAction.CLEAR_SELECTION -> if (rtl) "إلغاء التحديد" else "Clear"
+        FileManagerAction.CLEAR_SELECTION -> if (rtl) "إلغاء التحديد" else "Clear selection"
         FileManagerAction.REFRESH -> if (rtl) "تحديث" else "Refresh"
-        FileManagerAction.LOAD_MORE -> if (rtl) "المزيد" else "More"
+        FileManagerAction.LOAD_MORE -> if (rtl) "تحميل المزيد" else "Load more"
     }
 
     fun itemTag(path: String) = "file-manager-item:$path"

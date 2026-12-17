@@ -189,8 +189,8 @@ internal object FileManagerUiPresentation {
         return when {
             safeTotal == null -> if (arabic) "العناصر المحمّلة: $loaded" else "Loaded items: $loaded"
             safeTotal == loaded -> if (arabic) "عدد العناصر: $loaded" else "Items: $loaded"
-            arabic -> "تم تحميل $loaded من $safeTotal عنصر"
-            else -> "Loaded $loaded of $safeTotal items"
+            arabic -> "تم تحميل $loaded من $safeTotal عنصرًا"
+            else -> "Loaded $loaded of $safeTotal ${EnglishPlural.items(safeTotal)}"
         }
     }
 
@@ -203,15 +203,15 @@ internal object FileManagerUiPresentation {
 
     private fun defaultStateMessage(status: FileManagerUiStatus, arabic: Boolean): String? = when (status) {
         FileManagerUiStatus.LOADING -> if (arabic) "جارٍ تحميل الملفات…" else "Loading files…"
-        FileManagerUiStatus.EMPTY -> if (arabic) "هذا المجلد فارغ." else "This folder is empty."
+        FileManagerUiStatus.EMPTY -> if (arabic) "هذا المجلد فارغ. ارجع لمجلد آخر أو حدّث القائمة." else "This folder is empty. Go back to another folder or refresh the listing."
         FileManagerUiStatus.CONTENT -> null
         FileManagerUiStatus.OFFLINE_CACHED ->
             if (arabic) "غير متصل؛ تُعرض قائمة محفوظة وقد لا تعكس أحدث تغييرات الخادم." else
                 "Offline; showing a saved listing that may not reflect the latest server changes."
         FileManagerUiStatus.ERROR ->
-            if (arabic) "تعذر تحميل محتويات المجلد." else "Could not load this folder."
+            if (arabic) "تعذر تحميل محتويات المجلد. تحقق من الاتصال ثم أعد المحاولة." else "Could not load this folder. Check the connection and try again."
         FileManagerUiStatus.UNAUTHORIZED ->
-            if (arabic) "انتهت الجلسة أو لا تملك صلاحية الوصول." else "The session expired or access is not permitted."
+            if (arabic) "انتهت الجلسة أو لا تملك صلاحية الوصول. أعد تسجيل الدخول أو تحقق من الصلاحيات." else "The session expired or access is not permitted. Sign in again or check your permissions."
         FileManagerUiStatus.REFRESHING ->
             if (arabic) "جارٍ تحديث القائمة…" else "Refreshing listing…"
         FileManagerUiStatus.PARTIAL ->

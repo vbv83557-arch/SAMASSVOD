@@ -30,8 +30,8 @@ internal object MoreHubProductionRoutes {
      * would only rename a drawer destination.
      */
     fun available(): List<MoreHubProductionRoute> = listOf(
-        route("search", Sections.SEARCH, MoreHubProductionCategory.FILE_TOOLS, "Search", "البحث", "Search the connected library by name", "ابحث في المكتبة المتصلة بالاسم"),
-        route("library", Sections.LIBRARY, MoreHubProductionCategory.ORGANIZATION, "Library", "المكتبة", "Browse every indexed video and file", "تصفح كل الفيديوهات والملفات المفهرسة")
+        route("search", Sections.SEARCH, MoreHubProductionCategory.FILE_TOOLS, "Search", "البحث", "Search your connected account by name", "ابحث بالاسم في حسابك المتصل"),
+        route("library", Sections.LIBRARY, MoreHubProductionCategory.ORGANIZATION, "Library", "مكتبتي", "Browse files from folders you scanned on this device", "تصفح ملفات المجلدات التي فحصتها على هذا الجهاز")
     )
 
     fun byId(id: String): MoreHubProductionRoute? = available().firstOrNull { it.id == id }

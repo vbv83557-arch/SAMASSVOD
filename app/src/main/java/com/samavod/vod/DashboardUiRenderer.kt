@@ -38,6 +38,8 @@ internal object DashboardUiRenderer {
                     tag = metric.id
                     isClickable = true
                     isFocusable = true
+                    contentDescription = metric.label + ": " +
+                        (metric.value ?: if (rtl) "غير متاح" else "Unavailable")
                     addView(UiKit.text(context, metric.label, 11f, Ds.muted(), true))
                     addView(UiKit.text(context, metric.value ?: if (rtl) "غير متاح" else "Unavailable", 20f, Ds.ink(), true))
                     setOnClickListener { onNavigate(metric.destination) }
@@ -66,6 +68,8 @@ internal object DashboardUiRenderer {
                 val button = UiKit.button(context, "${shortcut.symbol}   ${shortcut.label}") {
                     onNavigate(shortcut.destination)
                 }.apply {
+                    // Decorative symbol: screen readers announce the label only.
+                    contentDescription = shortcut.label
                     tag = shortcut.destination
                     textSize = 12f * UiKit.textScale
                 }

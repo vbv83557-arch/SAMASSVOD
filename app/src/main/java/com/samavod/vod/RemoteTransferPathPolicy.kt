@@ -8,16 +8,17 @@ internal object RemoteTransferPathPolicy {
         items: List<RemoteEntry>,
         targetAccount: String,
         targetPath: String,
+        arabic: Boolean = false,
     ): String? {
         if (!isSafeAbsolutePath(sourcePath) || !isSafeAbsolutePath(targetPath)) {
-            return "Source or destination path contains an invalid path segment"
+            return if (arabic) "مسار المصدر أو الوجهة يحتوي مقطعًا غير صالح؛ اختر مجلدًا آخر." else "Source or destination path contains an invalid path segment"
         }
         val unsafeItem = items.firstOrNull { item ->
             !isSafeSegment(item.name) ||
                 !isSafeAbsolutePath(item.path) ||
                 item.path.substringAfterLast('/') != item.name
         }
-        if (unsafeItem != null) return "A selected item has an invalid source path: ${unsafeItem.path}"
+        if (unsafeItem != null) return if (arabic) "أحد العناصر المحددة له مسار مصدر غير صالح: ${unsafeItem.path}" else "A selected item has an invalid source path: ${unsafeItem.path}"
         if (sourceAccount != targetAccount) return null
         val target = normalize(targetPath)
         val invalidFolder = items.firstOrNull { item ->
@@ -26,11 +27,11 @@ internal object RemoteTransferPathPolicy {
                 target == folder || target.startsWith("$folder/")
             }
         }
-        if (invalidFolder != null) return "A folder cannot be copied or moved inside itself"
+        if (invalidFolder != null) return if (arabic) "لا يمكن نسخ مجلد أو نقله إلى داخل نفسه؛ اختر وجهة خارج هذا المجلد." else "A folder cannot be copied or moved inside itself"
         val sameParentItem = items.firstOrNull { item ->
             normalize(item.path.substringBeforeLast('/').ifBlank { "/" }) == target
         }
-        return if (sameParentItem != null) "Source and destination are the same folder" else null
+        return if (sameParentItem != null) { if (arabic) "المصدر والوجهة هما المجلد نفسه؛ اختر مجلدًا آخر." else "Source and destination are the same folder" } else null
     }
 
     private fun isSafeSegment(value: String): Boolean =

@@ -39,14 +39,14 @@ class DashboardUiPresentationTest {
     fun connectionStatesRemainDistinctInEnglishAndArabic() {
         val expectedEnglish = mapOf(
             DashboardUiConnection.CONNECTED to "CONNECTED",
-            DashboardUiConnection.CONNECTING to "CONNECTING",
+            DashboardUiConnection.CONNECTING to "CONNECTING…",
             DashboardUiConnection.OFFLINE to "OFFLINE",
             DashboardUiConnection.SESSION_EXPIRED to "SESSION EXPIRED",
             DashboardUiConnection.ERROR to "CONNECTION ERROR"
         )
         val expectedArabic = mapOf(
             DashboardUiConnection.CONNECTED to "متصل",
-            DashboardUiConnection.CONNECTING to "جارٍ الاتصال",
+            DashboardUiConnection.CONNECTING to "جارٍ الاتصال…",
             DashboardUiConnection.OFFLINE to "غير متصل",
             DashboardUiConnection.SESSION_EXPIRED to "انتهت الجلسة",
             DashboardUiConnection.ERROR to "تعذر الاتصال"
@@ -65,16 +65,36 @@ class DashboardUiPresentationTest {
     }
 
     @Test
+    fun inProgressLabelsEndWithEllipsisInBothLanguages() {
+        // Loading/waiting labels share the ellipsis used by Tr "loading"
+        // and the file manager, so an in-progress state reads as ongoing
+        // rather than finished in either language.
+        listOf(DashboardUiLanguage.ENGLISH, DashboardUiLanguage.ARABIC).forEach { language ->
+            val model = DashboardUiPresentation.present(
+                fixture(
+                    connection = DashboardUiConnection.CONNECTING,
+                    dataState = DashboardUiDataState.Loading,
+                    index = DashboardUiIndex.INDEXING
+                ),
+                language
+            )
+            assertTrue(model.connectionLabel.endsWith("…"))
+            assertTrue(model.dataStateLabel.endsWith("…"))
+            assertTrue(model.indexSummary.endsWith("…"))
+        }
+    }
+
+    @Test
     fun dataLoadingSuccessEmptyErrorAndPartialStatesAreExplicit() {
         val expectedEnglish = mapOf(
-            DashboardUiDataState.Loading to "Loading dashboard data",
+            DashboardUiDataState.Loading to "Loading dashboard data…",
             DashboardUiDataState.Success to "Dashboard data loaded",
             DashboardUiDataState.Empty to "No dashboard data",
             DashboardUiDataState.Error to "Dashboard data unavailable",
             DashboardUiDataState.PartialData to "Some dashboard data is unavailable"
         )
         val expectedArabic = mapOf(
-            DashboardUiDataState.Loading to "جارٍ تحميل بيانات اللوحة",
+            DashboardUiDataState.Loading to "جارٍ تحميل بيانات اللوحة…",
             DashboardUiDataState.Success to "تم تحميل بيانات اللوحة",
             DashboardUiDataState.Empty to "لا توجد بيانات للوحة",
             DashboardUiDataState.Error to "تعذر تحميل بيانات اللوحة",
@@ -122,8 +142,21 @@ class DashboardUiPresentationTest {
         )
 
         assertEquals("Saved accounts: Unavailable", unavailable.accountSummary)
+        assertEquals(
+            "الحسابات المحفوظة: غير متاحة",
+            DashboardUiPresentation.present(
+                fixture(savedAccountCount = null, activeAccountName = null),
+                DashboardUiLanguage.ARABIC
+            ).accountSummary
+        )
+        assertEquals(
+            "لم تتم فهرسة بيانات بعد. افحص مكتبتك لعرض بياناتها هنا.",
+            DashboardUiPresentation.present(
+                fixture(index = DashboardUiIndex.EMPTY), DashboardUiLanguage.ARABIC
+            ).indexSummary
+        )
         assertNull(unavailable.metrics.first { it.id == DashboardUiMetricId.SAVED_ACCOUNTS }.value)
-        assertEquals("No saved accounts", zero.accountSummary)
+        assertEquals("No saved accounts. Add an OpenList account to get started.", zero.accountSummary)
         assertEquals("0", zero.metrics.first { it.id == DashboardUiMetricId.SAVED_ACCOUNTS }.value)
     }
 
@@ -151,16 +184,31 @@ class DashboardUiPresentationTest {
     @Test
     fun indexStatesArePresentedWithoutCollapsingFailuresIntoEmptyOrOffline() {
         val expected = mapOf(
-            DashboardUiIndex.EMPTY to "No indexed data",
-            DashboardUiIndex.INDEXING to "Indexing",
+            DashboardUiIndex.EMPTY to "No indexed data yet. Scan your library to see its data here.",
+            DashboardUiIndex.INDEXING to "Indexing…",
             DashboardUiIndex.UP_TO_DATE to "Index up to date",
-            DashboardUiIndex.STALE to "Index is stale",
-            DashboardUiIndex.FAILED to "Last indexing failed",
-            DashboardUiIndex.OFFLINE to "Index unavailable offline"
+            DashboardUiIndex.STALE to "Index is stale — run a scan to refresh it",
+            DashboardUiIndex.FAILED to "Last indexing failed — try scanning again",
+            DashboardUiIndex.OFFLINE to "Offline — showing the saved index"
         )
         expected.forEach { (state, label) ->
             assertEquals(label, DashboardUiPresentation.present(
                 fixture(index = state), DashboardUiLanguage.ENGLISH
+            ).indexSummary)
+        }
+    }
+
+    @Test
+    fun arabicIndexStatesNameNextStepAndOfflineShowsSavedIndex() {
+        val expected = mapOf(
+            DashboardUiIndex.EMPTY to "لم تتم فهرسة بيانات بعد. افحص مكتبتك لعرض بياناتها هنا.",
+            DashboardUiIndex.STALE to "الفهرس قديم — شغّل فحصًا لتحديثه",
+            DashboardUiIndex.FAILED to "فشلت آخر فهرسة — حاول الفحص مجددًا",
+            DashboardUiIndex.OFFLINE to "غير متصل — يعرض الفهرس المحفوظ"
+        )
+        expected.forEach { (state, label) ->
+            assertEquals(label, DashboardUiPresentation.present(
+                fixture(index = state), DashboardUiLanguage.ARABIC
             ).indexSummary)
         }
     }
@@ -258,6 +306,13 @@ class DashboardUiPresentationTest {
             assertEquals("Active operations: Unavailable", model.operationsSummary)
             assertNull(model.metrics.first { it.id == DashboardUiMetricId.ACTIVE_OPERATIONS }.value)
         }
+        assertEquals(
+            "العمليات النشطة: غير متاحة",
+            DashboardUiPresentation.present(
+                fixture(operations = DashboardUiOperations(runningCount = null)),
+                DashboardUiLanguage.ARABIC
+            ).operationsSummary
+        )
     }
 
     @Test

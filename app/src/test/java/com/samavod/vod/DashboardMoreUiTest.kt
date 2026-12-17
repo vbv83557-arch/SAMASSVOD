@@ -283,6 +283,11 @@ class DashboardMoreUiTest {
         var drawer = popup.contentView
         assertTrue(drawer is ScrollView)
         assertTrue(texts(drawer).contains("Your cloud library"))
+        val closeButton = textView(drawer) { it == "×" }
+        assertEquals("Drawer close button must be at least 48dp wide",
+            UiKit.dp(activity, 48), closeButton.layoutParams.width)
+        assertEquals("Drawer close button must be at least 48dp tall",
+            UiKit.dp(activity, 48), closeButton.layoutParams.height)
         val groupTitles = listOf("Library", "Library tools", "Organize", "Index & backup", "System")
         groupTitles.forEach { title ->
             val toggle = textView(drawer) { it.contains(title) && it.startsWith("⌄") }

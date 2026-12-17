@@ -6,6 +6,7 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.view.inputmethod.EditorInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -105,7 +106,10 @@ class FileManagerUiRendererTest {
             onEntryClick = {}
         )
 
-        (findByTag(root, FileManagerUiRenderer.SEARCH_TAG) as EditText).setText("type:video")
+        val search = findByTag(root, FileManagerUiRenderer.SEARCH_TAG) as EditText
+        assertEquals(EditorInfo.IME_ACTION_SEARCH, search.imeOptions)
+        assertEquals(search.hint.toString(), search.contentDescription.toString())
+        search.setText("type:video")
         assertEquals("type:video", query)
 
         assertTrue(findByTag(root, FileManagerUiRenderer.sortTag(FileManagerSort.SIZE))!!.performClick())
@@ -149,6 +153,9 @@ class FileManagerUiRendererTest {
         assertNotNull(findByTag(root, FileManagerUiRenderer.selectionActionTag(FileManagerAction.COPY)))
         assertNotNull(findByTag(root, FileManagerUiRenderer.selectionActionTag(FileManagerAction.DETAILS)))
         assertNotNull(findByTag(root, FileManagerUiRenderer.selectionActionTag(FileManagerAction.CLEAR_SELECTION)))
+        // Button labels name their object, not a bare verb/noun.
+        assertTrue(allText(root).contains("Show details"))
+        assertTrue(allText(root).contains("Clear selection"))
         assertTrue(findByTag(root, FileManagerUiRenderer.selectionActionTag(FileManagerAction.COPY))!!.performClick())
         assertEquals(null, findByTag(root, FileManagerUiRenderer.selectionActionTag(FileManagerAction.DELETE)))
     }
@@ -178,6 +185,14 @@ class FileManagerUiRendererTest {
         val openFolder = findByTag(root, FileManagerUiRenderer.itemActionTag(folder.path, FileManagerAction.OPEN_FOLDER))
         assertNotNull(download)
         assertNotNull(openFolder)
+        assertEquals("Open folder", (openFolder as TextView).text.toString())
+        // Repeated per-entry actions name their entry for screen readers.
+        assertEquals("Download «movie.mp4»", download!!.contentDescription)
+        assertEquals("Open folder «Movies»", openFolder!!.contentDescription)
+        assertEquals(
+            View.ACCESSIBILITY_LIVE_REGION_POLITE,
+            findByTag(root, FileManagerUiRenderer.SUMMARY_TAG)!!.accessibilityLiveRegion
+        )
         assertEquals(null, findByTag(root, FileManagerUiRenderer.itemActionTag(folder.path, FileManagerAction.DOWNLOAD)))
         assertTrue(download!!.performClick())
         assertTrue(openFolder!!.performClick())
@@ -300,12 +315,41 @@ class FileManagerUiRendererTest {
 
     @Test
     fun metadataLabelMatchesSizeAndModifiedCombinations() {
-        assertEquals("2048 B • 2026-12-01", FileManagerUiRenderer.metadataLabel(file, rtl = false))
-        assertEquals("2048 B", FileManagerUiRenderer.metadataLabel(file.copy(modified = " "), rtl = false))
+        assertEquals("2.0 KB • 2026-12-01", FileManagerUiRenderer.metadataLabel(file, rtl = false))
+        assertEquals("2.0 KB", FileManagerUiRenderer.metadataLabel(file.copy(modified = " "), rtl = false))
         assertEquals("2026-12-01", FileManagerUiRenderer.metadataLabel(file.copy(size = -1L), rtl = false))
         assertEquals("", FileManagerUiRenderer.metadataLabel(file.copy(size = -1L, modified = ""), rtl = false))
         assertEquals("0 B", FileManagerUiRenderer.metadataLabel(file.copy(size = 0L, modified = ""), rtl = false))
         assertEquals("Folder", FileManagerUiRenderer.metadataLabel(folder, rtl = false))
+        assertEquals("مجلد", FileManagerUiRenderer.metadataLabel(folder, rtl = true))
+    }
+
+    @Test
+    fun metadataUsesReadableSizeAndShortModifiedDate() {
+        val large = RemoteEntry(
+            "large.mkv", "/Movies/large.mkv", false,
+            1_610_612_736L, "2026-12-01T10:30:45Z"
+        )
+        val datedFolder = RemoteEntry(
+            "Series", "/Series", true, 0L, "2026-11-20T08:15:00+03:00"
+        )
+        val root = FileManagerUiRenderer.render(
+            RuntimeEnvironment.getApplication(),
+            model(entries = listOf(large, datedFolder)),
+            rtl = false,
+            onSearchChanged = {},
+            onSortChanged = { _, _ -> },
+            onToggleSelection = { _, _ -> },
+            onSelectionAction = {},
+            onItemAction = { _, _ -> },
+            onEntryClick = {}
+        )
+
+        val labels = allText(root)
+        assertTrue(labels.contains("1.5 GB • 2026-12-01 10:30"))
+        assertTrue(labels.contains("Folder • 2026-11-20 08:15"))
+        assertFalse(labels.any { it.contains("1610612736 B") || it.contains("T10:30") })
+        assertEquals("2.0 KB • 2026-12-01", FileManagerUiRenderer.metadataLabel(file, rtl = false))
         assertEquals("مجلد", FileManagerUiRenderer.metadataLabel(folder, rtl = true))
     }
 }

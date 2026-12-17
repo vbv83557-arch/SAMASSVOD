@@ -129,7 +129,7 @@ class RemoteScanService : Service() {
             // always arrives via startForegroundService(), so startForeground() must run first
             // in both cases or Android kills the service with
             // ForegroundServiceDidNotStartInTimeException (publish() is only notify()).
-            ACTION_RESUME->{quotaSessionStarted();startForeground(NOTIFICATION_ID,notification("Preparing scan…"));if(running.get()){control.resume();if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish()}else{worker.submit{resumeSavedScan()}};return START_STICKY}
+            ACTION_RESUME->{quotaSessionStarted();startForeground(NOTIFICATION_ID,notification(NotificationTexts.scanPreparing(LanguageManager.rtl(this))));if(running.get()){control.resume();if(currentRunId>0)database?.setScanStatus(currentRunId,"Running");publish()}else{worker.submit{resumeSavedScan()}};return START_STICKY}
             ACTION_CANCEL->{control.cancel();if(!running.get()){database().resumableScan()?.let{database().finishScan(it.id,it.count,"Cancelled","Cancelled by user")};quotaSessionEnded();stopSelf()};return START_STICKY}
         }
         quotaSessionStarted();startForeground(NOTIFICATION_ID,notification("Preparing scan…"))
@@ -185,14 +185,14 @@ class RemoteScanService : Service() {
 
     private fun database()=database?:ScanDatabase(this).also{database=it}
     private fun finishService(){quotaSessionEnded();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
-    private fun ensureChannel(){getSystemService(NotificationManager::class.java)?.createNotificationChannel(NotificationChannel(CHANNEL_ID,"Library scan",NotificationManager.IMPORTANCE_LOW).apply{description="Shows ongoing OpenList scan progress"})}
-    private fun publish(){quotaSessionHeartbeat();if(running.get())getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID,notification("$currentMode • $currentCount items • $currentPath"+quotaWarningText()))}
+    private fun ensureChannel(){getSystemService(NotificationManager::class.java)?.createNotificationChannel(NotificationChannel(CHANNEL_ID,NotificationTexts.scanChannel(LanguageManager.rtl(this)),NotificationManager.IMPORTANCE_LOW).apply{description=NotificationTexts.scanChannelDescription(LanguageManager.rtl(this@RemoteScanService))})}
+    private fun publish(){quotaSessionHeartbeat();if(running.get())getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID,notification(NotificationTexts.scanProgress(LanguageManager.rtl(this),currentMode,currentCount,currentPath)+quotaWarningText()))}
     @Suppress("DEPRECATION")
     private fun notification(text:String):Notification{
         val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val cancel=PendingIntent.getService(this,1,Intent(this,RemoteScanService::class.java).setAction(ACTION_CANCEL),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder=Notification.Builder(this,CHANNEL_ID)
-        return builder.setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle("SAMAVOD • OpenList scan").setContentText(text.take(150)).setContentIntent(open).setOngoing(running.get()).addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.ic_media_pause),"Cancel",cancel).build()).build()
+        return builder.setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(NotificationTexts.scanTitle(LanguageManager.rtl(this))).setContentText(text.take(150)).setContentIntent(open).setOngoing(running.get()).addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.ic_media_pause),NotificationTexts.cancel(LanguageManager.rtl(this)),cancel).build()).build()
     }
 
     override fun onDestroy(){quotaHeartbeatTimer?.shutdownNow();quotaHeartbeatTimer=null;quotaSessionEnded();activeScanner?.cancel();worker.shutdownNow();database?.close();database=null;super.onDestroy()}

@@ -21,9 +21,10 @@ object OperationNotifications {
     fun update(context:Context,task:FileOperation){
         if(!shouldNotify(context,task.status)||!permissionGranted(context))return
         val manager=context.getSystemService(NotificationManager::class.java)?:return
-        manager.createNotificationChannel(NotificationChannel(CHANNEL,"File operations",NotificationManager.IMPORTANCE_LOW))
+        val arabic=LanguageManager.rtl(context)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL,NotificationTexts.operationsChannel(arabic),NotificationManager.IMPORTANCE_LOW))
         val percent=if(task.total>0)(task.completed*100/task.total).coerceIn(0,100) else 0
-        val title=when(task.status){"Completed"->"Operation completed";"Failed"->"Operation failed";"Cancelled"->"Operation cancelled";"Paused"->"Operation paused";else->task.type}
+        val title=NotificationTexts.operationTitle(arabic,task.status,task.type,task.completed,task.total)
         val description=buildString{append(task.source);if(task.target.isNotBlank())append(" → ").append(task.target);if(task.error.isNotBlank())append(" • ").append(AppLog.redact(task.error))}
         val builder=android.app.Notification.Builder(context,CHANNEL).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(title).setContentText(description).setOnlyAlertOnce(true).setAutoCancel(task.status in setOf("Completed","Failed","Cancelled"))
         if(task.status in setOf("Running","Waiting","Paused"))builder.setProgress(100,percent,false).setSubText("$percent%  •  ${task.completed}/${task.total}") else builder.setProgress(0,0,false)
