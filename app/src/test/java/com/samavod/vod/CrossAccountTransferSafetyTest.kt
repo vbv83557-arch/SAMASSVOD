@@ -101,6 +101,48 @@ class CrossAccountTransferSafetyTest {
     }
 
     @Test
+    fun ambiguousCaseVariantDestinationStopsMoveBeforeAnyMutation() {
+        val source = server()
+        val target = server()
+        source.files["/movie.mkv"] = byteArrayOf(1, 2, 3)
+        target.directories += "/destination"
+        // A case-sensitive backend can hold both spellings at once. Acting on
+        // only the first case-insensitive match would replace/verify against
+        // one of them, leave the other behind, then delete the source.
+        target.files["/destination/Movie.mkv"] = byteArrayOf(9, 9)
+        target.files["/destination/movie.mkv"] = byteArrayOf(8, 8, 8)
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+        var resolverCalls = 0
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, 3, ""), "/", "/destination")),
+                move = true,
+                isCancelled = { false },
+                progress = {},
+                conflictResolver = { _, _ ->
+                    resolverCalls++
+                    TransferConflictDecision(TransferConflictAction.REPLACE, confirmed = true)
+                },
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertTrue(failure?.message.orEmpty().contains("ambiguous"))
+        assertEquals(0, resolverCalls)
+        assertEquals(0, source.downloadCount.get())
+        assertEquals(0, source.deleteCount.get())
+        assertEquals(0, target.deleteCount.get())
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertArrayEquals(byteArrayOf(9, 9), target.files["/destination/Movie.mkv"])
+        assertArrayEquals(byteArrayOf(8, 8, 8), target.files["/destination/movie.mkv"])
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.FAILED), statuses)
+    }
+
+    @Test
     fun renameConflictCopiesToNewUniqueNameAndPreservesBothFiles() {
         val source = server()
         val target = server()
@@ -175,6 +217,42 @@ class CrossAccountTransferSafetyTest {
 
 
     @Test
+    fun backupCleanupFailureKeepsVerifiedReplacementAndPreservedBackup() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(1, 2, 3, 4)
+        val oldDestination = byteArrayOf(9, 9)
+        source.files["/movie.mkv"] = payload
+        target.directories += "/destination"
+        target.files["/destination/movie.mkv"] = oldDestination
+        target.failDelete = true
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, payload.size.toLong(), ""), "/", "/destination")),
+                move = true,
+                isCancelled = { false },
+                progress = {},
+                conflictResolver = { _, _ -> TransferConflictDecision(TransferConflictAction.REPLACE, confirmed = true) },
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull(failure)
+        // The verified replacement is kept; cleanup failure must not roll it back.
+        assertArrayEquals(payload, target.files["/destination/movie.mkv"])
+        val backupKey = target.files.keys.single { it.contains(".samavod-backup-") }
+        assertArrayEquals(oldDestination, target.files[backupKey])
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertEquals(0, source.deleteCount.get())
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.PARTIAL), statuses)
+    }
+
+    @Test
     fun skippedNestedConflictMakesMovePartialAndRetainsWholeSourceFolder() {
         val source = server()
         val target = server()
@@ -197,6 +275,72 @@ class CrossAccountTransferSafetyTest {
         assertTrue("A partially copied directory must remain at source", source.files.containsKey("/Series/episode.mkv"))
         assertTrue("The source directory must remain", "/Series" in source.directories)
         assertEquals(listOf(CrossAccountTransfer.ItemStatus.PARTIAL), statuses)
+    }
+
+    @Test
+    fun caseVariantSiblingsStopPartialAndRetainBothOriginals() {
+        val source = server()
+        val target = server()
+        source.directories += "/Series"
+        source.files["/Series/Movie.mkv"] = byteArrayOf(1, 1, 1)
+        source.files["/Series/movie.mkv"] = byteArrayOf(2, 2)
+        target.directories += "/destination"
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(FileItem("Series", "/Series", true, 0, ""), "/", "/destination")),
+                move = true,
+                isCancelled = { false },
+                progress = {},
+                // Even a confirmed bulk REPLACE must not let one sibling
+                // overwrite the other sibling's fresh copy.
+                conflictResolver = { _, _ -> TransferConflictDecision(TransferConflictAction.REPLACE, confirmed = true) },
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull("Case-variant siblings must stop the transfer", failure)
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.PARTIAL), statuses)
+        assertTrue(source.files.containsKey("/Series/Movie.mkv"))
+        assertTrue(source.files.containsKey("/Series/movie.mkv"))
+        assertEquals(0, source.deleteCount.get())
+        assertEquals(1, source.downloadCount.get())
+        val copied = listOf("/destination/Series/Movie.mkv", "/destination/Series/movie.mkv")
+            .count { target.files.containsKey(it) }
+        assertEquals("Exactly one sibling may be copied before the stop", 1, copied)
+    }
+
+    @Test
+    fun sourceFolderChangedDuringCopyMakesMovePartialAndRetainsSource() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(2, 4, 6)
+        source.directories += "/Series"
+        source.files["/Series/episode.mkv"] = payload
+        target.directories += "/destination"
+        // A new episode lands in the source folder while copying: it was
+        // never copied, so deleting the source would lose it.
+        target.afterUpload = { source.files["/Series/late.mkv"] = byteArrayOf(7) }
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        fixture(source, target).transferPaths(
+            listOf(CrossAccountTransfer.PathEntry(FileItem("Series", "/Series", true, 0, ""), "/", "/destination")),
+            move = true,
+            isCancelled = { false },
+            progress = {},
+            onItemStatus = { _, status, _ -> statuses += status }
+        )
+
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.PARTIAL), statuses)
+        assertTrue("Changed source folder must be retained", "/Series" in source.directories)
+        assertTrue(source.files.containsKey("/Series/episode.mkv"))
+        assertTrue(source.files.containsKey("/Series/late.mkv"))
+        assertArrayEquals(payload, target.files["/destination/Series/episode.mkv"])
+        assertEquals(0, source.deleteCount.get())
     }
 
     @Test
@@ -574,6 +718,71 @@ class CrossAccountTransferSafetyTest {
 
 
     @Test
+    fun deleteThatSucceededButReportedFailureIgnoresCaseVariantSibling() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(1, 2, 3)
+        val sibling = byteArrayOf(9, 9)
+        source.files["/Movie.mkv"] = payload
+        source.files["/movie.mkv"] = sibling
+        source.deleteButReportFailure = true
+        target.directories += "/destination"
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        fixture(source, target).transferPaths(
+            listOf(CrossAccountTransfer.PathEntry(FileItem("Movie.mkv", "/Movie.mkv", false, 3, ""), "/", "/destination")),
+            move = true,
+            isCancelled = { false },
+            progress = {},
+            onItemStatus = { _, status, _ -> statuses += status }
+        )
+
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.COMPLETED), statuses)
+        assertFalse(source.files.containsKey("/Movie.mkv"))
+        assertArrayEquals("Case-variant sibling is a different item and stays", sibling, source.files["/movie.mkv"])
+        assertArrayEquals(payload, target.files["/destination/Movie.mkv"])
+    }
+
+
+    @Test
+    fun sameSizeSourceReplacementDuringCopyIsNotDeletedOnMove() {
+        val source = server()
+        val target = server()
+        source.files["/movie.mkv"] = byteArrayOf(1, 2, 3, 4)
+        source.hashes["/movie.mkv"] = """{"md5":"copied"}"""
+        target.directories += "/destination"
+        // Another client replaces the source with different bytes of the
+        // same size while the copy runs; only the hash betrays the swap.
+        target.afterUpload = {
+            source.files["/movie.mkv"] = byteArrayOf(9, 9, 9, 9)
+            source.hashes["/movie.mkv"] = """{"md5":"replacement"}"""
+        }
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(
+                    FileItem("movie.mkv", "/movie.mkv", false, 4, "", 0, """{"md5":"copied"}"""),
+                    "/", "/destination"
+                )),
+                move = true,
+                isCancelled = { false },
+                progress = {},
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull(failure)
+        assertArrayEquals(byteArrayOf(9, 9, 9, 9), source.files["/movie.mkv"])
+        assertEquals(0, source.deleteCount.get())
+        assertArrayEquals(byteArrayOf(1, 2, 3, 4), target.files["/destination/movie.mkv"])
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.FAILED), statuses)
+    }
+
+    @Test
     fun nestedSourceParentAndMissingDestinationParentsAreHandledWithoutLosingSource() {
         val source = server()
         val target = server()
@@ -599,6 +808,117 @@ class CrossAccountTransferSafetyTest {
         assertFalse("Source should be removed only after the verified copy", source.files.containsKey("/Movies/Season 1/episode.mkv"))
     }
 
+
+    @Test
+    fun destinationChangedAfterVerificationRetainsSourceOnMove() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(1, 2, 3, 4)
+        source.files["/movie.mkv"] = payload
+        target.directories += "/destination"
+        // Another client replaces the destination after copy verification
+        // (the details GET) but before the move deletes the source.
+        target.afterGet = { target.files["/destination/movie.mkv"] = byteArrayOf(9) }
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(FileItem("movie.mkv", "/movie.mkv", false, payload.size.toLong(), ""), "/", "/destination")),
+                move = true,
+                isCancelled = { false },
+                progress = {},
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull("A changed destination must stop the move before source deletion", failure)
+        assertTrue(source.files.containsKey("/movie.mkv"))
+        assertEquals(0, source.deleteCount.get())
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.FAILED), statuses)
+    }
+
+
+    @Test
+    fun excessivelyNestedSourceFolderStopsCleanlyAndRetainsSource() {
+        val source = server()
+        val target = server()
+        var deepPath = ""
+        repeat(TransferDepthPolicy.MAX_ENTRY_DEPTH + 12) {
+            deepPath += "/d"
+            source.directories += deepPath
+        }
+        source.files["$deepPath/leaf.mkv"] = byteArrayOf(1, 2, 3)
+        target.directories += "/destination"
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        var failure: Throwable? = null
+        try {
+            fixture(source, target).transferPaths(
+                listOf(CrossAccountTransfer.PathEntry(
+                    FileItem("d", "/d", true, 0L, ""), "/", "/destination")),
+                move = true,
+                isCancelled = { false },
+                progress = {},
+                onItemStatus = { _, status, _ -> statuses += status }
+            )
+        } catch (error: Throwable) {
+            failure = error
+        }
+
+        assertNotNull("Excessive nesting must stop the transfer instead of recursing without bound", failure)
+        assertTrue(failure!!.message.orEmpty().contains("nested deeper"))
+        assertEquals(listOf(CrossAccountTransfer.ItemStatus.FAILED), statuses)
+        assertTrue("The whole source tree must be retained", deepPath in source.directories)
+        assertTrue(source.files.containsKey("$deepPath/leaf.mkv"))
+        assertEquals(0, source.deleteCount.get())
+        assertEquals(0, source.downloadCount.get())
+        val deepestCreated = target.directories.maxOf { it.count { ch -> ch == '/' } }
+        assertTrue(
+            "No destination folder beyond the depth cap may be created",
+            deepestCreated <= TransferDepthPolicy.MAX_ENTRY_DEPTH + 2
+        )
+    }
+
+
+    @Test
+    fun moveFolderAndItsChildTogetherProcessesChildOnce() {
+        val source = server()
+        val target = server()
+        val payload = byteArrayOf(7, 8, 9)
+        source.directories += "/Series"
+        source.files["/Series/episode.mkv"] = payload
+        target.directories += "/destination"
+        val statuses = mutableListOf<CrossAccountTransfer.ItemStatus>()
+
+        fixture(source, target).transferPaths(
+            listOf(
+                CrossAccountTransfer.PathEntry(FileItem("Series", "/Series", true, 0, ""), "/", "/destination"),
+                CrossAccountTransfer.PathEntry(
+                    FileItem("episode.mkv", "/Series/episode.mkv", false, payload.size.toLong(), ""),
+                    "/Series", "/destination/Series"
+                )
+            ),
+            move = true,
+            isCancelled = { false },
+            progress = {},
+            onItemStatus = { _, status, _ -> statuses += status }
+        )
+
+        assertEquals(
+            listOf(
+                CrossAccountTransfer.ItemStatus.SKIPPED,
+                CrossAccountTransfer.ItemStatus.COMPLETED
+            ),
+            statuses
+        )
+        assertArrayEquals(payload, target.files["/destination/Series/episode.mkv"])
+        assertFalse(source.files.containsKey("/Series/episode.mkv"))
+        assertEquals(1, source.downloadCount.get())
+    }
+
     private fun server(): TransferServer = TransferServer().also { servers += it }
 
     private class TransferServer {
@@ -608,6 +928,7 @@ class CrossAccountTransferSafetyTest {
         val deleteCount = AtomicInteger()
         val downloadCount = AtomicInteger()
         @Volatile var failDelete = false
+        @Volatile var deleteButReportFailure = false
         @Volatile var failUpload = false
         @Volatile var partialOnFailedUpload = true
         @Volatile var hashOnUpload: String? = null
@@ -734,7 +1055,8 @@ class CrossAccountTransferSafetyTest {
                                     directories.filter { it.startsWith(prefix) }.forEach { nested -> directories.remove(nested) }
                                     directories.remove(target)
                                 }
-                                respond(exchange, 200, JSONObject().put("code", 200).put("message", "ok"))
+                                if (deleteButReportFailure) respond(exchange, 200, JSONObject().put("code", 500).put("message", "delete failed"))
+                                else respond(exchange, 200, JSONObject().put("code", 200).put("message", "ok"))
                             }
                         }
                         else -> respond(exchange, 404, JSONObject().put("code", 404).put("message", "unknown endpoint"))
