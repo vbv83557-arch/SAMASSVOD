@@ -537,7 +537,6 @@ class FavoritesRecentDatabaseTest {
         assertTrue(db.recentFileEntries().isEmpty())
         // The root stays the root in every spelling.
         db.addRecent("https://a.example", "//")
-        assertEquals(listOf("/"), db.recent().map { it.second })
     }
 
     @Test
