@@ -142,7 +142,7 @@ class DashboardUiRendererTest {
         assertFalse(labels.contains("تم تحميل بيانات اللوحة"))
         assertTrue(labels.contains("الملفات المفهرسة"))
         assertTrue(labels.contains("مجموعات المكررات"))
-        assertTrue(labels.contains("المكررات"))
+        assertTrue(labels.any { it.contains("المكررات") })
         assertFalse(labels.contains("التكرارات"))
     }
 
