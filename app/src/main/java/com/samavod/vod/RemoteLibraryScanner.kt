@@ -198,10 +198,14 @@ class RemoteLibraryScanner(
 
 /** Paths already indexed under [root] that a completed Path Scan no longer reports. */
 internal fun staleInventoryPaths(existing:List<FileItem>,found:List<FileItem>,root:String):List<String>{
-    val normalized=root.trim().trimEnd('/')
-    val prefix=if(normalized.isEmpty()||normalized=="/")"/" else normalized+"/"
-    val keep=found.mapTo(HashSet()){it.path}
-    return existing.filter{it.path.startsWith(prefix)&&it.path!=normalized&&it.path !in keep}.map{it.path}.sorted()
+    // Canonical spellings on every side: a "//Movies//" root or a
+    // twin-spelled found/existing path is the same folder/file.
+    val normalized=RemoteInventoryPolicy.canonicalPath(root).ifBlank{"/"}
+    val prefix=if(normalized=="/")"/" else normalized+"/"
+    val keep=found.mapTo(HashSet()){RemoteInventoryPolicy.canonicalPath(it.path)}
+    return existing.map{RemoteInventoryPolicy.canonicalPath(it.path)}
+        .filter{it.startsWith(prefix)&&it!=normalized&&it !in keep}
+        .distinct().sorted()
 }
 
 /** The run was paused and the foreground service is ending; checkpoint progress stays resumable. */

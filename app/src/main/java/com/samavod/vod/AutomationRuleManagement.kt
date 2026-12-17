@@ -61,8 +61,23 @@ internal object AutomationRuleManagement {
         if (arabic) if (enabled) "مفعّلة" else "معطّلة"
         else if (enabled) "Enabled" else "Disabled"
 
+    // Live priority domain: restore renormalises to size..1 and move()
+    // to size..1, but the editor's free numeric field and the old ±1
+    // buttons stored raw values, so a rule could sit at -5 (card prints
+    // "Priority -5", export carries it, restore then silently rewrites
+    // it) or at Int.MAX_VALUE, where one more +1 press overflows to
+    // Int.MIN_VALUE and drops the rule from first to last. Clamp to
+    // 0..MAX_PRIORITY on save/update/read: 0 is the editor default and
+    // the floor restore/move already imply, and the cap is far above
+    // any real rule count while keeping ±1 far from overflow. Only
+    // hand-typed extremes beyond the cap tie with each other.
+    const val MAX_PRIORITY = 1_000_000
+
+    fun canonicalPriority(raw: Int): Int = raw.coerceIn(0, MAX_PRIORITY)
+
     fun priorityLabel(arabic: Boolean, priority: Int): String =
-        if (arabic) "الأولوية $priority" else "Priority $priority"
+        if (arabic) "الأولوية ${canonicalPriority(priority)}"
+        else "Priority ${canonicalPriority(priority)}"
 
     fun moveUpDescription(arabic: Boolean, ruleName: String): String =
         if (arabic) "رفع أولوية قاعدة $ruleName" else "Raise priority of rule $ruleName"
@@ -91,7 +106,8 @@ internal object AutomationRuleManagement {
      */
     fun duplicate(rules: List<AutomationRule>, ruleId: Long, arabic: Boolean): AutomationRule? {
         val original = rules.firstOrNull { it.id == ruleId } ?: return null
-        val base = if (arabic) "نسخة من ${original.name}" else "Copy of ${original.name}"
+        val originalName = canonicalRuleName(original.name)
+        val base = if (arabic) "نسخة من $originalName" else "Copy of $originalName"
         val taken = rules.map { foldedName(it.name) }.toSet()
         var name = base
         var suffix = 2
@@ -147,11 +163,24 @@ internal object AutomationRuleManagement {
      * («أفلام 2», «أفلام 3», skipping taken suffixes) instead of failing
      * the whole restore; ids are untouched, so item results still point
      * at their rule. [takenFolded] accumulates across the restored set.
-     * A blank name stays blank: that is validate()'s error to surface.
+     * A blank name (missing, or spaces only in a hand-edited backup)
+     * used to restore as a card with no title at all -- indistinguishable
+     * from any other blank card, and impossible to tell apart in results
+     * -- so it now gets an identifiable fallback name in the interface
+     * language, uniquified the same way. The fallback alone never
+     * enables the rule: restore still validates the original blank
+     * name, so such a rule comes back disabled for the user to rename
+     * and enable deliberately (a restored MOVE must not start acting
+     * because we invented its name).
      */
-    fun uniqueRestoredName(name: String, takenFolded: MutableSet<String>): String {
-        val trimmed = name.trim()
-        if (trimmed.isEmpty()) return name
+    fun uniqueRestoredName(
+        name: String,
+        takenFolded: MutableSet<String>,
+        arabic: Boolean = false
+    ): String {
+        val trimmed = canonicalRuleName(name).ifEmpty {
+            if (arabic) "قاعدة مستعادة" else "Restored rule"
+        }
         var candidate = trimmed
         var suffix = 2
         while (foldedName(candidate) in takenFolded) {
@@ -160,6 +189,15 @@ internal object AutomationRuleManagement {
         takenFolded += foldedName(candidate)
         return candidate
     }
+
+    // Padding around a rule name is not part of it (the editor trims,
+    // name-conflict folding ignores it), but a stored/restored padded
+    // name was printed on the card, reopened in the editor, exported
+    // in backups, and doubled in a duplicate's «نسخة من  X ». Blank
+    // stays blank here: inventing a name on read could turn a stored
+    // enabled-but-invalid rule live, so only restore mints the
+    // fallback above, paired with restoring disabled.
+    fun canonicalRuleName(raw: String): String = raw.trim()
 
     // normalize already lowercases, folds Arabic variants, and
     // collapses/trims whitespace.

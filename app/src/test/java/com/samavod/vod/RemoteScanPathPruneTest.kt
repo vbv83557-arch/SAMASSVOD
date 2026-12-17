@@ -1,5 +1,6 @@
 package com.samavod.vod
 
+import android.content.ContentValues
 import android.content.Context
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -380,5 +381,51 @@ class RemoteScanPathPruneTest {
         worker.join(10_000)
         assertEquals("resumed worker finishes", false, worker.isAlive)
         assertTrue("resumed run reaches the network", pageRequests > 0)
+    }
+
+    @Test
+    fun twinRootAndStoredTwinRowsPruneCanonically() {
+        val db = ScanDatabase(context).also { database = it }
+        val account = "https://scan.example"
+        val raw = db.writableDatabase
+        fun seed(accountUrl: String, path: String) {
+            raw.insert("remote_inventory", null, ContentValues().apply {
+                put("account_url", accountUrl); put("path", path)
+                put("name", path.substringAfterLast('/')); put("is_dir", 0)
+                put("size", 10L); put("modified", "2026-12-01")
+                put("mime", "video/mp4"); put("scanned", 1L)
+            })
+        }
+        seed(" https://scan.example/ ", "//Movies//old.mp4")
+        seed(account, "/Movies/keep.mp4")
+        seed(account, "/Other/other.mp4")
+        seed(account, "/Movies")
+
+        val diff = db.commitRemotePathScan(
+            " https://scan.example/ ",
+            "//Movies//",
+            listOf(
+                FileItem("", "//Movies//keep.mp4", false, -1, "2026-12-01", hash = " "),
+                FileItem("keep.mp4", "/Movies/keep.mp4", false, 100, "2026-12-01")
+            ),
+            mapOf("//Movies//" to "movies-after")
+        )
+
+        assertEquals(0, diff.added)
+        assertEquals(1, diff.deleted)
+        assertEquals(
+            listOf("/Movies", "/Movies/keep.mp4", "/Other/other.mp4"),
+            db.remoteInventory(account).map { it.path }.sorted()
+        )
+        assertEquals(false, db.exportSnapshot().toString().contains("old.mp4"))
+        assertEquals("movies-after", db.folderFingerprint(account, "/Movies"))
+        assertEquals(
+            listOf("/Movies/old.mp4"),
+            staleInventoryPaths(
+                listOf(FileItem("old.mp4", "//Movies//old.mp4", false, 1, "2026-12-01")),
+                listOf(FileItem("keep.mp4", "/Movies/keep.mp4", false, 1, "2026-12-01")),
+                "//Movies//"
+            )
+        )
     }
 }

@@ -47,7 +47,7 @@ class ScanDbTransactionKtxSlice2GuardTest {
         // All slices together at closure: 10 (HANA-117) + 6 here
         // + 2 (HANA-127/PR #322) + 2 (HANA-129 nested restore pair)
         // = 20 converted, and no manual site remains.
-        assertEquals(22, Regex("""\.transaction\{""").findAll(db).count())
+        assertEquals(23, Regex("""\.transaction\{""").findAll(db).count())
         assertEquals(0, Regex("""beginTransaction""").findAll(db).count())
         assertEquals(0, Regex("""setTransactionSuccessful""").findAll(db).count())
         assertEquals(0, Regex("""endTransaction""").findAll(db).count())

@@ -182,7 +182,36 @@ class AutomationRuleManagementTest {
         assertEquals("أفلام 2 2", AutomationRuleManagement.uniqueRestoredName("أفلام 2", taken))
         assertEquals("Movies", AutomationRuleManagement.uniqueRestoredName("Movies", taken))
         assertEquals("movies 2", AutomationRuleManagement.uniqueRestoredName("movies", taken))
-        // Blank stays blank for validate() to report, and takes no slot.
-        assertEquals("  ", AutomationRuleManagement.uniqueRestoredName("  ", taken))
+        // A blank name gets an identifiable fallback, uniquified like
+        // any other restored name, instead of a title-less card.
+        assertEquals("Restored rule", AutomationRuleManagement.uniqueRestoredName("  ", taken))
+        assertEquals("Restored rule 2", AutomationRuleManagement.uniqueRestoredName("", taken))
+        assertEquals(
+            "قاعدة مستعادة",
+            AutomationRuleManagement.uniqueRestoredName(" ", mutableSetOf(), arabic = true)
+        )
+        // Padding is not part of a name; blank stays blank on read/save
+        // (only restore mints the fallback, paired with disabled).
+        assertEquals("Movies", AutomationRuleManagement.canonicalRuleName("  Movies "))
+        assertEquals("", AutomationRuleManagement.canonicalRuleName("   "))
+    }
+
+    @Test
+    fun canonicalPriorityClampsNegativeAndOverflowProneValues() {
+        assertEquals(0, AutomationRuleManagement.canonicalPriority(-5))
+        assertEquals(0, AutomationRuleManagement.canonicalPriority(Int.MIN_VALUE))
+        assertEquals(0, AutomationRuleManagement.canonicalPriority(0))
+        assertEquals(7, AutomationRuleManagement.canonicalPriority(7))
+        assertEquals(
+            AutomationRuleManagement.MAX_PRIORITY,
+            AutomationRuleManagement.canonicalPriority(Int.MAX_VALUE)
+        )
+        // One more +1 press on the clamped maximum cannot overflow.
+        assertTrue(AutomationRuleManagement.canonicalPriority(Int.MAX_VALUE) + 1 > 0)
+        assertEquals("Priority 0", AutomationRuleManagement.priorityLabel(false, -5))
+        assertEquals(
+            "الأولوية ${AutomationRuleManagement.MAX_PRIORITY}",
+            AutomationRuleManagement.priorityLabel(true, Int.MAX_VALUE)
+        )
     }
 }
