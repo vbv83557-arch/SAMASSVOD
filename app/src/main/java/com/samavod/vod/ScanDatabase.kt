@@ -477,7 +477,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         db.rawQuery("SELECT id,account_url FROM $table",null).use{while(it.moveToNext())if(AccountTokenKey.normalize(it.getString(1).orEmpty()) !in existing)ids+=it.getLong(0)}
         return ids
     }
-    private fun normalizedExistingAccounts(existingAccounts:Collection<String>):Set<String>=
+    private fun normalizedExistingAccounts(existingAccounts:Collection<String>):Set<String> =
         existingAccounts.filter{it.isNotBlank()}.map{AccountTokenKey.normalize(it)}.toSet()
     fun orphanFavoriteRecentCount(existingAccounts:Collection<String>):Int{
         val existing=normalizedExistingAccounts(existingAccounts)
