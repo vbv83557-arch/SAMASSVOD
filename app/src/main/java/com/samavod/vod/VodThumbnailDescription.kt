@@ -44,7 +44,7 @@ object VodThumbnailDescription {
                 title.isBlank() && available -> "ملصق $noun"
                 title.isBlank() -> "لا يوجد ملصق"
                 available -> "ملصق $noun «$title»"
-                else -> "لا يوجد ملصق لـ$noun «$title»"
+                else -> "لا يوجد ملصق ل$noun «$title»"
             }
         } else {
             when {
