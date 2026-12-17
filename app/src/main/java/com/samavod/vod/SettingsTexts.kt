@@ -95,7 +95,7 @@ internal object SettingsTexts {
         if (arabic) "مسح ذاكرة التخزين المؤقت" else "Clear cache"
 
     fun clearCacheConfirm(arabic: Boolean) =
-        if (arabic) "مسح الردود المحفوظة مؤقتًا فقط؟" else "Clear cached responses only?"
+        if (arabic) "مسح ذاكرة التخزين المؤقت (الردود المحفوظة مؤقتًا) فقط؟" else "Clear cached responses only?"
 
     fun cacheCleared(arabic: Boolean) =
         if (arabic) "تم مسح ذاكرة التخزين المؤقت فقط." else "Cache cleared only."
