@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 
 /** Guard: clickable surfaces expose a label and their selected/expanded state. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE, packageName = "com.samavod.vod")
+@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE)
 class AccessibilityCloseTest {
     private fun all(root: View): List<View> =
         listOf(root) + if (root is ViewGroup) {
