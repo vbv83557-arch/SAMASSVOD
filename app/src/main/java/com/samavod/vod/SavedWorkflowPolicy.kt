@@ -92,5 +92,5 @@ internal object SavedWorkflowPolicy {
     // normalize already lowercases, folds Arabic variants, and
     // collapses/trims whitespace.
     private fun foldedName(name: String): String =
-        VodMediaLibraryPolicy.normalize(name)
+        VodEpisodeBrowser.normalize(name)
 }
