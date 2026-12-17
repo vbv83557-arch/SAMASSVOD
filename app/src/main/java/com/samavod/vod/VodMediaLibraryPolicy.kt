@@ -75,10 +75,16 @@ object VodEpisodeBrowser {
         rows(card.report, card.episodes)
 
     fun rows(report: SeriesReport, episodes: List<FileItem>): List<VodEpisodeRow> {
-        val byPath = episodes.filterNot { it.isDirectory }.associateBy { it.path }
+        // Same canonical-path identity as the series card: twin-spelled
+        // references collapse and still find their indexed file instead of
+        // showing as unavailable.
+        val byPath = episodes.filterNot { it.isDirectory }
+            .associateBy { RemoteInventoryPolicy.canonicalPath(it.path) }
         val refs = (report.seasons.values.flatten() + report.unseasoned)
-            .distinctBy { it.path }
-        return refs.map { ref -> VodEpisodeRow(ref, byPath[ref.path]) }
+            .distinctBy { RemoteInventoryPolicy.canonicalPath(it.path) }
+        return refs.map { ref ->
+            VodEpisodeRow(ref, byPath[RemoteInventoryPolicy.canonicalPath(ref.path)])
+        }
     }
 
     /**
@@ -101,10 +107,13 @@ object VodEpisodeBrowser {
         sort: VodEpisodeSort = VodEpisodeSort.SEASON_EPISODE,
         seasonFilter: Int? = null
     ): List<VodEpisodeRow> {
+        // Normalize/parse/tokenize the query once for the whole list instead
+        // of once per row; the per-row haystack work is unchanged.
+        val prepared = PreparedQuery(query)
         val filtered = rows.filter { row ->
             (seasonFilter == null ||
                 (if (seasonFilter == UNSEASONED) row.season == null else row.season == seasonFilter)) &&
-                matches(row, query)
+                matches(row, prepared)
         }
         return sort(filtered, sort)
     }
@@ -150,14 +159,20 @@ object VodEpisodeBrowser {
                     .thenByDescending { it.episode }
                     .thenBy { it.ref.path }
             )
-            VodEpisodeSort.LAST_MODIFIED -> rows.sortedWith(
-                compareByDescending<VodEpisodeRow> {
-                    VodLibraryPresentation.modifiedMillis(it.file?.modified) ?: Long.MIN_VALUE
-                }.thenBy { it.season == null }
-                    .thenBy { it.season ?: Int.MAX_VALUE }
-                    .thenBy { it.episode }
-                    .thenBy { it.ref.path }
-            )
+            // Parse each modified timestamp once, not once per comparison.
+            VodEpisodeSort.LAST_MODIFIED -> rows
+                .map { row ->
+                    row to (VodLibraryPresentation.modifiedMillis(row.file?.modified)
+                        ?: Long.MIN_VALUE)
+                }
+                .sortedWith(
+                    compareByDescending<Pair<VodEpisodeRow, Long>> { it.second }
+                        .thenBy { it.first.season == null }
+                        .thenBy { it.first.season ?: Int.MAX_VALUE }
+                        .thenBy { it.first.episode }
+                        .thenBy { it.first.ref.path }
+                )
+                .map { it.first }
             VodEpisodeSort.SIZE -> rows.sortedWith(
                 compareByDescending<VodEpisodeRow> { it.file?.size?.coerceAtLeast(0L) ?: -1L }
                     .thenBy { it.season == null }
@@ -165,20 +180,42 @@ object VodEpisodeBrowser {
                     .thenBy { it.episode }
                     .thenBy { it.ref.path }
             )
-            VodEpisodeSort.NAME -> rows.sortedWith(
-                compareBy<VodEpisodeRow> { normalize(it.file?.name ?: it.ref.name) }
-                    .thenBy { it.ref.path }
-            )
+            // Normalize each name once, not once per comparison.
+            VodEpisodeSort.NAME -> rows
+                .map { row -> row to normalize(row.file?.name ?: row.ref.name) }
+                .sortedWith(
+                    compareBy<Pair<VodEpisodeRow, String>> { it.second }
+                        .thenBy { it.first.ref.path }
+                )
+                .map { it.first }
         }
 
-    fun matches(row: VodEpisodeRow, query: String): Boolean {
-        val normalizedQuery = normalize(query)
-        if (normalizedQuery.isBlank()) return true
+    fun matches(row: VodEpisodeRow, query: String): Boolean =
+        matches(row, PreparedQuery(query))
+
+    /**
+     * A search query normalized, structured-parsed, and tokenized exactly
+     * once, so [browse] does not repeat that work for every row. Semantics
+     * are identical to evaluating the raw query per row: a blank query
+     * matches everything, a structured season/episode query matches
+     * numerically, otherwise every token must appear in the haystack.
+     */
+    private class PreparedQuery(query: String) {
+        val normalized: String = normalize(query)
+        val structured: Pair<Int?, Int>? =
+            if (normalized.isBlank()) null else seasonEpisodeQuery(normalized)
+        val tokens: List<String> =
+            if (normalized.isBlank() || structured != null) emptyList()
+            else normalized.split(' ').filter { it.isNotBlank() }
+    }
+
+    private fun matches(row: VodEpisodeRow, prepared: PreparedQuery): Boolean {
+        if (prepared.normalized.isBlank()) return true
 
         // Structured season/episode queries match numerically, so "S1E2"
         // does not accidentally match a path containing those characters
         // for a different episode.
-        seasonEpisodeQuery(normalizedQuery)?.let { (season, episode) ->
+        prepared.structured?.let { (season, episode) ->
             return (season == null || row.season == season) && row.episode == episode
         }
 
@@ -186,9 +223,7 @@ object VodEpisodeBrowser {
             listOfNotNull(row.ref.name, row.file?.name, row.file?.path, row.ref.path)
                 .joinToString(" ")
         )
-        return normalizedQuery.split(' ').filter { it.isNotBlank() }.all { token ->
-            haystack.contains(token)
-        }
+        return prepared.tokens.all { token -> haystack.contains(token) }
     }
 
     /**
@@ -212,9 +247,10 @@ object VodEpisodeBrowser {
                 else -> builder.append(ch)
             }
         }
-        return builder.toString().replace(Regex("\\s+"), " ").trim()
+        return builder.toString().replace(whitespaceRun, " ").trim()
     }
 
+    private val whitespaceRun = Regex("\\s+")
     private val compactSeasonEpisode = Regex("""^s(\d{1,2}) ?e(\d{1,3})$""")
     private val wordSeasonEpisode = Regex(
         """^(?:season|الموسم|موسم) ?(\d{1,2}) (?:episode|ep|الحلقه|حلقه) ?(\d{1,3})$"""
@@ -267,6 +303,8 @@ sealed interface VodThumbnailDecision {
 }
 
 object VodThumbnailPolicy {
+
+    private val nonWordRun = Regex("[^\\p{L}\\p{N}]+")
 
     /**
      * Validates a raw OpenList `thumb` value. Only absolute http/https URLs
@@ -322,6 +360,29 @@ object VodThumbnailPolicy {
         if (uri.host.isNullOrBlank()) return null
         if (uri.port != -1 && uri.port !in 1..65535) return null
         return uri
+    }
+
+    /**
+     * The thumbnail value safe to persist in the saved index, or null.
+     *
+     * Indexed library cards are built from the saved inventory, which
+     * dropped `thumb` entirely, so they could only ever show a
+     * placeholder. Persisting the raw value would store signed URLs
+     * (`?sign=...`) at rest, which the app deliberately never does for
+     * `raw_url`. So only an unsigned value survives: an absolute
+     * http(s) URL or a root-relative path with no query, fragment or
+     * user-info, length-capped. A signed thumbnail is dropped and the
+     * card keeps its placeholder until a fresh listing supplies one
+     * in memory.
+     */
+    fun persistableThumbnail(rawThumbnail: String?): String? {
+        val raw = rawThumbnail?.trim().orEmpty()
+        if (raw.isEmpty() || raw.length > 2048) return null
+        if ('?' in raw || '#' in raw) return null
+        if (parseHttpUrl(raw) != null) return raw
+        val rootRelative = raw.startsWith("/") && !raw.startsWith("//") &&
+            '\\' !in raw && raw.none { it.isWhitespace() || it.isISOControl() }
+        return raw.takeIf { rootRelative }
     }
 
     /** Thumbnail decision for a single movie/video file. */
@@ -383,7 +444,7 @@ object VodThumbnailPolicy {
      * "?" for titles without letters/digits.
      */
     fun initials(title: String): String {
-        val words = title.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotBlank() }
+        val words = title.split(nonWordRun).filter { it.isNotBlank() }
         if (words.isEmpty()) return "?"
         return if (words.size == 1) {
             words[0].take(2).uppercase(Locale.ROOT)

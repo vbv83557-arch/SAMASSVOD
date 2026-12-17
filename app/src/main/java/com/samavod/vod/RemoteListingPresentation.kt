@@ -25,9 +25,9 @@ internal data class RemoteDirectoryPresentation(
     val isLarge: Boolean
 ) {
     fun message(arabic: Boolean): String = if (arabic) {
-        "مجلد كبير: تم تحميل $loaded من $total عنصر. استخدم «تحميل المزيد» للمتابعة تدريجياً."
+        "مجلد كبير: تم تحميل $loaded من $total عنصرًا. استخدم «تحميل المزيد» للمتابعة تدريجيًا."
     } else {
-        "Large directory: loaded $loaded of $total items. Use Load more to continue in pages."
+        "Large directory: loaded $loaded of $total ${EnglishPlural.items(total)}. Use Load more to continue in pages."
     }
 
     companion object {

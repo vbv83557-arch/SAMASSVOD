@@ -55,7 +55,11 @@ class SettingsPolicyTest {
         assertEquals(DateFormatPreference.SYSTEM,SettingsPolicy.dateFormat(null))
         assertEquals(DownloadNetworkPolicy.UNMETERED_ONLY,
             SettingsPolicy.downloadNetworkPolicy("UNMETERED_ONLY"))
-        assertEquals(DownloadNetworkPolicy.ANY,SettingsPolicy.downloadNetworkPolicy("wifi"))
+        // Unknown stored values fail closed; only absent/blank/explicit
+        // "any" keep the historical unrestricted default.
+        assertEquals(DownloadNetworkPolicy.UNMETERED_ONLY,SettingsPolicy.downloadNetworkPolicy("wifi"))
+        assertEquals(DownloadNetworkPolicy.ANY,SettingsPolicy.downloadNetworkPolicy(" any "))
+        assertEquals(DownloadNetworkPolicy.ANY,SettingsPolicy.downloadNetworkPolicy(""))
         assertEquals(DownloadNetworkPolicy.ANY,SettingsPolicy.downloadNetworkPolicy(null))
     }
 

@@ -20,6 +20,10 @@ python3 tools/qa17/generate_seed.py --output qa17-seed --force
 
 # Verify an existing bundle against its manifest (re-hashes every file)
 python3 tools/qa17/generate_seed.py --output qa17-seed --verify-only
+
+# Also prepare a large library of N tiny dummy files (items 41/69;
+# 0-20000, default 0) sharded 1,000 per directory under library/
+python3 tools/qa17/generate_seed.py --output qa17-seed --library-count 5000
 ```
 
 Generation always self-verifies: after writing, every file is re-read and
@@ -52,7 +56,16 @@ Coverage includes:
 - edge-case names: hidden dotfile, no extension, uppercase extension,
   a long filename, and 20 numbered small files for listing/paging;
 - `fake-video.mp4` / `fake-image.png`: real format signatures followed by
-  deterministic payload — these are **not** playable/viewable media.
+  deterministic payload — these are **not** playable/viewable media;
+- a seasons/episodes tree (item 81 preparation): `series/` with S00
+  specials, Season 01, and an Arabic-named Season 02 with a deliberate
+  S02E03 gap; every dummy episode is a tiny ftyp-headed file (**not**
+  playable) with an Arabic `.ar.srt` sidecar;
+- optionally, `--library-count N` tiny `library/` dummy files (items
+  41/69 preparation) so a thousands-strong listing can be generated on
+  demand instead of committed. The manifest records `library_count`,
+  `series_episode_count`, and `preparation_only: true`, and verification
+  rejects count mismatches or any `live_execution` other than `NOT_RUN`.
 
 ## What to commit
 
@@ -113,3 +126,19 @@ Likewise `validate_fgs_scenarios.py` dry-run-checks `FGS_SCENARIOS_AR.md`:
 python3 tools/qa17/validate_fgs_scenarios.py
 python3 tools/qa17/test_validate_fgs_scenarios.py
 ```
+
+## Unified QA17 dry-run entry point
+
+`validate_qa17.py` runs both dry-run validators above (FGS and Prompt 17)
+in one command and aggregates their verdicts into a single exit code
+(`0` = both documents complete, `1` = problems in either). Both checks
+always run, so a failure in one never hides the other's verdict:
+
+```bash
+python3 tools/qa17/validate_qa17.py
+python3 tools/qa17/test_validate_qa17.py
+```
+
+Optional `--fgs`, `--prompt17`, and `--matrix` paths override the default
+document locations. This remains a dry-run only: live execution of
+FGS-1..FGS-6 and of all 31 Prompt 17 items stays **NOT_RUN**.

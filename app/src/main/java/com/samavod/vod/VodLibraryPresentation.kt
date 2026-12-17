@@ -24,27 +24,56 @@ data class VodSeriesCard(
 object VodLibraryPresentation {
     private val yearPattern = Regex("(?<!\\d)(?:19|20)\\d{2}(?!\\d)")
     private val qualityPattern = Regex("(?i)(2160p|1080p|720p|576p|480p|4k|8k)")
+    private val separatorPattern = Regex("[._]+")
+    private val whitespacePattern = Regex("\\s+")
+
+    /** Sort keys are computed once per row, never inside a comparator. */
+    private class MovieRow(
+        val item: FileItem,
+        val titleLower: String,
+        val modifiedMillis: Long,
+        val size: Long
+    )
+
+    private class SeriesRow(
+        val card: VodSeriesCard,
+        val titleLower: String
+    )
 
     fun movies(items: List<FileItem>, query: String, sort: VodLibrarySort): List<FileItem> {
         val normalized = query.trim().lowercase(Locale.ROOT)
-        val filtered = items.filter { item ->
-            !item.isDirectory && (
-                normalized.isBlank() ||
-                    item.name.lowercase(Locale.ROOT).contains(normalized) ||
-                    item.path.lowercase(Locale.ROOT).contains(normalized)
-                )
-        }
-        return when (sort) {
-            VodLibrarySort.NAME -> filtered.sortedWith(compareBy<FileItem> { title(it.name).lowercase(Locale.ROOT) }.thenBy { it.path })
-            VodLibrarySort.LAST_MODIFIED -> filtered.sortedWith(
-                compareByDescending<FileItem> { modifiedMillis(it.modified) ?: Long.MIN_VALUE }
-                    .thenBy { title(it.name).lowercase(Locale.ROOT) }
+        // The previous comparator recomputed title(name) — four regex replacements —
+        // and its lowercase form for every comparison, so sorting a large library
+        // repeated that work O(n log n) times. Each surviving row now carries its
+        // keys, computed exactly once; tie-breakers and stable order are unchanged.
+        val rows = ArrayList<MovieRow>(items.size)
+        for (item in items) {
+            if (item.isDirectory) continue
+            if (normalized.isNotBlank() &&
+                !item.name.lowercase(Locale.ROOT).contains(normalized) &&
+                !item.path.lowercase(Locale.ROOT).contains(normalized)
+            ) continue
+            rows += MovieRow(
+                item = item,
+                titleLower = title(item.name).lowercase(Locale.ROOT),
+                modifiedMillis = if (sort == VodLibrarySort.LAST_MODIFIED) {
+                    modifiedMillis(item.modified) ?: Long.MIN_VALUE
+                } else Long.MIN_VALUE,
+                size = item.size.coerceAtLeast(0L)
             )
-            VodLibrarySort.SIZE -> filtered.sortedWith(
-                compareByDescending<FileItem> { it.size.coerceAtLeast(0L) }
-                    .thenBy { title(it.name).lowercase(Locale.ROOT) }
+        }
+        val sorted = when (sort) {
+            VodLibrarySort.NAME -> rows.sortedWith(
+                compareBy<MovieRow> { it.titleLower }.thenBy { it.item.path }
+            )
+            VodLibrarySort.LAST_MODIFIED -> rows.sortedWith(
+                compareByDescending<MovieRow> { it.modifiedMillis }.thenBy { it.titleLower }
+            )
+            VodLibrarySort.SIZE -> rows.sortedWith(
+                compareByDescending<MovieRow> { it.size }.thenBy { it.titleLower }
             )
         }
+        return sorted.map { it.item }
     }
 
     fun series(
@@ -53,43 +82,81 @@ object VodLibraryPresentation {
         query: String,
         sort: VodLibrarySort
     ): List<VodSeriesCard> {
-        val byPath = videos.filterNot { it.isDirectory }.associateBy { it.path }
+        // Episode identity is the canonical path: a reference recorded as
+        // "//Show//Season 1//x.mkv" still matches the indexed file spelled
+        // "/Show/Season 1/x.mkv", and twin references count once.
+        // Last record wins for a repeated canonical path, as associateBy did.
+        val byPath = HashMap<String, FileItem>(videos.size)
+        for (video in videos) {
+            if (!video.isDirectory) {
+                byPath[RemoteInventoryPolicy.canonicalPath(video.path)] = video
+            }
+        }
         val normalized = query.trim().lowercase(Locale.ROOT)
-        val cards = reports.map { report ->
-            val refs = (report.seasons.values.flatten() + report.unseasoned).distinctBy { it.path }
-            val episodeFiles = refs.mapNotNull { byPath[it.path] }
-            VodSeriesCard(
-                report = report,
-                episodes = episodeFiles,
-                seasonCount = report.seasons.size,
-                episodeCount = refs.size,
-                totalBytes = episodeFiles.sumOf { it.size.coerceAtLeast(0L) },
-                latestModifiedMillis = episodeFiles.mapNotNull { modifiedMillis(it.modified) }.maxOrNull()
+        val rows = ArrayList<SeriesRow>(reports.size)
+        for (report in reports) {
+            // One walk over the season references: distinct paths in first-seen
+            // order, episode lookup, byte total and latest modified together,
+            // instead of flatten/distinct/map/sum/max passes with intermediate lists.
+            val seenPaths = HashSet<String>()
+            val episodeFiles = mutableListOf<FileItem>()
+            var episodeCount = 0
+            var totalBytes = 0L
+            var latestModifiedMillis: Long? = null
+            fun visit(ref: EpisodeRef) {
+                if (!seenPaths.add(RemoteInventoryPolicy.canonicalPath(ref.path))) return
+                episodeCount++
+                val file = byPath[RemoteInventoryPolicy.canonicalPath(ref.path)] ?: return
+                episodeFiles += file
+                totalBytes += file.size.coerceAtLeast(0L)
+                val modified = modifiedMillis(file.modified)
+                if (modified != null && (latestModifiedMillis == null || modified > latestModifiedMillis!!)) {
+                    latestModifiedMillis = modified
+                }
+            }
+            for (seasonRefs in report.seasons.values) {
+                for (ref in seasonRefs) visit(ref)
+            }
+            for (ref in report.unseasoned) visit(ref)
+            val titleLower = report.title.lowercase(Locale.ROOT)
+            val matches = normalized.isBlank() ||
+                titleLower.contains(normalized) ||
+                episodeFiles.any {
+                    it.name.lowercase(Locale.ROOT).contains(normalized) ||
+                        it.path.lowercase(Locale.ROOT).contains(normalized)
+                }
+            if (!matches) continue
+            rows += SeriesRow(
+                card = VodSeriesCard(
+                    report = report,
+                    episodes = episodeFiles,
+                    seasonCount = report.seasons.size,
+                    episodeCount = episodeCount,
+                    totalBytes = totalBytes,
+                    latestModifiedMillis = latestModifiedMillis
+                ),
+                titleLower = titleLower
             )
-        }.filter { card ->
-            normalized.isBlank() ||
-                card.report.title.lowercase(Locale.ROOT).contains(normalized) ||
-                card.episodes.any { it.name.lowercase(Locale.ROOT).contains(normalized) || it.path.lowercase(Locale.ROOT).contains(normalized) }
         }
-        return when (sort) {
-            VodLibrarySort.NAME -> cards.sortedBy { it.report.title.lowercase(Locale.ROOT) }
-            VodLibrarySort.LAST_MODIFIED -> cards.sortedWith(
-                compareByDescending<VodSeriesCard> { it.latestModifiedMillis ?: Long.MIN_VALUE }
-                    .thenBy { it.report.title.lowercase(Locale.ROOT) }
+        val sorted = when (sort) {
+            VodLibrarySort.NAME -> rows.sortedBy { it.titleLower }
+            VodLibrarySort.LAST_MODIFIED -> rows.sortedWith(
+                compareByDescending<SeriesRow> { it.card.latestModifiedMillis ?: Long.MIN_VALUE }
+                    .thenBy { it.titleLower }
             )
-            VodLibrarySort.SIZE -> cards.sortedWith(
-                compareByDescending<VodSeriesCard> { it.totalBytes }
-                    .thenBy { it.report.title.lowercase(Locale.ROOT) }
+            VodLibrarySort.SIZE -> rows.sortedWith(
+                compareByDescending<SeriesRow> { it.card.totalBytes }.thenBy { it.titleLower }
             )
         }
+        return sorted.map { it.card }
     }
 
     fun title(fileName: String): String =
         fileName.substringBeforeLast('.', fileName)
             .replace(yearPattern, " ")
             .replace(qualityPattern, " ")
-            .replace(Regex("[._]+"), " ")
-            .replace(Regex("\\s+"), " ")
+            .replace(separatorPattern, " ")
+            .replace(whitespacePattern, " ")
             .trim()
 
     fun year(fileName: String): Int? =

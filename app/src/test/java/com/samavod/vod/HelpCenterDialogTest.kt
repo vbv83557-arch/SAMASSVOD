@@ -237,7 +237,11 @@ class HelpCenterDialogTest {
         assertNotNull("The topic index must expose search", search)
 
         search!!.setText("no-such-help-topic-123")
-        val emptyLabel = if (arabic) "لا توجد تعليمات مطابقة." else "No matching help topics."
+        val emptyLabel = if (arabic) {
+            "لا توجد تعليمات مطابقة. جرّب كلمة أقصر أو امسح البحث لعرض كل المواضيع."
+        } else {
+            "No matching help topics. Try a shorter word or clear the search to see every topic."
+        }
         assertNotNull("Unknown search must show an empty state", findText(root) { it == emptyLabel })
         val openLabel = if (arabic) "فتح الموضوع" else "Open topic"
         assertTrue("Unknown search must not leave stale topic cards", findText(root) { it == openLabel } == null)

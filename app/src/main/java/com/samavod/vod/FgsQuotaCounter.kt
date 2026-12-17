@@ -21,7 +21,11 @@ internal class FgsQuotaCounter(
 
     /** Record a finished foreground session. Zero/negative spans are ignored. */
     fun record(startMs: Long, endMs: Long) {
-        if (endMs > startMs) sessions.add(longArrayOf(startMs, endMs))
+        // Ignored spans must not prune either (batch 10 task 6): pruning at a
+        // bogus future endMs would drop real history for a span that was
+        // never recorded.
+        if (endMs <= startMs) return
+        sessions.add(longArrayOf(startMs, endMs))
         prune(endMs)
     }
 
@@ -125,5 +129,69 @@ internal class FgsQuotaCounter(
             val to = minOf(end, nowMs)
             return if (to > from) longArrayOf(from, to) else null
         }
+    }
+}
+
+/**
+ * Durable form of the still-open foreground session (batch 8 task 1).
+ *
+ * Before this, the open session start lived only in service memory, so a process
+ * kill without onDestroy lost the whole foreground slice from the quota counter.
+ * The service now persists "startMs:lastSeenMs" synchronously (commit) when a
+ * session opens, refreshes lastSeenMs as a throttled heartbeat while it runs, and
+ * clears the value in the same commit that records the finished session. A value
+ * still present at a later start therefore means the previous process died with
+ * the session open.
+ *
+ * Recovery closes the slice at lastSeenMs, never at recovery time: the gap
+ * between the kill and the next start was not foreground time, and counting it
+ * would fabricate usage (a start days later would read as a full quota). The
+ * only loss is the slice after the last heartbeat. Recovering the same value
+ * twice cannot double-count, because [FgsQuotaCounter.usedMs] merges overlapping
+ * recorded slices; the service also clears/replaces the persisted value in the
+ * same commit that stores the recovered sessions, so a second recovery normally
+ * never sees it.
+ */
+internal object FgsOpenSession {
+    fun encode(startMs: Long, lastSeenMs: Long): String =
+        "$startMs:${maxOf(startMs, lastSeenMs)}"
+
+    /**
+     * [startMs, lastSeenMs], or null for anything the service could not have
+     * written. The start must be positive (batch 11 task 101): the service
+     * only persists a session whose start it set from currentTimeMillis()
+     * under a `> 0` guard, so a zero start is corruption — and recovering
+     * "0:<future>" would fabricate a full window of quota usage.
+     */
+    fun decode(encoded: String?): LongArray? {
+        val bits = encoded?.split(":") ?: return null
+        if (bits.size != 2) return null
+        val start = bits[0].toLongOrNull() ?: return null
+        val lastSeen = bits[1].toLongOrNull() ?: return null
+        if (start <= 0 || lastSeen < start) return null
+        return longArrayOf(start, lastSeen)
+    }
+
+    /**
+     * Whether the persisted heartbeat is due for a refresh. A backwards clock
+     * (now before the last heartbeat) is never due: writing then would move
+     * lastSeen backwards and shrink the slice a later kill recovers.
+     */
+    fun heartbeatDue(lastSeenMs: Long, nowMs: Long, intervalMs: Long): Boolean =
+        intervalMs > 0 && nowMs - lastSeenMs >= intervalMs
+
+    /**
+     * Record a killed process's open session into [counter], closed at its last
+     * heartbeat (clamped to [nowMs] against clock skew). Returns false, recording
+     * nothing, for a missing/corrupt value, a zero-length slice, or a slice that
+     * already ended before the trailing window and can never count again.
+     */
+    fun recover(counter: FgsQuotaCounter, encoded: String?, nowMs: Long): Boolean {
+        val open = decode(encoded) ?: return false
+        val endMs = minOf(open[1], nowMs)
+        if (endMs <= open[0]) return false
+        if (endMs <= nowMs - FgsQuotaCounter.WINDOW_MS) return false
+        counter.record(open[0], endMs)
+        return true
     }
 }

@@ -104,10 +104,7 @@ class RemoteLibraryScanner(
         return try{Instant.parse(text);true}catch(_:Exception){try{OffsetDateTime.parse(text);true}catch(_:Exception){false}}
     }
     private fun reliableListing(items:List<FileItem>)=items.all{item->if(item.isDirectory)reliableModified(item.modified) else reliableModified(item.modified)||!item.hash.isNullOrBlank()}
-    private fun folderFingerprint(items:List<FileItem>):String{
-        val material=items.sortedBy{it.path}.joinToString("\n"){listOf(it.path,it.name,it.isDirectory.toString(),it.size.toString(),it.modified,it.hash.orEmpty()).joinToString("\u001f")}
-        return java.security.MessageDigest.getInstance("SHA-256").digest(material.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it)}
-    }
+    private fun folderFingerprint(items:List<FileItem>):String=remoteFolderFingerprint(items)
 
     fun scan(root:String="/",mode:String="FULL",runId:Long,onProgress:(Int,String)->Unit):List<FileItem>{
         require(mode in setOf("FULL","UPDATE","TEMP","SMART"))
@@ -137,7 +134,13 @@ class RemoteLibraryScanner(
         while(true){
             checkpoint()
             val path=db.nextRemoteScanFolder(runId)?:break
-            if(db.remoteScanCheckpointCount(runId)>=30_000)throw IllegalStateException("Safety limit reached; refusing to commit a partial inventory")
+            // Checkpoint rows for this run are only added by
+            // recordRemoteScanFolder at the end of a folder iteration (pages
+            // land in the separate page-items table), so one COUNT(*) per
+            // folder serves every safety check below instead of re-scanning
+            // up to 30,000 checkpoint rows on every page.
+            val checkpointCount=db.remoteScanCheckpointCount(runId)
+            if(checkpointCount>=30_000)throw IllegalStateException("Safety limit reached; refusing to commit a partial inventory")
             db.beginRemoteScanFolder(runId,path)
             var cursor=db.remoteScanPageCursor(runId)
             val direct=mutableListOf<FileItem>();var page=cursor.nextPage;var total=cursor.total
@@ -156,7 +159,7 @@ class RemoteLibraryScanner(
                 val listing=getPage(path,page)
                 checkpoint()
                 if(listing.fromStaleCache)throw IllegalStateException(path+": refusing cached data for index reconciliation")
-                if(db.remoteScanCheckpointCount(runId)+direct.size+listing.items.size>30_000)throw IllegalStateException("Safety limit reached; refusing to commit a partial inventory")
+                if(checkpointCount+direct.size+listing.items.size>30_000)throw IllegalStateException("Safety limit reached; refusing to commit a partial inventory")
                 if(page==1){total=listing.total}else if(listing.total!=total)throw IllegalStateException(path+": directory changed during pagination; retry to validate saved pages")
                 val firstPage=if(page==1)folderFingerprint(listing.items)else ""
                 db.saveRemoteScanPage(runId,path,page,total,firstPage,listing.items)
@@ -167,14 +170,15 @@ class RemoteLibraryScanner(
             val currentFingerprint=folderFingerprint(direct)
             val canSkip=mode=="SMART"&&reliableListing(direct)&&db.folderFingerprint(accountUrl,path)==currentFingerprint
             val subtree=if(canSkip)db.remoteSubtree(accountUrl,path)else emptyList()
-            if(db.remoteScanCheckpointCount(runId)+direct.size+subtree.size>30_000)throw IllegalStateException("Safety limit reached; refusing to commit a partial inventory")
+            if(checkpointCount+direct.size+subtree.size>30_000)throw IllegalStateException("Safety limit reached; refusing to commit a partial inventory")
             val retained=if(canSkip)db.folderFingerprintsUnder(accountUrl,path)else emptyMap()
             if(canSkip){foldersSkipped+=retained.size;requestsAvoided+=db.cachedSubtreeRequestCount(accountUrl,path)}
             val children=if(canSkip)emptyList()else direct.filter{it.isDirectory}.map{it.path}
             db.recordRemoteScanFolder(runId,path,direct+subtree,children,currentFingerprint,retained)
             db.updateScanTelemetry(runId,requestsMade,foldersSkipped,requestsAvoided,retryCount)
-            db.updateScanProgress(runId,db.remoteScanCheckpointCount(runId),db.nextRemoteScanFolder(runId)?:path)
-            onProgress(db.remoteScanCheckpointCount(runId),path)
+            val recordedCount=db.remoteScanCheckpointCount(runId)
+            db.updateScanProgress(runId,recordedCount,db.nextRemoteScanFolder(runId)?:path)
+            onProgress(recordedCount,path)
         }
         checkpoint()
         val found=db.remoteScanCheckpointItems(runId);val fingerprints=db.remoteScanCheckpointFingerprints(runId)
@@ -194,11 +198,49 @@ class RemoteLibraryScanner(
 
 /** Paths already indexed under [root] that a completed Path Scan no longer reports. */
 internal fun staleInventoryPaths(existing:List<FileItem>,found:List<FileItem>,root:String):List<String>{
-    val normalized=root.trim().trimEnd('/')
-    val prefix=if(normalized.isEmpty()||normalized=="/")"/" else normalized+"/"
-    val keep=found.mapTo(HashSet()){it.path}
-    return existing.filter{it.path.startsWith(prefix)&&it.path!=normalized&&it.path !in keep}.map{it.path}.sorted()
+    // Canonical spellings on every side: a "//Movies//" root or a
+    // twin-spelled found/existing path is the same folder/file.
+    val normalized=RemoteInventoryPolicy.canonicalPath(root).ifBlank{"/"}
+    val prefix=if(normalized=="/")"/" else normalized+"/"
+    val keep=found.mapTo(HashSet()){RemoteInventoryPolicy.canonicalPath(it.path)}
+    return existing.map{RemoteInventoryPolicy.canonicalPath(it.path)}
+        .filter{it.startsWith(prefix)&&it!=normalized&&it !in keep}
+        .distinct().sorted()
 }
 
 /** The run was paused and the foreground service is ending; checkpoint progress stays resumable. */
 internal class ScanPausedException : InterruptedException("Scan paused")
+
+/**
+ * SHA-256 folder fingerprint, streamed field by field (P0-04).
+ *
+ * The digest input is byte-for-byte the previous material: items sorted by
+ * path (stable for duplicate paths), fields joined by U+001F, rows joined
+ * by "\n", UTF-8. Stored fingerprints therefore stay valid across the
+ * change and SMART scans keep reusing unchanged subtrees. What disappears
+ * is the one giant intermediate string (plus a list and joined string per
+ * item and a String.format per digest byte) for large folders.
+ */
+internal fun remoteFolderFingerprint(items:List<FileItem>):String{
+    val digest=java.security.MessageDigest.getInstance("SHA-256")
+    val fieldSeparator=byteArrayOf(0x1f)
+    val rowSeparator=byteArrayOf('\n'.code.toByte())
+    var first=true
+    for(item in items.sortedBy{it.path}){
+        if(!first)digest.update(rowSeparator)
+        first=false
+        digest.update(item.path.toByteArray(Charsets.UTF_8));digest.update(fieldSeparator)
+        digest.update(item.name.toByteArray(Charsets.UTF_8));digest.update(fieldSeparator)
+        digest.update(item.isDirectory.toString().toByteArray(Charsets.UTF_8));digest.update(fieldSeparator)
+        digest.update(item.size.toString().toByteArray(Charsets.UTF_8));digest.update(fieldSeparator)
+        digest.update(item.modified.toByteArray(Charsets.UTF_8));digest.update(fieldSeparator)
+        digest.update(item.hash.orEmpty().toByteArray(Charsets.UTF_8))
+    }
+    val hex="0123456789abcdef"
+    val out=StringBuilder(64)
+    for(byte in digest.digest()){
+        val value=byte.toInt() and 0xff
+        out.append(hex[value ushr 4]);out.append(hex[value and 0x0f])
+    }
+    return out.toString()
+}

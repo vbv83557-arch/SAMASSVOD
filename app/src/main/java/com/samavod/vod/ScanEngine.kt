@@ -108,6 +108,11 @@ class ScanEngine(
             var failure: Exception? = null
             var removed = 0
             val scanStartedAt = System.currentTimeMillis()
+            // One buffer and digest reused for every small file in this scan instead of
+            // allocating 32 KiB and a MessageDigest per file; the walk is sequential on
+            // this thread, and sha256Hex resets the digest even after a failed read.
+            val hashBuffer = ByteArray(32 * 1024)
+            val hashDigest = MessageDigest.getInstance("SHA-256")
             try {
                 val root = source.rootDocumentId(tree)
                 walk(tree, root) { name, uri, mime, size, modified ->
@@ -122,17 +127,7 @@ class ScanEngine(
                             unreadable++
                             ""
                         } else {
-                            input.use {
-                                val md = MessageDigest.getInstance("SHA-256")
-                                val buffer = ByteArray(32 * 1024)
-                                while (true) {
-                                    if (cancelled.get()) throw InterruptedException("Scan cancelled")
-                                    val read = it.read(buffer)
-                                    if (read < 0) break
-                                    if (read > 0) md.update(buffer, 0, read)
-                                }
-                                md.digest().joinToString("") { byte -> "%02x".format(byte) }
-                            }
+                            input.use { sha256Hex(it, hashBuffer, hashDigest) { cancelled.get() } }
                         }
                     } catch (error: InterruptedException) {
                         throw error
@@ -169,7 +164,7 @@ class ScanEngine(
             )
             AppLog.info(
                 "scan",
-                "$count files scanned; $unreadable content reads unavailable; removed $removed stale entries; " +
+                "$count ${EnglishPlural.files(count)} scanned; $unreadable ${EnglishPlural.noun(unreadable, "content read", "content reads")} unavailable; removed $removed ${EnglishPlural.staleEntries(removed)}; " +
                     when {
                         result.cancelled -> "cancelled"
                         result.error != null -> "failed: ${result.error}"
@@ -206,5 +201,37 @@ class ScanEngine(
                 }
             }
         }
+    }
+}
+
+/**
+ * Streams [input] through the caller-owned [digest] using the caller-owned [buffer] and
+ * returns lowercase hex, identical to a fresh MessageDigest per file. The digest is always
+ * reset, so a cancelled or failed read never leaks partial state into the next file.
+ */
+internal fun sha256Hex(
+    input: InputStream,
+    buffer: ByteArray,
+    digest: MessageDigest,
+    isCancelled: () -> Boolean
+): String {
+    try {
+        while (true) {
+            if (isCancelled()) throw InterruptedException("Scan cancelled")
+            val read = input.read(buffer)
+            if (read < 0) break
+            if (read > 0) digest.update(buffer, 0, read)
+        }
+        val bytes = digest.digest()
+        val hex = "0123456789abcdef"
+        val out = CharArray(bytes.size * 2)
+        bytes.forEachIndexed { index, byte ->
+            val value = byte.toInt() and 0xff
+            out[index * 2] = hex[value ushr 4]
+            out[index * 2 + 1] = hex[value and 0x0f]
+        }
+        return String(out)
+    } finally {
+        digest.reset()
     }
 }

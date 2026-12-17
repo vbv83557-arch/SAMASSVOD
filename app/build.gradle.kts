@@ -22,6 +22,9 @@ android {
         targetSdk = 36
         versionCode = 8
         versionName = "3.3"
+        // Item 15 (HANA-106): Instrumentation/UI skeleton; live runs are
+        // NOT_RUN until a device/emulator is available (Prompt 17 QA).
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
         if (hasReleaseSigning) {
@@ -58,4 +61,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.19.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }

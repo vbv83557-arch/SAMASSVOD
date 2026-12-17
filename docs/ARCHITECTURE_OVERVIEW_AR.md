@@ -31,7 +31,7 @@ SAMAVOD تطبيق Android أصلي مكتوب بـ Kotlin، يعمل في وح�
 
 ### واجهة التطبيق ودورة الحياة
 - MainActivity: نقطة دخول الواجهة، تحميل التفضيلات، إنشاء المكونات، استعادة حالة الفحص، الاتصال بالحساب النشط، التنقل وعرض الأقسام. ما زالت تحتوي على قدر كبير من تنسيق الواجهة وربط العمليات.
-- UiKit وDs وTr وLanguageManager وContrast: عناصر مساعدة للعرض، الثيم، النصوص، اللغة/RTL والتباين.
+- UiKit وDs وTr وLanguageManager وContrast: عناصر مساعدة للعرض، المظهر، النصوص، اللغة/RTL والتباين.
 - SideDrawer وSideDrawerNavigation وSections: تعريف مجموعات التنقل والوجهات.
 - SamavodApp: Application class، وتهيئة AppLog.
 
@@ -55,7 +55,7 @@ SAMAVOD تطبيق Android أصلي مكتوب بـ Kotlin، يعمل في وح�
 - FileOps وCrossAccountTransfer وRemoteTransferPathPolicy: منطق عمليات الملفات والنقل المحلي/بين الحسابات وسياسات المسارات.
 - FileClipboard: حفظ حالة النسخ/القص محلياً.
 
-### الفهرسة والمسح
+### الفهرسة والفحص
 - ScanEngine: فحص شجرة SAF المحلية باستخدام DocumentsContract وContentResolver.
 - RemoteLibraryScanner: فحص مكتبة OpenList ومقارنة الجرد وتحديث بيانات الفهرس.
 - RemoteScanService: خدمة أمامية لتشغيل الفحص السحابي واستعادته وإظهار تقدمه.

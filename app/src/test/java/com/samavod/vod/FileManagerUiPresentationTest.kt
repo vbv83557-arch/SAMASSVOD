@@ -21,6 +21,7 @@ class FileManagerUiPresentationTest {
         searchQuery: String = "",
         sort: FileManagerSort = FileManagerSort.NAME,
         descending: Boolean = false,
+        foldersFirst: Boolean = true,
         supportedActions: Set<FileManagerAction> = emptySet(),
         message: String? = null
     ) = FileManagerUiFixture(
@@ -34,9 +35,26 @@ class FileManagerUiPresentationTest {
         searchQuery = searchQuery,
         sort = sort,
         descending = descending,
+        foldersFirst = foldersFirst,
         supportedActions = supportedActions,
         message = message
     )
+
+    @Test
+    fun foldersFirstSettingControlsGrouping() {
+        val alphaFile = RemoteEntry("aaa.mp4", "/aaa.mp4", false, 1L, "")
+        val entries = listOf(alphaFile, folder)
+        val grouped = FileManagerUiPresentation.present(
+            fixture(entries = entries, foldersFirst = true), arabic = false
+        )
+        val mixed = FileManagerUiPresentation.present(
+            fixture(entries = entries, foldersFirst = false), arabic = false
+        )
+        assertTrue(grouped.foldersFirst)
+        assertEquals(listOf("Movies", "aaa.mp4"), grouped.entries.map { it.name })
+        assertFalse(mixed.foldersFirst)
+        assertEquals(listOf("aaa.mp4", "Movies"), mixed.entries.map { it.name })
+    }
 
     @Test
     fun loadingAndRefreshingShowProgressWithLocalizedMessages() {
@@ -83,9 +101,9 @@ class FileManagerUiPresentationTest {
         )
 
         assertFalse(empty.showEntries)
-        assertEquals("This folder is empty.", empty.stateMessage)
+        assertEquals("This folder is empty. Go back to another folder or refresh the listing.", empty.stateMessage)
         assertFalse(error.showEntries)
-        assertEquals("Could not load this folder.", error.stateMessage)
+        assertEquals("Could not load this folder. Check the connection and try again.", error.stateMessage)
         assertFalse(unauthorized.showEntries)
         assertTrue(unauthorized.stateMessage!!.contains("صلاحية"))
     }
@@ -220,5 +238,49 @@ class FileManagerUiPresentationTest {
         assertTrue(model.selectionActions.isEmpty())
         assertFalse(model.hasMore)
         assertNull(model.stateMessage)
+    }
+
+    @Test
+    fun foldersFirstSettingReachesTheSorter() {
+        val entries = listOf(
+            RemoteEntry("z-folder", "/z-folder", true, 0L, ""),
+            RemoteEntry("a.mp4", "/a.mp4", false, 1L, "")
+        )
+        val foldersFirst = FileManagerUiPresentation.present(
+            fixture(entries = entries), arabic = true
+        )
+        assertEquals(listOf("z-folder", "a.mp4"), foldersFirst.entries.map { it.name })
+
+        val mixed = FileManagerUiPresentation.present(
+            fixture(entries = entries, foldersFirst = false), arabic = true
+        )
+        assertEquals(listOf("a.mp4", "z-folder"), mixed.entries.map { it.name })
+    }
+
+    @Test
+    fun twinSelectionSpellingsCountOnceAndBlankOrRootSelectNothing() {
+        val supported = setOf(
+            FileManagerAction.SELECT_ALL, FileManagerAction.CLEAR_SELECTION,
+            FileManagerAction.DETAILS, FileManagerAction.DELETE
+        )
+        val twin = FileManagerUiPresentation.present(
+            fixture(
+                selectedPaths = setOf("//Movies//movie.mp4/", " /Movies/movie.mp4 "),
+                supportedActions = supported
+            ),
+            arabic = false
+        )
+        assertEquals(setOf("/Movies/movie.mp4"), twin.selectedPaths)
+        assertTrue(FileManagerAction.DETAILS in twin.selectionActions)
+        assertFalse(FileManagerAction.SELECT_ALL in twin.selectionActions)
+
+        val nothing = FileManagerUiPresentation.present(
+            fixture(selectedPaths = setOf("", "  ", "/"), supportedActions = supported),
+            arabic = false
+        )
+        assertEquals(emptySet<String>(), nothing.selectedPaths)
+        assertFalse(FileManagerAction.DELETE in nothing.selectionActions)
+        assertFalse(FileManagerAction.CLEAR_SELECTION in nothing.selectionActions)
+        assertTrue(FileManagerAction.SELECT_ALL in nothing.selectionActions)
     }
 }

@@ -26,6 +26,16 @@ class OfflineIndexSearchTest {
     }
 
     @Test
+    fun accountScopeSeesAccountSpellingsButNotAnotherPort() {
+        // Same account spelled with uppercase scheme/host, default port and
+        // trailing slash must still scope to its rows (P12-67).
+        val spelled = OfflineIndexSearch.filter(entries, query = "", accountUrl = "HTTPS://A.EXAMPLE:443/")
+        assertEquals(listOf("فيلم_عربي.mp4"), spelled.map { it.second.name })
+        // A non-default port is a different account and matches nothing here.
+        assertEquals(0, OfflineIndexSearch.filter(entries, query = "", accountUrl = "https://a.example:8443").size)
+    }
+
+    @Test
     fun searchCanMatchAccountNameAndRespectsResultLimit() {
         assertEquals(2, OfflineIndexSearch.filter(entries, "account b").size)
         assertEquals(1, OfflineIndexSearch.filter(entries, "", limit = 1).size)

@@ -49,7 +49,7 @@ class MoreHubUiPresentationTest {
         val model = MoreHubUiPresentation.present(listOf(
             feature("explicit", availability = MoreHubAvailability.UNAVAILABLE,
                 action = { error("Unavailable callback must not be retained") },
-                reasonEnglish = "Requires an account", reasonArabic = "يتطلب حساباً"),
+                reasonEnglish = "Requires an account", reasonArabic = "يتطلب حسابًا"),
             feature("missing-reason", availability = MoreHubAvailability.UNAVAILABLE,
                 reasonEnglish = " ", reasonArabic = null)
         ), MoreHubLanguage.ENGLISH)
@@ -65,7 +65,7 @@ class MoreHubUiPresentationTest {
     fun emptyHubHasNoInventedCategoriesOrFeatures() {
         val model = MoreHubUiPresentation.present(emptyList(), MoreHubLanguage.ENGLISH)
         assertTrue(model.groups.isEmpty())
-        assertEquals("No additional features are available", model.emptyMessage)
+        assertEquals("No additional features are available right now", model.emptyMessage)
     }
 
     @Test
@@ -124,8 +124,8 @@ class MoreHubUiPresentationTest {
         )
         assertEquals(8, model.groups.size)
         assertEquals(
-            listOf("File tools", "Scan tools", "Organization", "Backup",
-                "Analytics", "Accounts", "Help", "Settings"),
+            listOf("File tools", "Scan tools", "Organization tools", "Backup",
+                "Analytics", "Accounts", "Help Center", "Settings"),
             model.groups.map { it.title }
         )
     }

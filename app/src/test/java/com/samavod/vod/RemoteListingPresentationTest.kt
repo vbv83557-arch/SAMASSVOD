@@ -55,6 +55,7 @@ class RemoteListingPresentationTest {
         assertEquals(100, large.loaded)
         assertEquals(600, large.total)
         assertTrue(large.message(false).contains("100 of 600"))
+        assertTrue(large.message(true).contains("تم تحميل 100 من 600 عنصرًا"))
 
         val complete = RemoteDirectoryPresentation.from(200, 200, 100)
         assertFalse(complete.isLarge)

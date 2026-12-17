@@ -91,4 +91,32 @@ class VodScannerTest {
         assertTrue(report.unclassifiedVideos.isEmpty())
     }
 
+    @Test fun spellingTwinsOfOneFileAreNotDuplicateEpisodesOrMovies() {
+        val report = VodScanner.analyze(listOf(
+            item("Show S01E01.mkv", "/Show/Season 1/Show S01E01.mkv"),
+            item("Show S01E01.mkv", "//Show//Season 1//Show S01E01.mkv/"),
+            item("Standalone Film.mkv", "/Movies/Standalone Film.mkv"),
+            item("Standalone Film.mkv", " /Movies//Standalone Film.mkv ")
+        ))
+
+        assertEquals(2, report.videos.size)
+        assertEquals(1, report.movies.size)
+        val series = report.series.single()
+        assertEquals(1, series.seasons.getValue(1).size)
+        assertTrue(series.duplicates.isEmpty())
+        assertTrue(report.unclassifiedVideos.isEmpty())
+    }
+
+    @Test fun paddedNameSpellingsAreStillVideosAndSubtitles() {
+        val report = VodScanner.analyze(listOf(
+            item("Show S01E01.mkv ", "/Show/Season 1/Show S01E01.mkv "),
+            item(" Show S01E01.srt", "/Show/Season 1/ Show S01E01.srt"),
+            item("Standalone Film 2024.mp4 ", "/Movies/Standalone Film 2024.mp4 ")
+        ))
+
+        assertEquals(2, report.videos.size)
+        assertEquals(1, report.subtitles.size)
+        assertEquals(1, report.series.size)
+        assertEquals(1, report.movies.size)
+    }
 }

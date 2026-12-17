@@ -13,7 +13,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = SamavodApp::class, manifest = Config.NONE)
+@Config(sdk = [35], application = SamavodApp::class)
 class DashboardUiRendererTest {
     private fun fixture(
         connection: DashboardUiConnection = DashboardUiConnection.CONNECTED,
@@ -141,7 +141,9 @@ class DashboardUiRendererTest {
         assertFalse(labels.contains("متصل"))
         assertFalse(labels.contains("تم تحميل بيانات اللوحة"))
         assertTrue(labels.contains("الملفات المفهرسة"))
-        assertTrue(labels.contains("مجموعات التكرار"))
+        assertTrue(labels.contains("مجموعات المكررات"))
+        assertTrue(labels.any { it.contains("المكررات") })
+        assertFalse(labels.contains("التكرارات"))
     }
 
 

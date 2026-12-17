@@ -41,6 +41,30 @@ class VodMediaLibraryPolicyTest {
     }
 
     @Test
+    fun spellingTwinReferencesMatchTheirIndexedFileOnce() {
+        val canonical = file("Show S01E01.mkv", "/Show/Season 1/Show S01E01.mkv", 100)
+        val report = VodScanner.analyze(listOf(canonical)).series.single()
+        val twinReport = report.copy(
+            seasons = mapOf(1 to report.seasons.getValue(1) +
+                EpisodeRef(1, 1, "Show S01E01.mkv", "//Show//Season 1//Show S01E01.mkv/"))
+        )
+        val twinFiles = listOf(
+            file("Show S01E01.mkv", " /Show//Season 1/Show S01E01.mkv ", 100)
+        )
+
+        val card = VodLibraryPresentation.series(
+            listOf(twinReport), twinFiles, "", VodLibrarySort.NAME
+        ).single()
+        assertEquals(1, card.episodeCount)
+        assertEquals(1, card.episodes.size)
+        assertEquals(100L, card.totalBytes)
+
+        val rows = VodEpisodeBrowser.rows(twinReport, twinFiles)
+        assertEquals(1, rows.size)
+        assertTrue(rows.single().isPlayableCandidate)
+    }
+
+    @Test
     fun defaultSortIsSeasonThenEpisodeWithUnseasonedLast() {
         val rows = VodEpisodeBrowser.browse(showCard())
         assertEquals(
@@ -165,6 +189,17 @@ class VodMediaLibraryPolicyTest {
             VodThumbnailPolicy.validUrl(" https://cdn.example.com/a.jpg ")
         )
         assertEquals("http://example.com/a.jpg", VodThumbnailPolicy.validUrl("http://example.com/a.jpg"))
+        // Only unsigned thumbnails may be persisted in the saved index.
+        assertEquals(
+            "https://image.example/p.jpg",
+            VodThumbnailPolicy.persistableThumbnail("https://image.example/p.jpg")
+        )
+        assertEquals("/thumbs/p.jpg", VodThumbnailPolicy.persistableThumbnail("/thumbs/p.jpg"))
+        assertNull(VodThumbnailPolicy.persistableThumbnail("https://h.example/d/a.mp4?sign=x"))
+        assertNull(VodThumbnailPolicy.persistableThumbnail("/thumbs/p.jpg?sign=x"))
+        assertNull(VodThumbnailPolicy.persistableThumbnail("https://image.example/p.jpg#frag"))
+        assertNull(VodThumbnailPolicy.persistableThumbnail("https://user@image.example/p.jpg"))
+        assertNull(VodThumbnailPolicy.persistableThumbnail(null))
         assertNull(VodThumbnailPolicy.validUrl(null))
         assertNull(VodThumbnailPolicy.validUrl("  "))
         assertNull(VodThumbnailPolicy.validUrl("file:///sdcard/a.jpg"))

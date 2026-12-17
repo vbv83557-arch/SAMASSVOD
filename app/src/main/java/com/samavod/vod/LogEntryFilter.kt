@@ -9,8 +9,15 @@ package com.samavod.vod
  */
 internal object LogEntryFilter {
     fun filter(entries: List<String>, category: String, query: String): List<String> =
-        entries.filter { entry ->
-            (category == "all" || entry.contains(category, ignoreCase = true)) &&
-                entry.contains(query, ignoreCase = true)
+        // The branch is chosen once: the old predicate re-checked
+        // category == "all" and scanned contains("") for every entry.
+        when {
+            category == "all" && query.isEmpty() -> ArrayList(entries)
+            category == "all" -> entries.filter { it.contains(query, ignoreCase = true) }
+            query.isEmpty() -> entries.filter { it.contains(category, ignoreCase = true) }
+            else -> entries.filter {
+                it.contains(category, ignoreCase = true) &&
+                    it.contains(query, ignoreCase = true)
+            }
         }
 }

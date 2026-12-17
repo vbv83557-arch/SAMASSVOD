@@ -435,6 +435,35 @@ class BackupRestoreIntegrityTest {
     }
 
     @Test
+    fun restoredRulesWithCollidingNamesAreMadeDistinguishableKeepingIds() {
+        val db = ScanDatabase(context)
+        database = db
+        fun ruleJson(id: Long, name: String) = JSONObject().put("id", id).put("name", name)
+            .put("extension", "mkv").put("contains", "").put("target", "/new")
+            .put("move", false).put("enabled", true)
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray()
+                .put(ruleJson(41L, "أفلام"))
+                .put(ruleJson(42L, "افلام"))
+                .put(ruleJson(43L, "مسلسلات")),
+        )
+
+        db.replaceBackupCollections(incoming, setOf("saved"))
+
+        val byId = db.automationRules().associateBy { it.id }
+        assertEquals("أفلام", byId.getValue(41L).name)
+        assertEquals("افلام 2", byId.getValue(42L).name)
+        assertEquals("مسلسلات", byId.getValue(43L).name)
+
+        // The snapshot restore path applies the same guard.
+        db.restoreSnapshotReplacing(incoming, setOf("saved"))
+        val again = db.automationRules().associateBy { it.id }
+        assertEquals("أفلام", again.getValue(41L).name)
+        assertEquals("افلام 2", again.getValue(42L).name)
+    }
+
+    @Test
     fun failedIncrementalSavedRestoreRollsBackPreviousRulesAndItemResults() {
         val db = ScanDatabase(context)
         database = db
@@ -924,6 +953,1055 @@ class BackupRestoreIntegrityTest {
                 cursor.getString(6).orEmpty(),
             )
         }
+
+    @Test
+    fun restoredInvalidRuleIsDisabledInsteadOfSilentlyMatchingNothing() {
+        val db = ScanDatabase(context)
+        database = db
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray()
+                .put(JSONObject().put("name", "Valid").put("extension", "mkv")
+                    .put("target", "/Archive").put("enabled", true))
+                // No real condition: would restore enabled yet match
+                // nothing on every run.
+                .put(JSONObject().put("name", "Dead").put("extension", "")
+                    .put("target", "/Archive").put("enabled", true))
+                .put(JSONObject().put("name", "Padded").put("extension", "mkv")
+                    .put("target", "/Archive ").put("enabled", true)),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val byName = db.automationRules().associateBy { it.name }
+        assertTrue(byName.getValue("Valid").enabled)
+        assertFalse(byName.getValue("Dead").enabled)
+        assertFalse(byName.getValue("Padded").enabled)
+    }
+
+    @Test
+    fun restoredDuplicateOrNonPositiveRuleIdsDoNotRollBackRestore() {
+        val db = ScanDatabase(context)
+        database = db
+        fun ruleJson(id: Long?, name: String): JSONObject {
+            val json = JSONObject().put("name", name).put("extension", "mkv")
+                .put("target", "/Archive").put("enabled", true)
+            if (id != null) json.put("id", id)
+            return json
+        }
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray()
+                .put(ruleJson(41L, "First"))
+                .put(ruleJson(41L, "Duplicate"))
+                .put(ruleJson(0L, "Zero"))
+                .put(ruleJson(-7L, "Negative"))
+                .put(ruleJson(null, "Missing"))
+                .put(ruleJson(42L, "Later")),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val rules = db.automationRules()
+        assertEquals(6, rules.size)
+        // First positive ids keep their identity; every other rule gets
+        // a distinct positive id above the reserved ones.
+        assertEquals(41L, rules.first { it.name == "First" }.id)
+        assertEquals(42L, rules.first { it.name == "Later" }.id)
+        assertEquals(6, rules.map { it.id }.toSet().size)
+        assertTrue(rules.all { it.id > 0L })
+        assertTrue(rules.filter { it.name !in setOf("First", "Later") }.all { it.id > 42L })
+
+        // The snapshot restore path applies the same guard.
+        db.restoreSnapshotReplacing(incoming, setOf("saved"))
+        assertEquals(6, db.automationRules().map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun restoredOrphanRuleItemResultsAreSkippedNotCarriedForever() {
+        val db = ScanDatabase(context)
+        database = db
+        fun resultJson(ruleId: Long, operationId: Long, path: String): JSONObject =
+            JSONObject().put("ruleId", ruleId).put("operationId", operationId)
+                .put("itemPath", path).put("status", "Completed")
+        val incoming = JSONObject()
+            .put(
+                "automationRules",
+                org.json.JSONArray().put(
+                    JSONObject().put("id", 41L).put("name", "Keep").put("extension", "mkv")
+                        .put("target", "/Archive").put("enabled", true),
+                ),
+            )
+            .put(
+                "automationRuleItemResults",
+                org.json.JSONArray()
+                    .put(resultJson(41L, 77L, "/kept.mkv"))
+                    // Rule 99 is not in the backup: no card can show this
+                    // row and no rule deletion can ever reach it.
+                    .put(resultJson(99L, 77L, "/orphan.mkv"))
+                    .put(resultJson(0L, 78L, "/no-rule.mkv")),
+            )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        assertEquals(listOf("/kept.mkv"), db.automationRuleItemResults(77L).map { it.itemPath })
+        assertTrue(db.automationRuleItemResults(78L).isEmpty())
+        // And it is not re-exported into the next backup.
+        val exported = db.exportSnapshot().getJSONArray("automationRuleItemResults")
+        assertEquals(1, exported.length())
+        assertEquals(41L, exported.getJSONObject(0).getLong("ruleId"))
+
+        // The snapshot restore path applies the same guard.
+        db.restoreSnapshotReplacing(incoming, setOf("saved"))
+        assertEquals(listOf("/kept.mkv"), db.automationRuleItemResults(77L).map { it.itemPath })
+        assertTrue(db.automationRuleItemResults(78L).isEmpty())
+    }
+
+    @Test
+    fun restoredRulePrioritiesAreNormalisedPreservingVisibleOrder() {
+        val db = ScanDatabase(context)
+        database = db
+        fun ruleJson(name: String, priority: Int?): JSONObject {
+            val json = JSONObject().put("name", name).put("extension", "mkv")
+                .put("target", "/Archive").put("enabled", true)
+            if (priority != null) json.put("priority", priority)
+            return json
+        }
+        // Duplicates, a negative, an absurd value, and a missing one:
+        // raw order would show Huge, then the tied pair by name, then
+        // Missing (0), then Negative.
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray()
+                .put(ruleJson("Beta", 5))
+                .put(ruleJson("Negative", -5))
+                .put(ruleJson("Huge", 999999))
+                .put(ruleJson("Alpha", 5))
+                .put(ruleJson("Missing", null)),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val rules = db.automationRules()
+        assertEquals(
+            listOf("Huge", "Alpha", "Beta", "Missing", "Negative"),
+            rules.map { it.name },
+        )
+        assertEquals(listOf(5, 4, 3, 2, 1), rules.map { it.priority })
+
+        // The snapshot restore path applies the same normalisation.
+        db.restoreSnapshotReplacing(incoming, setOf("saved"))
+        assertEquals(listOf(5, 4, 3, 2, 1), db.automationRules().map { it.priority })
+    }
+
+    @Test
+    fun restoredLastRunAtCannotBeFutureOrEpoch() {
+        val db = ScanDatabase(context)
+        database = db
+        val now = System.currentTimeMillis()
+        fun ruleJson(name: String, lastRun: Long?): JSONObject {
+            val json = JSONObject().put("name", name).put("extension", "mkv")
+                .put("target", "/Archive").put("enabled", true)
+            if (lastRun != null) json.put("lastRunAtMillis", lastRun)
+            return json
+        }
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray()
+                .put(ruleJson("Future", now + 86_400_000L))
+                .put(ruleJson("Epoch", 0L))
+                .put(ruleJson("Negative", -5L))
+                .put(ruleJson("Real", now - 60_000L))
+                .put(ruleJson("Never", null)),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val byName = db.automationRules().associateBy { it.name }
+        // Future clamps to about now, never beyond it.
+        assertTrue(byName.getValue("Future").lastRunAtMillis!! in now..System.currentTimeMillis())
+        // 0/negative mean never run, not a 1970 date on the card.
+        assertEquals(null, byName.getValue("Epoch").lastRunAtMillis)
+        assertEquals(null, byName.getValue("Negative").lastRunAtMillis)
+        assertEquals(now - 60_000L, byName.getValue("Real").lastRunAtMillis)
+        assertEquals(null, byName.getValue("Never").lastRunAtMillis)
+
+        // The snapshot restore path applies the same sanity.
+        db.restoreSnapshotReplacing(incoming, setOf("saved"))
+        val again = db.automationRules().associateBy { it.name }
+        assertEquals(null, again.getValue("Epoch").lastRunAtMillis)
+        assertTrue(again.getValue("Future").lastRunAtMillis!! <= System.currentTimeMillis())
+    }
+
+    @Test
+    fun restoredDuplicateRuleItemResultsLastWinsNotRolledBack() {
+        val db = ScanDatabase(context)
+        database = db
+        fun resultJson(ruleId: Long, status: String): JSONObject =
+            JSONObject().put("ruleId", ruleId).put("operationId", 77L)
+                .put("itemPath", "/same.mkv").put("status", status)
+        // Same (operation, path) twice, as a merged backup can carry:
+        // the UNIQUE constraint must not roll back the whole restore.
+        val incoming = JSONObject()
+            .put(
+                "automationRules",
+                org.json.JSONArray()
+                    .put(
+                        JSONObject().put("id", 41L).put("name", "First").put("extension", "mkv")
+                            .put("target", "/Archive").put("enabled", true),
+                    )
+                    .put(
+                        JSONObject().put("id", 42L).put("name", "Second").put("extension", "mkv")
+                            .put("target", "/Archive").put("enabled", true),
+                    ),
+            )
+            .put(
+                "automationRuleItemResults",
+                org.json.JSONArray()
+                    .put(resultJson(41L, "Failed"))
+                    .put(resultJson(42L, "Completed")),
+            )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val results = db.automationRuleItemResults(77L)
+        assertEquals(1, results.size)
+        // Last write wins, exactly like live recording.
+        assertEquals(42L, results[0].ruleId)
+        assertEquals("Completed", results[0].status)
+
+        // The snapshot restore path applies the same resolution.
+        db.restoreSnapshotReplacing(incoming, setOf("saved"))
+        assertEquals(1, db.automationRuleItemResults(77L).size)
+        assertEquals("Completed", db.automationRuleItemResults(77L)[0].status)
+    }
+
+    @Test
+    fun restoredItemResultUpdatedAtCannotBeFutureOrFabricated() {
+        val db = ScanDatabase(context)
+        database = db
+        val now = System.currentTimeMillis()
+        fun resultJson(path: String, updatedAt: Long?): JSONObject {
+            val json = JSONObject().put("ruleId", 41L).put("operationId", 77L)
+                .put("itemPath", path).put("status", "Completed")
+            if (updatedAt != null) json.put("updatedAt", updatedAt)
+            return json
+        }
+        val incoming = JSONObject()
+            .put(
+                "automationRules",
+                org.json.JSONArray().put(
+                    JSONObject().put("id", 41L).put("name", "Rule").put("extension", "mkv")
+                        .put("target", "/Archive").put("enabled", true),
+                ),
+            )
+            .put(
+                "automationRuleItemResults",
+                org.json.JSONArray()
+                    .put(resultJson("/future.mkv", now + 86_400_000L))
+                    .put(resultJson("/negative.mkv", -5L))
+                    .put(resultJson("/missing.mkv", null))
+                    .put(resultJson("/real.mkv", now - 60_000L)),
+            )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val byPath = db.automationRuleItemResults(77L).associateBy { it.itemPath }
+        // Future clamps to about now, never beyond it.
+        assertTrue(byPath.getValue("/future.mkv").updatedAt in now..System.currentTimeMillis())
+        // Negative/missing mean unknown (0), not a fabricated "now".
+        assertEquals(0L, byPath.getValue("/negative.mkv").updatedAt)
+        assertEquals(0L, byPath.getValue("/missing.mkv").updatedAt)
+        assertEquals(now - 60_000L, byPath.getValue("/real.mkv").updatedAt)
+
+        // The snapshot restore path applies the same sanity.
+        db.restoreSnapshotReplacing(incoming, setOf("saved"))
+        val again = db.automationRuleItemResults(77L).associateBy { it.itemPath }
+        assertEquals(0L, again.getValue("/missing.mkv").updatedAt)
+        assertTrue(again.getValue("/future.mkv").updatedAt <= System.currentTimeMillis())
+    }
+
+    @Test
+    fun itemResultPathSpellingsCollapseToOneItem() {
+        val db = ScanDatabase(context)
+        database = db
+        fun resultJson(path: String, status: String): JSONObject =
+            JSONObject().put("ruleId", 41L).put("operationId", 77L)
+                .put("itemPath", path).put("status", status)
+        // Same item spelled three ways, as a merged backup can carry:
+        // one file must not be counted three times on the rule card.
+        val incoming = JSONObject()
+            .put(
+                "automationRules",
+                org.json.JSONArray().put(
+                    JSONObject().put("id", 41L).put("name", "Rule").put("extension", "mkv")
+                        .put("target", "/Archive").put("enabled", true),
+                ),
+            )
+            .put(
+                "automationRuleItemResults",
+                org.json.JSONArray()
+                    .put(resultJson("//Movies//a.mkv", "Failed"))
+                    .put(resultJson("/Movies/./a.mkv", "Failed"))
+                    .put(resultJson("/Movies/a.mkv", "Completed"))
+                    .put(resultJson("/Movies/.hidden.mkv", "Completed")),
+            )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val results = db.automationRuleItemResults(77L)
+        assertEquals(listOf("/Movies/a.mkv", "/Movies/.hidden.mkv"), results.map { it.itemPath })
+        // Last spelling wins, exactly like live recording.
+        assertEquals("Completed", results[0].status)
+
+        // Live recording collapses spellings the same way.
+        db.recordAutomationRuleItemResult(41L, 78L, "//Movies//b.mkv", "Failed")
+        db.recordAutomationRuleItemResult(41L, 78L, "/Movies/b.mkv", "Completed")
+        assertEquals(1, db.automationRuleItemResults(78L).size)
+        assertEquals("Completed", db.automationRuleItemResults(78L)[0].status)
+
+        // The snapshot restore path applies the same identity.
+        db.restoreSnapshotReplacing(incoming, setOf("saved"))
+        assertEquals(2, db.automationRuleItemResults(77L).size)
+    }
+
+    @Test
+    fun itemResultStatusSpellingsRestoreCanonically() {
+        val db = ScanDatabase(context)
+        database = db
+        fun resultJson(path: String, status: String): JSONObject =
+            JSONObject().put("ruleId", 41L).put("operationId", 77L)
+                .put("itemPath", path).put("status", status)
+        val incoming = JSONObject()
+            .put(
+                "automationRules",
+                org.json.JSONArray().put(
+                    JSONObject().put("id", 41L).put("name", "Rule").put("extension", "mkv")
+                        .put("target", "/Archive").put("enabled", true),
+                ),
+            )
+            .put(
+                "automationRuleItemResults",
+                org.json.JSONArray()
+                    .put(resultJson("/Movies/a.mkv", " completed "))
+                    .put(resultJson("/Movies/b.mkv", "FAILED"))
+                    .put(resultJson("/Movies/c.mkv", "")),
+            )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        assertEquals(
+            listOf("Completed", "Failed", "Unknown"),
+            db.automationRuleItemResults(77L).map { it.status },
+        )
+        // Live recording canonicalizes the same way.
+        db.recordAutomationRuleItemResult(41L, 78L, "/Movies/d.mkv", "not  attempted")
+        assertEquals("Not attempted", db.automationRuleItemResults(78L).single().status)
+    }
+
+    @Test
+    fun itemResultErrorPaddingRestoresAndExportsCanonically() {
+        val db = ScanDatabase(context)
+        database = db
+        fun resultJson(path: String, error: String): JSONObject =
+            JSONObject().put("ruleId", 41L).put("operationId", 77L)
+                .put("itemPath", path).put("status", "Failed").put("error", error)
+        val incoming = JSONObject()
+            .put(
+                "automationRules",
+                org.json.JSONArray().put(
+                    JSONObject().put("id", 41L).put("name", "Rule").put("extension", "mkv")
+                        .put("target", "/Archive").put("enabled", true),
+                ),
+            )
+            .put(
+                "automationRuleItemResults",
+                org.json.JSONArray()
+                    .put(resultJson("/Movies/a.mkv", "   "))
+                    .put(resultJson("/Movies/b.mkv", "  boom \n")),
+            )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        assertEquals(
+            listOf("", "boom"),
+            db.automationRuleItemResults(77L).map { it.error },
+        )
+        val exported = db.exportSnapshot().getJSONArray("automationRuleItemResults")
+        assertEquals("", exported.getJSONObject(0).getString("error"))
+        assertEquals("boom", exported.getJSONObject(1).getString("error"))
+        // Live recording canonicalizes the same way.
+        db.recordAutomationRuleItemResult(41L, 78L, "/Movies/c.mkv", "Failed", "  padded  ")
+        assertEquals("padded", db.automationRuleItemResults(78L).single().error)
+    }
+
+    @Test
+    fun ruleLastResultSpellingsRestoreAndExportCanonically() {
+        val db = ScanDatabase(context)
+        database = db
+        fun ruleJson(id: Long, name: String, lastResult: String): JSONObject =
+            JSONObject().put("id", id).put("name", name).put("extension", "mkv")
+                .put("target", "/Archive").put("enabled", true)
+                .put("lastResult", lastResult)
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray()
+                .put(ruleJson(41L, "Padded", " operation: 12 | Completed: 1/2 "))
+                .put(ruleJson(42L, "Dead", "operation:0|Failed")),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val byName = db.automationRules().associateBy { it.name }
+        assertEquals("operation:12|Completed: 1/2", byName.getValue("Padded").lastResult)
+        assertEquals("Failed", byName.getValue("Dead").lastResult)
+        val exported = db.exportSnapshot().getJSONArray("automationRules")
+        val exportedByName = (0 until exported.length())
+            .map { exported.getJSONObject(it) }
+            .associateBy { it.getString("name") }
+        assertEquals(
+            "operation:12|Completed: 1/2",
+            exportedByName.getValue("Padded").getString("lastResult"),
+        )
+        // Live run/preview writes canonicalize the same way.
+        val paddedId = byName.getValue("Padded").id
+        db.updateAutomationRuleRun(paddedId, " operation: 13 | Queued 2 files ")
+        assertEquals(
+            "operation:13|Queued 2 files",
+            db.automationRules().first { it.id == paddedId }.lastResult,
+        )
+        db.updateAutomationRulePreview(paddedId, "  No matches ")
+        assertEquals(
+            "No matches",
+            db.automationRules().first { it.id == paddedId }.lastResult,
+        )
+    }
+
+    @Test
+    fun ruleExtensionAndContainsSpellingsRestoreAndExportCanonically() {
+        val db = ScanDatabase(context)
+        database = db
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray().put(
+                JSONObject().put("id", 41L).put("name", "Spelling")
+                    .put("extension", "*.MKV").put("contains", "  حلقة  ")
+                    .put("target", "/Archive").put("enabled", true)
+            ),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val restored = db.automationRules().single()
+        assertEquals("mkv", restored.extension)
+        assertEquals("حلقة", restored.containsText)
+        assertTrue(restored.enabled)
+        val exported = db.exportSnapshot().getJSONArray("automationRules").getJSONObject(0)
+        assertEquals("mkv", exported.getString("extension"))
+        assertEquals("حلقة", exported.getString("contains"))
+        // Live save/update canonicalise the same way.
+        val id = db.saveAutomationRule(
+            restored.copy(id = 0L, name = "Live", extension = " .MP4 ", containsText = "  فيلم ")
+        )
+        val live = db.automationRules().first { it.id == id }
+        assertEquals("mp4", live.extension)
+        assertEquals("فيلم", live.containsText)
+        db.updateAutomationRule(live.copy(extension = "*.AVI", containsText = "   "))
+        val updated = db.automationRules().first { it.id == id }
+        assertEquals("avi", updated.extension)
+        assertEquals("", updated.containsText)
+    }
+
+    @Test
+    fun rulePathSlashSpellingsRestoreAndExportCanonically() {
+        val db = ScanDatabase(context)
+        database = db
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray()
+                .put(
+                    JSONObject().put("id", 41L).put("name", "Slashes")
+                        .put("extension", "mkv").put("target", "//Archive//2026/")
+                        .put("pathPrefix", "//Movies//Series/").put("enabled", true)
+                )
+                .put(
+                    JSONObject().put("id", 42L).put("name", "Padded")
+                        .put("extension", "mkv").put("target", "/Archive ")
+                        .put("enabled", true)
+                ),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val byName = db.automationRules().associateBy { it.name }
+        assertEquals("/Archive/2026", byName.getValue("Slashes").targetPath)
+        assertEquals("/Movies/Series", byName.getValue("Slashes").pathPrefix)
+        assertTrue(byName.getValue("Slashes").enabled)
+        // A padded folder name is a different folder: it stays raw and
+        // the rule restores disabled for the editor to fix.
+        assertEquals("/Archive ", byName.getValue("Padded").targetPath)
+        assertFalse(byName.getValue("Padded").enabled)
+        val exported = db.exportSnapshot().getJSONArray("automationRules")
+        val exportedByName = (0 until exported.length())
+            .map { exported.getJSONObject(it) }
+            .associateBy { it.getString("name") }
+        assertEquals("/Archive/2026", exportedByName.getValue("Slashes").getString("target"))
+        assertEquals("/Movies/Series", exportedByName.getValue("Slashes").getString("pathPrefix"))
+        // Live save canonicalises the same way.
+        val id = db.saveAutomationRule(
+            byName.getValue("Slashes").copy(
+                id = 0L, name = "Live", targetPath = "//Live//", pathPrefix = "/Movies/"
+            )
+        )
+        val live = db.automationRules().first { it.id == id }
+        assertEquals("/Live", live.targetPath)
+        assertEquals("/Movies", live.pathPrefix)
+    }
+
+    @Test
+    fun ruleAccountUrlSpellingsRestoreAndExportCanonically() {
+        val db = ScanDatabase(context)
+        database = db
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray()
+                .put(
+                    JSONObject().put("id", 51L).put("name", "Padded account")
+                        .put("extension", "mkv").put("target", "/Archive")
+                        .put("accountUrl", " https://Example.COM:443/ ")
+                        .put("enabled", true)
+                )
+                .put(
+                    JSONObject().put("id", 52L).put("name", "Dead account")
+                        .put("extension", "mkv").put("target", "/Archive")
+                        .put("accountUrl", " https://example.com?x=1 ")
+                        .put("enabled", true)
+                ),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val byName = db.automationRules().associateBy { it.name }
+        assertEquals("https://example.com", byName.getValue("Padded account").accountUrl)
+        assertTrue(byName.getValue("Padded account").enabled)
+        // A dead account condition stays visible and restores disabled.
+        assertEquals("https://example.com?x=1", byName.getValue("Dead account").accountUrl)
+        assertFalse(byName.getValue("Dead account").enabled)
+        val exported = db.exportSnapshot().getJSONArray("automationRules")
+        val exportedByName = (0 until exported.length())
+            .map { exported.getJSONObject(it) }
+            .associateBy { it.getString("name") }
+        assertEquals(
+            "https://example.com",
+            exportedByName.getValue("Padded account").getString("accountUrl")
+        )
+        // Live save canonicalises the same way.
+        val id = db.saveAutomationRule(
+            byName.getValue("Padded account").copy(
+                id = 0L, name = "Live", accountUrl = " HTTP://Example.com:80/base/ "
+            )
+        )
+        assertEquals(
+            "http://example.com/base",
+            db.automationRules().first { it.id == id }.accountUrl
+        )
+    }
+
+    @Test
+    fun ruleBlankAndPaddedNamesRestoreIdentifiablyButBlankStaysDisabled() {
+        SettingsRepository(context).setLanguage("en")
+        val db = ScanDatabase(context)
+        database = db
+        val incoming = JSONObject().put(
+            "automationRules",
+            org.json.JSONArray()
+                .put(
+                    JSONObject().put("id", 61L).put("name", "  Movies ")
+                        .put("extension", "mkv").put("target", "/Archive")
+                        .put("enabled", true)
+                )
+                .put(
+                    JSONObject().put("id", 62L).put("name", "   ")
+                        .put("extension", "mkv").put("target", "/Archive")
+                        .put("move", true).put("enabled", true)
+                )
+                .put(
+                    JSONObject().put("id", 63L)
+                        .put("extension", "mp4").put("target", "/Archive")
+                        .put("enabled", true)
+                ),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val byName = db.automationRules().associateBy { it.name }
+        assertEquals(setOf("Movies", "Restored rule", "Restored rule 2"), byName.keys)
+        assertTrue(byName.getValue("Movies").enabled)
+        // The invented fallback title must not enable a MOVE rule the
+        // backup left nameless; the user renames and enables it.
+        assertFalse(byName.getValue("Restored rule").enabled)
+        assertFalse(byName.getValue("Restored rule 2").enabled)
+        val exported = db.exportSnapshot().getJSONArray("automationRules")
+        val exportedNames = (0 until exported.length())
+            .map { exported.getJSONObject(it).getString("name") }.toSet()
+        assertEquals(setOf("Movies", "Restored rule", "Restored rule 2"), exportedNames)
+        // Live save trims padding the same way.
+        val id = db.saveAutomationRule(
+            byName.getValue("Movies").copy(id = 0L, name = "  Live ")
+        )
+        assertEquals("Live", db.automationRules().first { it.id == id }.name)
+    }
+
+    @Test
+    fun liveRulePriorityClampsNegativeAndHugeOnSaveUpdateAndExport() {
+        val db = ScanDatabase(context)
+        database = db
+        fun live(name: String, priority: Int) = AutomationRule(
+            id = 0L, name = name, extension = "mkv", containsText = "",
+            targetPath = "/Archive", move = false, priority = priority
+        )
+        val negativeId = db.saveAutomationRule(live("Negative", -5))
+        val hugeId = db.saveAutomationRule(live("Huge", Int.MAX_VALUE))
+        val normalId = db.saveAutomationRule(live("Normal", 7))
+        val byId = db.automationRules().associateBy { it.id }
+        assertEquals(0, byId.getValue(negativeId).priority)
+        assertEquals(
+            AutomationRuleManagement.MAX_PRIORITY,
+            byId.getValue(hugeId).priority
+        )
+        assertEquals(7, byId.getValue(normalId).priority)
+        // The old -1 button below zero and +1 above the cap stay clamped.
+        db.updateAutomationRule(byId.getValue(normalId).copy(priority = -1))
+        assertEquals(0, db.automationRules().first { it.id == normalId }.priority)
+        db.updateAutomationRule(
+            byId.getValue(hugeId).copy(
+                priority = AutomationRuleManagement.MAX_PRIORITY + 1
+            )
+        )
+        assertEquals(
+            AutomationRuleManagement.MAX_PRIORITY,
+            db.automationRules().first { it.id == hugeId }.priority
+        )
+        val exported = db.exportSnapshot().getJSONArray("automationRules")
+        val exportedPriorities = (0 until exported.length())
+            .map { exported.getJSONObject(it).getInt("priority") }
+        assertTrue(exportedPriorities.all { it in 0..AutomationRuleManagement.MAX_PRIORITY })
+    }
+
+    @Test
+    fun workflowSpellingsRestoreExportAndSaveCanonically() {
+        val db = ScanDatabase(context)
+        database = db
+        val incoming = JSONObject().put(
+            "batchWorkflows",
+            org.json.JSONArray()
+                .put(
+                    JSONObject().put("name", "  Move movies ").put("extension", "*.MKV")
+                        .put("contains", "  حلقة ").put("renameMode", 99)
+                        .put("action", " move ").put("target", "//Archive//2026/")
+                )
+                .put(
+                    JSONObject().put("name", "Unknown action").put("extension", "mp4")
+                        .put("action", "DELETE").put("target", "/Archive")
+                )
+                .put(
+                    JSONObject().put("name", "Root move").put("extension", "avi")
+                        .put("action", "MOVE").put("target", "")
+                ),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val byName = db.workflows().associateBy { it.name }
+        val moved = byName.getValue("Move movies")
+        assertEquals("mkv", moved.extension)
+        assertEquals("حلقة", moved.containsText)
+        assertEquals(-1, moved.renameMode)
+        assertEquals("MOVE", moved.action)
+        assertEquals("/Archive/2026", moved.targetPath)
+        // Unknown action must not copy; targetless MOVE must not hit "/".
+        assertEquals("NONE", byName.getValue("Unknown action").action)
+        assertEquals("", byName.getValue("Unknown action").targetPath)
+        assertEquals("NONE", byName.getValue("Root move").action)
+        val exported = db.exportSnapshot().getJSONArray("batchWorkflows")
+        val exportedByName = (0 until exported.length())
+            .map { exported.getJSONObject(it) }
+            .associateBy { it.getString("name") }
+        assertEquals("MOVE", exportedByName.getValue("Move movies").getString("action"))
+        assertEquals("mkv", exportedByName.getValue("Move movies").getString("extension"))
+        // Live save canonicalises the same way.
+        val id = db.saveWorkflow(
+            SavedWorkflow(0L, " Live ", ".MP4", "", -1, "", "", "copy", "//Series/")
+        )
+        val live = db.workflows().first { it.id == id }
+        assertEquals("Live", live.name)
+        assertEquals("mp4", live.extension)
+        assertEquals("COPY", live.action)
+        assertEquals("/Series", live.targetPath)
+    }
+
+    @Test
+    fun batchCommandFieldsRestoreExportAndSaveCanonically() {
+        val db = ScanDatabase(context)
+        database = db
+        val incoming = JSONObject().put(
+            "savedBatchCommands",
+            org.json.JSONArray()
+                .put(
+                    JSONObject().put("name", "  أفلام ").put("mode", 3)
+                        .put("first", "S01E").put("second", " 007 ")
+                )
+                .put(
+                    JSONObject().put("name", "افلام").put("mode", 99)
+                        .put("first", "S01E").put("second", "1")
+                )
+                .put(
+                    JSONObject().put("name", "  ").put("mode", 2)
+                        .put("first", " ").put("second", "X")
+                ),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val commands = db.batchCommands()
+        assertEquals(3, commands.size)
+        val numbering = commands.first { it.name == "أفلام" }
+        assertEquals(3, numbering.mode)
+        assertEquals("7", numbering.second)
+        // Duplicate folded name is uniquified; unknown mode and blank
+        // find pattern fail inert instead of numbering/inserting.
+        val unknown = commands.first { it.name == "افلام 2" }
+        assertEquals(0, unknown.mode)
+        assertEquals("", unknown.first)
+        val blank = commands.first { it.name != "أفلام" && it.name != "افلام 2" }
+        assertTrue(blank.name.isNotBlank())
+        assertEquals(0, blank.mode)
+        assertEquals("", blank.first)
+        assertEquals("", blank.second)
+        val exported = db.exportSnapshot().getJSONArray("savedBatchCommands")
+        val exportedModes = (0 until exported.length())
+            .map { exported.getJSONObject(it).getInt("mode") }
+        assertTrue(exportedModes.all { it in 0..3 })
+        // Live save canonicalises the same way.
+        db.saveBatchCommand(" Live ", 1, " [HD]", "stale")
+        val live = db.batchCommands().first { it.name == "Live" }
+        assertEquals(" [HD]", live.first)
+        assertEquals("", live.second)
+    }
+
+    @Test
+    fun workflowBlankAndDuplicateNamesRestoreIdentifiably() {
+        val db = ScanDatabase(context)
+        database = db
+        val incoming = JSONObject().put(
+            "batchWorkflows",
+            org.json.JSONArray()
+                .put(
+                    JSONObject().put("name", "  أفلام ").put("extension", "mkv")
+                        .put("action", "MOVE").put("target", "/Archive")
+                )
+                .put(
+                    JSONObject().put("name", "افلام").put("extension", "mp4")
+                        .put("action", "NONE")
+                )
+                .put(
+                    JSONObject().put("name", "  ").put("extension", "avi")
+                        .put("action", "NONE")
+                )
+                .put(
+                    JSONObject().put("extension", "srt").put("action", "NONE")
+                ),
+        )
+        db.replaceBackupCollections(incoming, setOf("saved"))
+        val workflows = db.workflows()
+        assertEquals(4, workflows.size)
+        assertTrue(workflows.all { it.name.isNotBlank() })
+        assertEquals(4, workflows.map { it.name }.toSet().size)
+        val byName = workflows.associateBy { it.name }
+        // First spelling kept (trimmed) with its transfer intact; the
+        // folded duplicate is uniquified, not merged or dropped.
+        assertEquals("MOVE", byName.getValue("أفلام").action)
+        assertEquals("/Archive", byName.getValue("أفلام").targetPath)
+        assertEquals("mp4", byName.getValue("افلام 2").extension)
+        val exported = db.exportSnapshot().getJSONArray("batchWorkflows")
+        val exportedNames = (0 until exported.length())
+            .map { exported.getJSONObject(it).getString("name") }
+        assertTrue(exportedNames.all { it.isNotBlank() })
+        assertEquals(4, exportedNames.toSet().size)
+    }
+
+    @Test
+    fun clipboardFieldsSaveAndReadCanonically() {
+        val db = ScanDatabase(context)
+        database = db
+        // Live save: " move " still cuts, the signed raw URL is not
+        // persisted, and duplicate-spelled items paste once.
+        db.saveClipboard(
+            "https://list.example", "//Movies/", " move ",
+            listOf(
+                RemoteEntry("", "//Movies//a.mkv", false, 10L, "2026", "https://cdn.example/a?sign=x"),
+                RemoteEntry("a.mkv", "/Movies/a.mkv", false, 10L, "2026", "https://cdn.example/a?sign=x"),
+            ),
+        )
+        val saved = db.clipboard()!!
+        assertEquals("MOVE", saved.operation)
+        assertEquals("/Movies", saved.sourcePath)
+        assertEquals(listOf("/Movies/a.mkv"), saved.items.map { it.path })
+        assertEquals("", saved.items.single().url)
+        // A stored unknown operation reads back as no clipboard at
+        // all instead of silently copying.
+        db.writableDatabase.update(
+            "app_clipboard",
+            ContentValues().apply { put("operation", "DELETE") },
+            null, null,
+        )
+        assertEquals(null, db.clipboard())
+    }
+
+    @Test
+    fun scanRunFieldsRestoreCanonicallyWithoutPhantomActiveScan() {
+        val db = ScanDatabase(context)
+        database = db
+        val account = "https://list.example"
+        fun scanJson() = JSONObject().put(
+            "scanRuns",
+            org.json.JSONArray()
+                .put(
+                    JSONObject().put("account", " $account/ ").put("mode", " temp ")
+                        .put("started", 1_000L).put("finished", 0L).put("items", -2)
+                        .put("status", " paused ").put("error", "token=<redacted>")
+                        .put("requestsMade", 7).put("retries", 2),
+                )
+                .put(
+                    JSONObject().put("account", account).put("mode", " full ")
+                        .put("started", 2_000L).put("finished", 0L).put("items", 9)
+                        .put("status", " completed ").put("added", -1),
+                ),
+        )
+        // Strict (incremental metadata) path first, then the additive
+        // snapshot path: both canonicalise the same way.
+        db.replaceBackupCollections(scanJson(), setOf("scan"))
+        assertFalse(db.hasActiveScan(account))
+        assertTrue(db.hasSuccessfulIndexedScan(account))
+        assertEquals("Completed", db.lastIndexedScan(account)?.split("|")?.get(3))
+        val snapshot = db.scanRunSnapshot()
+        assertEquals(2, snapshot.length())
+        assertEquals("Failed", snapshot.getJSONObject(0).getString("status"))
+        assertEquals(7, snapshot.getJSONObject(0).getInt("requestsMade"))
+        assertEquals(2, snapshot.getJSONObject(0).getInt("retries"))
+        assertFalse(snapshot.toString().contains("hunter2"))
+        db.restoreSnapshotReplacing(scanJson(), setOf("scan"))
+        assertFalse(db.hasActiveScan(account))
+        assertEquals(2, db.scanRunSnapshot().length())
+        // A terminal row stored with finished=0 is not superseded
+        // into Cancelled by the next scan.
+        db.supersedeUnfinishedScans(except = -1L)
+        assertEquals("Completed", db.lastIndexedScan(account)?.split("|")?.get(3))
+    }
+
+    @Test
+    fun remoteInventoryFieldsRestoreCanonicallyWithoutTwins() {
+        val db = ScanDatabase(context)
+        database = db
+        val account = "https://list.example"
+        val incoming = JSONObject().put(
+            "remoteInventories",
+            org.json.JSONArray().put(
+                JSONObject().put("accountUrl", " $account/ ").put(
+                    "files",
+                    org.json.JSONArray()
+                        .put(
+                            JSONObject().put("name", "").put("path", "//Movies//a.mkv")
+                                .put("directory", false).put("size", -5L)
+                                .put("modified", " 2026 ").put("hash", "   "),
+                        )
+                        .put(
+                            JSONObject().put("name", "a.mkv").put("path", "Movies/a.mkv")
+                                .put("directory", false).put("size", 10L)
+                                .put("modified", "2026").put("hash", "hash-a"),
+                        )
+                        .put(
+                            JSONObject().put("name", "").put("path", "/Movies/")
+                                .put("directory", true).put("size", 0L),
+                        )
+                        .put(
+                            JSONObject().put("name", "ghost.mkv").put("path", "  ")
+                                .put("directory", false).put("size", 1L),
+                        ),
+                ),
+            ),
+        )
+        db.restoreSnapshotReplacing(incoming, setOf("cloud"))
+        val items = db.remoteInventory(account)
+        assertEquals(listOf("/Movies", "/Movies/a.mkv"), items.map { it.path }.sorted())
+        val file = items.single { !it.isDirectory }
+        assertEquals("a.mkv", file.name)
+        assertEquals(10L, file.size)
+        assertEquals("hash-a", file.hash)
+        assertEquals(2, db.remoteCount(account))
+        assertEquals(10L, db.totalRemoteSizeAll())
+        // Blank name healed to a video mime, so recent videos see it.
+        assertEquals(listOf("/Movies/a.mkv"), db.recentRemoteVideos(account).map { it.path })
+        // Incremental upsert spelling lands on the same row.
+        db.saveRemoteInventory(
+            "$account/",
+            listOf(FileItem("", "//Movies//b.mkv", false, 3L, "2026", hash = " ")),
+        )
+        assertEquals(3, db.remoteCount(account))
+        assertEquals(0, db.remoteDuplicateCountAll())
+        db.removeRemoteInventory(account, "Movies/b.mkv")
+        assertEquals(2, db.remoteCount(account))
+    }
+
+    @Test
+    fun activityFieldsRestoreCanonicallyAndIncrementalDoesNotDuplicate() {
+        val db = ScanDatabase(context)
+        database = db
+        val future = System.currentTimeMillis() + 86_400_000L
+        fun activityJson() = JSONObject()
+            .put("backupKind", "Incremental")
+            .put(
+                "activity",
+                org.json.JSONArray()
+                    .put(
+                        JSONObject().put("action", " SYNC ")
+                            .put("detail", "token=hunter2 done").put("time", future),
+                    )
+                    .put(JSONObject().put("action", "  ").put("detail", "").put("time", 5L))
+                    .put(JSONObject().put("action", "OLD").put("detail", "no time")),
+            )
+        db.restoreSnapshot(activityJson(), setOf("activity"))
+        // Restoring the same incremental backup again adds nothing.
+        db.restoreSnapshot(activityJson(), setOf("activity"))
+        val snapshot = db.activitySnapshot()
+        assertEquals(2, snapshot.length())
+        val details = (0 until snapshot.length())
+            .map { snapshot.getJSONObject(it).getString("detail") }
+        assertTrue(details.none { it.contains("hunter2") })
+        val times = (0 until snapshot.length())
+            .map { snapshot.getJSONObject(it).getLong("time") }
+        assertTrue(times.all { it in 0..System.currentTimeMillis() })
+        // Missing time stayed unknown (0), not invented as "now".
+        assertTrue(times.contains(0L))
+        assertTrue(db.logs().none { it.contains("hunter2") })
+    }
+
+    @Test
+    fun fingerprintFieldsRestoreCanonicallyWithoutTwins() {
+        val db = ScanDatabase(context)
+        database = db
+        val account = "https://list.example"
+        fun fingerprintJson() = JSONObject().put(
+            "fingerprints",
+            org.json.JSONArray()
+                .put(
+                    JSONObject().put("account", " $account/ ")
+                        .put("path", "folder://Movies/")
+                        .put("fingerprint", " fp-movies ")
+                        .put("created", 1_000L),
+                )
+                .put(
+                    JSONObject().put("account", account)
+                        .put("path", "FOLDER:Movies")
+                        .put("fingerprint", "fp-movies")
+                        .put("algorithm", "samavod-meta-sha256-v1")
+                        .put("created", 2_000L),
+                )
+                .put(
+                    JSONObject().put("account", account)
+                        .put("path", "folder:/Movies/Sub")
+                        .put("fingerprint", "fp-sub")
+                        .put("algorithm", " SAMAVOD-FOLDER-META-SHA256-V1 ")
+                        .put("created", System.currentTimeMillis() + 86_400_000L),
+                )
+                .put(
+                    JSONObject().put("account", account)
+                        .put("path", "Movies//a.mkv")
+                        .put("fingerprint", "fp-item"),
+                ),
+        )
+        // Strict (incremental metadata) path first, then the additive
+        // snapshot path: both canonicalise the same way, twins once.
+        db.replaceBackupCollections(fingerprintJson(), setOf("scan"))
+        assertEquals("fp-movies", db.folderFingerprint(account, "/Movies/"))
+        assertEquals(
+            mapOf("/Movies/Sub" to "fp-sub"),
+            db.folderFingerprintsUnder(account, "Movies"),
+        )
+        assertEquals(1, db.cachedSubtreeFolderCount(account, "/Movies"))
+        assertEquals(3, db.fingerprintCount(account))
+        val snapshot = db.fingerprintSnapshot()
+        assertEquals(3, snapshot.length())
+        val algorithms = (0 until snapshot.length())
+            .map { snapshot.getJSONObject(it).getString("algorithm") }
+        assertEquals(
+            listOf(
+                "SAMAVOD-FOLDER-META-SHA256-v1",
+                "SAMAVOD-FOLDER-META-SHA256-v1",
+                "SAMAVOD-META-SHA256-v1",
+            ),
+            algorithms.sorted(),
+        )
+        val created = (0 until snapshot.length())
+            .map { snapshot.getJSONObject(it).getLong("created") }
+        assertTrue(created.all { it in 0..System.currentTimeMillis() })
+        db.restoreSnapshotReplacing(fingerprintJson(), setOf("scan"))
+        assertEquals(3, db.fingerprintCount(account))
+        assertEquals("fp-movies", db.folderFingerprint("$account/", "Movies"))
+    }
+
+    @Test
+    fun localMediaFieldsRestoreCanonicallyWithoutTwins() {
+        val db = ScanDatabase(context)
+        database = db
+        val future = System.currentTimeMillis() + 86_400_000L
+        val incoming = JSONObject().put(
+            "localFiles",
+            org.json.JSONArray()
+                .put(
+                    JSONObject().put("name", "")
+                        .put("uri", " content://media/a.mkv ")
+                        .put("size", -5L)
+                        .put("mime", "application/octet-stream")
+                        .put("modified", future).put("hash", "   "),
+                )
+                .put(
+                    JSONObject().put("name", "a.mkv")
+                        .put("uri", "content://media/a.mkv")
+                        .put("size", 10L).put("modified", 2_000L)
+                        .put("hash", "hash-a"),
+                )
+                .put(
+                    JSONObject().put("name", "ghost.mkv")
+                        .put("uri", " null ").put("size", 1L),
+                )
+                .put(
+                    JSONObject().put("name", "b.mp4")
+                        .put("uri", "content://media/b.mp4")
+                        .put("size", 20L).put("mime", " VIDEO/MP4 ")
+                        .put("modified", 3_000L).put("hash", " hash-a "),
+                ),
+        )
+        db.restoreSnapshotReplacing(incoming, setOf("device"))
+        val items = db.items()
+        assertEquals(
+            listOf("content://media/a.mkv", "content://media/b.mp4"),
+            items.map { it.uri }.sorted(),
+        )
+        assertEquals(2, db.count())
+        assertEquals(30L, db.totalSize())
+        // Blank name + generic mime healed: both are recent videos,
+        // and the future modified no longer pins a.mkv on top.
+        assertEquals(
+            listOf("content://media/b.mp4", "content://media/a.mkv"),
+            db.recentVideos().map { it.uri },
+        )
+        assertEquals(listOf("a.mkv"), db.items("A.MKV").map { it.name })
+        assertEquals(2, db.items(type = "video").size)
+        // Whitespace-padded twin hash is one duplicate pair, and a
+        // padded remove reaches the stored row.
+        assertEquals(1, db.localDuplicateCount())
+        db.remove(" content://media/b.mp4 ")
+        assertEquals(1, db.count())
+        assertEquals(0, db.localDuplicateCount())
+    }
+
+
+    @Test
+    fun restoringPrivacyOffClearsRecordedHistoryAndLogs() {
+        val db = ScanDatabase(context)
+        database = db
+        db.put("keep.mp4", "content://media/keep", 10L, "video/mp4", 1L, "keep")
+        db.addRecent("https://example.invalid", "/Movies")
+        db.addRecentFile("https://example.invalid", "/Movies/keep.mp4")
+        db.operation("TEST", "diagnostic detail")
+        assertTrue(db.recent().isNotEmpty())
+        assertTrue(db.recentFiles().isNotEmpty())
+        assertTrue(db.logs().isNotEmpty())
+
+        val manager = BackupManager(db, context)
+        val incoming = JSONObject(manager.export())
+        incoming.getJSONObject("appSettings")
+            .put("recent_history_enabled", false)
+            .put("diagnostic_logging_enabled", false)
+        replaceChecksum(incoming)
+
+        manager.restore(incoming.toString(2), setOf("settings"))
+
+        val prefs = context.getSharedPreferences(SettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
+        assertFalse(prefs.getBoolean("recent_history_enabled", true))
+        assertFalse(prefs.getBoolean("diagnostic_logging_enabled", true))
+        assertTrue("Restored privacy-off must clear recorded recent locations", db.recent().isEmpty())
+        assertTrue("Restored privacy-off must clear recorded recent files", db.recentFiles().isEmpty())
+        assertTrue("Restored privacy-off must clear diagnostic logs", db.logs().isEmpty())
+        assertEquals(listOf("content://media/keep"), db.items().map { it.uri })
+    }
 
     private fun replaceChecksum(json: JSONObject) {
         json.remove("sha256")

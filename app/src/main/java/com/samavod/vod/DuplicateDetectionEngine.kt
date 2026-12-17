@@ -64,7 +64,7 @@ class DuplicateDetectionEngine {
         val groups = mutableListOf<DuplicateDetectionGroup>()
         val used = mutableSetOf<String>()
         try {
-            appendGroups(files, used, groups, ::canonicalHash, DuplicateMatchLevel.HASH, isCancelled, identity) { hash -> "hash:$hash" }
+            appendGroups(files, used, groups, { canonicalHash(it.hash) }, DuplicateMatchLevel.HASH, isCancelled, identity) { hash -> "hash:$hash" }
             appendGroups(files, used, groups, ::nameAndSizeKey, DuplicateMatchLevel.NAME_AND_SIZE, isCancelled, identity) { "name + size: $it" }
             appendGroups(files, used, groups, ::sizeKey, DuplicateMatchLevel.SIZE_ONLY, isCancelled, identity) { "size: $it bytes" }
         } catch (_: DuplicateScanCancelled) {
@@ -86,50 +86,94 @@ class DuplicateDetectionEngine {
         identity: (FileItem) -> String,
         label: (String) -> String,
     ) {
-        files.asSequence()
-            .filter { identity(it) !in used }
-            .mapNotNull { item -> keyOf(item)?.let { it to item } }
-            .groupBy({ it.first }, { it.second })
-            .filterValues { it.size > 1 }
-            .forEach { (key, grouped) ->
-                if (isCancelled()) throw DuplicateScanCancelled()
-                val distinct = grouped.distinctBy { identity(it) }
-                if (distinct.size > 1) {
-                    output += DuplicateDetectionGroup(distinct, level, label(key))
-                    used += distinct.map { identity(it) }
+        // One pass per evidence level. The identity of each file is computed exactly
+        // once per pass (a remote identity concatenates account id, base URL and path,
+        // so recomputing it in filter/distinct/map multiplied that string work), and
+        // grouping keeps first-seen key order and in-group file order exactly as the
+        // previous sequence/groupBy pipeline did. Cancellation is still checked only
+        // for candidate groups of more than one entry, before de-duplication.
+        val grouped = LinkedHashMap<String, MutableList<Pair<String, FileItem>>>()
+        for (item in files) {
+            val id = identity(item)
+            if (id in used) continue
+            val key = keyOf(item) ?: continue
+            grouped.getOrPut(key) { mutableListOf() } += id to item
+        }
+        for ((key, entries) in grouped) {
+            if (entries.size <= 1) continue
+            if (isCancelled()) throw DuplicateScanCancelled()
+            val seen = HashSet<String>()
+            val distinct = mutableListOf<FileItem>()
+            val distinctIds = mutableListOf<String>()
+            for ((id, item) in entries) {
+                if (seen.add(id)) {
+                    distinct += item
+                    distinctIds += id
                 }
             }
+            if (distinct.size > 1) {
+                output += DuplicateDetectionGroup(distinct, level, label(key))
+                used += distinctIds
+            }
+        }
     }
 
-    private fun canonicalHash(raw: FileItem): String? {
-        val text = raw.hash?.trim().orEmpty()
-        if (text.isBlank() || text == "null" || text == "{}") return null
-        val digest = "([a-fA-F0-9]{32,128})"
-        val algorithm = "(sha256|sha1|md5|hash)"
-        val jsonAlgorithmDigest = Regex(
-            "\\\"algorithm\\\"\\s*:\\s*\\\"$algorithm\\\".*?\\\"(?:digest|value)\\\"\\s*:\\s*\\\"$digest\\\"",
+    companion object {
+        /**
+         * One hash identity for grouping and counting (P12): the engine
+         * already treats raw, prefixed and JSON spellings of one digest
+         * (any case) as one hash group, but the local duplicate groups
+         * and the remote duplicate counter grouped the stored text
+         * literally, so the badge missed duplicates the scan grouped --
+         * and a stored "null"/"{}" hash counted unrelated files as
+         * duplicates of each other. Unknown non-digest formats keep a
+         * trimmed, case-folded key so their old grouping survives.
+         */
+        internal fun duplicateHashKey(rawHash: String?): String? {
+            canonicalHash(rawHash)?.let { return it }
+            val text = rawHash?.trim().orEmpty()
+            if (text.isBlank() || text == "null" || text == "{}") return null
+            return text.lowercase()
+        }
+
+        internal fun canonicalHash(rawHash: String?): String? {
+            val text = rawHash?.trim().orEmpty()
+            if (text.isBlank() || text == "null" || text == "{}") return null
+            val jsonAlgorithmDigest = JSON_ALGORITHM_DIGEST.find(text)
+            if (jsonAlgorithmDigest != null) {
+                return "${jsonAlgorithmDigest.groupValues[1].lowercase()}:${jsonAlgorithmDigest.groupValues[2].lowercase()}"
+            }
+            val jsonNamedDigest = JSON_NAMED_DIGEST.find(text)
+            if (jsonNamedDigest != null) {
+                return "${jsonNamedDigest.groupValues[1].lowercase()}:${jsonNamedDigest.groupValues[2].lowercase()}"
+            }
+            val prefixed = PREFIXED_DIGEST.find(text)
+            if (prefixed != null) return "${prefixed.groupValues[1].lowercase()}:${prefixed.groupValues[2].lowercase()}"
+            val rawDigest = text.lowercase().takeIf { it.matches(RAW_DIGEST) }
+            return rawDigest?.let { algorithmForDigest(it) + ":" + it }
+        }
+
+        /** A raw digest carries no algorithm; its length is the only available evidence. */
+        private fun algorithmForDigest(digest: String): String = when (digest.length) {
+            32 -> "md5"
+            40 -> "sha1"
+            64 -> "sha256"
+            128 -> "sha512"
+            else -> "digest"
+        }
+
+        // Compiled once for the whole scan.
+        private const val DIGEST = "([a-fA-F0-9]{32,128})"
+        private const val ALGORITHM = "(sha256|sha1|md5|hash)"
+        private val JSON_ALGORITHM_DIGEST = Regex(
+            "\\\"algorithm\\\"\\s*:\\s*\\\"$ALGORITHM\\\".*?\\\"(?:digest|value)\\\"\\s*:\\s*\\\"$DIGEST\\\"",
             RegexOption.IGNORE_CASE,
-        ).find(text)
-        if (jsonAlgorithmDigest != null) {
-            return "${jsonAlgorithmDigest.groupValues[1].lowercase()}:${jsonAlgorithmDigest.groupValues[2].lowercase()}"
-        }
-        val jsonNamedDigest = Regex("\\\"$algorithm\\\"\\s*:\\s*\\\"$digest\\\"", RegexOption.IGNORE_CASE).find(text)
-        if (jsonNamedDigest != null) {
-            return "${jsonNamedDigest.groupValues[1].lowercase()}:${jsonNamedDigest.groupValues[2].lowercase()}"
-        }
-        val prefixed = Regex("^$algorithm\\s*[:=]\\s*$digest$", RegexOption.IGNORE_CASE).find(text)
-        if (prefixed != null) return "${prefixed.groupValues[1].lowercase()}:${prefixed.groupValues[2].lowercase()}"
-        val rawDigest = text.lowercase().takeIf { it.matches(Regex("[a-f0-9]{32,128}")) }
-        return rawDigest?.let { algorithmForDigest(it) + ":" + it }
-    }
-
-    /** A raw digest carries no algorithm; its length is the only available evidence. */
-    private fun algorithmForDigest(digest: String): String = when (digest.length) {
-        32 -> "md5"
-        40 -> "sha1"
-        64 -> "sha256"
-        128 -> "sha512"
-        else -> "digest"
+        )
+        private val JSON_NAMED_DIGEST = Regex("\\\"$ALGORITHM\\\"\\s*:\\s*\\\"$DIGEST\\\"", RegexOption.IGNORE_CASE)
+        private val PREFIXED_DIGEST = Regex("^$ALGORITHM\\s*[:=]\\s*$DIGEST$", RegexOption.IGNORE_CASE)
+        private val RAW_DIGEST = Regex("[a-f0-9]{32,128}")
+        private val COPY_SUFFIX = Regex("\\s*(?:\\(\\d+\\)|\\[?copy(?:\\s*\\d+)?\\]?|[-_]copy(?:[-_ ]?\\d+)?)\\s*(?=\\.[^.]+$|$)")
+        private val WHITESPACE = Regex("\\s+")
     }
 
     private fun nameAndSizeKey(item: FileItem): String = "${canonicalName(item.name)}|${item.size}"
@@ -137,7 +181,7 @@ class DuplicateDetectionEngine {
     private fun sizeKey(item: FileItem): String = item.size.toString()
 
     private fun canonicalName(name: String): String = name.lowercase()
-        .replace(Regex("\\s*(?:\\(\\d+\\)|\\[?copy(?:\\s*\\d+)?\\]?|[-_]copy(?:[-_ ]?\\d+)?)\\s*(?=\\.[^.]+$|$)"), "")
-        .replace(Regex("\\s+"), " ")
+        .replace(COPY_SUFFIX, "")
+        .replace(WHITESPACE, " ")
         .trim()
 }

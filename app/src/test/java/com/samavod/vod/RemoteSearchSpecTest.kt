@@ -81,6 +81,15 @@ class RemoteSearchSpecTest {
         assertTrue(RemoteSearchSpec.parse("a".repeat(120)).matches(file(longName)))
     }
 
+    @Test fun twinExtensionTypeAndNameSpellingsStillMatch() {
+        assertEquals("mkv", RemoteSearchSpec.parse("extension:..MKV.").extension)
+        assertTrue(RemoteSearchSpec.parse("extension:..MKV.").matches(file("movie.mkv ")))
+        assertTrue(RemoteSearchSpec(terms = "", extension = " .MKV ", type = " Video ").matches(file("movie.MKV")))
+        assertTrue(RemoteSearchSpec(terms = "", folder = " /Movies ", year = " 2023 ").matches(file("a.mkv", modified = "2023-05-01", path = "/Movies/a.mkv")))
+        assertFalse(RemoteSearchSpec(terms = "", extension = ".mkv").matches(file("movie.mp4")))
+        assertFalse(RemoteSearchSpec(terms = "", type = "Video").matches(file("movie.srt")))
+    }
+
     @Test fun termsMatchNameOrPathCaseInsensitively() {
         val spec = RemoteSearchSpec.parse("HOLIDAY")
         assertTrue(spec.matches(file("holiday.mp4")))

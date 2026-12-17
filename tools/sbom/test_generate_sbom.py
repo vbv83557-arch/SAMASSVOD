@@ -14,6 +14,7 @@ from unittest import mock
 import generate_sbom
 from generate_sbom import (
     OsvQueryError,
+    OsvResultCountError,
     build_sbom,
     main,
     parse_dependencies,
@@ -512,6 +513,100 @@ class OsvRetryTest(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(mocked.call_args.kwargs["timeout"], 9.0)
             self.assertEqual(mocked.call_args.kwargs["max_attempts"], 2)
+
+
+class OsvResultCountTest(unittest.TestCase):
+    """querybatch answers positionally, so a count mismatch (batch 8/7)
+    must be a loud, distinct failure -- never a silent zip() truncation
+    that reports trailing components as vulnerability-free."""
+
+    COMPONENTS = [("g1", "a", "1.0"), ("g2", "b", "2.0")]
+
+    def opener_for(self, payload, calls=None):
+        def opener(request, timeout):
+            if calls is not None:
+                calls.append(1)
+            return io.BytesIO(json.dumps(payload).encode())
+        return opener
+
+    def test_fewer_results_than_components_raises(self):
+        # One result (with a vuln) for two components: the old zip()
+        # would have dropped g2:b silently.
+        payload = {"results": [{"vulns": [{"id": "GHSA-test"}]}]}
+        with self.assertRaises(OsvResultCountError) as ctx:
+            query_osv(self.COMPONENTS, opener=self.opener_for(payload))
+        self.assertIn("expected 2 result(s)", str(ctx.exception))
+        self.assertIn("got 1 (fewer)", str(ctx.exception))
+
+    def test_more_results_than_components_raises(self):
+        payload = {"results": [{}, {}, {"vulns": [{"id": "GHSA-x"}]}]}
+        with self.assertRaises(OsvResultCountError) as ctx:
+            query_osv(self.COMPONENTS, opener=self.opener_for(payload))
+        self.assertIn("expected 2 result(s)", str(ctx.exception))
+        self.assertIn("got 3 (more)", str(ctx.exception))
+
+    def test_missing_or_non_list_results_raises(self):
+        for payload in ({}, {"results": None}, {"results": {}}, []):
+            with self.subTest(payload=payload):
+                with self.assertRaises(OsvResultCountError) as ctx:
+                    query_osv(self.COMPONENTS,
+                              opener=self.opener_for(payload))
+                self.assertIn("result count mismatch", str(ctx.exception))
+
+    def test_empty_results_for_nonempty_components_raises(self):
+        with self.assertRaises(OsvResultCountError):
+            query_osv(self.COMPONENTS,
+                      opener=self.opener_for({"results": []}))
+
+    def test_exact_count_still_maps_positionally(self):
+        payload = {"results": [{"vulns": [{"id": "GHSA-a"}]}, {}]}
+        hits = query_osv(self.COMPONENTS, opener=self.opener_for(payload))
+        self.assertEqual(hits, {"pkg:maven/g1/a@1.0": ["GHSA-a"]})
+
+    def test_zero_components_with_zero_results_is_ok(self):
+        hits = query_osv([], opener=self.opener_for({"results": []}))
+        self.assertEqual(hits, {})
+
+    def test_non_object_result_entry_raises(self):
+        payload = {"results": [{}, "oops"]}
+        with self.assertRaises(OsvResultCountError):
+            query_osv(self.COMPONENTS, opener=self.opener_for(payload))
+
+    def test_mismatch_is_not_retried(self):
+        calls, delays = [], []
+        with self.assertRaises(OsvResultCountError):
+            query_osv(self.COMPONENTS,
+                      opener=self.opener_for({"results": []}, calls),
+                      max_attempts=3, sleep=delays.append)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(delays, [])
+
+    def test_main_mismatch_exits_4_distinct_from_lookup_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            input_path = os.path.join(tmp, "deps.txt")
+            output_path = os.path.join(tmp, "sbom.cdx.json")
+            with open(input_path, "w", encoding="utf-8") as fh:
+                fh.write("+--- g:a:1.0\n+--- g:b:2.0\n")
+            stderr = io.StringIO()
+            failure = OsvResultCountError(
+                "OSV querybatch result count mismatch: expected 2 "
+                "result(s) for 2 component(s), got 1 (fewer); refusing "
+                "to map results positionally")
+            with mock.patch.object(generate_sbom, "query_osv",
+                                   side_effect=failure):
+                with contextlib.redirect_stderr(stderr):
+                    code = main(["--input", input_path,
+                                 "--output", output_path, "--osv",
+                                 "--fail-on-vuln"])
+            # 4, not 3 (lookup failed) and not 2 (vulns found).
+            self.assertEqual(code, 4)
+            self.assertIn("error: OSV querybatch result count mismatch",
+                          stderr.getvalue())
+            self.assertNotIn("Traceback", stderr.getvalue())
+            self.assertNotIn("no known vulnerabilities", stderr.getvalue())
+            # SBOM is written before the OSV check and survives.
+            with open(output_path, encoding="utf-8") as fh:
+                self.assertEqual(len(json.load(fh)["components"]), 2)
 
 
 if __name__ == "__main__":

@@ -33,6 +33,24 @@ class MoreHubProductionRoutesTest {
     }
 
     @Test
+    fun cardTextsDescribeTheirActualDestinationsInBothLanguages() {
+        val search = MoreHubProductionRoutes.byId("search")!!
+        assertEquals("Search your connected account by name", search.descriptionEnglish)
+        assertEquals("ابحث بالاسم في حسابك المتصل", search.descriptionArabic)
+
+        val library = MoreHubProductionRoutes.byId("library")!!
+        assertEquals("مكتبتي", library.titleArabic)
+        assertEquals(
+            "Browse files from folders you scanned on this device",
+            library.descriptionEnglish
+        )
+        assertEquals(
+            "تصفح ملفات المجلدات التي فحصتها على هذا الجهاز",
+            library.descriptionArabic
+        )
+    }
+
+    @Test
     fun everyPublishedRouteTargetsAnImplementedSection() {
         assertEquals(setOf(Sections.SEARCH, Sections.LIBRARY), hub)
         assertTrue(MoreHubProductionRoutes.available().all { it.id.isNotBlank() })

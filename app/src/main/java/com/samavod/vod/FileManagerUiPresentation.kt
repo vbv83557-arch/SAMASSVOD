@@ -5,7 +5,13 @@ internal enum class FileManagerUiStatus {
 }
 
 internal enum class FileManagerSort(val key: String) {
-    NAME("name"), DATE("date"), SIZE("size"), TYPE("type")
+    NAME("name"), DATE("date"), SIZE("size"), TYPE("type");
+
+    companion object {
+        /** Maps the persisted sort setting; unknown values fall back to name. */
+        fun fromStored(value: String?): FileManagerSort =
+            values().firstOrNull { it.key == SettingsPolicy.sortOrder(value) } ?: NAME
+    }
 }
 
 internal enum class FileManagerAction {
@@ -29,6 +35,9 @@ internal data class FileManagerUiFixture(
     val searchQuery: String = "",
     val sort: FileManagerSort = FileManagerSort.NAME,
     val descending: Boolean = false,
+    /** Prompt 16 setting; host passes SettingsRepository.foldersFirst(). */
+    val foldersFirst: Boolean = true,
+    val gridView: Boolean = false,
     val supportedActions: Set<FileManagerAction> = emptySet(),
     val message: String? = null
 )
@@ -39,6 +48,7 @@ internal data class FileManagerUiModel(
     val searchQuery: String,
     val sort: FileManagerSort,
     val descending: Boolean,
+    val foldersFirst: Boolean,
     val sortLabel: String,
     val directionLabel: String,
     val summaryLabel: String,
@@ -46,6 +56,10 @@ internal data class FileManagerUiModel(
     val showProgress: Boolean,
     val showEntries: Boolean,
     val entries: List<RemoteEntry>,
+    val layout: FileManagerLayout,
+    val layoutColumns: Int,
+    val entryRows: List<List<RemoteEntry>>,
+    val layoutToggleLabel: String,
     val selectedPaths: Set<String>,
     val selectionActions: List<FileManagerAction>,
     val refreshEnabled: Boolean,
@@ -82,8 +96,8 @@ internal object FileManagerUiPresentation {
     )
 
     fun present(input: FileManagerUiFixture, arabic: Boolean): FileManagerUiModel {
-        val entries = RemoteEntrySorter.sort(input.entries, input.sort.key, input.descending)
-        val selectedPaths = input.selectedPaths.toSet()
+        val entries = RemoteEntrySorter.sort(input.entries, input.sort.key, input.descending, input.foldersFirst)
+        val selectedPaths = selectedKeys(input)
         val stateMessage = input.message?.takeIf { it.isNotBlank() }
             ?: if (input.status == FileManagerUiStatus.CONTENT && entries.isEmpty()) {
                 if (arabic) "لم يتم تحميل عناصر." else "No entries loaded."
@@ -101,6 +115,7 @@ internal object FileManagerUiPresentation {
             searchQuery = input.searchQuery,
             sort = input.sort,
             descending = input.descending,
+            foldersFirst = input.foldersFirst,
             sortLabel = sortLabel(input.sort, arabic),
             directionLabel = if (input.descending) {
                 if (arabic) "تنازلي" else "Descending"
@@ -113,36 +128,82 @@ internal object FileManagerUiPresentation {
                 input.status == FileManagerUiStatus.REFRESHING,
             showEntries = showEntries,
             entries = if (showEntries) entries else emptyList(),
+            layout = FileManagerLayoutPolicy.layout(input.gridView),
+            layoutColumns = FileManagerLayoutPolicy.columns(input.gridView),
+            entryRows = if (showEntries) FileManagerLayoutPolicy.rows(entries, input.gridView) else emptyList(),
+            layoutToggleLabel = FileManagerLayoutPolicy.toggleLabel(input.gridView),
             selectedPaths = selectedPaths,
             selectionActions = availableSelectionActions(input),
             refreshEnabled = FileManagerAction.REFRESH in input.supportedActions,
-            itemActions = if (showEntries) entries.associate { it.path to availableItemActions(it, input) } else emptyMap(),
+            itemActions = if (showEntries) itemActions(entries, input) else emptyMap(),
             hasMore = input.hasMore && FileManagerAction.LOAD_MORE in input.supportedActions
         )
     }
 
+    /**
+     * Item actions depend only on whether the entry is a directory (plus the
+     * fixture-wide clipboard/writable/supported inputs), so a large listing
+     * has at most two distinct action lists. Compute each once and share the
+     * instance instead of filtering the action order again for every entry;
+     * the map is presized for the listing. Duplicate paths keep the last
+     * entry's actions, exactly as associate{} did.
+     */
+    private fun itemActions(
+        entries: List<RemoteEntry>,
+        input: FileManagerUiFixture
+    ): Map<String, List<FileManagerAction>> {
+        var directoryActions: List<FileManagerAction>? = null
+        var fileActions: List<FileManagerAction>? = null
+        val result = LinkedHashMap<String, List<FileManagerAction>>(entries.size)
+        for (entry in entries) {
+            result[entry.path] = if (entry.isDir) {
+                directoryActions ?: availableItemActions(isDir = true, input)
+                    .also { directoryActions = it }
+            } else {
+                fileActions ?: availableItemActions(isDir = false, input)
+                    .also { fileActions = it }
+            }
+        }
+        return result
+    }
+
     private fun availableItemActions(
-        entry: RemoteEntry,
+        isDir: Boolean,
         input: FileManagerUiFixture
     ): List<FileManagerAction> = itemActionOrder.filter { action ->
         action in input.supportedActions && when (action) {
-            FileManagerAction.OPEN_FOLDER -> entry.isDir
+            FileManagerAction.OPEN_FOLDER -> isDir
             FileManagerAction.DOWNLOAD,
             FileManagerAction.PLAY_OR_OPEN,
-            FileManagerAction.SHARE_LINK -> !entry.isDir
-            FileManagerAction.PASTE -> entry.isDir && input.clipboardCount > 0 && input.writable
+            FileManagerAction.SHARE_LINK -> !isDir
+            FileManagerAction.PASTE -> isDir && input.clipboardCount > 0 && input.writable
             FileManagerAction.CUT,
             FileManagerAction.MOVE_TO_ACCOUNT -> input.writable
             else -> true
         }
     }
 
+    /**
+     * Selection identity is the canonical path, shared by the model, the
+     * action count and the select-all check: twin spellings of one entry
+     * ("//Movies//movie.mp4/" beside "/Movies/movie.mp4", e.g. a restored
+     * selection beside a fresh listing) counted as two selections, which
+     * disabled single-selection DETAILS and kept SELECT_ALL offered after
+     * everything was already selected. Blank and root paths select nothing
+     * actionable, so they never enable copy/cut/delete on their own.
+     */
+    private fun selectedKeys(input: FileManagerUiFixture): Set<String> =
+        input.selectedPaths
+            .map { RemoteInventoryPolicy.canonicalPath(it) }
+            .filterTo(linkedSetOf()) { it.isNotBlank() && it != "/" }
+
     private fun availableSelectionActions(input: FileManagerUiFixture): List<FileManagerAction> {
-        val count = input.selectedPaths.size
+        val selected = selectedKeys(input)
+        val count = selected.size
         return selectionActionOrder.filter { action ->
             action in input.supportedActions && when (action) {
                 FileManagerAction.SELECT_ALL -> input.entries.isNotEmpty() &&
-                    !input.entries.all { it.path in input.selectedPaths }
+                    !input.entries.all { RemoteInventoryPolicy.canonicalPath(it.path) in selected }
                 FileManagerAction.CLEAR_SELECTION -> count > 0
                 FileManagerAction.COPY,
                 FileManagerAction.EXPORT -> count > 0
@@ -162,8 +223,8 @@ internal object FileManagerUiPresentation {
         return when {
             safeTotal == null -> if (arabic) "العناصر المحمّلة: $loaded" else "Loaded items: $loaded"
             safeTotal == loaded -> if (arabic) "عدد العناصر: $loaded" else "Items: $loaded"
-            arabic -> "تم تحميل $loaded من $safeTotal عنصر"
-            else -> "Loaded $loaded of $safeTotal items"
+            arabic -> "تم تحميل $loaded من $safeTotal عنصرًا"
+            else -> "Loaded $loaded of $safeTotal ${EnglishPlural.items(safeTotal)}"
         }
     }
 
@@ -176,15 +237,15 @@ internal object FileManagerUiPresentation {
 
     private fun defaultStateMessage(status: FileManagerUiStatus, arabic: Boolean): String? = when (status) {
         FileManagerUiStatus.LOADING -> if (arabic) "جارٍ تحميل الملفات…" else "Loading files…"
-        FileManagerUiStatus.EMPTY -> if (arabic) "هذا المجلد فارغ." else "This folder is empty."
+        FileManagerUiStatus.EMPTY -> if (arabic) "هذا المجلد فارغ. ارجع لمجلد آخر أو حدّث القائمة." else "This folder is empty. Go back to another folder or refresh the listing."
         FileManagerUiStatus.CONTENT -> null
         FileManagerUiStatus.OFFLINE_CACHED ->
             if (arabic) "غير متصل؛ تُعرض قائمة محفوظة وقد لا تعكس أحدث تغييرات الخادم." else
                 "Offline; showing a saved listing that may not reflect the latest server changes."
         FileManagerUiStatus.ERROR ->
-            if (arabic) "تعذر تحميل محتويات المجلد." else "Could not load this folder."
+            if (arabic) "تعذر تحميل محتويات المجلد. تحقق من الاتصال ثم أعد المحاولة." else "Could not load this folder. Check the connection and try again."
         FileManagerUiStatus.UNAUTHORIZED ->
-            if (arabic) "انتهت الجلسة أو لا تملك صلاحية الوصول." else "The session expired or access is not permitted."
+            if (arabic) "انتهت الجلسة أو لا تملك صلاحية الوصول. أعد تسجيل الدخول أو تحقق من الصلاحيات." else "The session expired or access is not permitted. Sign in again or check your permissions."
         FileManagerUiStatus.REFRESHING ->
             if (arabic) "جارٍ تحديث القائمة…" else "Refreshing listing…"
         FileManagerUiStatus.PARTIAL ->

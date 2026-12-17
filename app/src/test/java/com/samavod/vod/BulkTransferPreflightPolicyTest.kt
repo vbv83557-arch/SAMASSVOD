@@ -37,6 +37,36 @@ class BulkTransferPreflightPolicyTest {
     }
 
     @Test
+    fun paddedSpellingsShareOneIdentity() {
+        val paddedDestination = file("movie.mkv", "/source/movie.mkv")
+        val paddedItem = file(" other.mkv ", "/source/other.mkv")
+        val unique = file("film.mp4", "/source/film.mp4")
+
+        val destinationResult = BulkTransferPreflightPolicy.evaluate(
+            listOf(paddedDestination, paddedItem, unique),
+            setOf(" movie.MKV ", "OTHER.mkv")
+        )
+
+        assertEquals(listOf("/source/film.mp4"), destinationResult.allowed.map { it.path })
+        assertEquals(2, destinationResult.conflicts.size)
+        assertTrue(destinationResult.conflicts.all {
+            it.reason == BulkTransferConflictReason.DESTINATION_EXISTS
+        })
+
+        val first = file("episode.mkv", "/source/one/episode.mkv")
+        val second = file(" EPISODE.MKV ", "/source/two/episode.mkv")
+        val duplicateResult = BulkTransferPreflightPolicy.evaluate(
+            listOf(first, second, unique), emptySet()
+        )
+
+        assertEquals(listOf("/source/film.mp4"), duplicateResult.allowed.map { it.path })
+        assertEquals(setOf(first.path, second.path), duplicateResult.conflicts.map { it.item.path }.toSet())
+        assertTrue(duplicateResult.conflicts.all {
+            it.reason == BulkTransferConflictReason.DUPLICATE_SELECTION
+        })
+    }
+
+    @Test
     fun allUniqueItemsAreAllowedWhenNoDestinationConflictExists() {
         val items = listOf(file("one.mkv", "/one.mkv"), file("two.mkv", "/two.mkv"))
 

@@ -206,6 +206,111 @@ class BackupManagerIncrementalTest {
         assertTrue(manager.preview(stillBasedOnOriginalFull).incremental)
     }
 
+    @Test
+    fun twinSpelledBaselineIsSameLibraryWithEmptyDelta() {
+        val db = ScanDatabase(context)
+        database = db
+        val account = "https://list.example"
+        db.put("base.mp4", "content://media/base", 100L, "video/mp4", 1L, "base")
+        db.saveSource(account, "")
+        db.setAccount(account, "Primary", "FULL", false)
+        db.replaceRemoteInventory(
+            account,
+            listOf(FileItem("base-cloud.mp4", "/base-cloud.mp4", false, 200L, "2026-12-01", hash = "base")),
+        )
+
+        val manager = BackupManager(db, context)
+        // The same library as an older build spelled it: padded local
+        // uri, twin account spelling, doubled/trailing remote slashes.
+        val baseline = JSONObject(manager.export())
+        baseline.getJSONArray("localFiles").getJSONObject(0)
+            .put("uri", " content://media/base ")
+        val remoteGroup = baseline.getJSONArray("remoteInventories").getJSONObject(0)
+        remoteGroup.put("accountUrl", "HTTPS://LIST.EXAMPLE:443/")
+        remoteGroup.getJSONArray("files").getJSONObject(0)
+            .put("path", "//base-cloud.mp4/")
+        baseline.remove("sha256")
+        baseline.put("sha256", sha256(baseline.toString(2)))
+        manager.rememberFullBaseline(baseline.toString(2))
+
+        val incremental = JSONObject(manager.exportIncremental(since = 0L))
+        val counts = incremental.getJSONObject("recordCounts")
+        assertEquals(0, counts.getInt("localUpserts"))
+        assertEquals(0, counts.getInt("localDeletes"))
+        assertEquals(0, counts.getInt("remoteUpserts"))
+        assertEquals(0, counts.getInt("remoteDeletes"))
+
+        // And the empty delta restores onto this library instead of
+        // being rejected as a different baseline.
+        val restored = manager.restore(incremental.toString(2))
+        assertTrue(restored.incremental)
+        assertEquals(listOf("content://media/base"), db.items().map { it.uri })
+        assertEquals(listOf("/base-cloud.mp4"), db.remoteInventory(account).map { it.path })
+    }
+
+    @Test
+    fun twinSpelledMetadataBaselineIsSameLibrary() {
+        val db = ScanDatabase(context)
+        database = db
+        val account = "https://list.example"
+        db.put("base.mp4", "content://media/base", 100L, "video/mp4", 1L, "base")
+        db.saveSource(account, "")
+        db.setAccount(account, "Primary", "FULL", false)
+        db.favorite(account, "/Movies/Series", "Series", "folder")
+        db.addRecent(account, "/Movies/Series")
+        db.saveAutomationRule(
+            AutomationRule(
+                0, "Rule", "mkv", "", "/Movies", false,
+                pathPrefix = "/Movies/Series", accountUrl = account,
+            ),
+        )
+        context.getSharedPreferences("samavod_settings", Context.MODE_PRIVATE)
+            .edit().putBoolean("dark", true).putString("language", "ar").commit()
+
+        val manager = BackupManager(db, context)
+        // The same library as an older build spelled its metadata:
+        // twin account URL everywhere, doubled/trailing path slashes,
+        // and appSettings keys in the other order.
+        val baseline = JSONObject(manager.export())
+        val twin = "HTTPS://LIST.EXAMPLE:443/"
+        baseline.getJSONArray("accounts").getJSONObject(0).put("url", twin)
+        baseline.getJSONArray("favorites").getJSONObject(0)
+            .put("account", twin).put("path", "//Movies//Series/")
+        baseline.getJSONArray("recent").getJSONObject(0)
+            .put("account", twin).put("path", "//Movies//Series/")
+        baseline.getJSONArray("automationRules").getJSONObject(0)
+            .put("accountUrl", twin).put("target", "//Movies/")
+            .put("pathPrefix", "//Movies//Series/")
+        val settings = baseline.getJSONObject("appSettings")
+        baseline.put(
+            "appSettings",
+            JSONObject()
+                .put("language", settings.optString("language"))
+                .put("dark", settings.optBoolean("dark")),
+        )
+        baseline.remove("sha256")
+        baseline.put("sha256", sha256(baseline.toString(2)))
+        manager.rememberFullBaseline(baseline.toString(2))
+
+        val incremental = manager.exportIncremental(since = 0L)
+
+        // A real metadata difference is still a different library:
+        // only identity spellings and key order are normalised.
+        val different = JSONObject(baseline.toString(2))
+        different.getJSONArray("favorites").getJSONObject(0).put("label", "Other")
+        different.remove("sha256")
+        different.put("sha256", sha256(different.toString(2)))
+        manager.rememberFullBaseline(different.toString(2))
+        assertThrows(IllegalArgumentException::class.java) {
+            manager.restore(incremental)
+        }
+
+        manager.rememberFullBaseline(baseline.toString(2))
+        val restored = manager.restore(incremental)
+        assertTrue(restored.incremental)
+        assertEquals(listOf("/Movies/Series"), db.favoriteEntries().map { it.path })
+    }
+
     private fun sha256(value: String): String =
         MessageDigest.getInstance("SHA-256")
             .digest(value.toByteArray(Charsets.UTF_8))

@@ -46,7 +46,7 @@ class LogsScreenTest {
         assertNotNull(search)
         search!!.setText("failed")
         assertEquals(listOf("failed"), queries)
-        findText(root) { it == "Error" }!!.performClick()
+        findText(root) { it == "Error" || it == "أخطاء" }!!.performClick()
         assertEquals(listOf("Error"), filters)
 
         val filteredRoot = LogsScreen(activity).view(
@@ -101,13 +101,48 @@ class LogsScreenTest {
             onClear = { cleared = true }
         )
 
-        assertNotNull(findText(root) { it == "No matching log entries." || it == "لا توجد سجلات مطابقة." })
+        assertNotNull(findText(root) { it.startsWith("No matching log entries.") || it.startsWith("لا توجد سجلات مطابقة.") })
         findText(root) { it.contains("copy", ignoreCase = true) || it.contains("نسخ") }!!.performClick()
         findText(root) { it.contains("share", ignoreCase = true) || it.contains("مشاركة") }!!.performClick()
         findText(root) { it.contains("clear", ignoreCase = true) || it.contains("مسح") }!!.performClick()
         assertEquals(emptyList<String>(), copied)
         assertEquals(emptyList<String>(), shared)
         assertTrue(cleared)
+    }
+
+    @Test
+    fun selectedFilterAndEmptyStateAreExposedToScreenReaders() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        LanguageManager.set(activity, "en")
+        val root = LogsScreen(activity).view(
+            entries = entries,
+            selectedFilter = "Error",
+            query = "",
+            onQueryChanged = {},
+            onQuerySubmitted = {},
+            onFilterSelected = {},
+            onCopy = {},
+            onShare = {},
+            onClear = {}
+        )
+        val selected = findText(root) { it == "Error" }!!
+        assertTrue(selected.isSelected)
+        assertEquals("Error, selected", selected.contentDescription)
+        assertTrue(findText(root) { it == "All" }!!.isSelected.not())
+
+        val emptyRoot = LogsScreen(activity).view(
+            entries = entries,
+            selectedFilter = "missing",
+            query = "",
+            onQueryChanged = {},
+            onQuerySubmitted = {},
+            onFilterSelected = {},
+            onCopy = {},
+            onShare = {},
+            onClear = {}
+        )
+        val empty = findText(emptyRoot) { it == "No matching log entries. Try a different search or filter, or run an operation first." }!!
+        assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, empty.accessibilityLiveRegion)
     }
 
     @Test
@@ -160,7 +195,37 @@ class LogsScreenTest {
             )
             assertEquals(direction, root.layoutDirection)
             assertEquals(direction, findEditText(root)!!.layoutDirection)
+            assertEquals(EditorInfo.IME_ACTION_SEARCH, findEditText(root)!!.imeOptions)
+            assertEquals(findEditText(root)!!.hint.toString(), findEditText(root)!!.contentDescription.toString())
+            if (language == "ar") {
+                listOf("الكل", "أخطاء", "تحذيرات", "عمليات", "اتصال").forEach { label ->
+                    assertNotNull(findText(root) { it == label })
+                }
+                assertTrue(findText(root) { it == "Error" || it == "Warning" || it == "Operation" || it == "Connection" } == null)
+            }
         }
+    }
+
+    @Test
+    fun logEntriesStayLtrInsideArabicUi() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        LanguageManager.set(activity, "ar")
+        val entry = "12-16 06:40 • queue:download • /movies/a.mkv"
+        val root = LogsScreen(activity).view(
+            entries = listOf(entry),
+            selectedFilter = "all",
+            query = "",
+            onQueryChanged = {},
+            onQuerySubmitted = {},
+            onFilterSelected = {},
+            onCopy = {},
+            onShare = {},
+            onClear = {}
+        )
+        assertEquals(View.LAYOUT_DIRECTION_RTL, root.layoutDirection)
+        val entryView = findText(root) { it == entry }!!
+        assertEquals(View.LAYOUT_DIRECTION_LTR, entryView.layoutDirection)
+        assertEquals(View.TEXT_DIRECTION_LTR, entryView.textDirection)
     }
 
     private fun findEditText(root: View): EditText? {

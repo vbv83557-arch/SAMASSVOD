@@ -34,8 +34,8 @@ class SideDrawer(
             setPadding(dp(16),dp(14),dp(16),dp(24))
         }
         val heading=LinearLayout(context).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-        heading.addView(UiKit.text(context,"▶  SAMAVOD",20f,Ds.BRAND,true),LinearLayout.LayoutParams(0,-2,1f))
-        heading.addView(UiKit.button(context,"×",false){close()},LinearLayout.LayoutParams(dp(44),dp(42)))
+        heading.addView(UiKit.text(context,"▶  SAMAVOD",20f,Ds.brand(),true).apply{contentDescription="SAMAVOD"},LinearLayout.LayoutParams(0,-2,1f))
+        heading.addView(UiKit.button(context,"×",false){close()}.apply{contentDescription=if(LanguageManager.rtl(context))"إغلاق القائمة الجانبية" else "Close side menu"},LinearLayout.LayoutParams(dp(48),dp(48)))
         content.addView(heading)
         content.addView(UiKit.text(context,if(LanguageManager.rtl(context))"إدارة مكتبتك السحابية" else "Your cloud library",13f,Ds.muted()).apply{setPadding(dp(8),dp(2),dp(8),dp(16))})
 
@@ -51,9 +51,12 @@ class SideDrawer(
                 val row=LinearLayout(context).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(12),0,dp(12),0);background=GradientDrawable().apply{setColor(if(selected)Ds.subtle() else android.graphics.Color.TRANSPARENT);cornerRadius=dp(14).toFloat();if(selected)setStroke(dp(1),Ds.teal())}}
                 row.addView(UiKit.text(context,"${section.icon}  $label",15f,if(selected)Ds.ink() else Ds.muted(),selected),LinearLayout.LayoutParams(0,dp(48),1f))
                 if(count>0)row.addView(UiKit.text(context,count.toString(),12f,Ds.teal(),true).apply{gravity=Gravity.CENTER})
+                row.isClickable=true;row.isFocusable=true;row.isSelected=selected
+                row.contentDescription=label+(if(count>0)if(LanguageManager.rtl(context))"، $count" else ", $count" else "")+(if(selected)if(LanguageManager.rtl(context))"، القسم الحالي" else ", current section" else "")
                 row.setOnClickListener{navigate(section)};entries.addView(row,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(3)})
             }}
-            val toggle=UiKit.button(context,"${if(LanguageManager.rtl(context))"⌄" else "⌄"}  $title",false){expanded[0]=!expanded[0];fill()}.apply{gravity=Gravity.START or Gravity.CENTER_VERTICAL;setTextColor(Ds.teal())}
+            fun toggleDescription()=title+if(expanded[0])if(LanguageManager.rtl(context))"، موسّعة" else ", expanded" else if(LanguageManager.rtl(context))"، مطوية" else ", collapsed"
+            val toggle=UiKit.button(context,"${if(LanguageManager.rtl(context))"⌄" else "⌄"}  $title",false){expanded[0]=!expanded[0];fill()}.apply{gravity=Gravity.START or Gravity.CENTER_VERTICAL;setTextColor(Ds.teal());contentDescription=toggleDescription();setOnClickListener{expanded[0]=!expanded[0];fill();contentDescription=toggleDescription()}}
             group.addView(toggle);group.addView(entries);fill();content.addView(group)
         }
         scroll.addView(content)

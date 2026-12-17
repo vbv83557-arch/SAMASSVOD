@@ -32,10 +32,21 @@ object Connection {
 
     /** HTTPS is mandatory for remote hosts. Plain HTTP is permitted only for loopback development endpoints. */
     internal fun isSecureUrl(value:String):Boolean=try{
-        val url=URL(value.trim())
+        isSecureParsed(URL(value.trim()))
+    }catch(_:Exception){false}
+
+    // Single-parse helpers: validateBaseUrl runs on every API request and used
+    // to parse the same base URL twice (once inside requireSecureUrl, once for
+    // the userinfo check); isSecureDownloadUrl parsed its target up to three
+    // times. Parsing once and judging the parsed URL keeps every accept/reject
+    // decision and message identical -- no validation result is cached, so a
+    // changed configuration is always revalidated from scratch.
+    private fun isSecureParsed(url:URL):Boolean=
         url.protocol.equals("https",true) ||
             (url.protocol.equals("http",true) && isLoopbackHost(url.host))
-    }catch(_:Exception){false}
+
+    private fun isLoopbackHttpParsed(url:URL):Boolean=
+        url.protocol.equals("http",true) && isLoopbackHost(url.host)
 
     internal fun requireSecureUrl(value:String){
         require(isSecureUrl(value)){ "OpenList connections must use HTTPS. HTTP is allowed only for localhost." }
@@ -49,10 +60,14 @@ object Connection {
      * this check applies to the base URL only, never to download source URLs.
      */
     internal fun validateBaseUrl(value:String){
-        requireSecureUrl(value)
         val trimmed=value.trim()
+        // An unparseable base URL failed requireSecureUrl first, so it keeps
+        // that exact rejection message here.
         val url=try{URL(trimmed)}catch(_:Exception){
-            throw IllegalArgumentException("OpenList base URL is not a valid URL.")
+            throw IllegalArgumentException("OpenList connections must use HTTPS. HTTP is allowed only for localhost.")
+        }
+        require(isSecureParsed(url)){
+            "OpenList connections must use HTTPS. HTTP is allowed only for localhost."
         }
         require(url.userInfo.isNullOrEmpty()){
             "OpenList base URL must not contain embedded credentials (userinfo); use the token field instead."
@@ -67,8 +82,7 @@ object Connection {
 
     /** True only for plain-HTTP loopback URLs (localhost / 127.0.0.1 / [::1]). */
     internal fun isLoopbackHttpUrl(value:String):Boolean=try{
-        val url=URL(value.trim())
-        url.protocol.equals("http",true) && isLoopbackHost(url.host)
+        isLoopbackHttpParsed(URL(value.trim()))
     }catch(_:Exception){false}
 
     /**
@@ -80,7 +94,7 @@ object Connection {
     internal fun isSecureDownloadUrl(baseUrl:String,target:String):Boolean=try{
         val url=URL(target.trim())
         url.protocol.equals("https",true) ||
-            (isLoopbackHttpUrl(target) && isLoopbackHttpUrl(baseUrl))
+            (isLoopbackHttpParsed(url) && isLoopbackHttpUrl(baseUrl))
     }catch(_:Exception){false}
 
     internal fun requireSecureDownloadUrl(baseUrl:String,target:String){
@@ -93,6 +107,52 @@ object Connection {
         val a=URL(baseUrl.trim());val b=URL(target.trim())
         a.protocol.equals(b.protocol,true)&&a.host.isNotEmpty()&&a.host.equals(b.host,true)&&(if(a.port!=-1)a.port else a.defaultPort)==(if(b.port!=-1)b.port else b.defaultPort)
     }catch(_:Exception){false}
+
+    /**
+     * Resolve a redirect `Location` against [current], rejecting values that are not
+     * well-formed URI-references before any further request is made: blank or
+     * fragment-only values (which would resolve to the current URL and burn the hop
+     * budget), whitespace/control characters anywhere (header parsers already strip
+     * leading/trailing optional whitespace, so anything left is interior and invalid),
+     * backslashes (not valid in a URI-reference and treated as slashes by some other
+     * parsers), embedded credentials (userinfo), unparseable values, and any
+     * resolved target that is not plain HTTP(S) with a non-empty host and an
+     * in-range port. The scheme/host/port allowlist is defence in depth: the
+     * call sites already gate origin and download security, but a redirect must
+     * never even resolve to `ftp:`/`file:`/`jar:` (all of which [URL] parses),
+     * an empty-host `https:///path`, or an out-of-range port. All rejections
+     * share one error so callers see a uniform failure.
+     * Ordinary relative, query-only, protocol-relative (`//host`) and absolute
+     * locations resolve exactly as [URL] would; origin/security gating stays with
+     * [sameOrigin] and [requireSecureDownloadUrl] at the call sites.
+     */
+    internal fun resolveRedirectLocation(current:URL,location:String):URL{
+        if(location.isBlank()||location.startsWith("#")||
+            location.any{it.code<=0x20||it.code in 0x7f..0x9f||it=='\\'}){
+            throw IllegalStateException("Invalid redirect Location")
+        }
+        // java.net.URL does not implement RFC 3986 query-only resolution: it
+        // merges "?q" into the current directory instead of keeping the current
+        // path, which then fails the origin gate. Resolve query-only locations
+        // explicitly against the current path (replacing any current query).
+        // The authority is taken after any userinfo so embedded credentials in
+        // the current URL are never carried into the redirect target.
+        val resolved=try{
+            if(location.startsWith("?")&&!current.authority.isNullOrEmpty()){
+                URL(current.protocol+"://"+current.authority.substringAfter('@')+
+                    current.path+location)
+            }else URL(current,location)
+        }catch(_:Exception){
+            throw IllegalStateException("Invalid redirect Location")
+        }
+        if(!resolved.userInfo.isNullOrEmpty()||
+            !(resolved.protocol.equals("http",true)||resolved.protocol.equals("https",true))||
+            resolved.host.isNullOrEmpty()||
+            (resolved.port!=-1&&resolved.port !in 1..65535)){
+            throw IllegalStateException("Invalid redirect Location")
+        }
+        return resolved
+    }
 
     /**
      * Follow only same-origin API redirects. HttpURLConnection's automatic redirect handling
@@ -134,7 +194,7 @@ object Connection {
                 if(code==301||code==302||code==303||code==307||code==308){
                     val location=conn.getHeaderField("Location")?:throw IllegalStateException("HTTP $code without Location")
                     if(++hops>5)throw IllegalStateException("Too many redirects")
-                    val next=URL(target,location)
+                    val next=resolveRedirectLocation(target,location)
                     if(!sameOrigin(config.baseUrl,next.toString()))throw IllegalStateException("Cross-origin API redirect blocked")
                     if(code==303||((code==301||code==302)&&requestMethod !in setOf("GET","HEAD"))){
                         requestMethod="GET"
@@ -144,7 +204,7 @@ object Connection {
                     continue
                 }
                 val stream=if(code in 200..299)conn.inputStream else conn.errorStream
-                val result=stream?.use{readBounded(it,16L*1024*1024,deadlineNanos,totalTimeoutMs)}.orEmpty()
+                val result=stream?.use{readBounded(it,16L*1024*1024,deadlineNanos,totalTimeoutMs,expectedBytes=conn.contentLengthLong)}.orEmpty()
                 cancellation?.throwIfCancelled()
                 if(code !in 200..299)throw IllegalStateException("HTTP $code: ${result.take(300)}")
                 return result
@@ -185,8 +245,20 @@ object Connection {
      * after it, so a response that drips bytes slowly is aborted once the deadline
      * passes instead of only being bounded by the per-read socket timeout.
      */
-    internal fun readBounded(input:java.io.InputStream,maxBytes:Long,deadlineNanos:Long,totalTimeoutMs:Long,clock:()->Long={System.nanoTime()}):String{
-        val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(32*1024);var total=0L
+    /**
+     * Initial capacity for a bounded read. A known Content-Length presizes the
+     * buffer so a large listing body is not recopied at every doubling from
+     * the 32-byte default; the presize is capped at 1 MiB (and at [maxBytes])
+     * so a lying or oversized header cannot force a huge allocation for a
+     * small body. Unknown length keeps a modest 8 KiB start.
+     */
+    internal fun boundedReadInitialCapacity(expectedBytes:Long,maxBytes:Long):Int{
+        if(expectedBytes<=0L||maxBytes<=0L)return 8192
+        return minOf(expectedBytes,maxBytes,1024L*1024L).toInt().coerceAtLeast(32)
+    }
+
+    internal fun readBounded(input:java.io.InputStream,maxBytes:Long,deadlineNanos:Long,totalTimeoutMs:Long,clock:()->Long={System.nanoTime()},expectedBytes:Long=-1L):String{
+        val out=java.io.ByteArrayOutputStream(boundedReadInitialCapacity(expectedBytes,maxBytes));val buffer=ByteArray(32*1024);var total=0L
         while(true){
             requireBeforeDeadline(deadlineNanos,totalTimeoutMs,clock())
             val read=input.read(buffer)
@@ -204,9 +276,11 @@ object Connection {
      * more than [maxBytes]. A null [maxBytes] (the default) preserves the unbounded
      * behaviour; a non-positive [maxBytes] is rejected before any byte is read.
      */
+    /** Chunk size for whole-file download/upload copies; matches SafDownload's large-copy buffer. */
+    internal const val COPY_BUFFER_BYTES:Int=128*1024
     internal fun copyCancellable(input:java.io.InputStream,output:java.io.OutputStream,cancellation:RequestCancellation?,maxBytes:Long?=null){
         require(maxBytes==null||maxBytes>0){"maxBytes must be positive when set, was $maxBytes"}
-        val buffer=ByteArray(32*1024)
+        val buffer=ByteArray(COPY_BUFFER_BYTES)
         var total=0L
         while(true){
             cancellation?.throwIfCancelled()
@@ -246,7 +320,7 @@ object Connection {
                 if(code==301||code==302||code==303||code==307||code==308){
                     val next=conn.getHeaderField("Location")?:throw IllegalStateException("HTTP $code without Location")
                     if(++hops>5)throw IllegalStateException("Too many redirects")
-                    target=URL(URL(target),next).toString()
+                    target=resolveRedirectLocation(URL(target),next).toString()
                     requireSecureDownloadUrl(config.baseUrl,target)
                     continue
                 }

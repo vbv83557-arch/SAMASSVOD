@@ -37,12 +37,18 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
     @Synchronized private fun enqueueInternal(type:String,source:String,target:String,total:Int,retrySafeAfterProgress:Boolean,resumePayload:String,accountUrls:Set<String>,accountScopeKnown:Boolean,retryOriginId:Long?,work:OperationWork):EnqueueResult{
         val key=operationKey(type,source,target,resumePayload,accountUrls)
         activeKeys[key]?.let { activeId ->
-            val status=db.tasks().firstOrNull { it.id==activeId }?.status
+            val status=db.taskById(activeId)?.status
             if (activeId != retryOriginId && status in activeStatuses) return EnqueueResult(activeId,false)
             activeKeys.remove(key,activeId)
         }
+        // P0-04: only an active task whose key prefix (type/source/target/
+        // resumePayload) can still equal the new key needs its account scope
+        // loaded from the database. The full-key comparison below is unchanged,
+        // so deduplication semantics (including first-match order) are exact;
+        // what disappears is one operationAccounts query per unrelated task.
         db.tasks().firstOrNull { task ->
-            task.status in setOf("Waiting","Running","Paused") &&
+            task.status in activeStatuses &&
+                key.startsWith(operationKeyPrefix(task.type,task.source,task.target,task.resumePayload)) &&
                 operationKey(task.type,task.source,task.target,task.resumePayload,db.operationAccounts(task.id).toSet())==key
         }?.let { existing ->
             activeKeys.putIfAbsent(key,existing.id)
@@ -74,14 +80,14 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
         executor.execute(future)
         return EnqueueResult(id,retryOriginId!=null)
     }
-    fun pause(id:Long):Boolean{val flag=paused[id]?:return false;if(db.tasks().find{it.id==id}?.status!="Running")return false;flag.set(true);db.updateTask(id,"Paused");onUpdate(id);return true}
-    fun resume(id:Long):Boolean{val flag=paused[id]?:return false;if(db.tasks().find{it.id==id}?.status!="Paused")return false;flag.set(false);db.updateTask(id,"Running");onUpdate(id);return true}
-    @Synchronized fun cancel(id:Long):Boolean{val flag=cancelled[id]?:return false;flag.set(true);paused[id]?.set(false);activeContexts[id]?.signalCancellation();val task=db.tasks().find{it.id==id};if(task?.status=="Waiting"){val future=running[id];if(future?.cancel(false)==true){val key=operationKey(task.type,task.source,task.target,task.resumePayload,db.operationAccounts(id).toSet());db.updateTask(id,"Cancelled");activeKeys.remove(key,id);running.remove(id);cancelled.remove(id);paused.remove(id);retryOriginByTask.remove(id)?.let{retryInFlight.remove(it)};onUpdate(id)}};return true}
+    fun pause(id:Long):Boolean{val flag=paused[id]?:return false;if(db.taskById(id)?.status!="Running")return false;flag.set(true);db.updateTask(id,"Paused");onUpdate(id);return true}
+    fun resume(id:Long):Boolean{val flag=paused[id]?:return false;if(db.taskById(id)?.status!="Paused")return false;flag.set(false);db.updateTask(id,"Running");onUpdate(id);return true}
+    @Synchronized fun cancel(id:Long):Boolean{val flag=cancelled[id]?:return false;flag.set(true);paused[id]?.set(false);activeContexts[id]?.signalCancellation();val task=db.taskById(id);if(task?.status=="Waiting"){val future=running[id];if(future?.cancel(false)==true){val key=operationKey(task.type,task.source,task.target,task.resumePayload,db.operationAccounts(id).toSet());db.updateTask(id,"Cancelled");activeKeys.remove(key,id);running.remove(id);cancelled.remove(id);paused.remove(id);retryOriginByTask.remove(id)?.let{retryInFlight.remove(it)};onUpdate(id)}};return true}
     private fun workFor(task:FileOperation):OperationWork?=retryable[task.id]?:recoveryResolver?.invoke(task)
     private fun persistedRetryIsSafe(task:FileOperation):Boolean=try{org.json.JSONObject(task.resumePayload).optBoolean("safeRetryAfterProgress")}catch(_:Exception){false}
-    fun canRetry(id:Long):Boolean{val task=db.tasks().firstOrNull{it.id==id}?:return false;if(task.status!="Failed"&&task.status!="Cancelled")return false;if(id !in safeRetryAfterProgress&&!persistedRetryIsSafe(task))return false;return try{workFor(task)!=null}catch(_:Exception){false}}
+    fun canRetry(id:Long):Boolean{val task=db.taskById(id)?:return false;if(task.status!="Failed"&&task.status!="Cancelled")return false;if(id !in safeRetryAfterProgress&&!persistedRetryIsSafe(task))return false;return try{workFor(task)!=null}catch(_:Exception){false}}
     fun retry(id:Long):Long?{
-        val task=db.tasks().firstOrNull{it.id==id}?:return null
+        val task=db.taskById(id)?:return null
         if(task.status!="Failed"&&task.status!="Cancelled")return null
         if(!retryInFlight.add(id))return null
         return try{
@@ -101,8 +107,18 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
         }
     }
     fun close(){executor.shutdown()}
+    // Duplicate-enqueue identity must match the stored side: newTask
+    // trims the type and operation_accounts rows are read back through
+    // OperationTaskPolicy.canonicalAccount, so a live enqueue spelled
+    // " Download " / "https://EXAMPLE.com:443/" is the same operation
+    // as the stored "Download" / "https://example.com" -- comparing
+    // the incoming spelling literally queued (and ran) it twice.
+    // Source/target/resumePayload stay literal: they are recovery
+    // identity, and a non-default port stays a different account.
+    private fun operationKeyPrefix(type:String,source:String,target:String,resumePayload:String):String =
+        listOf(type.trim(),source,target,resumePayload).joinToString("\u0000")+"\u0000"
     private fun operationKey(type:String,source:String,target:String,resumePayload:String,accountUrls:Set<String>):String =
-        listOf(type,source,target,resumePayload,accountUrls.toList().sorted().joinToString(",")).joinToString("\u0000")
+        operationKeyPrefix(type,source,target,resumePayload)+accountUrls.map{OperationTaskPolicy.canonicalAccount(it)}.filter{it.isNotBlank()}.distinct().sorted().joinToString(",")
 }
 
 fun interface OperationWork{fun run(context:OperationContext)}

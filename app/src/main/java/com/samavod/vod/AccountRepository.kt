@@ -13,16 +13,22 @@ class AccountRepository(
         tier: String = "FULL",
         protected: Boolean = false
     ): AccountProfile {
-        val normalized = url.trim().trimEnd('/')
+        val trimmed = url.trim().trimEnd('/')
+        // Same canonical identity as sources/token key: host case and a default
+        // port spelling is the same account, and accounts() returns that form,
+        // so matching the raw spelling here would throw after saving.
+        val normalized = AccountTokenKey.normalize(trimmed)
         Connection.requireSecureUrl(normalized)
         require(name.isNotBlank()) { "Enter an account name" }
         val detectedTier = AccountSafety.tierFor(name, tier)
         val effectiveProtection = protected || AccountSafety.isCompleted(name)
         vault.put(AccountTokenKey.current(normalized), token)
-        runCatching { vault.remove(AccountTokenKey.legacy(normalized)) }
+        // The legacy key hashes the spelling it was stored under; clear both.
+        runCatching { vault.remove(AccountTokenKey.legacy(trimmed)) }
+        if (normalized != trimmed) runCatching { vault.remove(AccountTokenKey.legacy(normalized)) }
         db.saveSource(normalized, "")
         db.setAccount(normalized, name.trim(), detectedTier, effectiveProtection)
-        return db.accounts().first { it.baseUrl == normalized }
+        return db.account(normalized) ?: throw NoSuchElementException("Collection contains no element matching the predicate.")
     }
 
     fun token(account: AccountProfile): String {

@@ -77,8 +77,8 @@ internal object MoreHubUiPresentation {
         return MoreHubUiModel(
             groups = groups,
             emptyMessage = if (language == MoreHubLanguage.ARABIC) {
-                "لا توجد وظائف إضافية متاحة حالياً"
-            } else "No additional features are available"
+                "لا توجد وظائف إضافية متاحة حاليًا"
+            } else "No additional features are available right now"
         )
     }
 
@@ -90,11 +90,11 @@ internal object MoreHubUiPresentation {
         return when (category) {
             MoreHubCategory.FILE_TOOLS -> if (ar) "أدوات الملفات" else "File tools"
             MoreHubCategory.SCAN_TOOLS -> if (ar) "أدوات الفحص" else "Scan tools"
-            MoreHubCategory.ORGANIZATION -> if (ar) "أدوات التنظيم" else "Organization"
+            MoreHubCategory.ORGANIZATION -> if (ar) "أدوات التنظيم" else "Organization tools"
             MoreHubCategory.BACKUP -> if (ar) "النسخ الاحتياطي" else "Backup"
             MoreHubCategory.ANALYTICS -> if (ar) "التحليلات" else "Analytics"
             MoreHubCategory.ACCOUNTS -> if (ar) "الحسابات" else "Accounts"
-            MoreHubCategory.HELP -> if (ar) "التعليمات" else "Help"
+            MoreHubCategory.HELP -> if (ar) "مركز التعليمات" else "Help Center"
             MoreHubCategory.SETTINGS -> if (ar) "الإعدادات" else "Settings"
         }
     }
