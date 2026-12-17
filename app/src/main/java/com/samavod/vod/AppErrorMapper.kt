@@ -42,6 +42,7 @@ internal object AppErrorMapper {
         var hasUnknownHost=false
         var hasConnect=false
         var hasStorageClass=false
+        var hasTlsClass=false
         var depth=0
         var current:Throwable?=error
         while(current!=null&&depth<8){
@@ -54,6 +55,7 @@ internal object AppErrorMapper {
             val className=current.javaClass.simpleName.lowercase()
             if(className.contains("sqlite")||className.contains("storage")||
                 className.contains("database"))hasStorageClass=true
+            if(className.contains("ssl")||className.contains("certificate"))hasTlsClass=true
             current=current.cause
             depth++
         }
@@ -100,7 +102,7 @@ internal object AppErrorMapper {
         if (hasConnect || text.contains("connection refused") ||
             text.contains("failed to connect") || text.contains("openlist unavailable") ||
             text.contains("connection reset") || text.contains("broken pipe") ||
-            classes.any{it.contains("ssl") || it.contains("certificate")} ||
+            hasTlsClass ||
             text.contains("certpathvalidator") || text.contains("handshake failed"))
             return AppErrorKind.OPENLIST_UNAVAILABLE
 
