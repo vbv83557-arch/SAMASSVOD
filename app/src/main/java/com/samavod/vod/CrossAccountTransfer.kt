@@ -122,6 +122,10 @@ class CrossAccountTransfer(private val source:OpenListRepository,private val sou
             cleanupBackup?.let{backup->when(val removed=target.deleteIfPresent(targetParent,backup)){is ApiResult.Success->Unit;is ApiResult.Failure->throw IllegalStateException("New item copied and kept, but previous destination remains preserved as $backup: ${removed.message}");else->throw IllegalStateException("New item copied and kept, but previous destination remains preserved as $backup")}}
             return CopyResult(outcome,targetPath)
         }catch(error:Throwable){
+            // A depth-cap stop created nothing for this entry; keep its
+            // explicit message instead of masking it as an incomplete
+            // destination at an ancestor folder.
+            if(error is IllegalArgumentException&&error.message.orEmpty().contains("nested deeper"))throw error
             val backup=backupName
             if(backup!=null){
                 try{restoreBackup(targetParent,targetName,backup,backupOriginalName)}

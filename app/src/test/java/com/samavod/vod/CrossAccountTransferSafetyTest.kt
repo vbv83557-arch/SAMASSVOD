@@ -308,10 +308,10 @@ class CrossAccountTransferSafetyTest {
         assertTrue(source.files.containsKey("/Series/Movie.mkv"))
         assertTrue(source.files.containsKey("/Series/movie.mkv"))
         assertEquals(0, source.deleteCount.get())
-        assertEquals(1, source.downloadCount.get())
+        assertEquals(0, source.downloadCount.get())
         val copied = listOf("/destination/Series/Movie.mkv", "/destination/Series/movie.mkv")
             .count { target.files.containsKey(it) }
-        assertEquals("Exactly one sibling may be copied before the stop", 1, copied)
+        assertEquals("Duplicate-listing guard stops before either sibling is copied", 0, copied)
     }
 
     @Test
