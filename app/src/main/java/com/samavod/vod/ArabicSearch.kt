@@ -10,7 +10,7 @@ package com.samavod.vod
  * Arabic-Indic digits — found nothing, and searching by the account name
  * shown on the row (rather than its URL) never matched at all. The VOD
  * library search already solved the Arabic folding; this reuses
- * [VodMediaLibraryPolicy.normalize] instead of growing a second,
+ * [VodEpisodeBrowser.normalize] instead of growing a second,
  * divergent normaliser.
  *
  * Every whitespace-separated token must match (AND semantics), and a
@@ -21,7 +21,7 @@ internal object ArabicSearch {
 
     /** Query tokens after Arabic folding; empty for a blank query. */
     fun tokens(query: String): List<String> =
-        VodMediaLibraryPolicy.normalize(query).split(' ').filter { it.isNotBlank() }
+        VodEpisodeBrowser.normalize(query).split(' ').filter { it.isNotBlank() }
 
     /** Whether every token appears in some field; blank queries match. */
     fun matches(query: String, vararg fields: String?): Boolean {
@@ -32,7 +32,7 @@ internal object ArabicSearch {
     /** [matches] with pre-split [tokens], for filtering a whole list. */
     fun matches(tokens: List<String>, fields: Array<out String?>): Boolean {
         if (tokens.isEmpty()) return true
-        val haystack = VodMediaLibraryPolicy.normalize(
+        val haystack = VodEpisodeBrowser.normalize(
             fields.filterNotNull().joinToString(" ")
         )
         return tokens.all { token -> haystack.contains(token) }
