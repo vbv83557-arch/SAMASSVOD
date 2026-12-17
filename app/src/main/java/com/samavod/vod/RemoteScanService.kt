@@ -150,7 +150,7 @@ class RemoteScanService : Service() {
         currentRunId=runId;currentMode=mode;currentCount=database().remoteScanCheckpointCount(runId);currentPath=database().resumableScan()?.activePath?:root
         val db=database();var done=false
         try{
-            val profiles=db.accounts();val account=profiles.firstOrNull{it.baseUrl==accountUrl}?:throw IllegalStateException("The saved OpenList account no longer exists")
+            val account=db.account(accountUrl)?:throw IllegalStateException("The saved OpenList account no longer exists")
             val token=AccountRepository(db,SecureStore(this)).token(account);if(token.isBlank())throw IllegalStateException("Re-enter the OpenList token for this account to resume scanning")
             db.setScanStatus(runId,"Running")
             val cache=CacheManager(this,db);val repository=OpenListRepository(OpenListApi(ConnectionConfig(account.baseUrl,token)),cache,account.baseUrl)

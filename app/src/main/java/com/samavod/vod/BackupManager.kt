@@ -94,21 +94,28 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         var insertedAccountIds=emptySet<Long>()
         try{
             if("device" in groups){
+                // P0-04: collect the delta rows first (same order, same
+                // blank-uri skip) and write them with compiled statements
+                // instead of one ContentValues/SQL build per row.
                 val deletes=d.optJSONArray("localDeletes")?:JSONArray()
-                for(i in 0 until deletes.length())db.remove(deletes.optString(i))
+                db.removeAll((0 until deletes.length()).map{deletes.optString(it)})
                 val up=d.optJSONArray("localUpserts")?:JSONArray()
+                val upserts=mutableListOf<MediaItem>()
                 for(i in 0 until up.length()){
                     val item=up.optJSONObject(i)?:continue
                     val uri=item.optString("uri")
-                    if(uri.isNotBlank())db.put(item.optString("name"),uri,item.optLong("size"),item.optString("mime","application/octet-stream"),item.optLong("modified"),item.optString("hash"))
+                    if(uri.isNotBlank())upserts+=MediaItem(0L,item.optString("name"),uri,item.optLong("size"),item.optString("mime","application/octet-stream"),item.optLong("modified"),item.optString("hash"))
                 }
+                db.putAll(upserts)
             }
             if("cloud" in groups){
                 val deletes=d.optJSONArray("remoteDeletes")?:JSONArray()
+                val remoteDeletes=mutableListOf<Pair<String,String>>()
                 for(i in 0 until deletes.length()){
                     val item=deletes.optJSONObject(i)?:continue
-                    db.removeRemoteInventory(item.optString("accountUrl"),item.optString("path"))
+                    remoteDeletes+=item.optString("accountUrl") to item.optString("path")
                 }
+                db.removeRemoteInventoryAll(remoteDeletes)
                 val up=d.optJSONArray("remoteUpserts")?:JSONArray()
                 for(i in 0 until up.length()){
                     val group=up.optJSONObject(i)?:continue

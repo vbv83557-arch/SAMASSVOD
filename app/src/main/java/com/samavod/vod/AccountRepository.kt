@@ -22,7 +22,7 @@ class AccountRepository(
         runCatching { vault.remove(AccountTokenKey.legacy(normalized)) }
         db.saveSource(normalized, "")
         db.setAccount(normalized, name.trim(), detectedTier, effectiveProtection)
-        return db.accounts().first { it.baseUrl == normalized }
+        return db.account(normalized) ?: throw NoSuchElementException("Collection contains no element matching the predicate.")
     }
 
     fun token(account: AccountProfile): String {
