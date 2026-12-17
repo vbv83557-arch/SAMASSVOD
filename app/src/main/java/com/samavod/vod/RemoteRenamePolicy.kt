@@ -393,7 +393,7 @@ internal object RemoteRenamePolicy {
      * selector -- it renders as nothing, so the name is a visual twin of the
      * name without it and a backend that strips it collapses both onto one
      * destination the conflict check never saw. Legitimate sequences stay:
-     * emoji presentation (heart + U+FE0F), keycaps (digit/#/* + U+FE0F +
+     * emoji presentation (heart + U+FE0F), keycaps (digit, hash or star + U+FE0F +
      * U+20E3), ideographic variation after a CJK character, and Mongolian
      * free variation after a Mongolian letter.
      */
