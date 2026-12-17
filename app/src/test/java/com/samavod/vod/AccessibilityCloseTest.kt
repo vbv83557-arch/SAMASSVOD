@@ -50,7 +50,7 @@ class AccessibilityCloseTest {
             byTag(root, FileManagerUiRenderer.itemTag(file.path)).contentDescription)
 
         val selectedSort = all(root).first {
-            it.tag.toString().startsWith("file-manager-sort:") && it.isSelected
+            it.tag?.toString()?.startsWith("file-manager-sort:") == true && it.isSelected
         }
         assertTrue(selectedSort.contentDescription.toString().endsWith(", selected"))
         assertEquals(UiKit.dp(context, 48), selectedSort.layoutParams.height)
