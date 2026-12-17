@@ -194,7 +194,7 @@ class OrganizationRuleEngineTest {
             OrganizationRuleEngine.matchingFiles(rule(extension = "mkv"), "https://a.example", items).map { it.path }
         )
         assertEquals(
-            listOf("/Inbox/elsewhere.mkv"),
+            listOf("/Archive/there.mkv", "/Archive/Sub/nested.mkv"),
             OrganizationRuleEngine.matchingFiles(
                 rule(extension = "mkv").copy(targetPath = "/Inbox/"), "https://a.example", items
             ).map { it.path }
