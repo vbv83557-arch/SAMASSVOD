@@ -169,7 +169,18 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
     fun dupes(): List<List<MediaItem>> = items().filter { it.hash.isNotBlank() }.groupBy { it.hash }.values.filter { it.size>1 }
     fun remove(uri:String) { writableDatabase.delete("media","uri=?",arrayOf(uri)) }
     fun operation(action:String,detail:String) { writableDatabase.insert("operations",null,ContentValues().apply { put("action",action);put("detail",detail);put("time",System.currentTimeMillis()) }) }
-    fun logs():List<String> { val x=mutableListOf<String>();readableDatabase.rawQuery("SELECT action,detail,time FROM operations ORDER BY time DESC LIMIT 200",null).use{while(it.moveToNext())x+="${java.text.SimpleDateFormat("MM-dd HH:mm",java.util.Locale.getDefault()).format(java.util.Date(it.getLong(2)))} • ${it.getString(0)} • ${it.getString(1)}"}; return x }
+    fun logs():List<String> {
+        // One formatter for the whole page (P0-04): the previous form built
+        // a SimpleDateFormat (pattern compile + locale symbols) for every
+        // one of the up-to-200 rows, and Insights/AppLog call this on each
+        // refresh. Same pattern, same default locale, same row text/order.
+        val format=java.text.SimpleDateFormat("MM-dd HH:mm",java.util.Locale.getDefault())
+        val x=ArrayList<String>(200)
+        readableDatabase.rawQuery("SELECT action,detail,time FROM operations ORDER BY time DESC, id DESC LIMIT 200",null).use{
+            while(it.moveToNext())x+="${format.format(java.util.Date(it.getLong(2)))} • ${it.getString(0)} • ${it.getString(1)}"
+        }
+        return x
+    }
     fun clearLogs(){writableDatabase.delete("operations",null,null)}
     fun activitySnapshot():JSONArray{val rows=JSONArray();readableDatabase.rawQuery("SELECT action,detail,time FROM operations ORDER BY time",null).use{while(it.moveToNext())rows.put(JSONObject().put("action",it.getString(0)).put("detail",it.getString(1)).put("time",it.getLong(2)))};return rows}
     fun saveSource(url:String,token:String,path:String="/"){writableDatabase.insertWithOnConflict("sources",null,ContentValues().apply{put("url",url);put("token","");put("path",path);put("synced",0);put("account_name",url.removePrefix("https://").removePrefix("http://").substringBefore('/'));put("tier","FULL")},SQLiteDatabase.CONFLICT_REPLACE)}
@@ -343,7 +354,12 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
         val base=folder.trimEnd('/').ifBlank{"/"};val prefix=if(base=="/")"folder:/" else "folder:$base/";val dirs=mutableListOf<String>()
         readableDatabase.rawQuery("SELECT substr(path,8) FROM inventory_fingerprints WHERE account_url=? AND substr(path,1,?)=? AND algorithm='SAMAVOD-FOLDER-META-SHA256-v1'",arrayOf(account,prefix.length.toString(),prefix)).use{while(it.moveToNext())dirs+=it.getString(0)}
         if(dirs.isEmpty())return 0
-        val all=remoteInventory(account);return dirs.sumOf{dir->val direct=all.count{item->val parent=item.path.substringBeforeLast('/').ifBlank{"/"};parent==dir};((direct+pageSize-1)/pageSize).coerceAtLeast(1)}
+        // Path column only, counted in one pass below: loading the whole
+        // inventory as FileItems and rescanning it once per retained folder
+        // made a SMART skip quadratic in folders x inventory size.
+        val paths=mutableListOf<String>()
+        readableDatabase.rawQuery("SELECT path FROM remote_inventory WHERE account_url=?",arrayOf(account)).use{while(it.moveToNext())paths+=it.getString(0).orEmpty()}
+        return cachedSubtreeRequestCountFromPaths(dirs,paths,pageSize)
     }
     fun updateScanTelemetry(id:Long,requests:Int,foldersSkipped:Int,requestsAvoided:Int,retries:Int){writableDatabase.update("scan_runs",ContentValues().apply{put("requests_made",requests);put("folders_skipped",foldersSkipped);put("requests_avoided",requestsAvoided);put("retry_count",retries)},"id=?",arrayOf(id.toString()))}
     fun totalRemoteSize(account:String):Long=readableDatabase.rawQuery("SELECT COALESCE(SUM(size),0) FROM remote_inventory WHERE account_url=? AND is_dir=0",arrayOf(account)).use{if(it.moveToFirst())it.getLong(0)else 0L}
@@ -813,4 +829,21 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 22) {
         }
     }
     private fun mimeForName(name:String):String=when(name.substringAfterLast('.',"").lowercase()){"mkv","mp4","avi","mov","wmv","flv","webm","m4v","ts","mpg","mpeg"->"video/*";"srt","ass","ssa","vtt","sub"->"text/*";"mp3","aac","flac","wav","m4a"->"audio/*";else->"application/octet-stream"}
+}
+
+/**
+ * Requests a cached subtree would have needed, from retained folder paths and
+ * inventory paths. Direct children are counted in a single pass over [paths]
+ * instead of rescanning every path for every folder; the parent rule and the
+ * per-folder page rounding (including duplicate folders counting twice) are
+ * exactly the ones the previous quadratic count used.
+ */
+internal fun cachedSubtreeRequestCountFromPaths(dirs:List<String>,paths:List<String>,pageSize:Int):Int{
+    if(dirs.isEmpty())return 0
+    val wanted=dirs.toHashSet();val direct=HashMap<String,Int>()
+    for(path in paths){
+        val parent=path.substringBeforeLast('/').ifBlank{"/"}
+        if(parent in wanted)direct[parent]=(direct[parent]?:0)+1
+    }
+    return dirs.sumOf{dir->(((direct[dir]?:0)+pageSize-1)/pageSize).coerceAtLeast(1)}
 }
