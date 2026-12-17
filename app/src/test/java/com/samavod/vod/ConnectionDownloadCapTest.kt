@@ -46,12 +46,12 @@ class ConnectionDownloadCapTest {
     }
 
     @Test fun exceedingCapAcrossChunksThrows() {
-        // Larger than the internal 32 KiB buffer, so the cap is crossed
+        // Larger than the internal 128 KiB buffer, so the cap is crossed
         // part-way through the stream rather than in the first chunk.
         val out = ByteArrayOutputStream()
         assertThrows(IllegalStateException::class.java) {
             Connection.copyCancellable(
-                ByteArrayInputStream(ByteArray(100_000)), out, null, 40_000
+                ByteArrayInputStream(ByteArray(200_000)), out, null, 40_000
             )
         }
         assertTrue(out.size() <= 40_000)
