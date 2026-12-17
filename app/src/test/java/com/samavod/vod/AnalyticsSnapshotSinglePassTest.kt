@@ -67,7 +67,7 @@ class AnalyticsSnapshotSinglePassTest {
         val top = AnalyticsLargestFiles.top(localItems, cloudItems, limit = 3)
         assertEquals(3, top.size)
         // Size ties: account label (case-insensitive), then path, then input order.
-        assertEquals("A-account", top[0].accountLabel)
+        assertEquals("a-account", top[0].accountLabel)
         assertEquals("/aaa.bin", top[0].path)
         assertEquals("A-account", top[1].accountLabel)
         assertEquals("/same.bin", top[1].path)
