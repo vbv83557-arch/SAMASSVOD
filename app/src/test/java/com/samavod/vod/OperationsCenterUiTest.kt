@@ -153,7 +153,7 @@ class OperationsCenterUiTest {
         task(status = "Paused")
         val paused = center()
         assertNotNull(labelView(paused, "Resume"))
-        assertNotNull(labelView(paused, "Cancel"))
+        assertNotNull(labelView(paused, "Cancel operation"))
         assertLacks(paused, "Pause")
         assertLacks(paused, "Retry")
 
@@ -161,7 +161,7 @@ class OperationsCenterUiTest {
 
         task(status = "Waiting")
         val waiting = center()
-        assertNotNull(labelView(waiting, "Cancel"))
+        assertNotNull(labelView(waiting, "Cancel operation"))
         assertLacks(waiting, "Pause")
         assertLacks(waiting, "Resume")
         assertLacks(waiting, "Retry")
@@ -182,7 +182,7 @@ class OperationsCenterUiTest {
 
         val unsafeFailed = center()
         assertLacks(unsafeFailed, "Retry")
-        assertHas(unsafeFailed, "interrupted")
+        assertHas(unsafeFailed, "unexpected error")
     }
 
     @Test
@@ -271,6 +271,7 @@ class OperationsCenterUiTest {
         )
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
 
         awaitCondition("Confirmed cancel should persist the Cancelled state") {
             database.tasks().firstOrNull { it.id == id }?.status == "Cancelled"
