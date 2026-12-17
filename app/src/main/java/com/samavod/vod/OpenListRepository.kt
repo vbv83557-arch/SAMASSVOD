@@ -27,7 +27,8 @@ class OpenListRepository(private val api:OpenListApi,private val cache:CacheMana
         }else{
             cache.get(key)?.let{JSONObject(it)}
                 ?:try{fresh(false)}catch(error:Exception){staleOrThrow(error)}
-        }val data=root.optJSONObject("data")?:throw IllegalStateException(root.optString("message","Invalid directory response"));val array=data.optJSONArray("content")?:JSONArray()
+        }
+        val data=root.optJSONObject("data")?:throw IllegalStateException(root.optString("message","Invalid directory response"));val array=data.optJSONArray("content")?:JSONArray()
         val items=(0 until array.length()).mapNotNull{i->array.optJSONObject(i)?.let{f->val name=f.optString("name");FileItem(name,path.trimEnd('/')+"/"+name,f.optBoolean("is_dir"),f.optLong("size"),f.optString("modified"),f.optInt("type"),f.optJSONObject("hash_info")?.toString(),f.optString("raw_url").takeIf{it.isNotBlank()},f.optString("thumb").takeIf{it.isNotBlank()})}}.sortedWith(compareByDescending<FileItem>{it.isDirectory}.thenBy{it.name.lowercase()})
         DirectoryPage(path,items,data.optInt("total",items.size),data.optBoolean("write",false),stale)
     }
