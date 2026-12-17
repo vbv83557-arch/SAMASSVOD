@@ -44,7 +44,7 @@ class LocalScanResultPresenterTest {
 
         assertEquals(LocalScanUiState.PARTIAL, arabic.state)
         assertTrue(arabic.message.contains("جزئيًا"))
-        assertTrue(arabic.message.contains("2"))
+        assertTrue(arabic.message.contains("ملفان"))
         assertEquals(LocalScanUiState.PARTIAL, english.state)
         assertTrue(english.message.contains("partially complete"))
         assertTrue(english.message.contains("2"))
@@ -59,7 +59,7 @@ class LocalScanResultPresenterTest {
 
         assertEquals(LocalScanUiState.ERROR, arabic.state)
         assertTrue(arabic.message.contains("فشل الفحص"))
-        assertTrue(arabic.message.contains("2"))
+        assertTrue(arabic.message.contains("ملفان"))
         assertEquals(LocalScanUiState.ERROR, english.state)
         assertTrue(english.message.contains("Scan failed"))
         assertTrue(english.message.contains("2 files"))
@@ -79,7 +79,7 @@ class LocalScanResultPresenterTest {
 
         assertEquals(LocalScanUiState.ERROR, arabic.state)
         assertTrue(arabic.message.contains("فشل الفحص"))
-        assertTrue(arabic.message.contains("2"))
+        assertTrue(arabic.message.contains("ملفان"))
         assertTrue(!arabic.message.contains("Provider failed"))
         assertTrue(arabic.message.contains("تعذر إكمال عملية الملف"))
         assertEquals(LocalScanUiState.ERROR, english.state)
