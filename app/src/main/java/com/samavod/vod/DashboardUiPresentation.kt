@@ -248,15 +248,18 @@ internal object DashboardUiPresentation {
         )
     )
 
+    // Shared once instead of allocating a fresh units array per render;
+    // the format call is untouched, so the output is exactly as before.
+    private val indexedByteUnits = arrayOf("KB", "MB", "GB", "TB", "PB", "EB")
+
     private fun formatIndexedBytes(bytes: Long): String {
         if (bytes < 1024L) return "$bytes B"
-        val units = arrayOf("KB", "MB", "GB", "TB", "PB", "EB")
         var value = bytes.toDouble()
         var unit = -1
         do {
             value /= 1024.0
             unit++
-        } while (value >= 1024.0 && unit < units.lastIndex)
-        return String.format(java.util.Locale.ROOT, "%.1f %s", value, units[unit])
+        } while (value >= 1024.0 && unit < indexedByteUnits.lastIndex)
+        return String.format(java.util.Locale.ROOT, "%.1f %s", value, indexedByteUnits[unit])
     }
 }
