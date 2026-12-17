@@ -75,4 +75,38 @@ class RemoteScanInventoryTest {
         assertEquals(0, diff.deleted)
         assertEquals(setOf("/existing.mp4", "/new.mp4"), db.remoteInventory("https://account.example").map { it.path }.toSet())
     }
+
+    @Test
+    fun remoteInventoryKeepsHashAndAllFieldsWithoutMimeColumn() {
+        val db = db()
+        db.saveRemoteInventory(
+            "https://account.example",
+            listOf(
+                FileItem("movie.mp4", "/movie.mp4", false, 123L, "2026-12-02", hash = "abc123"),
+                FileItem("folder", "/folder", true, 0L, "", hash = null)
+            )
+        )
+        val rows = db.remoteInventory("https://account.example").associateBy { it.path }
+        assertEquals("movie.mp4", rows["/movie.mp4"]?.name)
+        assertEquals(123L, rows["/movie.mp4"]?.size)
+        assertEquals("2026-12-02", rows["/movie.mp4"]?.modified)
+        assertEquals("abc123", rows["/movie.mp4"]?.hash)
+        assertEquals(true, rows["/folder"]?.isDirectory)
+        assertEquals(null, rows["/folder"]?.hash)
+    }
+
+    @Test
+    fun recentRemoteVideosKeepsHashAndExcludesNonVideo() {
+        val db = db()
+        db.saveRemoteInventory(
+            "https://account.example",
+            listOf(
+                FileItem("clip.mkv", "/clip.mkv", false, 10L, "2026-12-02", hash = "h1"),
+                FileItem("notes.txt", "/notes.txt", false, 5L, "2026-12-02", hash = "h2")
+            )
+        )
+        val rows = db.recentRemoteVideos("https://account.example")
+        assertEquals(listOf("/clip.mkv"), rows.map { it.path })
+        assertEquals("h1", rows.single().hash)
+    }
 }
