@@ -5,12 +5,13 @@ import android.content.res.Configuration
 import java.util.Locale
 
 object LanguageManager {
-    fun current(c: Context) = SettingsRepository(c).read().language
+    fun current(c: Context) = SettingsRepository(c).language()
     fun set(c: Context, code: String) { SettingsRepository(c).setLanguage(code) }
     fun localized(c: Context): Context {
         val config = Configuration(c.resources.configuration)
-        config.setLocale(Locale.forLanguageTag(current(c)))
-        config.setLayoutDirection(Locale.forLanguageTag(current(c)))
+        val locale = Locale.forLanguageTag(current(c))
+        config.setLocale(locale)
+        config.setLayoutDirection(locale)
         return c.createConfigurationContext(config)
     }
     fun rtl(c: Context) = current(c) == "ar"
