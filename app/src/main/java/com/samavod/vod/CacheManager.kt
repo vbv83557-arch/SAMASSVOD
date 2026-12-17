@@ -51,7 +51,7 @@ class CacheManager(context:Context,private val db:ScanDatabase){
     // returned value instead of assuming the clear persisted.
     fun invalidate(key:String):Boolean=prefs.edit().remove(key).commit()
     fun invalidatePrefix(prefix:String):Boolean{val editor=prefs.edit();prefs.all.keys.filter{it.startsWith(prefix)&&it!=RAW_URL_CLEANUP_KEY}.forEach(editor::remove);return editor.commit()}
-    fun cacheSizeBytes():Long = prefs.all.entries.sumOf{entry->entry.key.toByteArray(Charsets.UTF_8).size.toLong()+(entry.value?.toString()?.toByteArray(Charsets.UTF_8)?.size?.toLong()?:0L)}
+    fun cacheSizeBytes():Long = prefs.all.entries.filter{it.key!=RAW_URL_CLEANUP_KEY}.sumOf{entry->entry.key.toByteArray(Charsets.UTF_8).size.toLong()+(entry.value?.toString()?.toByteArray(Charsets.UTF_8)?.size?.toLong()?:0L)}
     fun clear():Boolean=prefs.edit().clear().putBoolean(RAW_URL_CLEANUP_KEY,true).commit()
     companion object{const val RAW_URL_CLEANUP_KEY="raw_url_cleanup_v1"}
 }
