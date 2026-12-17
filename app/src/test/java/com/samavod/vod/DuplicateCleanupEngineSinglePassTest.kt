@@ -15,7 +15,6 @@ class DuplicateCleanupEngineSinglePassTest {
                 .groupBy { it.hash }
                 .values
                 .map { group -> group.distinctBy { it.uri } }
-                .filter { it.size > 1 }
         },
         itemsProvider = { current.toList() },
         existsItem = { candidate -> current.any { it.uri == candidate.uri } },
