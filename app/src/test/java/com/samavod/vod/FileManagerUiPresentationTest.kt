@@ -240,4 +240,31 @@ class FileManagerUiPresentationTest {
         )
         assertEquals(listOf("a.mp4", "z-folder"), mixed.entries.map { it.name })
     }
+
+    @Test
+    fun twinSelectionSpellingsCountOnceAndBlankOrRootSelectNothing() {
+        val supported = setOf(
+            FileManagerAction.SELECT_ALL, FileManagerAction.CLEAR_SELECTION,
+            FileManagerAction.DETAILS, FileManagerAction.DELETE
+        )
+        val twin = FileManagerUiPresentation.present(
+            fixture(
+                selectedPaths = setOf("//Movies//movie.mp4/", " /Movies/movie.mp4 "),
+                supportedActions = supported
+            ),
+            arabic = false
+        )
+        assertEquals(setOf("/Movies/movie.mp4"), twin.selectedPaths)
+        assertTrue(FileManagerAction.DETAILS in twin.selectionActions)
+        assertFalse(FileManagerAction.SELECT_ALL in twin.selectionActions)
+
+        val nothing = FileManagerUiPresentation.present(
+            fixture(selectedPaths = setOf("", "  ", "/"), supportedActions = supported),
+            arabic = false
+        )
+        assertEquals(emptySet<String>(), nothing.selectedPaths)
+        assertFalse(FileManagerAction.DELETE in nothing.selectionActions)
+        assertFalse(FileManagerAction.CLEAR_SELECTION in nothing.selectionActions)
+        assertTrue(FileManagerAction.SELECT_ALL in nothing.selectionActions)
+    }
 }

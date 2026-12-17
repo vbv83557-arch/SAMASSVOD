@@ -118,4 +118,22 @@ class DuplicateManagerTest {
         assertEquals(DuplicateScanStatus.COMPLETED, result.status)
         assertTrue(result.groups.isEmpty())
     }
+
+    @Test fun spellingTwinsOfOneEntryAreNotDuplicatesOfThemselves() {
+        // Same profile and file under other account/path spellings:
+        // one entry, so no self-duplicate group; the real second
+        // account still forms the cross-account group.
+        assertTrue(DuplicateManager().remoteGroups(listOf(
+            account(1, "https://one.example") to file("Movie.mkv", "/Movies/Movie.mkv", 500),
+            account(1, "HTTPS://ONE.EXAMPLE:443/") to file("Movie.mkv", "//Movies//Movie.mkv/", 500)
+        )).isEmpty())
+
+        val groups = DuplicateManager().remoteGroups(listOf(
+            account(1, "https://one.example") to file("Movie.mkv", "/Movies/Movie.mkv", 500),
+            account(1, "HTTPS://ONE.EXAMPLE:443/") to file("Movie.mkv", "//Movies//Movie.mkv/", 500),
+            account(2, "https://two.example") to file("Movie.mkv", "/Movies/Movie.mkv", 500)
+        ))
+        assertEquals(1, groups.size)
+        assertEquals(listOf(1L, 2L), groups.single().items.map { it.account.id }.sorted())
+    }
 }

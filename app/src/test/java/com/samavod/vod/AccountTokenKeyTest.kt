@@ -125,4 +125,22 @@ class AccountTokenKeyTest {
         assertEquals(SecureStore.Result.Absent, vault.getResult(AccountTokenKey.current(url)))
         assertEquals(SecureStore.Result.Absent, vault.getResult(AccountTokenKey.legacy(url)))
     }
+
+    @Test
+    fun saveWithHostCaseAndDefaultPortSpellingReturnsCanonicalAccount() {
+        val raw = "HTTPS://EXAMPLE.COM:443/"
+        vault.put(AccountTokenKey.legacy(raw.trimEnd('/')), "old-token")
+        val account = repository.save("Account", raw, "new-token")
+        assertEquals("https://example.com", account.baseUrl)
+        assertEquals("new-token", repository.token(account))
+        assertEquals(SecureStore.Result.Absent, vault.getResult(AccountTokenKey.legacy(raw.trimEnd('/'))))
+        // Re-saving under another spelling updates the same account, no twin.
+        val again = repository.save("Account", "https://example.com", "newer-token")
+        assertEquals(account.id, again.id)
+        assertEquals(1, db.accounts().size)
+        assertEquals("newer-token", repository.token(again))
+        // A non-default port is a different account.
+        repository.save("Other", "https://example.com:8443", "other-token")
+        assertEquals(2, db.accounts().size)
+    }
 }

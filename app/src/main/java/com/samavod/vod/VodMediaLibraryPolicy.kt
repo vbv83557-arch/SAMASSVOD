@@ -75,10 +75,16 @@ object VodEpisodeBrowser {
         rows(card.report, card.episodes)
 
     fun rows(report: SeriesReport, episodes: List<FileItem>): List<VodEpisodeRow> {
-        val byPath = episodes.filterNot { it.isDirectory }.associateBy { it.path }
+        // Same canonical-path identity as the series card: twin-spelled
+        // references collapse and still find their indexed file instead of
+        // showing as unavailable.
+        val byPath = episodes.filterNot { it.isDirectory }
+            .associateBy { RemoteInventoryPolicy.canonicalPath(it.path) }
         val refs = (report.seasons.values.flatten() + report.unseasoned)
-            .distinctBy { it.path }
-        return refs.map { ref -> VodEpisodeRow(ref, byPath[ref.path]) }
+            .distinctBy { RemoteInventoryPolicy.canonicalPath(it.path) }
+        return refs.map { ref ->
+            VodEpisodeRow(ref, byPath[RemoteInventoryPolicy.canonicalPath(ref.path)])
+        }
     }
 
     /**

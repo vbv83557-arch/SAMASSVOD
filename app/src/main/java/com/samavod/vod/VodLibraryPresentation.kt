@@ -82,10 +82,15 @@ object VodLibraryPresentation {
         query: String,
         sort: VodLibrarySort
     ): List<VodSeriesCard> {
-        // Last record wins for a repeated path, as associateBy did.
+        // Episode identity is the canonical path: a reference recorded as
+        // "//Show//Season 1//x.mkv" still matches the indexed file spelled
+        // "/Show/Season 1/x.mkv", and twin references count once.
+        // Last record wins for a repeated canonical path, as associateBy did.
         val byPath = HashMap<String, FileItem>(videos.size)
         for (video in videos) {
-            if (!video.isDirectory) byPath[video.path] = video
+            if (!video.isDirectory) {
+                byPath[RemoteInventoryPolicy.canonicalPath(video.path)] = video
+            }
         }
         val normalized = query.trim().lowercase(Locale.ROOT)
         val rows = ArrayList<SeriesRow>(reports.size)
@@ -99,9 +104,9 @@ object VodLibraryPresentation {
             var totalBytes = 0L
             var latestModifiedMillis: Long? = null
             fun visit(ref: EpisodeRef) {
-                if (!seenPaths.add(ref.path)) return
+                if (!seenPaths.add(RemoteInventoryPolicy.canonicalPath(ref.path))) return
                 episodeCount++
-                val file = byPath[ref.path] ?: return
+                val file = byPath[RemoteInventoryPolicy.canonicalPath(ref.path)] ?: return
                 episodeFiles += file
                 totalBytes += file.size.coerceAtLeast(0L)
                 val modified = modifiedMillis(file.modified)

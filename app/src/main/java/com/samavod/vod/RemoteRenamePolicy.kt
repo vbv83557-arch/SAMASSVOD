@@ -32,7 +32,10 @@ internal object RemoteRenamePolicy {
         } else {
             input
         }
-        if (normalized == currentName) return RemoteRenameValidation(error = RemoteRenameError.UNCHANGED)
+        // Canonical name identity (P12): a current name listed padded
+        // (" old.txt ") renamed to its trimmed twin is unchanged, not a
+        // rename. Case-only renames stay allowed, as before.
+        if (normalized == currentName.trim()) return RemoteRenameValidation(error = RemoteRenameError.UNCHANGED)
         return RemoteRenameValidation(name = normalized)
     }
 
@@ -44,12 +47,17 @@ internal object RemoteRenamePolicy {
 
     fun isDuplicate(newName: String, currentName: String, existingNames: Set<String>): Boolean =
         existingNames.any { existing ->
-            existing.equals(newName, ignoreCase = true) &&
-                !existing.equals(currentName, ignoreCase = true)
+            // A padded existing listing (" new.txt ") is the same name as
+            // the trimmed target; a padded current listing is still self.
+            existing.trim().equals(newName.trim(), ignoreCase = true) &&
+                !existing.trim().equals(currentName.trim(), ignoreCase = true)
         }
 
-    private fun extensionOf(name: String, isDirectory: Boolean): String? {
+    private fun extensionOf(rawName: String, isDirectory: Boolean): String? {
         if (isDirectory) return null
+        // A padded current name ("old.txt ") has extension "txt", never
+        // "txt " appended onto the new name.
+        val name = rawName.trim()
         val dot = name.lastIndexOf('.')
         if (dot <= 0 || dot == name.lastIndex) return null
         return name.substring(dot + 1)

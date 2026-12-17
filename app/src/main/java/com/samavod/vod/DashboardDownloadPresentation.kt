@@ -6,16 +6,18 @@ internal object DashboardDownloadPresentation {
      *
      * Single bounded pass: the previous implementation allocated a fresh
      * status set for every task inside `filter`, then sorted every active
-     * download only to keep three. Semantics are unchanged: the type match
-     * stays case-insensitive, the status match stays case-sensitive, and
-     * tasks with equal created/id keys keep their original order (the same
-     * stability the old stable sort gave).
+     * download only to keep three. Identity spelling only (P12): a
+     * restored/legacy task row spelled " Download " / " running " is the
+     * same active download as its clean spelling; literal matching hid it
+     * from the dashboard entirely. Tasks with equal created/id keys keep
+     * their original order (the same stability the old stable sort gave).
      */
     fun active(tasks: List<FileOperation>): List<FileOperation> {
         val top = mutableListOf<FileOperation>()
         for (task in tasks) {
-            if (task.status != "Running" && task.status != "Waiting" && task.status != "Paused") continue
-            if (!task.type.equals("Download", ignoreCase = true)) continue
+            val status = task.status.trim().lowercase()
+            if (status != "running" && status != "waiting" && status != "paused") continue
+            if (!task.type.trim().equals("Download", ignoreCase = true)) continue
             var index = 0
             while (index < top.size && !precedes(task, top[index])) index++
             if (index < 3) {

@@ -41,6 +41,30 @@ class VodMediaLibraryPolicyTest {
     }
 
     @Test
+    fun spellingTwinReferencesMatchTheirIndexedFileOnce() {
+        val canonical = file("Show S01E01.mkv", "/Show/Season 1/Show S01E01.mkv", 100)
+        val report = VodScanner.analyze(listOf(canonical)).series.single()
+        val twinReport = report.copy(
+            seasons = mapOf(1 to report.seasons.getValue(1) +
+                EpisodeRef(1, 1, "Show S01E01.mkv", "//Show//Season 1//Show S01E01.mkv/"))
+        )
+        val twinFiles = listOf(
+            file("Show S01E01.mkv", " /Show//Season 1/Show S01E01.mkv ", 100)
+        )
+
+        val card = VodLibraryPresentation.series(
+            listOf(twinReport), twinFiles, "", VodLibrarySort.NAME
+        ).single()
+        assertEquals(1, card.episodeCount)
+        assertEquals(1, card.episodes.size)
+        assertEquals(100L, card.totalBytes)
+
+        val rows = VodEpisodeBrowser.rows(twinReport, twinFiles)
+        assertEquals(1, rows.size)
+        assertTrue(rows.single().isPlayableCandidate)
+    }
+
+    @Test
     fun defaultSortIsSeasonThenEpisodeWithUnseasonedLast() {
         val rows = VodEpisodeBrowser.browse(showCard())
         assertEquals(

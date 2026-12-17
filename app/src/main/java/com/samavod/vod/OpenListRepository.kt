@@ -3,9 +3,14 @@ package com.samavod.vod
 import org.json.JSONArray
 import org.json.JSONObject
 
-class OpenListRepository(private val api:OpenListApi,private val cache:CacheManager,private val accountKey:String){
+class OpenListRepository(private val api:OpenListApi,private val cache:CacheManager,accountKey:String){
+    // Cache identity is canonical on both sides: another spelling of the same
+    // account (host case/default port) or folder (repeated/trailing slashes)
+    // must hit and invalidate the same listing, not a twin entry.
+    private val accountKey=AccountTokenKey.normalize(accountKey)
+    private fun cachePath(path:String)=RemoteInventoryPolicy.canonicalPath(path).ifBlank{"/"}
     fun list(path:String="/",page:Int=1,limit:Int=100,refresh:Boolean=false,cancellation:RequestCancellation?=null):ApiResult<DirectoryPage> = result {
-        val key="$accountKey|$path|$page|$limit";var stale=false
+        val key="$accountKey|${cachePath(path)}|$page|$limit";var stale=false
         cancellation?.throwIfCancelled()
         // Fresh listings reuse the envelope OpenListApi already parsed to
         // validate the response code, so a page is parsed once, not twice;
@@ -59,7 +64,7 @@ class OpenListRepository(private val api:OpenListApi,private val cache:CacheMana
                 ApiResult.Loading->throw IllegalStateException("Directory listing did not finish")
             }
             if(listing.fromStaleCache)throw IllegalStateException("Delete verification requires a fresh directory listing")
-            if(listing.items.any{it.name==name})return@result true
+            if(listingContainsName(listing.items.map{it.name},name))return@result true
             total=listing.total
             page++
             if(page>1000)throw IllegalStateException("Directory is too large to verify a retried delete safely")
@@ -68,9 +73,27 @@ class OpenListRepository(private val api:OpenListApi,private val cache:CacheMana
     }
     fun search(parent:String,query:String,page:Int=1,limit:Int=100,cancellation:RequestCancellation?=null):ApiResult<String> = result{api.search(parent,query,page,limit,cancellation=cancellation)}
     fun invalidate(path:String){invalidatePath(path)}
-    private fun invalidatePath(path:String){val normalized=path.trimEnd('/').ifBlank{"/"};cache.invalidatePrefix("$accountKey|$normalized|");if(normalized!="/")cache.invalidatePrefix("$accountKey|$normalized/")}
+    private fun invalidatePath(path:String){val normalized=cachePath(path);cache.invalidatePrefix("$accountKey|$normalized|");if(normalized!="/")cache.invalidatePrefix("$accountKey|$normalized/")}
     private fun parent(path:String)=path.substringBeforeLast('/').ifBlank{"/"}
     private inline fun <T> result(block:()->T):ApiResult<T> = try{ApiResult.Success(block())}catch(e:InterruptedException){ApiResult.Cancelled}catch(e:Exception){ApiResult.Failure(e.message?:"OpenList request failed",e)}
+}
+
+/**
+ * Presence identity for delete verification (P12): the name asked for
+ * and the fresh listing can spell the same entry differently -- padded
+ * (" movie.mkv " from a restored selection) or case-folded by a
+ * case-insensitive storage -- and a literal comparison then reported
+ * the item absent, so a failed delete was accepted as completed while
+ * the file remained (and its inventory row was dropped as deleted).
+ * Trimmed, case-folded comparison is the conservative direction here:
+ * a twin-spelled namesake only keeps the original delete failure
+ * visible, it can never declare a present item gone. A blank name
+ * identifies nothing and is never present.
+ */
+internal fun listingContainsName(names: List<String>, name: String): Boolean {
+    val wanted = name.trim().lowercase(java.util.Locale.ROOT)
+    if (wanted.isEmpty()) return false
+    return names.any { it.trim().lowercase(java.util.Locale.ROOT) == wanted }
 }
 
 /** Keeps a failed delete failed unless a fresh parent listing confirms the exact item is gone. */

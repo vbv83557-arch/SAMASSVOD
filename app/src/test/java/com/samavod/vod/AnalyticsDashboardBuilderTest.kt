@@ -54,6 +54,23 @@ class AnalyticsDashboardBuilderTest {
     }
 
     @Test
+    fun accountSpellingsShareOneFilterAndOneSummaryRow() {
+        val rows = listOf(
+            AnalyticsFileRecord(" Main ", "a.mp4", "/a.mp4", 10L, "video/mp4", null),
+            AnalyticsFileRecord("main", "b.mp4", "/b.mp4", 10L, "video/mp4", null),
+            AnalyticsFileRecord("Other", "c.mp4", "/c.mp4", 10L, "video/mp4", null)
+        )
+        assertEquals(
+            listOf("a.mp4", "b.mp4"),
+            AnalyticsDashboardBuilder.filter(rows, AnalyticsFilter(account = " MAIN ")).map { it.name }
+        )
+        assertEquals(
+            listOf("Main" to 2, "Other" to 1),
+            AnalyticsDashboardBuilder.summarize(rows).accountCounts
+        )
+    }
+
+    @Test
     fun parsesIsoDatesAndRejectsUnknownDates() {
         assertEquals(1_700_000_000_000L, AnalyticsDashboardBuilder.parseModified("2023-11-14T22:13:20Z"))
         assertNull(AnalyticsDashboardBuilder.parseModified("not-a-date"))

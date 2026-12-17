@@ -11,10 +11,14 @@ internal object OfflineIndexSearch {
         val capped = limit.coerceAtLeast(0)
         if (capped == 0 || entries.isEmpty()) return emptyList()
         val term = query.trim()
-        val scoped = !accountUrl.isNullOrBlank()
+        // Account identity is canonical (P12): a scope spelled with another
+        // case/default port/trailing slash is the same saved account, while a
+        // non-default port stays a different account.
+        val scope = accountUrl?.takeIf { it.isNotBlank() }
+            ?.let { AccountTokenKey.normalize(it) }
         // Blank term with no account scope matches everything up to the cap;
         // the invariants are decided once instead of per entry.
-        if (!scoped && term.isBlank()) return entries.take(capped)
+        if (scope == null && term.isBlank()) return entries.take(capped)
 
         val result = ArrayList<Pair<AccountProfile, FileItem>>(minOf(capped, entries.size))
         // The account-name match depends only on the name and the term, and
@@ -24,10 +28,20 @@ internal object OfflineIndexSearch {
         // account is a result, so the per-row name/path scans are skipped
         // entirely instead of being paid before the account check. When it
         // does not match, only the memoized boolean is consulted per row.
+        // The canonical scope match is memoized the same way per baseUrl.
         var lastAccountName: String? = null
         var lastAccountMatches = false
+        var lastBaseUrl: String? = null
+        var lastScopeMatches = false
         for (entry in entries) {
-            if (scoped && entry.first.baseUrl != accountUrl) continue
+            if (scope != null) {
+                if (entry.first.baseUrl != lastBaseUrl) {
+                    lastBaseUrl = entry.first.baseUrl
+                    lastScopeMatches =
+                        AccountTokenKey.normalize(entry.first.baseUrl) == scope
+                }
+                if (!lastScopeMatches) continue
+            }
             if (term.isNotBlank()) {
                 val accountName = entry.first.name
                 if (accountName != lastAccountName) {

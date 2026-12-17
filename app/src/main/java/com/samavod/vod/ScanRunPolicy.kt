@@ -59,8 +59,13 @@ internal object ScanRunPolicy {
         "Completed", "Completed With Errors", "Failed", "Cancelled"
     )
 
+    // Same account identity as the inventory and favorites/recent
+    // (lowercase scheme/host, default port dropped): a scan stored
+    // under "https://EXAMPLE.com:443/" is this account's scan, so
+    // hasActiveScan/lastScan/clearRemoteIndex must see it instead of
+    // reporting no scan and leaving its rows behind.
     fun canonicalAccount(account: String): String =
-        account.trim().trimEnd('/')
+        AccountTokenKey.normalize(account)
 
     fun canonicalMode(mode: String): String = mode.trim().uppercase()
 

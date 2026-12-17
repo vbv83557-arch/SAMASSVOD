@@ -60,4 +60,27 @@ class RemoteInventoryPolicyTest {
         assertEquals("/", RemoteInventoryPolicy.canonicalPath("//"))
         assertEquals("", RemoteInventoryPolicy.canonicalPath("  "))
     }
+
+    @Test
+    fun accountIdentityMatchesFavoritesAndTokenKey() {
+        // Host case, scheme case and the default port are the same
+        // account favorites/recent and the token key already know.
+        assertEquals(
+            "https://list.example",
+            RemoteInventoryPolicy.canonicalAccount(" HTTPS://List.Example:443/ ")
+        )
+        assertEquals(
+            "http://list.example",
+            RemoteInventoryPolicy.canonicalAccount("http://list.example:80/")
+        )
+        // A non-default port or a base path is a different account.
+        assertEquals(
+            "https://list.example:8443",
+            RemoteInventoryPolicy.canonicalAccount("https://list.example:8443/")
+        )
+        assertEquals(
+            "https://list.example/openlist",
+            RemoteInventoryPolicy.canonicalAccount("https://list.example/openlist/")
+        )
+    }
 }

@@ -83,7 +83,7 @@ object AnalyticsDashboardBuilder {
         val type = filter.type?.takeUnless { it.isBlank() }
         val modifiedAfter = filter.modifiedAfterMillis
         return records.filter { record ->
-            (account == null || record.account.equals(account, ignoreCase = true)) &&
+            (account == null || accountKey(record.account) == accountKey(account)) &&
                 (modifiedAfter == null ||
                     (record.modifiedAtMillis != null && record.modifiedAtMillis >= modifiedAfter)) &&
                 (type == null ||
@@ -108,6 +108,7 @@ object AnalyticsDashboardBuilder {
         val bucketCounts = IntArray(sizeBuckets.size)
         val bucketBytes = LongArray(sizeBuckets.size)
         val accountCounts = LinkedHashMap<String, Int>()
+        val accountNames = HashMap<String, String>()
         // Bounded worst-first heap of the current largest files.
         val largest = java.util.PriorityQueue<Ranked>(
             maxOf(1, limit), rankComparator.reversed()
@@ -131,7 +132,9 @@ object AnalyticsDashboardBuilder {
             }
             bucketCounts[bucketIndex]++
             bucketBytes[bucketIndex] += bytes
-            accountCounts[record.account] = (accountCounts[record.account] ?: 0) + 1
+            val accountKey = accountKey(record.account)
+            accountCounts[accountKey] = (accountCounts[accountKey] ?: 0) + 1
+            accountNames.putIfAbsent(accountKey, record.account.trim())
             if (limit > 0) {
                 val worst = largest.peek()
                 // Size is the primary rank key: a strictly smaller file
@@ -161,18 +164,20 @@ object AnalyticsDashboardBuilder {
             },
             largestFiles = largest.sortedWith(rankComparator).map { it.record },
             accountCounts = accountCounts.entries
-                .map { it.key to it.value }
+                .map { (accountNames[it.key] ?: it.key) to it.value }
                 .sortedBy { it.first.lowercase() }
         )
     }
 
+    private fun accountKey(account: String): String = account.trim().lowercase()
+
     fun fileType(mime: String, name: String): String {
-        val normalized = mime.lowercase()
+        val normalized = AnalyticsSnapshotBuilder.mimeSpelling(mime)
         if (normalized.startsWith("video/")) return "video"
         if (normalized.startsWith("audio/")) return "audio"
         if (normalized.startsWith("image/")) return "image"
         if (normalized.startsWith("text/") || normalized == "application/pdf") return "document"
-        return when (name.substringAfterLast('.', "").lowercase()) {
+        return when (name.trim().substringAfterLast('.', "").trim().lowercase()) {
             "zip", "rar", "7z", "tar", "gz", "bz2", "xz" -> "archive"
             else -> "other"
         }

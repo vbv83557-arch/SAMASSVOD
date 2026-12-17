@@ -35,4 +35,16 @@ class DashboardDownloadPresentationTest {
 
         assertEquals(listOf(5L, 4L, 3L), DashboardDownloadPresentation.active(tasks).map { it.id })
     }
+
+    @Test fun paddedAndCaseVariantSpellingsAreStillActiveDownloads() {
+        val tasks = listOf(
+            task(5, " Download ", " running "),
+            task(4, "download", "WAITING"),
+            task(3, "Download", " Paused"),
+            task(2, " Upload ", "Running"),
+            task(1, "Download", " Completed ")
+        )
+
+        assertEquals(listOf(5L, 4L, 3L), DashboardDownloadPresentation.active(tasks).map { it.id })
+    }
 }

@@ -84,7 +84,7 @@ internal object FileManagerUiPresentation {
 
     fun present(input: FileManagerUiFixture, arabic: Boolean): FileManagerUiModel {
         val entries = RemoteEntrySorter.sort(input.entries, input.sort.key, input.descending, input.foldersFirst)
-        val selectedPaths = input.selectedPaths.toSet()
+        val selectedPaths = selectedKeys(input)
         val stateMessage = input.message?.takeIf { it.isNotBlank() }
             ?: if (input.status == FileManagerUiStatus.CONTENT && entries.isEmpty()) {
                 if (arabic) "لم يتم تحميل عناصر." else "No entries loaded."
@@ -165,12 +165,27 @@ internal object FileManagerUiPresentation {
         }
     }
 
+    /**
+     * Selection identity is the canonical path, shared by the model, the
+     * action count and the select-all check: twin spellings of one entry
+     * ("//Movies//movie.mp4/" beside "/Movies/movie.mp4", e.g. a restored
+     * selection beside a fresh listing) counted as two selections, which
+     * disabled single-selection DETAILS and kept SELECT_ALL offered after
+     * everything was already selected. Blank and root paths select nothing
+     * actionable, so they never enable copy/cut/delete on their own.
+     */
+    private fun selectedKeys(input: FileManagerUiFixture): Set<String> =
+        input.selectedPaths
+            .map { RemoteInventoryPolicy.canonicalPath(it) }
+            .filterTo(linkedSetOf()) { it.isNotBlank() && it != "/" }
+
     private fun availableSelectionActions(input: FileManagerUiFixture): List<FileManagerAction> {
-        val count = input.selectedPaths.size
+        val selected = selectedKeys(input)
+        val count = selected.size
         return selectionActionOrder.filter { action ->
             action in input.supportedActions && when (action) {
                 FileManagerAction.SELECT_ALL -> input.entries.isNotEmpty() &&
-                    !input.entries.all { it.path in input.selectedPaths }
+                    !input.entries.all { RemoteInventoryPolicy.canonicalPath(it.path) in selected }
                 FileManagerAction.CLEAR_SELECTION -> count > 0
                 FileManagerAction.COPY,
                 FileManagerAction.EXPORT -> count > 0

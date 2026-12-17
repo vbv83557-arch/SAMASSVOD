@@ -93,4 +93,16 @@ class ScanRunPolicyTest {
         assertEquals("Interrupted", ended.status)
         assertFalse(ended.isActive)
     }
+
+    @Test
+    fun accountIdentityMatchesInventoryAndFavorites() {
+        assertEquals(
+            "https://list.example",
+            ScanRunPolicy.canonicalAccount(" HTTPS://List.Example:443/ ")
+        )
+        assertEquals(
+            "https://list.example:8443",
+            ScanRunPolicy.canonicalAccount("https://list.example:8443/")
+        )
+    }
 }

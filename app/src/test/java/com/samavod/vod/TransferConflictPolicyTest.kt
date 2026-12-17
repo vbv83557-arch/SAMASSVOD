@@ -57,6 +57,29 @@ class TransferConflictPolicyTest {
     }
 
     @Test
+    fun renameSeesPaddedDestinationAndCurrentSpellings() {
+        // A padded listing name is the same destination: renaming onto its
+        // trimmed twin, or "renaming" the padded current name to itself,
+        // must be rejected instead of proceeding into a collision.
+        assertEquals(
+            TransferConflictResolution.Reject("The chosen destination name already exists"),
+            TransferConflictPolicy.resolve(
+                "movie.mkv",
+                TransferConflictDecision(TransferConflictAction.RENAME, newName = "movie-copy.mkv"),
+                setOf("movie.mkv", " movie-copy.mkv ")
+            )
+        )
+        assertEquals(
+            TransferConflictResolution.Reject("Choose a name different from the conflicting destination"),
+            TransferConflictPolicy.resolve(
+                " movie.mkv ",
+                TransferConflictDecision(TransferConflictAction.RENAME, newName = "MOVIE.MKV"),
+                setOf(" movie.mkv ")
+            )
+        )
+    }
+
+    @Test
     fun renameRejectsPathSegmentsAndControlCharacters() {
         listOf("../movie.mkv", "folder/movie.mkv", "folder\\\\movie.mkv", "bad\\nname.mkv", ".", "..", "").forEach { name ->
             assertEquals(
@@ -92,6 +115,17 @@ class TransferRenamePlannerTest {
         assertEquals(".hidden (1)", TransferRenamePlanner.suggestAvailableName(".hidden", setOf(".hidden")))
         assertEquals("archive.tar (1).gz",
             TransferRenamePlanner.suggestAvailableName("archive.tar.gz", setOf("archive.tar.gz")))
+    }
+
+    @Test
+    fun paddedTakenSpellingsAreNotSuggestedAgain() {
+        assertEquals("movie (2).mkv",
+            TransferRenamePlanner.suggestAvailableName("movie.mkv",
+                setOf(" movie.mkv ", "movie (1).mkv ")))
+        assertEquals(
+            listOf("a (1).txt", "a (2).txt"),
+            TransferRenamePlanner.planBatchNames(
+                listOf("a.txt", "a.txt"), setOf(" a.txt ")))
     }
 
     @Test

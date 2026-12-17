@@ -25,6 +25,11 @@ sealed interface TransferConflictResolution {
  * Replacement is never inferred: callers must supply explicit confirmation.
  */
 internal object TransferConflictPolicy {
+    // Canonical name identity (P12): a destination listed as
+    // " movie-copy.mkv " is the same name as the trimmed candidate, so a
+    // rename onto it must be rejected, never proceeded into a collision.
+    internal fun nameKey(name: String): String = name.trim().lowercase()
+
     fun resolve(
         currentName: String,
         decision: TransferConflictDecision,
@@ -45,9 +50,9 @@ internal object TransferConflictPolicy {
                 when {
                     !RemoteRenamePolicy.isSafeSegment(candidate) ->
                         TransferConflictResolution.Reject("The replacement name is invalid")
-                    candidate.equals(currentName, ignoreCase = true) ->
+                    nameKey(candidate) == nameKey(currentName) ->
                         TransferConflictResolution.Reject("Choose a name different from the conflicting destination")
-                    destinationNames.any { it.equals(candidate, ignoreCase = true) } ->
+                    destinationNames.any { nameKey(it) == nameKey(candidate) } ->
                         TransferConflictResolution.Reject("The chosen destination name already exists")
                     else -> TransferConflictResolution.Proceed(candidate, replaceExisting = false)
                 }
@@ -65,15 +70,15 @@ internal object TransferRenamePlanner {
     fun suggestAvailableName(currentName: String, taken: Set<String>): String {
         val trimmed = currentName.trim()
         require(RemoteRenamePolicy.isSafeSegment(trimmed)) { "Unsafe name" }
-        return suggestWithTakenLower(trimmed, taken.mapTo(HashSet()) { it.lowercase() })
+        return suggestWithTakenLower(trimmed, taken.mapTo(HashSet()) { TransferConflictPolicy.nameKey(it) })
     }
 
-    // [takenLower] must already hold every taken name lowercased. Batch
-    // planning maintains that set incrementally instead of lowercasing the
+    // [takenLower] must already hold every taken name by nameKey. Batch
+    // planning maintains that set incrementally instead of keying the
     // whole destination folder again for every name in the batch, which
     // made planning quadratic in (batch size x destination size).
     private fun suggestWithTakenLower(trimmed: String, takenLower: Set<String>): String {
-        if (trimmed.lowercase() !in takenLower) return trimmed
+        if (TransferConflictPolicy.nameKey(trimmed) !in takenLower) return trimmed
         val dot = trimmed.lastIndexOf('.')
         val base: String
         val ext: String
@@ -82,7 +87,7 @@ internal object TransferRenamePlanner {
         var n = 1
         while (true) {
             val candidate = "$base ($n)$ext"
-            if (candidate.lowercase() !in takenLower && RemoteRenamePolicy.isSafeSegment(candidate)) return candidate
+            if (TransferConflictPolicy.nameKey(candidate) !in takenLower && RemoteRenamePolicy.isSafeSegment(candidate)) return candidate
             n++
         }
     }
@@ -91,13 +96,13 @@ internal object TransferRenamePlanner {
     fun planBatchNames(names: List<String>, destinationNames: Set<String>): List<String> {
         // Same taken set the old loop rebuilt (and lowercased) per name:
         // destination names plus each planned name, compared lowercased.
-        val takenLower = destinationNames.mapTo(HashSet()) { it.lowercase() }
+        val takenLower = destinationNames.mapTo(HashSet()) { TransferConflictPolicy.nameKey(it) }
         val plannedNames = ArrayList<String>(names.size)
         for (name in names) {
             val trimmed = name.trim()
             require(RemoteRenamePolicy.isSafeSegment(trimmed)) { "Unsafe name" }
             val planned = suggestWithTakenLower(trimmed, takenLower)
-            takenLower += planned.lowercase()
+            takenLower += TransferConflictPolicy.nameKey(planned)
             plannedNames += planned
         }
         return plannedNames

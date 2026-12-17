@@ -80,6 +80,42 @@ class DuplicateCleanupPolicyTest {
     }
 
     @Test
+    fun localSnapshotSeesTwinNameMimeAndHashSpellings() {
+        val digest = "a".repeat(64)
+        val indexed = MediaItem(0, " movie.mp4 ", "content://movie", 100, "Video/MP4; codecs=avc1", 200, "SHA256:" + digest.uppercase())
+        assertEquals(
+            true,
+            DuplicateCleanupPolicy.matchesSnapshot(
+                indexed,
+                LocalDocumentSnapshot("movie.mp4", "video/mp4", 100, 200, digest)
+            )
+        )
+        // A genuinely different digest or mime still fails the guard.
+        assertEquals(
+            false,
+            DuplicateCleanupPolicy.matchesSnapshot(
+                indexed,
+                LocalDocumentSnapshot("movie.mp4", "video/mp4", 100, 200, "b".repeat(64))
+            )
+        )
+        assertEquals(
+            false,
+            DuplicateCleanupPolicy.matchesSnapshot(
+                indexed,
+                LocalDocumentSnapshot("movie.mp4", "audio/mp4", 100, 200, digest)
+            )
+        )
+        // A blank indexed hash never matches, twin spellings or not.
+        assertEquals(
+            false,
+            DuplicateCleanupPolicy.matchesSnapshot(
+                indexed.copy(hash = "null"),
+                LocalDocumentSnapshot("movie.mp4", "video/mp4", 100, 200, digest)
+            )
+        )
+    }
+
+    @Test
     fun duplicateOnlyPlanNeverDeletesStaleSelectionOutsideCurrentGroups() {
         val current = listOf(
             listOf(item("a.mp4", "content://a1", 1), item("a-copy.mp4", "content://a2", 2))
@@ -128,5 +164,36 @@ class DuplicateCleanupPolicyTest {
 
         assertEquals(setOf("content://selected"), plan.deletableUris)
         assertEquals(setOf("content://remaining"), plan.retainedUris)
+    }
+
+    @Test
+    fun twinUriSpellingsAreOneCopyNeverDeletableAgainstItself() {
+        // One real copy under padded + clean spellings, plus a blank row:
+        // not a multi-copy group, so nothing is deletable or protected.
+        val group = listOf(
+            item("movie.mp4", " content://only ", 100),
+            item("movie.mp4", "content://only", 100),
+            item("blank.mp4", "  ", 100)
+        )
+        val plan = DuplicateCleanupPolicy.plan(listOf(group), setOf("content://only", " content://only "))
+        assertEquals(emptySet<String>(), plan.deletableUris)
+        assertEquals(emptySet<String>(), plan.retainedUris)
+        assertEquals(setOf("content://only", " content://only "), plan.staleUris)
+        assertEquals(emptySet<String>(), DuplicateCleanupPolicy.protectedUris(listOf(group), setOf("content://only")))
+
+        // A padded request still selects the real second copy, and the
+        // survivor is protected under either spelling.
+        val pair = listOf(item("a.mp4", "content://a", 100), item("b.mp4", "content://b", 200))
+        val pairPlan = DuplicateCleanupPolicy.plan(listOf(pair), setOf(" content://a "))
+        assertEquals(setOf("content://a"), pairPlan.deletableUris)
+        assertEquals(setOf("content://b"), pairPlan.retainedUris)
+        assertEquals(
+            setOf("content://b"),
+            DuplicateCleanupPolicy.protectedUris(listOf(pair), setOf("content://a", " content://b "))
+        )
+        assertEquals(
+            setOf("content://a"),
+            DuplicateCleanupPolicy.safeSelection(listOf(pair), setOf("content://a", " content://b "))
+        )
     }
 }

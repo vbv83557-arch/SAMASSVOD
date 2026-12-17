@@ -1,6 +1,7 @@
 package com.samavod.vod
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -53,6 +54,19 @@ class DuplicateDetectionEngineTest {
         assertEquals(listOf(3, 2), result.groups.map { it.items.size }.sortedDescending())
         assertTrue(result.groups.any { it.confidenceLabel == "hash:md5:$md5" })
         assertTrue(result.groups.any { it.confidenceLabel == "hash:sha1:$sha1" })
+    }
+
+    @Test
+    fun duplicateHashKeyUnifiesSpellingsAndRejectsPlaceholders() {
+        val digest = "c".repeat(64)
+        val key = DuplicateDetectionEngine.duplicateHashKey(digest.uppercase())
+        assertEquals(key, DuplicateDetectionEngine.duplicateHashKey("sha256:$digest"))
+        assertEquals(key, DuplicateDetectionEngine.duplicateHashKey("{\"algorithm\":\"SHA256\",\"digest\":\"$digest\"}"))
+        assertEquals("custom-id", DuplicateDetectionEngine.duplicateHashKey(" Custom-ID "))
+        assertNull(DuplicateDetectionEngine.duplicateHashKey("null"))
+        assertNull(DuplicateDetectionEngine.duplicateHashKey("{}"))
+        assertNull(DuplicateDetectionEngine.duplicateHashKey("  "))
+        assertNull(DuplicateDetectionEngine.duplicateHashKey(null))
     }
 
     @Test

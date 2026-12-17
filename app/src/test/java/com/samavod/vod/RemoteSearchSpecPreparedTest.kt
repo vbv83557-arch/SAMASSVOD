@@ -14,7 +14,7 @@ class RemoteSearchSpecPreparedTest {
         repeat(3) {
             val spec = RemoteSearchSpec.parse(query)
             assertEquals("movie", spec.terms)
-            assertEquals("MKV", spec.extension)
+            assertEquals("mkv", spec.extension)
             assertEquals(">=", spec.sizeOperator)
             assertEquals(2L shl 30, spec.sizeBytes)
             assertEquals("video", spec.type)

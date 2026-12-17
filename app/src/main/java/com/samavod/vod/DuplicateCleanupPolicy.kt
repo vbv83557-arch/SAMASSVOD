@@ -16,13 +16,49 @@ internal data class LocalDocumentSnapshot(
 
 /** Prevents a bulk duplicate-cleanup selection from removing every indexed copy in a group. */
 internal object DuplicateCleanupPolicy {
-    /** A SAF document is eligible only while its indexed metadata and content hash still match. */
+    /**
+     * One SAF document under twin URI spellings (a padded restored row beside
+     * the clean spelling) is one copy, never two: counting both let a group
+     * with a single real copy pass as multi-copy, retain one spelling as the
+     * survivor and mark the other deletable -- deleting the only copy. A
+     * blank URI identifies nothing and never joins a group. Returned URIs
+     * keep the group's original spelling so deletion still targets it.
+     */
+    internal fun uriKey(uri: String): String = uri.trim()
+
+    internal fun distinctCopies(group: List<MediaItem>): List<MediaItem> =
+        group.filter { uriKey(it.uri).isNotBlank() }.distinctBy { uriKey(it.uri) }
+
+    /**
+     * A SAF document is eligible only while its indexed metadata and
+     * content hash still match. Identity fields compare canonically
+     * (P12), as the cloud snapshot guard already does: a restored row
+     * spelling the same name padded, the same mime with case/parameters
+     * ("Video/MP4; codecs=...") or the same digest prefixed/upper-case
+     * ("SHA256:<hex>") is the same document, not a changed one that
+     * silently blocks a confirmed cleanup forever. Anything genuinely
+     * different -- another trimmed name, canonical mime, size, instant
+     * or digest -- still fails the guard, and a blank/"null" indexed
+     * hash never matches.
+     */
+    fun matchesMetadata(
+        item: MediaItem,
+        name: String,
+        mime: String,
+        size: Long,
+        modified: Long
+    ): Boolean =
+        name.trim() == item.name.trim() &&
+            LocalMediaPolicy.canonicalMime(mime, name) ==
+                LocalMediaPolicy.canonicalMime(item.mime, item.name) &&
+            size == item.size &&
+            modified == item.modified
+
     fun matchesSnapshot(item: MediaItem, current: LocalDocumentSnapshot): Boolean =
-        current.name == item.name &&
-            current.mime == item.mime &&
-            current.size == item.size &&
-            current.modified == item.modified &&
-            item.hash.isNotBlank() && current.contentHash == item.hash
+        matchesMetadata(item, current.name, current.mime, current.size, current.modified) &&
+            DuplicateDetectionEngine.duplicateHashKey(item.hash)?.let {
+                it == DuplicateDetectionEngine.duplicateHashKey(current.contentHash)
+            } == true
 
     /**
      * Plans duplicate-only deletion. Requested URIs which are no longer in a current duplicate
@@ -35,6 +71,7 @@ internal object DuplicateCleanupPolicy {
      * Insertion order into deletable/retained is unchanged.
      */
     fun plan(groups: List<List<MediaItem>>, requestedUris: Set<String>): LocalDuplicateCleanupPlan {
+        val requestedKeys = requestedUris.mapTo(linkedSetOf()) { uriKey(it) }
         val members = HashSet<String>()
         val deletable = linkedSetOf<String>()
         val retained = linkedSetOf<String>()
@@ -46,9 +83,10 @@ internal object DuplicateCleanupPolicy {
             var unselected: MutableList<String>? = null
             var survivor: MediaItem? = null
             for (item in group) {
-                if (!seen.add(item.uri)) continue
+                val key = uriKey(item.uri)
+                if (key.isBlank() || !seen.add(key)) continue
                 distinctCount++
-                if (item.uri in requestedUris) {
+                if (key in requestedKeys) {
                     (selected ?: mutableListOf<String>().also { selected = it }).add(item.uri)
                 } else {
                     (unselected ?: mutableListOf<String>().also { unselected = it }).add(item.uri)
@@ -72,15 +110,17 @@ internal object DuplicateCleanupPolicy {
                 val keep = survivor ?: continue
                 retained += keep.uri
                 for (uri in selectedUris) {
-                    if (uri != keep.uri) deletable += uri
+                    if (uriKey(uri) != uriKey(keep.uri)) deletable += uri
                 }
             }
         }
 
-        return LocalDuplicateCleanupPlan(deletable, retained, requestedUris - members)
+        val stale = requestedUris.filterTo(linkedSetOf()) { uriKey(it) !in members }
+        return LocalDuplicateCleanupPlan(deletable, retained, stale)
     }
 
     fun protectedUris(groups: List<List<MediaItem>>, requestedUris: Set<String>): Set<String> {
+        val requestedKeys = requestedUris.mapTo(linkedSetOf()) { uriKey(it) }
         val protected = linkedSetOf<String>()
         for (group in groups) {
             val seen = HashSet<String>()
@@ -88,9 +128,10 @@ internal object DuplicateCleanupPolicy {
             var allSelected = true
             var survivor: MediaItem? = null
             for (item in group) {
-                if (!seen.add(item.uri)) continue
+                val key = uriKey(item.uri)
+                if (key.isBlank() || !seen.add(key)) continue
                 distinctCount++
-                if (item.uri !in requestedUris) {
+                if (key !in requestedKeys) {
                     // One unselected distinct copy settles this group: nothing is protected.
                     allSelected = false
                     break
@@ -110,6 +151,8 @@ internal object DuplicateCleanupPolicy {
     }
 
     /** General Library deletion keeps its existing semantics; duplicate-only deletion uses plan(). */
-    fun safeSelection(groups: List<List<MediaItem>>, requestedUris: Set<String>): Set<String> =
-        requestedUris - protectedUris(groups, requestedUris)
+    fun safeSelection(groups: List<List<MediaItem>>, requestedUris: Set<String>): Set<String> {
+        val protectedKeys = protectedUris(groups, requestedUris).mapTo(linkedSetOf()) { uriKey(it) }
+        return requestedUris.filterTo(linkedSetOf()) { uriKey(it) !in protectedKeys }
+    }
 }

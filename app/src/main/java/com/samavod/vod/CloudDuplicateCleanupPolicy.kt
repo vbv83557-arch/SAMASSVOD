@@ -13,7 +13,12 @@ internal object CloudDuplicateCleanupPolicy {
         if (result == ApiResult.Cancelled) throw InterruptedException("Cloud duplicate verification cancelled")
     }
 
-    fun key(item: CloudDuplicateItem): String = item.account.baseUrl + "::" + item.file.path
+    // Canonical identity: spelling twins of one account/path are the same
+    // physical copy, so they must never count as two copies where one can
+    // be deleted while the "survivor" is itself.
+    fun key(item: CloudDuplicateItem): String =
+        AccountTokenKey.normalize(item.account.baseUrl) + "::" +
+            RemoteInventoryPolicy.canonicalPath(item.file.path)
 
     /** One distinct item with its key built exactly once (P0-04 large inventories). */
     private class Keyed(val item: CloudDuplicateItem, val key: String)
@@ -112,13 +117,35 @@ internal object CloudDuplicateCleanupPolicy {
         return CloudDuplicateCleanupPlan(deletable, retained, reviewOnly)
     }
 
-    /** Snapshot guard used both before the batch and immediately before each cloud deletion. */
+    /**
+     * Snapshot guard used both before the batch and immediately before each
+     * cloud deletion. Identity fields compare canonically (P12), exactly as
+     * [key] and the duplicate engine already do: a re-listing that spells
+     * the same path ("//Movies//a.mkv/"), the same instant
+     * ("2026-01-01T03:00:00+03:00" for "2026-01-01T00:00:00Z") or the same
+     * digest ("SHA256:<hex>" for the raw hex) differently is the same file,
+     * not a changed one that silently blocks a confirmed deletion. Anything
+     * genuinely different -- another canonical path, type, size, instant or
+     * digest -- still fails the guard.
+     */
     fun matchesSnapshot(candidate: CloudDuplicateItem, current: FileItem): Boolean =
-        current.path == candidate.file.path &&
+        RemoteInventoryPolicy.canonicalPath(current.path).let { it.isNotBlank() && it == RemoteInventoryPolicy.canonicalPath(candidate.file.path) } &&
             current.isDirectory == candidate.file.isDirectory &&
             (current.isDirectory || current.size == candidate.file.size) &&
-            current.modified == candidate.file.modified &&
-            (candidate.file.hash.isNullOrBlank() || current.hash == candidate.file.hash)
+            sameModified(candidate.file.modified, current.modified) &&
+            sameHash(candidate.file.hash, current.hash)
+
+    private fun sameModified(expected: String, current: String): Boolean {
+        if (expected.trim() == current.trim()) return true
+        val expectedMillis = RemoteEntrySorter.modifiedMillis(expected.trim()) ?: return false
+        val currentMillis = RemoteEntrySorter.modifiedMillis(current.trim()) ?: return false
+        return expectedMillis == currentMillis
+    }
+
+    private fun sameHash(expected: String?, current: String?): Boolean {
+        val expectedKey = DuplicateDetectionEngine.duplicateHashKey(expected) ?: return true
+        return DuplicateDetectionEngine.duplicateHashKey(current) == expectedKey
+    }
 }
 
 /**

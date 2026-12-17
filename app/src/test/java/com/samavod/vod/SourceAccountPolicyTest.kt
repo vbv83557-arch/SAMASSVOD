@@ -89,8 +89,41 @@ class SourceAccountPolicyTest {
     }
 
     @Test
+    fun hostCaseAndDefaultPortSpellingIsSameAccount() {
+        val db = ScanDatabase(context); database = db
+        db.saveSource("https://example.com", "")
+        db.setAccount("https://example.com", "Main", "FULL", true)
+        db.activateAccount("https://example.com")
+        val before = db.accounts().single()
+        // Re-adding under another spelling must not twin the source
+        // row or split the active flag (favorites/inventory already
+        // recognised this spelling as the same account).
+        db.saveSource("https://Example.COM:443/", "")
+        val after = db.accounts().single()
+        assertEquals(before.id, after.id)
+        assertEquals("https://example.com", after.baseUrl)
+        assertTrue(after.protected)
+        assertTrue(after.active)
+        assertEquals("Main", after.name)
+        // set/activate/remove reach the row from either spelling.
+        db.setAccount("HTTPS://EXAMPLE.com:443", "Renamed", "FULL", true)
+        assertEquals("Renamed", db.accounts().single().name)
+        db.activateAccount("https://example.com:443/")
+        assertTrue(db.accounts().single().active)
+        assertTrue(db.removeAccount("https://EXAMPLE.COM/"))
+        assertTrue(db.accounts().isEmpty())
+        // A non-default port stays a different account.
+        db.saveSource("https://example.com:8443", "")
+        db.saveSource("https://example.com", "")
+        assertEquals(2, db.accounts().size)
+    }
+
+    @Test
     fun policyCanonicalForms() {
         assertEquals("https://example.com", SourceAccountPolicy.canonicalUrl(" https://example.com/// "))
+        assertEquals("https://example.com", SourceAccountPolicy.canonicalUrl("HTTPS://Example.COM:443/"))
+        assertEquals("http://example.com", SourceAccountPolicy.canonicalUrl("http://EXAMPLE.com:80/"))
+        assertEquals("https://example.com:8443/base", SourceAccountPolicy.canonicalUrl("https://EXAMPLE.com:8443/base/"))
         assertFalse(SourceAccountPolicy.isValidUrl("example.com"))
         assertFalse(SourceAccountPolicy.isValidUrl("https://exa mple.com"))
         assertEquals("example.com", SourceAccountPolicy.canonicalName(" ", "https://example.com/x"))

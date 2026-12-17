@@ -32,7 +32,9 @@ data class AccountComparisonRow(
 
 object AccountComparisonSnapshotBuilder {
     fun build(inputs: List<AccountComparisonInput>): List<AccountComparisonRow> =
-        inputs.distinctBy { it.accountId }.map { input ->
+        // accountId carries the account baseUrl, so spelling twins of one
+        // account (case/default port/trailing slash) are one row, not two.
+        inputs.distinctBy { AccountTokenKey.normalize(it.accountId) }.map { input ->
             // One pass over the inventory. Previously it was scanned three
             // times (file count, folder count, and a filtered copy summed
             // for bytes), which matters for accounts with large indexes.

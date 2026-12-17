@@ -96,6 +96,12 @@ data class AnalyticsCounts(
  * by the caller; this object never accesses Android, SQLite, or OpenList.
  */
 object AnalyticsSnapshotBuilder {
+    // Identity spelling only (P12): " Video/MP4; codecs=... " is the
+    // same mime as "video/mp4". No name-based fallback here, so an
+    // opaque/octet-stream row keeps its current classification.
+    internal fun mimeSpelling(mime: String): String =
+        mime.substringBefore(';').trim().lowercase()
+
     fun build(
         localItems: List<MediaItem>,
         cloudItems: List<AnalyticsCloudFile>,
@@ -110,7 +116,8 @@ object AnalyticsSnapshotBuilder {
         var documentCount = 0
         var totalBytes = 0L
 
-        fun classify(mime: String) {
+        fun classify(rawMime: String) {
+            val mime = mimeSpelling(rawMime)
             when {
                 mime.startsWith("video/") -> videoCount++
                 mime.startsWith("audio/") -> audioCount++
