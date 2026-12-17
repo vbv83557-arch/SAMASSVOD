@@ -41,8 +41,14 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
             if (activeId != retryOriginId && status in activeStatuses) return EnqueueResult(activeId,false)
             activeKeys.remove(key,activeId)
         }
+        // P0-04: only an active task whose key prefix (type/source/target/
+        // resumePayload) can still equal the new key needs its account scope
+        // loaded from the database. The full-key comparison below is unchanged,
+        // so deduplication semantics (including first-match order) are exact;
+        // what disappears is one operationAccounts query per unrelated task.
         db.tasks().firstOrNull { task ->
-            task.status in setOf("Waiting","Running","Paused") &&
+            task.status in activeStatuses &&
+                key.startsWith(operationKeyPrefix(task.type,task.source,task.target,task.resumePayload)) &&
                 operationKey(task.type,task.source,task.target,task.resumePayload,db.operationAccounts(task.id).toSet())==key
         }?.let { existing ->
             activeKeys.putIfAbsent(key,existing.id)
@@ -101,8 +107,10 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
         }
     }
     fun close(){executor.shutdown()}
+    private fun operationKeyPrefix(type:String,source:String,target:String,resumePayload:String):String =
+        listOf(type,source,target,resumePayload).joinToString("\u0000")+"\u0000"
     private fun operationKey(type:String,source:String,target:String,resumePayload:String,accountUrls:Set<String>):String =
-        listOf(type,source,target,resumePayload,accountUrls.toList().sorted().joinToString(",")).joinToString("\u0000")
+        operationKeyPrefix(type,source,target,resumePayload)+accountUrls.toList().sorted().joinToString(",")
 }
 
 fun interface OperationWork{fun run(context:OperationContext)}

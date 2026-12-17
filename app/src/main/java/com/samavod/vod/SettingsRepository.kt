@@ -130,8 +130,20 @@ internal class SettingsRepository(context:Context) {
     private fun long(key:String,default:Long):Long = (prefs.all[key] as? Number)?.toLong() ?: default
     private fun float(key:String,default:Float):Float = (prefs.all[key] as? Number)?.toFloat() ?: default
 
-    fun read():AppSettings = AppSettings(
-        themeMode=themeMode(),
+    fun read():AppSettings {
+        // One `all` snapshot for every field: each accessor below used to copy
+        // the whole preferences map again (25 fields plus themeMode's two
+        // keys), so a single read copied the map 27 times. The local
+        // accessors shadow the member ones with identical type checks and
+        // defaults, reading from the one snapshot instead.
+        val values=prefs.all
+        fun string(key:String):String? = values[key] as? String
+        fun boolean(key:String,default:Boolean):Boolean = values[key] as? Boolean ?: default
+        fun int(key:String,default:Int):Int = (values[key] as? Number)?.toInt() ?: default
+        fun long(key:String,default:Long):Long = (values[key] as? Number)?.toLong() ?: default
+        fun float(key:String,default:Float):Float = (values[key] as? Number)?.toFloat() ?: default
+        return AppSettings(
+        themeMode=ThemeMode.parse(string(KEY_THEME_MODE),boolean(KEY_DARK,true)),
         language=SettingsPolicy.language(string(KEY_LANGUAGE)),
         textScale=SettingsPolicy.textScale(float(KEY_TEXT_SCALE,1f)),
         iconScale=SettingsPolicy.iconScale(float(KEY_ICON_SCALE,1f)),
@@ -159,7 +171,8 @@ internal class SettingsRepository(context:Context) {
         recentHistoryEnabled=boolean(KEY_RECENT_HISTORY_ENABLED,true),
         diagnosticLoggingEnabled=boolean(KEY_DIAGNOSTIC_LOGGING_ENABLED,true),
         confirmBeforeDelete=boolean(KEY_CONFIRM_BEFORE_DELETE,true)
-    )
+        )
+    }
 
     fun themeMode():ThemeMode =
         ThemeMode.parse(string(KEY_THEME_MODE),boolean(KEY_DARK,true))
@@ -170,9 +183,20 @@ internal class SettingsRepository(context:Context) {
         ThemeMode.SYSTEM -> SettingsPolicy.isSystemDark(context.resources.configuration.uiMode)
     }
 
-    fun cacheEnabled():Boolean = boolean(KEY_CACHE_ENABLED,true)
+    // Cache get/put run per directory listing, so these read only their own
+    // key instead of boolean()/int(), which copy the whole prefs map through
+    // `all` on every call. Wrong-typed values keep read()'s fallbacks: a
+    // non-Boolean falls back to the default, and a Number stored as another
+    // numeric type is still coerced (that rare path pays the map copy).
+    fun cacheEnabled():Boolean =
+        try { prefs.getBoolean(KEY_CACHE_ENABLED,true) }
+        catch (_:ClassCastException) { true }
     fun cacheTtlMillis():Long = SettingsPolicy.cacheTtlMinutes(
-        int(KEY_CACHE_TTL_MINUTES,SettingsPolicy.DEFAULT_CACHE_TTL_MINUTES))*60_000L
+        try { prefs.getInt(KEY_CACHE_TTL_MINUTES,SettingsPolicy.DEFAULT_CACHE_TTL_MINUTES) }
+        catch (_:ClassCastException) {
+            (prefs.all[KEY_CACHE_TTL_MINUTES] as? Number)?.toInt()
+                ?: SettingsPolicy.DEFAULT_CACHE_TTL_MINUTES
+        })*60_000L
 
     fun setThemeMode(mode:ThemeMode,systemDark:Boolean) {
         prefs.edit{
@@ -184,6 +208,19 @@ internal class SettingsRepository(context:Context) {
                 ThemeMode.SYSTEM -> systemDark
             })
         }
+    }
+
+    /**
+     * Language alone, for LanguageManager/Tr: every translated label and
+     * rtl() check previously ran the full read() -- about 26 prefs.all map
+     * copies plus every policy -- to learn one string. Same fallback as
+     * read(): a wrong-typed stored value reads as absent, then the policy
+     * maps anything but "en" to "ar".
+     */
+    fun language():String {
+        val stored=try { prefs.getString(KEY_LANGUAGE,null) }
+            catch (_:ClassCastException) { null }
+        return SettingsPolicy.language(stored)
     }
 
     fun setLanguage(value:String) {
@@ -236,6 +273,27 @@ internal class SettingsRepository(context:Context) {
     }
     fun setConfirmBeforeDelete(value:Boolean) {
         prefs.edit{putBoolean(KEY_CONFIRM_BEFORE_DELETE,value)}
+    }
+
+    // Notification checks run on every operation progress update, so they read
+    // only their own keys instead of read(): parsing all ~26 settings (each
+    // copying the whole prefs map through `all` on this base) for four flags.
+    // A wrong-typed restored value falls back to the same default read() used.
+    private fun directBoolean(key:String,default:Boolean):Boolean =
+        try { prefs.getBoolean(key,default) } catch (_:ClassCastException) { default }
+
+    fun operationNotificationsEnabled():Boolean =
+        directBoolean(KEY_OPERATION_NOTIFICATIONS,false)
+
+    fun shouldNotifyOperation(status:String):Boolean {
+        // Master switch first: progress updates for a disabled feature pay
+        // one key read, not four, and never a full settings parse.
+        if(!operationNotificationsEnabled()) return false
+        return SettingsPolicy.shouldNotifyOperation(
+            status,true,
+            directBoolean(KEY_OPERATION_NOTIFICATION_PROGRESS,true),
+            directBoolean(KEY_OPERATION_NOTIFICATION_COMPLETION,true),
+            directBoolean(KEY_OPERATION_NOTIFICATION_FAILURE,true))
     }
 
     companion object {
