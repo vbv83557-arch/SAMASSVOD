@@ -34,7 +34,7 @@ class VodScannerSinglePassTest {
         // A final marker below the highest episode still caps the expected count.
         assertEquals(3, series.expectedBySeason[2])
         assertEquals(listOf(1, 2), series.missingBySeason[2])
-        assertEquals(emptyList<EpisodeRef>(), series.duplicates[2])
+        assertTrue(series.duplicates[2].isNullOrEmpty())
     }
 
     @Test fun inventoryPartitionKeepsOrderAndSkipsDirectories() {
