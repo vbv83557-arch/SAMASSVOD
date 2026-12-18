@@ -14,6 +14,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Gap 28 (named extension after map 262's six): the persisted
@@ -24,8 +25,9 @@ import java.util.concurrent.TimeUnit
  * pinned for the other spellings a stored/restored resume payload can
  * carry. Reading a non-safe payload as safe re-runs work that may
  * already have mutated the remote; reading a safe one as unsafe only
- * loses the retry. Behaviour is pinned as-is, including where
- * [OperationQueue.retry] itself does not re-check the flag.
+ * loses the retry. [OperationQueue.retry] itself re-checks the same
+ * flag, so a direct caller cannot bypass the [OperationQueue.canRetry]
+ * gate.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -160,11 +162,78 @@ class OperationQueuePersistedRetrySafetyTest {
     }
 
     @Test
-    fun retryItselfDoesNotRecheckThePersistedSafetyFlag() {
-        // Documented as-is, not fixed in this slice: canRetry (the UI
-        // gate) refuses an operation never declared safe, but a direct
-        // retry() call only checks status and recovery work, so it
-        // still re-runs it and marks the origin Retried on success.
+    fun retryItselfRechecksThePersistedSafetyFlag() {
+        // canRetry (the UI gate) refuses an operation never declared
+        // safe, and a direct retry() call now refuses it too: null, no
+        // retry task created, the origin keeps its status and the
+        // recovery work never runs.
+        val dbQueue = newQueue()
+        val invocations = AtomicInteger()
+        dbQueue.setRecoveryResolver {
+            OperationWork { work ->
+                invocations.incrementAndGet()
+                work.progress(1)
+            }
+        }
+        val id = storedTask("""{"safeRetryAfterProgress":false}""")
+        val taskCountBefore = database!!.tasks().size
+
+        assertFalse(dbQueue.canRetry(id))
+        assertNull(dbQueue.retry(id))
+
+        assertEquals("Failed", database!!.taskById(id)?.status)
+        assertEquals(taskCountBefore, database!!.tasks().size)
+        assertEquals(0, invocations.get())
+    }
+
+    @Test
+    fun retryRefusesEveryUnsafePersistedFlagSpelling() {
+        val dbQueue = newQueue()
+        val invocations = AtomicInteger()
+        dbQueue.setRecoveryResolver {
+            OperationWork { work ->
+                invocations.incrementAndGet()
+                work.progress(1)
+            }
+        }
+        val unsafePayloads = listOf(
+            "",
+            "{}",
+            """{"safeRetryAfterProgress":false}""",
+            """{"safeRetryAfterProgress":"false"}""",
+            """{"safeRetryAfterProgress":1}""",
+            """{"safeRetryAfterProgress":"yes"}""",
+            """{"safeRetryAfterProgress":null}""",
+            """{"SafeRetryAfterProgress":true}""",
+            """{"resume":{"safeRetryAfterProgress":true}}""",
+            "{",
+            """{"safeRetryAfterProgress":true,"safeRetryAfterProgress":false}"""
+        )
+
+        for (payload in unsafePayloads) {
+            val id = storedTask(payload)
+            val taskCountBefore = database!!.tasks().size
+
+            assertNull("payload $payload must not retry", dbQueue.retry(id))
+            assertEquals("Failed", database!!.taskById(id)?.status)
+            assertEquals(taskCountBefore, database!!.tasks().size)
+        }
+        // A cancelled unsafe operation is refused the same way.
+        val cancelledId = storedTask(
+            """{"safeRetryAfterProgress":false}""",
+            status = "Cancelled"
+        )
+        val taskCountBefore = database!!.tasks().size
+        assertNull(dbQueue.retry(cancelledId))
+        assertEquals("Cancelled", database!!.taskById(cancelledId)?.status)
+        assertEquals(taskCountBefore, database!!.tasks().size)
+        assertEquals(0, invocations.get())
+    }
+
+    @Test
+    fun retryStillRunsSafePersistedFlagSpellings() {
+        // The same parser decides: the string spelling canRetry accepts
+        // also retries, completing and marking the origin Retried.
         val dbQueue = newQueue()
         val done = CountDownLatch(1)
         dbQueue.setRecoveryResolver {
@@ -173,15 +242,13 @@ class OperationQueuePersistedRetrySafetyTest {
                 done.countDown()
             }
         }
-        val id = storedTask("""{"safeRetryAfterProgress":false}""")
+        val id = storedTask("""{"safeRetryAfterProgress":"true"}""")
 
-        assertFalse(dbQueue.canRetry(id))
+        assertTrue(dbQueue.canRetry(id))
         val retryId = dbQueue.retry(id)
 
         assertNotNull(retryId)
         assertTrue(done.await(5, TimeUnit.SECONDS))
-        // The origin flips to Retried once the retry completes; poll
-        // briefly because completion is recorded by the worker thread.
         val deadline = System.currentTimeMillis() + 5_000
         while (database!!.taskById(id)?.status != "Retried" &&
             System.currentTimeMillis() < deadline
