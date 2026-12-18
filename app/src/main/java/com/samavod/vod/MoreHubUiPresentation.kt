@@ -43,13 +43,16 @@ internal data class MoreHubUiModel(
 
 internal object MoreHubUiPresentation {
     fun present(features: List<MoreHubFeatureInput>, language: MoreHubLanguage): MoreHubUiModel {
-        val duplicateIds = features.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys
-        val accepted = features.filterNot { it.id in duplicateIds }.mapNotNull { input ->
-            if (input.id.isBlank()) return@mapNotNull null
+        val duplicateIds = features.groupingBy { it.id.trim().lowercase() }
+            .eachCount().filterValues { it > 1 }.keys
+        val accepted = features.filterNot { it.id.trim().lowercase() in duplicateIds }
+            .mapNotNull { input ->
+            val id = input.id.trim()
+            if (id.isBlank()) return@mapNotNull null
             val available = input.availability == MoreHubAvailability.AVAILABLE
-            val reason = if (language == MoreHubLanguage.ARABIC) {
-                input.unavailableReasonArabic
-            } else input.unavailableReasonEnglish
+            val reason = localizedReason(
+                input.unavailableReasonEnglish, input.unavailableReasonArabic, language
+            )
             if (available && input.onAction == null) return@mapNotNull null
             if (!available && reason.isNullOrBlank()) return@mapNotNull null
 
@@ -61,10 +64,10 @@ internal object MoreHubUiPresentation {
             } else {
                 if (language == MoreHubLanguage.ARABIC) "غير متاحة" else "Unavailable"
             }
-            val normalizedReason = reason?.takeUnless { available }?.trim()
-            val accessible = listOfNotNull(title, description, status, normalizedReason).joinToString(". ")
+            val normalizedReason = reason?.takeUnless { available }
+            val accessible = accessibleText(title, description, status, normalizedReason)
             MoreHubFeatureCard(
-                id = input.id, category = input.category, title = title, description = description,
+                id = id, category = input.category, title = title, description = description,
                 availabilityLabel = status, unavailableReason = normalizedReason,
                 isEnabled = available, contentDescription = accessible,
                 onAction = if (available) input.onAction else null
@@ -82,8 +85,39 @@ internal object MoreHubUiPresentation {
         )
     }
 
-    private fun localized(english: String, arabic: String, language: MoreHubLanguage) =
-        if (language == MoreHubLanguage.ARABIC) arabic.trim() else english.trim()
+    /** Current-language text, falling back to the other language when blank. */
+    private fun localized(english: String, arabic: String, language: MoreHubLanguage): String {
+        val primary = if (language == MoreHubLanguage.ARABIC) arabic else english
+        val fallback = if (language == MoreHubLanguage.ARABIC) english else arabic
+        return primary.trim().ifBlank { fallback.trim() }
+    }
+
+    private fun localizedReason(
+        english: String?,
+        arabic: String?,
+        language: MoreHubLanguage
+    ): String? {
+        val primary = if (language == MoreHubLanguage.ARABIC) arabic else english
+        val fallback = if (language == MoreHubLanguage.ARABIC) english else arabic
+        return primary?.trim()?.takeIf { it.isNotBlank() }
+            ?: fallback?.trim()?.takeIf { it.isNotBlank() }
+    }
+
+    /**
+     * Joins the accessible parts with ". " without doubling a period a part
+     * already ends with, and folds embedded line breaks to a single space.
+     */
+    private fun accessibleText(vararg parts: String?): String =
+        parts.filterNotNull()
+            .map { it.replace(Regex("[ \\t]*\\r?\\n[ \\t\\r\\n]*"), " ").trim() }
+            .filter { it.isNotEmpty() }
+            .fold(StringBuilder()) { builder, part ->
+                when {
+                    builder.isEmpty() -> builder.append(part)
+                    builder.endsWith('.') -> builder.append(' ').append(part)
+                    else -> builder.append(". ").append(part)
+                }
+            }.toString()
 
     private fun categoryTitle(category: MoreHubCategory, language: MoreHubLanguage): String {
         val ar = language == MoreHubLanguage.ARABIC
