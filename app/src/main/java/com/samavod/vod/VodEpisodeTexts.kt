@@ -49,11 +49,21 @@ internal object VodEpisodeTexts {
         else -> if (arabic) "الموسم $seasonFilter" else "Season $seasonFilter"
     }
 
-    /** Spinner values in display order, parallel to their labels. */
-    fun seasonFilterValues(rows: List<VodEpisodeRow>): List<Int?> =
-        listOf<Int?>(null) + VodEpisodeBrowser.seasons(rows) +
-            if (VodEpisodeBrowser.hasUnseasoned(rows)) listOf(VodEpisodeBrowser.UNSEASONED)
-            else emptyList()
+    /**
+     * Spinner values in display order, parallel to their labels. A row
+     * whose detected season is literally [VodEpisodeBrowser.UNSEASONED]
+     * (-1) already contributes that value via seasons(), so the
+     * unseasoned entry is appended only when it is not already present:
+     * the sentinel never appears twice, and such a row shares the
+     * "No detected season" entry with genuinely unseasoned rows.
+     */
+    fun seasonFilterValues(rows: List<VodEpisodeRow>): List<Int?> {
+        val seasons = VodEpisodeBrowser.seasons(rows)
+        val unseasoned = if (VodEpisodeBrowser.hasUnseasoned(rows) &&
+            VodEpisodeBrowser.UNSEASONED !in seasons
+        ) listOf(VodEpisodeBrowser.UNSEASONED) else emptyList()
+        return listOf<Int?>(null) + seasons + unseasoned
+    }
 
     fun seasonFilterLabels(arabic: Boolean, rows: List<VodEpisodeRow>): List<String> =
         seasonFilterValues(rows).map { seasonFilterLabel(arabic, it) }
@@ -95,8 +105,10 @@ internal object VodEpisodeTexts {
      * [VodEpisodeEmptyState.NO_MATCH] offers the clear button.
      */
     fun emptyState(totalCount: Int, visibleCount: Int): VodEpisodeEmptyState = when {
-        visibleCount > 0 -> VodEpisodeEmptyState.NONE
+        // A non-positive total wins over a contradictory positive
+        // visible count: nothing is indexed, so NONE would be a lie.
         totalCount <= 0 -> VodEpisodeEmptyState.NO_EPISODES
+        visibleCount > 0 -> VodEpisodeEmptyState.NONE
         else -> VodEpisodeEmptyState.NO_MATCH
     }
 
@@ -129,21 +141,31 @@ internal object VodEpisodeTexts {
     fun notInIndex(arabic: Boolean) =
         if (arabic) "غير متاحة في الفهرس" else "Not in the index"
 
-    /** Arabic counted-noun forms: singular, dual, 3–10 plural, 11+ accusative. */
-    private fun seasonsAr(count: Int): String = when {
-        count == 0 -> "0 موسم"
-        count == 1 -> "موسم واحد"
-        count == 2 -> "موسمان"
-        count in 3..10 -> "$count مواسم"
-        else -> "$count موسمًا"
+    /**
+     * Arabic counted-noun forms: singular, dual, 3–10 plural, 11+
+     * accusative. A negative count is treated as 0, never as the 11+
+     * form.
+     */
+    private fun seasonsAr(rawCount: Int): String {
+        val count = rawCount.coerceAtLeast(0)
+        return when {
+            count == 0 -> "0 موسم"
+            count == 1 -> "موسم واحد"
+            count == 2 -> "موسمان"
+            count in 3..10 -> "$count مواسم"
+            else -> "$count موسمًا"
+        }
     }
 
-    private fun episodesAr(count: Int): String = when {
-        count == 0 -> "0 حلقة"
-        count == 1 -> "حلقة واحدة"
-        count == 2 -> "حلقتان"
-        count in 3..10 -> "$count حلقات"
-        else -> "$count حلقة"
+    private fun episodesAr(rawCount: Int): String {
+        val count = rawCount.coerceAtLeast(0)
+        return when {
+            count == 0 -> "0 حلقة"
+            count == 1 -> "حلقة واحدة"
+            count == 2 -> "حلقتان"
+            count in 3..10 -> "$count حلقات"
+            else -> "$count حلقة"
+        }
     }
 }
 
