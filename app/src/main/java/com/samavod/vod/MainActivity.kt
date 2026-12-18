@@ -977,7 +977,7 @@ class MainActivity:Activity(){
                     remoteSelected.clear();section=Sections.OPERATIONS;renderSection()
                 }
         }
-        if(settingsRepo.read().confirmBeforeDelete){
+        if(SettingsRepository(this).read().confirmBeforeDelete){
             AlertDialog.Builder(this).setTitle(Tr.text(this,"delete")).setMessage(prompt)
                 .setNegativeButton(Tr.text(this,"cancel"),null)
                 .setPositiveButton(Tr.text(this,"delete")){_,_->doDelete()}.show()
