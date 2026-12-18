@@ -268,6 +268,31 @@ object AppLog {
     fun info(action:String,detail:String){try{db?.operation(redact(action),redact(detail))}catch(_:Exception){}}
     fun error(action:String,e:Throwable){info("ERROR:$action",e.message?:e.javaClass.simpleName)}
     fun redact(value:String):String{
+        // Fast path (redact-fastpath, re-derived for the current main
+        // pipeline): hasRedactionTrigger is a strict superset of every
+        // pattern below, so with no trigger no pattern can match and the
+        // value is returned unchanged, skipping all 44 regex passes
+        // (run twice per log line, for the action and the detail). Any
+        // trigger -- including false positives such as "author" or a
+        // hex-looking file name -- runs the exact pipeline below, in the
+        // exact order, so no output can change. Keyword stems cover whole
+        // families: auth (authorization/auth-code), pass (password/passwd/
+        // passphrase/passcode), sign (signature), sess (phpsessid/
+        // jsessionid/session_id/asp.net_sessionid), name (username/
+        // login_name/full_name/surname and the Digest username), licen
+        // (license/licence), url (raw_url), host/connect (named-host
+        // errors), address (every *_address wallet label), private (PEM
+        // blocks and private_key), code (query/fragment code=), card
+        // (id_card), and the provider prefixes (gh*/github_pat,
+        // AKIA/ASIA/ABIA/ACCA, AIza, xox, sk_/rk_/whsec, sk-proj/sk-ant,
+        // glpat/gldt/glsoat, npm_, 0x/bc1 wallets, eyJ JWTs, 2fa).
+        // Keyword-less families are covered by character features in the
+        // same scan: '@' (e-mail), '+'digit (phone), '://' (userinfo/URL
+        // host), '::' or 5+ colons (IPv6/MAC), digit.digit (IPv4/geo
+        // pair/IPv4-mapped IPv6), hex4.hex4 (dotted MAC), hex-hex
+        // (UUID/hyphen MAC), 13+ digits (card candidate) and
+        // letter-letter-digit-digit (IBAN head).
+        if(!hasRedactionTrigger(value))return value
         var s=value
         s=pemPrivateKeyTruncated.replace(pemPrivateKey.replace(s,"[redacted]"),"[redacted]")
         s=redactIbans(s)
@@ -306,6 +331,72 @@ object AppLog {
         s=uuid.replace(s,"[redacted]")
         s=bareWalletAddresses.replace(s){"[redacted]"}
         return s
+    }
+    /** One allocation-free scan for a redaction trigger, case-insensitive. See redact(). */
+    internal fun hasRedactionTrigger(value:String):Boolean{
+        var i=0
+        var colonCount=0
+        var digitCount=0
+        while(i<value.length){
+            val c=value[i]
+            when{
+                c=='@'->return true
+                c=='+'->if(i+1<value.length&&value[i+1].isDigit())return true
+                c==':'->{
+                    if(i+2<value.length&&value[i+1]=='/'&&value[i+2]=='/')return true
+                    if(i+1<value.length&&value[i+1]==':')return true
+                    colonCount++
+                    if(colonCount>=5)return true
+                }
+                c=='.'->if(isDigitDotDigit(value,i)||isDottedMacBoundary(value,i))return true
+                c=='-'->if(i>0&&i+1<value.length&&isHexDigit(value[i-1])&&isHexDigit(value[i+1]))return true
+                c.isDigit()->{
+                    digitCount++
+                    if(digitCount>=13)return true
+                    if(c=='0'&&i+1<value.length&&(value[i+1]=='x'||value[i+1]=='X'))return true
+                    if(c=='2'&&matchesAt(value,i,"2fa"))return true
+                }
+            }
+            if(c.isLetter()&&i+3<value.length&&value[i+1].isLetter()&&value[i+2].isDigit()&&value[i+3].isDigit())return true
+            when(c.lowercaseChar()){
+                'a'->if(matchesAt(value,i,"auth")||matchesAt(value,i,"api")||matchesAt(value,i,"address")||matchesAt(value,i,"activation")||matchesAt(value,i,"advertising")||matchesAt(value,i,"android")||matchesAt(value,i,"aws")||matchesAt(value,i,"akia")||matchesAt(value,i,"asia")||matchesAt(value,i,"abia")||matchesAt(value,i,"acca")||matchesAt(value,i,"aiza"))return true
+                'b'->if(matchesAt(value,i,"basic")||matchesAt(value,i,"bearer")||matchesAt(value,i,"birth")||matchesAt(value,i,"bc1"))return true
+                'c'->if(matchesAt(value,i,"cookie")||matchesAt(value,i,"credential")||matchesAt(value,i,"connect")||matchesAt(value,i,"csrf")||matchesAt(value,i,"code")||matchesAt(value,i,"card"))return true
+                'd'->if(matchesAt(value,i,"digest")||matchesAt(value,i,"device")||matchesAt(value,i,"dob"))return true
+                'e'->if(matchesAt(value,i,"eyj"))return true
+                'g'->if(matchesAt(value,i,"github")||matchesAt(value,i,"ghp_")||matchesAt(value,i,"gho_")||matchesAt(value,i,"ghu_")||matchesAt(value,i,"ghs_")||matchesAt(value,i,"ghr_")||matchesAt(value,i,"glpat")||matchesAt(value,i,"gldt")||matchesAt(value,i,"glsoat"))return true
+                'h'->if(matchesAt(value,i,"host"))return true
+                'i'->if(matchesAt(value,i,"imei")||matchesAt(value,i,"imsi")||matchesAt(value,i,"identity")||matchesAt(value,i,"iccid"))return true
+                'l'->if(matchesAt(value,i,"licen")||matchesAt(value,i,"lat")||matchesAt(value,i,"lng")||matchesAt(value,i,"lon"))return true
+                'm'->if(matchesAt(value,i,"mfa")||matchesAt(value,i,"meid"))return true
+                'n'->if(matchesAt(value,i,"name")||matchesAt(value,i,"nonce")||matchesAt(value,i,"national")||matchesAt(value,i,"npm_"))return true
+                'o'->if(matchesAt(value,i,"one")||matchesAt(value,i,"otp")||matchesAt(value,i,"opaque"))return true
+                'p'->if(matchesAt(value,i,"pass")||matchesAt(value,i,"private")||matchesAt(value,i,"passport")||matchesAt(value,i,"product"))return true
+                'r'->if(matchesAt(value,i,"response")||matchesAt(value,i,"rk_"))return true
+                's'->if(matchesAt(value,i,"secret")||matchesAt(value,i,"sign")||matchesAt(value,i,"sess")||matchesAt(value,i,"security")||matchesAt(value,i,"serial")||matchesAt(value,i,"subscription")||matchesAt(value,i,"sk_")||matchesAt(value,i,"sk-"))return true
+                't'->if(matchesAt(value,i,"token"))return true
+                'u'->if(matchesAt(value,i,"url"))return true
+                'v'->if(matchesAt(value,i,"verification"))return true
+                'w'->if(matchesAt(value,i,"whsec"))return true
+                'x'->if(matchesAt(value,i,"xsrf")||matchesAt(value,i,"xox"))return true
+            }
+            i++
+        }
+        return false
+    }
+    private fun matchesAt(value:String,start:Int,keyword:String):Boolean{
+        if(start+keyword.length>value.length)return false
+        for(j in keyword.indices)if(value[start+j].lowercaseChar()!=keyword[j])return false
+        return true
+    }
+    private fun isHexDigit(c:Char):Boolean=c in '0'..'9'||c in 'a'..'f'||c in 'A'..'F'
+    private fun isDigitDotDigit(value:String,i:Int):Boolean=
+        i>0&&i+1<value.length&&value[i-1].isDigit()&&value[i+1].isDigit()
+    private fun isDottedMacBoundary(value:String,i:Int):Boolean{
+        if(i<4||i+4>=value.length)return false
+        for(j in i-4 until i)if(!isHexDigit(value[j]))return false
+        for(j in i+1..i+4)if(!isHexDigit(value[j]))return false
+        return true
     }
     fun entries()=db?.logs().orEmpty()
     fun clear(){db?.clearLogs()}

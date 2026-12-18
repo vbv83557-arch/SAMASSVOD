@@ -21,10 +21,37 @@ internal object RemoteRenamePolicy {
         if (isDotsOnly(input) || input.endsWith('.')) {
             return RemoteRenameValidation(error = RemoteRenameError.INVALID_SEGMENT)
         }
-        if (input.any { isSeparator(it) } || hasPercentEncodedSeparator(input)) {
+        // Single scan for the separator and the char-level control checks
+        // (ported from the deferred p0 patch, generalized to the current
+        // definitions): both flags are collected before deciding, so the
+        // error precedence is unchanged -- a separator (or a
+        // percent-encoded one) anywhere still beats a control character
+        // anywhere, which still beats an unsafe segment character below.
+        // The remaining control predicates are contextual or code-point
+        // scans (orphan variation selectors, unpaired surrogates, blank
+        // fillers, invisible formats, Unicode spaces, supplementary
+        // format controls); they stay as the exact hasControlCharacter
+        // decomposition below rather than being duplicated into this loop.
+        var hasSeparator = false
+        var hasPrimaryControl = false
+        for (char in input) {
+            if (isSeparator(char)) hasSeparator = true
+            else if (isControlCharacter(char) || char.isInvisibleNameControl() || isNoncharacter(char)) {
+                hasPrimaryControl = true
+            }
+        }
+        if (hasSeparator || hasPercentEncodedSeparator(input)) {
             return RemoteRenameValidation(error = RemoteRenameError.INVALID_SEPARATOR)
         }
-        if (hasControlCharacter(input)) {
+        if (hasPrimaryControl ||
+            hasBlankFillerCharacter(input) ||
+            hasInvisibleFormatCharacter(input) ||
+            hasInvisibleOperatorOrDeprecatedFormat(input) ||
+            hasOrphanVariationSelector(input) ||
+            hasSupplementaryFormatControl(input) ||
+            hasUnicodeSpace(input) ||
+            hasUnpairedSurrogate(input)
+        ) {
             return RemoteRenameValidation(error = RemoteRenameError.INVALID_CONTROL_CHARACTER)
         }
         if (hasUnsafeSegmentCharacter(input)) {
@@ -638,13 +665,21 @@ internal object RemoteRenamePolicy {
         name.any { it in WINDOWS_FORBIDDEN }
 
 
-    fun isDuplicate(newName: String, currentName: String, existingNames: Set<String>): Boolean =
-        existingNames.any { existing ->
+    fun isDuplicate(newName: String, currentName: String, existingNames: Set<String>): Boolean {
+        val newTrimmed = newName.trim()
+        val currentTrimmed = currentName.trim()
+        // When the new name only differs from the current one by case or
+        // padding, every existing name equal to it is also equal to the
+        // current name, so the scan below could never return true.
+        if (newTrimmed.equals(currentTrimmed, ignoreCase = true)) return false
+        return existingNames.any { existing ->
             // A padded existing listing (" new.txt ") is the same name as
             // the trimmed target; a padded current listing is still self.
-            existing.trim().equals(newName.trim(), ignoreCase = true) &&
-                !existing.trim().equals(currentName.trim(), ignoreCase = true)
+            val existingTrimmed = existing.trim()
+            existingTrimmed.equals(newTrimmed, ignoreCase = true) &&
+                !existingTrimmed.equals(currentTrimmed, ignoreCase = true)
         }
+    }
 
     private fun extensionOf(rawName: String, isDirectory: Boolean): String? {
         if (isDirectory) return null
