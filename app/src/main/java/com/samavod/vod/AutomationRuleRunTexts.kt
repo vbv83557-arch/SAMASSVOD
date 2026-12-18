@@ -12,15 +12,29 @@ package com.samavod.vod
  */
 internal object AutomationRuleRunTexts {
 
-    fun resultLabel(status: String, completed: Int, total: Int, arabic: Boolean): String =
-        when (status) {
-            "Completed" -> if (arabic) "اكتملت: $completed/$total" else "Completed: $completed/$total"
-            "Failed" -> if (arabic) "فشلت" else "Failed"
-            "Cancelled" -> if (arabic) "أُلغيت" else "Cancelled"
-            "Paused" -> if (arabic) "متوقفة مؤقتًا: $completed/$total" else "Paused: $completed/$total"
-            "Waiting" -> if (arabic) "بانتظار التنفيذ" else "Queued"
-            else -> if (arabic) "قيد التنفيذ: $completed/$total" else "Running: $completed/$total"
+    fun resultLabel(status: String, completed: Int, total: Int, arabic: Boolean): String {
+        // A merged/hand-edited backup can carry a differently-cased or
+        // padded status; known statuses match trimmed and
+        // case-insensitively. A truly unknown status is shown as
+        // recorded (blank as an explicit unknown), never as Running.
+        val trimmed = status.trim()
+        return when {
+            trimmed.equals("Completed", ignoreCase = true) ->
+                if (arabic) "اكتملت: $completed/$total" else "Completed: $completed/$total"
+            trimmed.equals("Failed", ignoreCase = true) -> if (arabic) "فشلت" else "Failed"
+            trimmed.equals("Cancelled", ignoreCase = true) -> if (arabic) "أُلغيت" else "Cancelled"
+            trimmed.equals("Paused", ignoreCase = true) ->
+                if (arabic) "متوقفة مؤقتًا: $completed/$total" else "Paused: $completed/$total"
+            trimmed.equals("Waiting", ignoreCase = true) ||
+                trimmed.equals("Queued", ignoreCase = true) ->
+                if (arabic) "بانتظار التنفيذ" else "Queued"
+            trimmed.equals("Running", ignoreCase = true) ->
+                if (arabic) "قيد التنفيذ: $completed/$total" else "Running: $completed/$total"
+            trimmed.isEmpty() ->
+                if (arabic) "غير معروفة: $completed/$total" else "Unknown: $completed/$total"
+            else -> "$trimmed: $completed/$total"
         }
+    }
 
     /**
      * Display form of a persisted `operation:<id>|<label>` suffix, or of
@@ -33,10 +47,22 @@ internal object AutomationRuleRunTexts {
     fun storedResultLabel(stored: String, arabic: Boolean): String {
         if (!arabic) return stored
         val label = stored.trim()
-        val progress = Regex("""^(Completed|Paused|Running): (\d+)/(\d+)$""").matchEntire(label)
+        val progress = Regex(
+            """^(Completed|Paused|Running): (\d+)/(\d+)$""",
+            RegexOption.IGNORE_CASE
+        ).matchEntire(label)
         if (progress != null) {
             val (status, completed, total) = progress.destructured
-            return resultLabel(status, completed.toInt(), total.toInt(), arabic = true)
+            // Counts are copied as text (leading zeros dropped), never
+            // parsed, so a stored count beyond Int range displays
+            // safely like the queued/preview counts below.
+            val counts = "${completed.trimStart('0').ifEmpty { "0" }}/" +
+                total.trimStart('0').ifEmpty { "0" }
+            return when {
+                status.equals("Completed", ignoreCase = true) -> "اكتملت: $counts"
+                status.equals("Paused", ignoreCase = true) -> "متوقفة مؤقتًا: $counts"
+                else -> "قيد التنفيذ: $counts"
+            }
         }
         Regex("""^Queued (\d+) files$""").matchEntire(label)?.let {
             return "بانتظار التنفيذ: ${it.groupValues[1]} ملفًا"
@@ -44,14 +70,16 @@ internal object AutomationRuleRunTexts {
         Regex("""^Previewed (\d+) files; not executed$""").matchEntire(label)?.let {
             return "عُاين ${it.groupValues[1]} ملفًا؛ لم تُنفذ"
         }
-        return when (label) {
-            "Failed" -> "فشلت"
-            "Cancelled" -> "أُلغيت"
-            "Queued" -> "بانتظار التنفيذ"
-            "No matches" -> "لا توجد ملفات مطابقة"
-            "Preview cancelled" -> "أُلغيت المعاينة"
-            "Preview failed" -> "فشلت المعاينة"
-            else -> stored
+        return when {
+            label.equals("Failed", ignoreCase = true) -> "فشلت"
+            label.equals("Cancelled", ignoreCase = true) -> "أُلغيت"
+            label.equals("Queued", ignoreCase = true) -> "بانتظار التنفيذ"
+            label.equals("No matches", ignoreCase = true) -> "لا توجد ملفات مطابقة"
+            label.equals("Preview cancelled", ignoreCase = true) -> "أُلغيت المعاينة"
+            label.equals("Preview failed", ignoreCase = true) -> "فشلت المعاينة"
+            // Unknown text passes through trimmed, like the known
+            // labels are matched after trimming.
+            else -> label
         }
     }
 
@@ -144,6 +172,10 @@ internal object AutomationRuleRunTexts {
         itemStatusLabel(result.status, arabic) + " • " + result.itemPath +
             canonicalItemError(result.error).let { if (it.isEmpty()) "" else "\n" + it }
 
-    fun moreLine(hidden: Int, arabic: Boolean): String =
-        if (arabic) "\n… و$hidden أخرى" else "\n… $hidden more"
+    fun moreLine(hidden: Int, arabic: Boolean): String {
+        // Only called when items are hidden, so the count is clamped
+        // to a logical minimum of 1 instead of printing 0/negative.
+        val count = hidden.coerceAtLeast(1)
+        return if (arabic) "\n… و$count أخرى" else "\n… $count more"
+    }
 }
