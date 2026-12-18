@@ -89,8 +89,10 @@ class RemoteScanService : Service() {
     }}
     private fun quotaWarningText():String{
         val open=if(quotaSessionStartMs>0)quotaSessionStartMs else null
-        val remainingMin=quotaCounter().remainingMs(System.currentTimeMillis(),open)/60000
-        return when(quotaCounter().warning(System.currentTimeMillis(),open)){
+        // One clock read and one session merge per publish: the minutes shown
+        // and the warning level now always describe the same instant.
+        val counter=quotaCounter();val remaining=counter.remainingMs(System.currentTimeMillis(),open);val remainingMin=remaining/60000
+        return when(counter.warningForRemaining(remaining)){
             FgsQuotaCounter.Warning.CRITICAL->" • ⚠ dataSync quota nearly exhausted (~$remainingMin min left today)"
             FgsQuotaCounter.Warning.WARN->" • dataSync quota low (~$remainingMin min left today)"
             FgsQuotaCounter.Warning.NONE->""
@@ -187,12 +189,19 @@ class RemoteScanService : Service() {
     private fun finishService(){quotaSessionEnded();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
     private fun ensureChannel(){getSystemService(NotificationManager::class.java)?.createNotificationChannel(NotificationChannel(CHANNEL_ID,NotificationTexts.scanChannel(LanguageManager.rtl(this)),NotificationManager.IMPORTANCE_LOW).apply{description=NotificationTexts.scanChannelDescription(LanguageManager.rtl(this@RemoteScanService))})}
     private fun publish(){quotaSessionHeartbeat();if(running.get())getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID,notification(NotificationTexts.scanProgress(LanguageManager.rtl(this),currentMode,currentCount,currentPath)+quotaWarningText()))}
+    // Progress publishes rebuild the notification per scanned folder; the
+    // pending intents and cancel icon never change for this service instance,
+    // so they are created once instead of on every publish. The intents carry
+    // no extras, so the cached instances are the ones FLAG_UPDATE_CURRENT
+    // would have returned each time. Title/cancel text stay per-call below,
+    // so a language/RTL change is still picked up on the next publish.
+    private val openPendingIntent by lazy{PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)}
+    private val cancelPendingIntent by lazy{PendingIntent.getService(this,1,Intent(this,RemoteScanService::class.java).setAction(ACTION_CANCEL),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)}
+    private val cancelIcon by lazy{android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.ic_media_pause)}
     @Suppress("DEPRECATION")
     private fun notification(text:String):Notification{
-        val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val cancel=PendingIntent.getService(this,1,Intent(this,RemoteScanService::class.java).setAction(ACTION_CANCEL),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder=Notification.Builder(this,CHANNEL_ID)
-        return builder.setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(NotificationTexts.scanTitle(LanguageManager.rtl(this))).setContentText(text.take(150)).setContentIntent(open).setOngoing(running.get()).addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.ic_media_pause),NotificationTexts.cancel(LanguageManager.rtl(this)),cancel).build()).build()
+        return builder.setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(NotificationTexts.scanTitle(LanguageManager.rtl(this))).setContentText(text.take(150)).setContentIntent(openPendingIntent).setOngoing(running.get()).addAction(Notification.Action.Builder(cancelIcon,NotificationTexts.cancel(LanguageManager.rtl(this)),cancelPendingIntent).build()).build()
     }
 
     override fun onDestroy(){quotaHeartbeatTimer?.shutdownNow();quotaHeartbeatTimer=null;quotaSessionEnded();activeScanner?.cancel();worker.shutdownNow();database?.close();database=null;super.onDestroy()}

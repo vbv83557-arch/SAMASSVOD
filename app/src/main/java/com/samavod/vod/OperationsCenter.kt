@@ -24,7 +24,7 @@ class OperationsCenter(
         val scroll=ScrollView(context).apply{isFillViewport=true;layoutDirection=direction}
         val page=LinearLayout(context).apply{orientation=LinearLayout.VERTICAL;layoutDirection=direction;setPadding(dp(18),dp(16),dp(18),dp(24))}
         scroll.addView(page)
-        val refresher=object:Runnable{override fun run(){if(scroll.isAttachedToWindow){val tasks=db.tasks();val summary=OperationsCenterSummary.summarize(tasks);if(summary.signature!=lastSignature){render(page,tasks)};if(summary.hasActive)handler.postDelayed(this,900)}}}
+        val refresher=object:Runnable{override fun run(){if(scroll.isAttachedToWindow){val tasks=db.tasksForDisplay();val summary=OperationsCenterSummary.summarize(tasks);if(summary.signature!=lastSignature){render(page,tasks)};if(summary.hasActive)handler.postDelayed(this,900)}}}
         scroll.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{override fun onViewAttachedToWindow(v:View){handler.post(refresher)};override fun onViewDetachedFromWindow(v:View){handler.removeCallbacks(refresher)}})
         render(page)
         return scroll
@@ -41,7 +41,7 @@ class OperationsCenter(
         if(!rtl)return type.replace('_',' ')
         return when(type){"Upload"->"رفع";"Download"->"تنزيل";"Rename"->"إعادة تسمية";"Bulk rename"->"إعادة تسمية جماعية";"Delete"->"حذف";"Create folder"->"إنشاء مجلد";"Copy"->"نسخ";"Move"->"نقل";"Cross account copy"->"نسخ بين الحسابات";"Cross account move"->"نقل بين الحسابات";"Compare missing copy"->"نسخ الناقص بعد المقارنة";"Delete cloud duplicates"->"حذف مكررات السحابة";else->type.replace('_',' ')}
     }
-    private fun render(page:LinearLayout,tasks:List<FileOperation> = db.tasks()){
+    private fun render(page:LinearLayout,tasks:List<FileOperation> = db.tasksForDisplay()){
         val summary=OperationsCenterSummary.summarize(tasks);lastSignature=summary.signature
         page.removeAllViews();val rtl=LanguageManager.rtl(context)
         // One date formatter per render, created lazily on the first expanded
@@ -75,7 +75,7 @@ class OperationsCenter(
             card.addView(head)
             card.addView(UiKit.text(context,"$percent%  •  ${task.completed}/${task.total} ${if(rtl)"عنصر" else EnglishPlural.items(task.total)}",12f,Ds.muted()).apply{setPadding(0,dp(5),0,dp(1))})
             if(task.status!="Completed"){
-                val bar=ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal).apply{max=100;progress=percent;contentDescription=if(rtl)"تقدم العملية $percent%" else "Operation progress $percent%";progressTintList=android.content.res.ColorStateList.valueOf(color);progressBackgroundTintList=android.content.res.ColorStateList.valueOf(Ds.cardOutline())}
+                val bar=ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal).apply{max=100;progress=percent;contentDescription=if(rtl)"تقدم العملية $percent%" else "Operation progress $percent%";progressTintList=OperationsProgressTints.of(color);progressBackgroundTintList=OperationsProgressTints.of(Ds.cardOutline())}
                 card.addView(bar,LinearLayout.LayoutParams(-1,dp(7)).apply{topMargin=dp(5);bottomMargin=dp(4)})
             }
             if(isExpanded){
@@ -117,3 +117,31 @@ class OperationsCenter(
 /** Formats an operation creation time with the render's shared [format]. */
 internal fun formatOperationCreated(created: Long, format: java.text.DateFormat): String =
     format.format(java.util.Date(created))
+
+/**
+ * Shared progress-bar tint lists for the operations center.
+ *
+ * render() rebuilds every task card on each refresh (every 900 ms while a
+ * task is active), and each non-completed card built two fresh
+ * ColorStateList objects (each with its state and color arrays) for its
+ * progress bar. The colors come from a finite set: statusColor() returns
+ * one of a handful of status colors and Ds.cardOutline() one of three
+ * theme variants, so the same few lists were re-allocated for every card
+ * of every render. ColorStateList is immutable and ProgressBar only reads
+ * it, so one shared instance per color is semantically identical. The
+ * cache is keyed by the color value itself, so a theme change simply
+ * selects (or creates) the entry for the new color; the size cap keeps it
+ * bounded even if a future caller passes arbitrary colors, and clearing
+ * is safe because live views keep their own reference.
+ */
+internal object OperationsProgressTints {
+    private const val MAX_CACHED_TINTS = 32
+    private val cache = HashMap<Int, android.content.res.ColorStateList>()
+
+    @Synchronized
+    fun of(color: Int): android.content.res.ColorStateList {
+        cache[color]?.let { return it }
+        if (cache.size >= MAX_CACHED_TINTS) cache.clear()
+        return android.content.res.ColorStateList.valueOf(color).also { cache[color] = it }
+    }
+}

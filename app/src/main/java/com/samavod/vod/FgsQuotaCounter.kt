@@ -73,13 +73,18 @@ internal class FgsQuotaCounter(
         (LIMIT_MS - usedMs(nowMs, openSessionStartMs)).coerceAtLeast(0L)
 
     /** WARN under 1h remaining, CRITICAL under 30min, so the UI/notification can warn early. */
-    fun warning(nowMs: Long, openSessionStartMs: Long? = null): Warning {
-        val remaining = remainingMs(nowMs, openSessionStartMs)
-        return when {
-            remaining <= CRITICAL_REMAINING_MS -> Warning.CRITICAL
-            remaining <= WARN_REMAINING_MS -> Warning.WARN
-            else -> Warning.NONE
-        }
+    fun warning(nowMs: Long, openSessionStartMs: Long? = null): Warning =
+        warningForRemaining(remainingMs(nowMs, openSessionStartMs))
+
+    /**
+     * [warning] for a remaining value the caller already computed, so a
+     * notification that shows both the minutes left and the warning level
+     * clips and merges the sessions once instead of twice per publish.
+     */
+    fun warningForRemaining(remainingMs: Long): Warning = when {
+        remainingMs <= CRITICAL_REMAINING_MS -> Warning.CRITICAL
+        remainingMs <= WARN_REMAINING_MS -> Warning.WARN
+        else -> Warning.NONE
     }
 
     /** Drop sessions that ended before the trailing window; they can never count again. */

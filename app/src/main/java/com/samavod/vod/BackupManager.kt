@@ -37,7 +37,21 @@ internal fun backupJsonEquals(a:Any?,b:Any?):Boolean{
 
 
 class BackupManager(private val db:ScanDatabase,private val context:Context?=null,private val baselineWriter:(java.io.File,ByteArray)->java.io.File={file,bytes->AtomicBackupFileWriter.write(file,bytes)}){
-    fun export():String{val json=db.exportSnapshot().put("schemaVersion",16).put("appVersion",appVersion()).put("compatibility",JSONObject().put("minReaderSchemaVersion",1).put("maxReaderSchemaVersion",16)).put("backupId",java.util.UUID.randomUUID().toString()).put("scanRuns",db.scanRunSnapshot()).put("fingerprints",db.fingerprintSnapshot()).put("activity",db.exportableActivitySnapshot()).put("appSettings",settingsSnapshot());val cloud=json.optJSONArray("remoteInventories")?:JSONArray();val remoteCount=(0 until cloud.length()).sumOf{cloud.optJSONObject(it)?.optJSONArray("files")?.length()?:0};json.put("recordCounts",JSONObject().put("deviceFiles",json.optJSONArray("localFiles")?.length()?:0).put("accounts",json.optJSONArray("accounts")?.length()?:0).put("remoteEntries",remoteCount).put("favorites",json.optJSONArray("favorites")?.length()?:0).put("recentPaths",json.optJSONArray("recent")?.length()?:0).put("recentFiles",json.optJSONArray("recentFiles")?.length()?:0).put("scanRuns",json.optJSONArray("scanRuns")?.length()?:0).put("fingerprints",json.optJSONArray("fingerprints")?.length()?:0).put("activity",json.optJSONArray("activity")?.length()?:0));json.put("sha256",sha256(json.toString(2)));return json.toString(2)}
+    fun export():String=backupJsonWithSha256(exportJson()){sha256(it)}
+    /**
+     * The full-backup JSON object before its sha256 field is added.
+     * Internal incremental paths diff against this object directly
+     * instead of serializing the whole backup (up to the 40M-char
+     * preview cap) and re-parsing it with JSONObject(export()).
+     * The fields those paths read (localFiles, remoteInventories and
+     * the metadata keys) are identical, including the privacy-filtered
+     * exportableActivitySnapshot; sha256 is not read there, and
+     * advanceBaselineAfterIncremental overwrites backupId and the
+     * checksum. Number types may differ from a re-parse (Long vs
+     * Integer), which the diff already tolerates: backupJsonEquals
+     * and metadataCanonical compare numbers by their textual form.
+     */
+    private fun exportJson():JSONObject{val json=db.exportSnapshot().put("schemaVersion",16).put("appVersion",appVersion()).put("compatibility",JSONObject().put("minReaderSchemaVersion",1).put("maxReaderSchemaVersion",16)).put("backupId",java.util.UUID.randomUUID().toString()).put("scanRuns",db.scanRunSnapshot()).put("fingerprints",db.fingerprintSnapshot()).put("activity",db.exportableActivitySnapshot()).put("appSettings",settingsSnapshot());val cloud=json.optJSONArray("remoteInventories")?:JSONArray();val remoteCount=(0 until cloud.length()).sumOf{cloud.optJSONObject(it)?.optJSONArray("files")?.length()?:0};json.put("recordCounts",JSONObject().put("deviceFiles",json.optJSONArray("localFiles")?.length()?:0).put("accounts",json.optJSONArray("accounts")?.length()?:0).put("remoteEntries",remoteCount).put("favorites",json.optJSONArray("favorites")?.length()?:0).put("recentPaths",json.optJSONArray("recent")?.length()?:0).put("recentFiles",json.optJSONArray("recentFiles")?.length()?:0).put("scanRuns",json.optJSONArray("scanRuns")?.length()?:0).put("fingerprints",json.optJSONArray("fingerprints")?.length()?:0).put("activity",json.optJSONArray("activity")?.length()?:0));return json}
     fun exportEncrypted(password:String):String=encryptBackup(export(),password)
     fun encryptBackup(raw:String,password:String):String{
         preview(raw)
@@ -54,7 +68,7 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         val baseline=loadBaseline() ?: throw IllegalStateException("Create and save a Full Backup first; incremental backup requires a verified baseline.")
         val baselineId=baseline.optString("backupId").takeIf{it.isNotBlank()} ?: throw IllegalStateException("Baseline backup has no backupId")
         require(baseline.optString("format")=="samavod-library-backup") { "The local incremental baseline is not a Full Backup snapshot" }
-        val current=JSONObject(export())
+        val current=exportJson()
         val localBefore=objectArrayByKey(baseline.optJSONArray("localFiles"),"uri",::localUriKey)
         val localNow=objectArrayByKey(current.optJSONArray("localFiles"),"uri",::localUriKey)
         val localUpserts=JSONArray();localNow.forEach{(key,value)->if(!sameRow(localBefore[key],value,"uri",::localUriKey))localUpserts.put(value)}
@@ -65,8 +79,7 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
         val metadata=JSONObject();listOf("accounts","favorites","recent","recentFiles","savedBatchCommands","automationRules","automationRuleItemResults","batchWorkflows","scanRuns","fingerprints","activity","appSettings").forEach{key->if(current.has(key))metadata.put(key,current.opt(key))}
         val delta=JSONObject().put("format","samavod-library-backup-incremental").put("schemaVersion",16).put("appVersion",appVersion()).put("compatibility",JSONObject().put("minReaderSchemaVersion",1).put("maxReaderSchemaVersion",16)).put("backupId",java.util.UUID.randomUUID().toString()).put("baseBackupId",baselineId).put("since",since).put("createdAt",System.currentTimeMillis()).put("delta",JSONObject().put("localUpserts",localUpserts).put("localDeletes",localDeletes).put("remoteUpserts",remoteUpserts).put("remoteDeletes",remoteDeletes)).put("metadata",metadata)
         delta.put("recordCounts",JSONObject().put("localUpserts",localUpserts.length()).put("localDeletes",localDeletes.length()).put("remoteUpserts",(0 until remoteUpserts.length()).sumOf{remoteUpserts.optJSONObject(it)?.optJSONArray("files")?.length()?:0}).put("remoteDeletes",remoteDeletes.length()))
-        delta.put("sha256",sha256(delta.toString(2)))
-        return delta.toString(2)
+        return backupJsonWithSha256(delta){sha256(it)}
     }
     private fun matchesBaselineState(base:JSONObject,current:JSONObject):Boolean{val baseLocal=objectArrayByKey(base.optJSONArray("localFiles"),"uri",::localUriKey);val nowLocal=objectArrayByKey(current.optJSONArray("localFiles"),"uri",::localUriKey);if(baseLocal.keys!=nowLocal.keys||baseLocal.any{(k,v)->!sameRow(v,nowLocal[k],"uri",::localUriKey)})return false;val baseRemote=remoteByAccount(base.optJSONArray("remoteInventories"));val nowRemote=remoteByAccount(current.optJSONArray("remoteInventories"));if(baseRemote.keys!=nowRemote.keys||baseRemote.any{(account,rows)->rows.keys!=nowRemote[account]?.keys||rows.any{(path,item)->!sameRow(item,nowRemote[account]?.get(path),"path",RemoteInventoryPolicy::canonicalPath)}})return false;for(key in listOf("accounts","favorites","recent","recentFiles","savedBatchCommands","automationRules","automationRuleItemResults","batchWorkflows","scanRuns","fingerprints","activity","appSettings")){if(metadataCanonical(base.opt(key))!=metadataCanonical(current.opt(key)))return false};return true}
     // The metadata arrays carry the same identities as the inventory
@@ -130,12 +143,12 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
     // integrity-checking the whole backup again.
     private fun rememberValidatedFullBaseline(raw:String){val file=baselineFile()?:return;baselineWriter(file,raw.toByteArray(Charsets.UTF_8))}
     /** Promote the successfully saved delta to the next chain point. */
-    fun advanceBaselineAfterIncremental(raw:String){preview(raw);val delta=JSONObject(raw);val old=loadBaseline()?:throw IllegalStateException("Baseline missing");require(delta.optString("baseBackupId")==old.optString("backupId")){"Incremental base changed before save"};val full=JSONObject(export());full.put("backupId",delta.optString("backupId"));full.remove("sha256");full.put("sha256",sha256(full.toString(2)));rememberFullBaseline(full.toString(2))}
+    fun advanceBaselineAfterIncremental(raw:String){preview(raw);val delta=JSONObject(raw);val old=loadBaseline()?:throw IllegalStateException("Baseline missing");require(delta.optString("baseBackupId")==old.optString("backupId")){"Incremental base changed before save"};val full=exportJson();full.put("backupId",delta.optString("backupId"));rememberFullBaseline(backupJsonWithSha256(full){sha256(it)})}
     private fun applyIncremental(raw:String,groups:Set<String>):BackupSummary{
         val delta=JSONObject(raw)
         val baseline=loadBaseline()?:throw IllegalStateException("Full baseline is missing. Restore the base Full Backup first.")
         require(delta.optString("baseBackupId")==baseline.optString("backupId")){"Incremental chain mismatch: expected base ${baseline.optString("backupId")}, got ${delta.optString("baseBackupId")}"}
-        require(matchesBaselineState(baseline,JSONObject(export()))){"Current library does not match this incremental base. Restore the matching Full/previous delta chain first."}
+        require(matchesBaselineState(baseline,exportJson())){"Current library does not match this incremental base. Restore the matching Full/previous delta chain first."}
         val safety=export()
         val accountSafety=if("accounts" in groups)db.accountRestoreSnapshot() else emptyList()
         val oldBaseline=baseline.toString(2)
@@ -201,7 +214,7 @@ class BackupManager(private val db:ScanDatabase,private val context:Context?=nul
     // snapshot, the settings and the baseline validation. The sha256 field
     // preview removes for its integrity check is put back, so the returned
     // object carries exactly the fields a fresh parse would.
-    private fun previewParsed(raw:String):Pair<JSONObject,BackupSummary>{require(raw.length<=40_000_000){"Backup is too large"};val json=JSONObject(raw);val fmt=json.optString("format");require(fmt=="samavod-library-backup"||fmt=="samavod-library-backup-incremental"){"This is not a SAMAVOD backup"};require(json.optInt("schemaVersion",1) in 1..16){"Backup was created by an unsupported app schema version"};val compatibility=json.optJSONObject("compatibility");if(compatibility!=null){val minReader=compatibility.optInt("minReaderSchemaVersion",1);val maxReader=compatibility.optInt("maxReaderSchemaVersion",Int.MAX_VALUE);require(minReader in 1..16&&maxReader>=16&&maxReader>=minReader){"Backup is not compatible with this reader version"}};val expected=json.optString("sha256").takeIf{it.isNotBlank()};val valid=if(expected==null)null else {json.remove("sha256");expected.equals(sha256(json.toString(2)),true)};require(valid!=false){"Backup integrity check failed"};if(expected!=null)json.put("sha256",expected);val local=json.optJSONArray("localFiles")?:JSONArray();val clouds=json.optJSONArray("remoteInventories")?:JSONArray();val cloudCount=(0 until clouds.length()).sumOf{clouds.optJSONObject(it)?.optJSONArray("files")?.length()?:0};if(fmt=="samavod-library-backup"){json.optJSONObject("recordCounts")?.let{counts->require(counts.optInt("deviceFiles",local.length())==local.length()&&counts.optInt("accounts",json.optJSONArray("accounts")?.length()?:0)==(json.optJSONArray("accounts")?.length()?:0)&&counts.optInt("remoteEntries",cloudCount)==cloudCount&&counts.optInt("favorites",json.optJSONArray("favorites")?.length()?:0)==(json.optJSONArray("favorites")?.length()?:0)&&counts.optInt("recentPaths",json.optJSONArray("recent")?.length()?:0)==(json.optJSONArray("recent")?.length()?:0)&&counts.optInt("recentFiles",json.optJSONArray("recentFiles")?.length()?:0)==(json.optJSONArray("recentFiles")?.length()?:0)&&counts.optInt("scanRuns",json.optJSONArray("scanRuns")?.length()?:0)==(json.optJSONArray("scanRuns")?.length()?:0)&&counts.optInt("fingerprints",json.optJSONArray("fingerprints")?.length()?:0)==(json.optJSONArray("fingerprints")?.length()?:0)&&counts.optInt("activity",json.optJSONArray("activity")?.length()?:0)==(json.optJSONArray("activity")?.length()?:0)){"Backup record counts do not match the manifest"}}};val incremental=fmt=="samavod-library-backup-incremental";if(incremental){require(expected!=null&&json.optString("baseBackupId").isNotBlank()){"Incremental backup must include SHA-256 and Base Backup ID"};require(json.optJSONObject("recordCounts")!=null){"Incremental manifest is missing"};val d=json.optJSONObject("delta")?:throw IllegalArgumentException("Incremental payload is missing");val lu=d.optJSONArray("localUpserts")?:JSONArray();val ld=d.optJSONArray("localDeletes")?:JSONArray();val ru=d.optJSONArray("remoteUpserts")?:JSONArray();val rd=d.optJSONArray("remoteDeletes")?:JSONArray();val remoteUpsertCount=(0 until ru.length()).sumOf{ru.optJSONObject(it)?.optJSONArray("files")?.length()?:0};json.optJSONObject("recordCounts")?.let{counts->require(counts.optInt("localUpserts",lu.length())==lu.length()&&counts.optInt("localDeletes",ld.length())==ld.length()&&counts.optInt("remoteUpserts",remoteUpsertCount)==remoteUpsertCount&&counts.optInt("remoteDeletes",rd.length())==rd.length()){"Incremental record counts do not match manifest"}};val folderCount=(0 until ru.length()).sumOf{i->val rows=ru.optJSONObject(i)?.optJSONArray("files")?:JSONArray();(0 until rows.length()).count{rows.optJSONObject(it)?.optBoolean("directory")==true}};val meta=json.optJSONObject("metadata")?:JSONObject();return json to BackupSummary(lu.length()+ld.length(),remoteUpsertCount+rd.length(),meta.optJSONArray("accounts")?.length()?:0,folderCount,json.optLong("createdAt"),valid,true)};val folders=(0 until clouds.length()).sumOf{c->val rows=clouds.optJSONObject(c)?.optJSONArray("files")?:JSONArray();(0 until rows.length()).count{rows.optJSONObject(it)?.optBoolean("directory")==true}};return json to BackupSummary(local.length(),cloudCount,json.optJSONArray("accounts")?.length()?:0,folders,json.optLong("createdAt"),valid,false)}
+    private fun previewParsed(raw:String):Pair<JSONObject,BackupSummary>{require(raw.length<=40_000_000){"Backup is too large"};val json=JSONObject(raw);val fmt=json.optString("format");require(fmt=="samavod-library-backup"||fmt=="samavod-library-backup-incremental"){"This is not a SAMAVOD backup"};require(json.optInt("schemaVersion",1) in 1..16){"Backup was created by an unsupported app schema version"};val compatibility=json.optJSONObject("compatibility");if(compatibility!=null){val minReader=compatibility.optInt("minReaderSchemaVersion",1);val maxReader=compatibility.optInt("maxReaderSchemaVersion",Int.MAX_VALUE);require(minReader in 1..16&&maxReader>=16&&maxReader>=minReader){"Backup is not compatible with this reader version"}};val expected=json.optString("sha256").takeIf{it.isNotBlank()};val valid=if(expected==null)null else {json.remove("sha256");expected.equals(sha256(json.toString(2)),true)};require(valid!=false){"Backup integrity check failed"};if(expected!=null)json.put("sha256",expected);val local=json.optJSONArray("localFiles")?:JSONArray();val clouds=json.optJSONArray("remoteInventories")?:JSONArray();val (cloudCount,cloudFolders)=backupRemoteCounts(clouds);if(fmt=="samavod-library-backup"){json.optJSONObject("recordCounts")?.let{counts->require(counts.optInt("deviceFiles",local.length())==local.length()&&counts.optInt("accounts",json.optJSONArray("accounts")?.length()?:0)==(json.optJSONArray("accounts")?.length()?:0)&&counts.optInt("remoteEntries",cloudCount)==cloudCount&&counts.optInt("favorites",json.optJSONArray("favorites")?.length()?:0)==(json.optJSONArray("favorites")?.length()?:0)&&counts.optInt("recentPaths",json.optJSONArray("recent")?.length()?:0)==(json.optJSONArray("recent")?.length()?:0)&&counts.optInt("recentFiles",json.optJSONArray("recentFiles")?.length()?:0)==(json.optJSONArray("recentFiles")?.length()?:0)&&counts.optInt("scanRuns",json.optJSONArray("scanRuns")?.length()?:0)==(json.optJSONArray("scanRuns")?.length()?:0)&&counts.optInt("fingerprints",json.optJSONArray("fingerprints")?.length()?:0)==(json.optJSONArray("fingerprints")?.length()?:0)&&counts.optInt("activity",json.optJSONArray("activity")?.length()?:0)==(json.optJSONArray("activity")?.length()?:0)){"Backup record counts do not match the manifest"}}};val incremental=fmt=="samavod-library-backup-incremental";if(incremental){require(expected!=null&&json.optString("baseBackupId").isNotBlank()){"Incremental backup must include SHA-256 and Base Backup ID"};require(json.optJSONObject("recordCounts")!=null){"Incremental manifest is missing"};val d=json.optJSONObject("delta")?:throw IllegalArgumentException("Incremental payload is missing");val lu=d.optJSONArray("localUpserts")?:JSONArray();val ld=d.optJSONArray("localDeletes")?:JSONArray();val ru=d.optJSONArray("remoteUpserts")?:JSONArray();val rd=d.optJSONArray("remoteDeletes")?:JSONArray();val (remoteUpsertCount,remoteUpsertFolders)=backupRemoteCounts(ru);json.optJSONObject("recordCounts")?.let{counts->require(counts.optInt("localUpserts",lu.length())==lu.length()&&counts.optInt("localDeletes",ld.length())==ld.length()&&counts.optInt("remoteUpserts",remoteUpsertCount)==remoteUpsertCount&&counts.optInt("remoteDeletes",rd.length())==rd.length()){"Incremental record counts do not match manifest"}};val folderCount=remoteUpsertFolders;val meta=json.optJSONObject("metadata")?:JSONObject();return json to BackupSummary(lu.length()+ld.length(),remoteUpsertCount+rd.length(),meta.optJSONArray("accounts")?.length()?:0,folderCount,json.optLong("createdAt"),valid,true)};val folders=cloudFolders;return json to BackupSummary(local.length(),cloudCount,json.optJSONArray("accounts")?.length()?:0,folders,json.optLong("createdAt"),valid,false)}
     fun restore(raw:String,groups:Set<String> = setOf("device","accounts","cloud","favorites","paths","saved","scan","activity","settings")):BackupSummary{
         val (json,summary)=previewParsed(raw)
         require(db.resumableScan()==null){"Pause or cancel the active scan before restoring a backup."}
@@ -356,4 +369,54 @@ internal fun backupSha256Hex(value:String):String {
         out.append(hex[bits ushr 4]).append(hex[bits and 0x0F])
     }
     return out.toString()
+}
+
+/**
+ * Serializes [json] once and appends its SHA-256 as the last field.
+ * The old code ran `toString(2)` twice on the whole backup (once to hash,
+ * once to return) -- up to the 40,000,000-char preview cap, on every full
+ * export, incremental export and baseline advance. `JSONObject.toString(2)`
+ * ends a non-empty object with "\n}" and separates fields with ",\n  ",
+ * and the checksum was always inserted last (advanceBaselineAfterIncremental
+ * removed and re-put it, which also lands last), so splicing the field into
+ * the single serialization is byte-identical to the old second
+ * serialization; previewParsed removes the field and re-serializes to
+ * verify, which reproduces the hashed body exactly. Any unexpected shape
+ * falls back to the old put-and-serialize path. The hex digest needs no
+ * JSON escaping. Note [json] itself is not mutated; no caller relied on
+ * that.
+ */
+internal fun backupJsonWithSha256(json:JSONObject,sha256:(String)->String):String {
+    val body=json.toString(2)
+    val hash=sha256(body)
+    return when {
+        body=="{}" -> "{\n  \"sha256\": \"$hash\"\n}"
+        body.endsWith("\n}") -> body.dropLast(2)+",\n  \"sha256\": \"$hash\"\n}"
+        else -> { json.put("sha256",hash); json.toString(2) }
+    }
+}
+
+/**
+ * Counts remote rows and folders in one pass.
+ *
+ * [BackupManager.preview] previously walked every remote row twice: once
+ * to total the files per account group and again, row by row, to count
+ * the folders. For a large library backup (preview accepts up to 40 MB)
+ * that is two full scans with an `optJSONObject` per row. This returns
+ * exactly the same pair: groups that are not objects or have no `files`
+ * array contribute zero, non-object rows count as files but never as
+ * folders, and a row is a folder only when `optBoolean("directory")`
+ * is true.
+ */
+internal fun backupRemoteCounts(groups: JSONArray): Pair<Int, Int> {
+    var files = 0
+    var folders = 0
+    for (i in 0 until groups.length()) {
+        val rows = groups.optJSONObject(i)?.optJSONArray("files") ?: continue
+        files += rows.length()
+        for (j in 0 until rows.length()) {
+            if (rows.optJSONObject(j)?.optBoolean("directory") == true) folders++
+        }
+    }
+    return files to folders
 }

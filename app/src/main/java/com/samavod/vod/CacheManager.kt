@@ -50,8 +50,60 @@ class CacheManager(context:Context,private val db:ScanDatabase){
     // only a cache miss. Callers that announce success must check the
     // returned value instead of assuming the clear persisted.
     fun invalidate(key:String):Boolean=prefs.edit().remove(key).commit()
-    fun invalidatePrefix(prefix:String):Boolean{val editor=prefs.edit();prefs.all.keys.filter{it.startsWith(prefix)&&it!=RAW_URL_CLEANUP_KEY}.forEach(editor::remove);return editor.commit()}
-    fun cacheSizeBytes():Long = prefs.all.entries.filter{it.key!=RAW_URL_CLEANUP_KEY}.sumOf{entry->entry.key.toByteArray(Charsets.UTF_8).size.toLong()+(entry.value?.toString()?.toByteArray(Charsets.UTF_8)?.size?.toLong()?:0L)}
+    fun invalidatePrefix(prefix:String):Boolean=invalidatePrefixes(listOf(prefix))
+    /**
+     * Removes every key starting with any of [prefixes] in one pass: a
+     * single prefs.all snapshot, a single editor and a single commit,
+     * however many prefixes the caller has. Bulk copy/move/delete used
+     * to call invalidatePrefix twice per affected path, and each call
+     * copied the whole cache map (cached directory listings included)
+     * and scanned every key, so deleting 100 names paid ~200 full-map
+     * copies and scans. The removed key set is exactly the union the
+     * sequential calls removed, including the RAW_URL_CLEANUP_KEY
+     * exclusion invalidatePrefix already applied: the one-time cleanup
+     * marker must survive any batch, even an empty-prefix one.
+     * commit() and the Boolean result match the current durable-
+     * invalidation semantics above. An empty batch is a no-op success.
+     */
+    fun invalidatePrefixes(prefixes:Collection<String>):Boolean{
+        if(prefixes.isEmpty())return true
+        val editor=prefs.edit()
+        prefs.all.keys.filter{key->key!=RAW_URL_CLEANUP_KEY&&prefixes.any{key.startsWith(it)}}.forEach(editor::remove)
+        return editor.commit()
+    }
+    fun cacheSizeBytes():Long{
+        var total=0L
+        for(entry in prefs.all.entries){
+            if(entry.key==RAW_URL_CLEANUP_KEY)continue
+            total+=utf8ByteLength(entry.key)
+            val value=entry.value
+            if(value!=null)total+=utf8ByteLength(value.toString())
+        }
+        return total
+    }
     fun clear():Boolean=prefs.edit().clear().putBoolean(RAW_URL_CLEANUP_KEY,true).commit()
-    companion object{const val RAW_URL_CLEANUP_KEY="raw_url_cleanup_v1"}
+    companion object{
+        const val RAW_URL_CLEANUP_KEY="raw_url_cleanup_v1"
+
+        // Same count as String.toByteArray(Charsets.UTF_8).size, including
+        // the one-byte '?' replacement for an unpaired surrogate, but
+        // without copying every key and cached value into a fresh
+        // ByteArray.
+        internal fun utf8ByteLength(text:String):Long{
+            var total=0L
+            var index=0
+            while(index<text.length){
+                val c=text[index]
+                when{
+                    c.code<0x80->total+=1
+                    c.code<0x800->total+=2
+                    c.isHighSurrogate()&&index+1<text.length&&text[index+1].isLowSurrogate()->{total+=4;index++}
+                    c.isSurrogate()->total+=1
+                    else->total+=3
+                }
+                index++
+            }
+            return total
+        }
+    }
 }

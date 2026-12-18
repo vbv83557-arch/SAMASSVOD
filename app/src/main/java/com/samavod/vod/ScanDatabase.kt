@@ -10,6 +10,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class MediaItem(val id: Long, val name: String, val uri: String, val size: Long, val mime: String, val modified: Long, val hash: String, val selected: Boolean = false)
+data class LibraryTotals(val totalFiles:Int,val totalBytes:Long,val videos:Int,val audio:Int)
 data class FavoriteEntry(val account:String,val path:String,val label:String,val kind:String,val addedAt:Long=0L)
 data class RecentFileEntry(val account:String,val path:String,val opened:Long,val label:String,val kind:String)
 data class AutomationRuleItemResult(val ruleId:Long,val operationId:Long,val itemPath:String,val status:String,val error:String,val updatedAt:Long)
@@ -166,7 +167,24 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 26) {
             deleteRemoteScanPageItems(db,runId,folder,cleanPage)
             val byPath=linkedMapOf<String,FileItem>()
             items.forEach{item->RemoteScanPagePolicy.canonical(item)?.let{byPath[it.path]=it}}
-            byPath.values.forEach{item->db.insertWithOnConflict("remote_scan_page_items",null,ContentValues().apply{put("run_id",runId);put("folder_path",folder);put("page_num",cleanPage);put("item_path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("thumb",VodThumbnailPolicy.persistableThumbnail(item.thumbnail))},SQLiteDatabase.CONFLICT_REPLACE)}
+            // One compiled INSERT OR REPLACE for the whole page instead
+            // of a fresh ContentValues per row; same canonical byPath
+            // values (folder/cleanPage, thumb included), same conflict
+            // replacement, null hash/thumb stay null. No statement for
+            // an empty page, as the loop compiled nothing either.
+            if(byPath.isNotEmpty())db.compileStatement("INSERT OR REPLACE INTO remote_scan_page_items(run_id,folder_path,page_num,item_path,name,is_dir,size,modified,mime,hash,thumb) VALUES(?,?,?,?,?,?,?,?,?,?,?)").use{statement->
+                byPath.values.forEach{item->
+                statement.clearBindings()
+                statement.bindLong(1,runId);statement.bindString(2,folder);statement.bindLong(3,cleanPage.toLong())
+                statement.bindString(4,item.path);statement.bindString(5,item.name)
+                statement.bindLong(6,if(item.isDirectory)1L else 0L);statement.bindLong(7,item.size)
+                statement.bindString(8,item.modified);statement.bindString(9,mimeForName(item.name))
+                    if(item.hash==null)statement.bindNull(10) else statement.bindString(10,item.hash)
+                    val thumb=VodThumbnailPolicy.persistableThumbnail(item.thumbnail)
+                    if(thumb==null)statement.bindNull(11) else statement.bindString(11,thumb)
+                statement.executeInsert()
+                }
+            }
             db.execSQL("UPDATE remote_scan_checkpoint SET active_path=?,next_page=?,page_total=?,first_page_fingerprint=CASE WHEN ?=1 THEN ? ELSE first_page_fingerprint END WHERE run_id=?",arrayOf<Any?>(folder,cleanPage+1,RemoteScanPagePolicy.canonicalTotal(total),cleanPage,RemoteScanPagePolicy.canonicalFingerprint(firstPageFingerprint),runId))
         }
     }
@@ -210,7 +228,22 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 26) {
             val staleItems=mutableListOf<String>()
             db.rawQuery("SELECT path FROM remote_scan_items WHERE run_id=?",arrayOf(runId.toString())).use{while(it.moveToNext()){val stored=it.getString(0).orEmpty();if(RemoteInventoryPolicy.canonicalPath(stored) in byPath)staleItems+=stored}}
             staleItems.forEach{db.delete("remote_scan_items","run_id=? AND path=?",arrayOf(runId.toString(),it))}
-            byPath.values.forEach{item->db.insertWithOnConflict("remote_scan_items",null,ContentValues().apply{put("run_id",runId);put("path",item.path);put("name",item.name);put("is_dir",if(item.isDirectory)1 else 0);put("size",item.size);put("modified",item.modified);put("mime",mimeForName(item.name));put("hash",item.hash);put("thumb",VodThumbnailPolicy.persistableThumbnail(item.thumbnail))},SQLiteDatabase.CONFLICT_REPLACE)}
+            // One compiled INSERT OR REPLACE for the folder's canonical
+            // items instead of a fresh ContentValues per row; same
+            // columns (thumb included), same conflict replacement, null
+            // hash/thumb stay null, stale-twin healing above untouched.
+            if(byPath.isNotEmpty())db.compileStatement("INSERT OR REPLACE INTO remote_scan_items(run_id,path,name,is_dir,size,modified,mime,hash,thumb) VALUES(?,?,?,?,?,?,?,?,?)").use{statement->
+                byPath.values.forEach{item->
+                statement.clearBindings()
+                statement.bindLong(1,runId);statement.bindString(2,item.path);statement.bindString(3,item.name)
+                statement.bindLong(4,if(item.isDirectory)1L else 0L);statement.bindLong(5,item.size)
+                statement.bindString(6,item.modified);statement.bindString(7,mimeForName(item.name))
+                    if(item.hash==null)statement.bindNull(8) else statement.bindString(8,item.hash)
+                    val thumb=VodThumbnailPolicy.persistableThumbnail(item.thumbnail)
+                    if(thumb==null)statement.bindNull(9) else statement.bindString(9,thumb)
+                statement.executeInsert()
+                }
+            }
             db.insertWithOnConflict("remote_scan_visited",null,ContentValues().apply{put("run_id",runId);put("path",folder)},SQLiteDatabase.CONFLICT_REPLACE)
             // Recording the folder clears every spelling of it from
             // the queue and the saved pages, so no twin re-scans.
@@ -237,7 +270,17 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 26) {
             val staleFingerprints=mutableListOf<String>()
             db.rawQuery("SELECT path FROM remote_scan_fingerprints WHERE run_id=?",arrayOf(runId.toString())).use{while(it.moveToNext()){val stored=it.getString(0).orEmpty();if(RemoteScanCheckpointPolicy.canonicalFingerprintFolder(stored) in fingerprints)staleFingerprints+=stored}}
             staleFingerprints.forEach{db.delete("remote_scan_fingerprints","run_id=? AND path=?",arrayOf(runId.toString(),it))}
-            fingerprints.forEach{(cleanFolder,value)->db.insertWithOnConflict("remote_scan_fingerprints",null,ContentValues().apply{put("run_id",runId);put("path","folder:$cleanFolder");put("fingerprint",value)},SQLiteDatabase.CONFLICT_REPLACE)}
+            // One compiled INSERT OR REPLACE for every canonical
+            // fingerprint instead of a fresh ContentValues per row; same
+            // merge order (retained wins), folder: prefix, stale-twin
+            // healing above and conflict replacement.
+            if(fingerprints.isNotEmpty())db.compileStatement("INSERT OR REPLACE INTO remote_scan_fingerprints(run_id,path,fingerprint) VALUES(?,?,?)").use{statement->
+                fingerprints.forEach{(cleanFolder,value)->
+                statement.clearBindings()
+                statement.bindLong(1,runId);statement.bindString(2,"folder:$cleanFolder");statement.bindString(3,value)
+                statement.executeInsert()
+                }
+            }
         }
     }
     fun remoteScanCheckpointItems(runId:Long):List<FileItem>{
@@ -410,15 +453,15 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 26) {
                     item.modified,item.hash,now,now
                 )?:return@forEach
                 synchronized(this){
-                    statement.clearBindings()
-                    statement.bindString(1,entry.name)
-                    statement.bindString(2,entry.uri)
-                    statement.bindLong(3,entry.size)
-                    statement.bindString(4,entry.mime)
-                    statement.bindLong(5,entry.modified)
-                    statement.bindString(6,entry.hash)
-                    statement.bindLong(7,entry.scanned)
-                    try{statement.executeInsert()}catch(error:android.database.sqlite.SQLiteException){
+                statement.clearBindings()
+                statement.bindString(1,entry.name)
+                statement.bindString(2,entry.uri)
+                statement.bindLong(3,entry.size)
+                statement.bindString(4,entry.mime)
+                statement.bindLong(5,entry.modified)
+                statement.bindString(6,entry.hash)
+                statement.bindLong(7,entry.scanned)
+                try{statement.executeInsert()}catch(error:android.database.sqlite.SQLiteException){
                         throw IllegalStateException("Failed to restore or persist media row",error)
                     }
                 }
@@ -466,6 +509,23 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 26) {
     }
     fun count()=storedMedia().size
     fun totalSize()=storedMedia().sumOf{it.size}
+    // Aggregate twin of items() for Insights, over the same canonical
+    // storedMedia() rows items() maps (twin collapse, blank-name uri
+    // fallback, floored size, lower-cased mime): a raw SQL aggregate
+    // over media would resurrect the pre-canonicalisation totals, so
+    // the fold runs on canonical entries in one pass with no MediaItem
+    // mapping or sort. entry.mime is already trimmed/lower-cased with
+    // parameters stripped by LocalMediaPolicy.canonicalMime, so the
+    // startsWith tests are exactly Insights' mimeSpelling tests.
+    fun libraryTotals():LibraryTotals{
+        var files=0;var bytes=0L;var videos=0;var audio=0
+        for(entry in storedMedia()){
+            files++;bytes+=entry.size
+            if(entry.mime.startsWith("video/"))videos++
+            else if(entry.mime.startsWith("audio/"))audio++
+        }
+        return LibraryTotals(files,bytes,videos,audio)
+    }
     // Same hash identity as DuplicateDetectionEngine (P12): raw/prefixed/JSON
     // spellings of one digest group together, "null"/"{}" never groups.
     fun dupes(): List<List<MediaItem>> = items().mapNotNull { item -> DuplicateDetectionEngine.duplicateHashKey(item.hash)?.let { it to item } }.groupBy({ it.first }, { it.second }).values.filter { it.size>1 }
@@ -480,7 +540,11 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 26) {
     // of the log, blank rows are dropped, and an incremental restore
     // no longer duplicates the whole log on every run.
     fun operation(action:String,detail:String) { val now=System.currentTimeMillis();ActivityLogPolicy.canonical(action,detail,now,now)?.let{entry->writableDatabase.insert("operations",null,ContentValues().apply { put("action",entry.action);put("detail",entry.detail);put("time",entry.time) })} }
-    fun logs():List<String> { val x=mutableListOf<String>();val now=System.currentTimeMillis();readableDatabase.rawQuery("SELECT action,detail,time FROM operations ORDER BY MIN(MAX(time,0),$now) DESC, id DESC LIMIT 200",null).use{while(it.moveToNext())ActivityLogPolicy.canonical(it.getString(0).orEmpty(),it.getString(1).orEmpty(),it.getLong(2),now)?.let{entry->x+="${java.text.SimpleDateFormat("MM-dd HH:mm",java.util.Locale.getDefault()).format(java.util.Date(entry.time))} • ${entry.action} • ${entry.detail}"}}; return x }
+    // limit caps the SQL window exactly as the fixed LIMIT 200 did
+    // (canonical filtering still runs after it, so a blank/redacted row
+    // inside the window is dropped, not backfilled); the default keeps
+    // logs() byte-identical. One formatter per call, not per row.
+    fun logs(limit:Int=200):List<String> { val x=mutableListOf<String>();val now=System.currentTimeMillis();val format=java.text.SimpleDateFormat("MM-dd HH:mm",java.util.Locale.getDefault());readableDatabase.rawQuery("SELECT action,detail,time FROM operations ORDER BY MIN(MAX(time,0),$now) DESC, id DESC LIMIT ?",arrayOf(limit.coerceIn(0,200).toString())).use{while(it.moveToNext())ActivityLogPolicy.canonical(it.getString(0).orEmpty(),it.getString(1).orEmpty(),it.getLong(2),now)?.let{entry->x+="${format.format(java.util.Date(entry.time))} • ${entry.action} • ${entry.detail}"}}; return x }
     fun clearLogs(){writableDatabase.delete("operations",null,null)}
     fun activitySnapshot():JSONArray{val rows=JSONArray();val now=System.currentTimeMillis();val seen=mutableSetOf<ActivityLogPolicy.Entry>();readableDatabase.rawQuery("SELECT action,detail,time FROM operations ORDER BY MIN(MAX(time,0),$now), id",null).use{while(it.moveToNext())ActivityLogPolicy.canonical(it.getString(0).orEmpty(),it.getString(1).orEmpty(),it.getLong(2),now)?.let{entry->if(seen.add(entry))rows.put(JSONObject().put("action",entry.action).put("detail",entry.detail).put("time",entry.time))}};return rows}
     // Backup export honours the current diagnostic-logging setting; the raw
@@ -555,7 +619,14 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 26) {
                 val url=SourceAccountPolicy.canonicalUrl(cursor.getString(2).orEmpty())
                 if(!SourceAccountPolicy.isValidUrl(url))continue
                 val name=SourceAccountPolicy.canonicalName(cursor.getString(1).orEmpty(),url)
-                val profile=AccountProfile(cursor.getLong(0),name,url,AccountTokenKey.current(url),SourceAccountPolicy.canonicalTier(name,cursor.getString(3).orEmpty()),cursor.getInt(4)!=0||AccountSafety.isCompleted(name),cursor.getInt(5)!=0)
+                val completed=AccountSafety.isCompleted(name)
+                // SourceAccountPolicy.canonicalTier(name,tier) inlined
+                // verbatim (trim/upper, TEMP else FULL) so the completed
+                // flag computed for protection is reused by tierFor
+                // instead of running the completed regex a second time
+                // per account; keep in sync with canonicalTier.
+                val rawTier=cursor.getString(3).orEmpty().trim().uppercase()
+                val profile=AccountProfile(cursor.getLong(0),name,url,AccountTokenKey.current(url),AccountSafety.tierFor(name,if(rawTier=="TEMP")"TEMP" else "FULL",completed),cursor.getInt(4)!=0||completed,cursor.getInt(5)!=0)
                 val twin=byUrl[url]
                 byUrl[url]=if(twin==null)profile else twin.copy(protected=twin.protected||profile.protected,active=twin.active||profile.active)
             }
@@ -823,6 +894,17 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 26) {
         }
     }
     fun tasks():List<FileOperation>{val now=System.currentTimeMillis();val out=mutableListOf<FileOperation>();readableDatabase.rawQuery("SELECT id,type,source,target,total,completed,status,error,created,updated,resume_payload FROM operation_queue ORDER BY id DESC LIMIT 200",null).use{while(it.moveToNext())out+=OperationTaskPolicy.canonical(FileOperation(it.getLong(0),it.getString(1)?:"",it.getString(2)?:"",it.getString(3)?:"",it.getInt(4),it.getInt(5),it.getString(6)?:"",it.getString(7)?:"",it.getLong(8),it.getLong(9),it.getString(10)?:""),now=now)};return out}
+    /**
+     * Same newest-200 rows, order and OperationTaskPolicy canonical
+     * form as tasks(), without materializing resume_payload: the
+     * operations center re-reads this list every 900 ms while a task
+     * is active and renders none of the payload (retry state is
+     * re-read by id through OperationQueue), so carrying up to 200
+     * payload strings per refresh was pure allocation. Canonicalisation
+     * never touches resumePayload, so this is tasks() with
+     * resumePayload="" exactly; callers that need it must use tasks().
+     */
+    fun tasksForDisplay():List<FileOperation>{val now=System.currentTimeMillis();val out=mutableListOf<FileOperation>();readableDatabase.rawQuery("SELECT id,type,source,target,total,completed,status,error,created,updated FROM operation_queue ORDER BY id DESC LIMIT 200",null).use{while(it.moveToNext())out+=OperationTaskPolicy.canonical(FileOperation(it.getLong(0),it.getString(1)?:"",it.getString(2)?:"",it.getString(3)?:"",it.getInt(4),it.getInt(5),it.getString(6)?:"",it.getString(7)?:"",it.getLong(8),it.getLong(9)),now=now)};return out}
     // OperationTaskPolicy spellings: a stored " running " is the
     // same interrupted task as "Running" and must not survive
     // startup recovery as a phantom active row.
@@ -1013,8 +1095,53 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 26) {
         }
         return out
     }
-    fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{val now=System.currentTimeMillis();val existingAddedAt=remoteInventoryAddedAtByPath(db,RemoteInventoryPolicy.canonicalAccount(account),now);items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach;val addedAt=RemoteInventoryAddedAtPolicy.stamp(existingAddedAt[entry.path],now);existingAddedAt[entry.path]=addedAt;if(db.insertWithOnConflict("remote_inventory",null,remoteInventoryValues(entry,System.currentTimeMillis(),addedAt=addedAt),SQLiteDatabase.CONFLICT_REPLACE)==-1L)throw IllegalStateException("Failed to restore remote inventory row: ${entry.path}")}}}
-    fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{val now=System.currentTimeMillis();val existingAddedAt=remoteInventoryAddedAtByPath(db,RemoteInventoryPolicy.canonicalAccount(account),now);deleteStoredAccountSpellings(db,"remote_inventory",RemoteInventoryPolicy.canonicalAccount(account),RemoteInventoryPolicy::canonicalAccount);items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach;val addedAt=RemoteInventoryAddedAtPolicy.stamp(existingAddedAt[entry.path],now);existingAddedAt[entry.path]=addedAt;db.insertWithOnConflict("remote_inventory",null,remoteInventoryValues(entry,System.currentTimeMillis(),addedAt=addedAt),SQLiteDatabase.CONFLICT_REPLACE)}}}
+    fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{
+        val now=System.currentTimeMillis();val existingAddedAt=remoteInventoryAddedAtByPath(db,RemoteInventoryPolicy.canonicalAccount(account),now)
+        // One compiled INSERT OR REPLACE rebound per canonical entry
+        // instead of a fresh ContentValues per row; bound values are
+        // remoteInventoryValues verbatim (hash ?: "", thumb, per-row
+        // scanned stamp, item-79 added_at stamp captured above),
+        // canonical-null rows still skipped, and a SQLiteException
+        // maps to the same IllegalStateException the
+        // insertWithOnConflict -1 produced.
+        if(items.isNotEmpty())db.compileStatement("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned,thumb,added_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").use{statement->
+            items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach
+                val addedAt=RemoteInventoryAddedAtPolicy.stamp(existingAddedAt[entry.path],now);existingAddedAt[entry.path]=addedAt
+                statement.clearBindings()
+                statement.bindString(1,entry.account);statement.bindString(2,entry.path)
+                statement.bindString(3,entry.name);statement.bindLong(4,if(entry.isDirectory)1L else 0L)
+                statement.bindLong(5,entry.size);statement.bindString(6,entry.modified)
+                statement.bindString(7,mimeForName(entry.name));statement.bindString(8,entry.hash?:"")
+                statement.bindLong(9,System.currentTimeMillis())
+                if(entry.thumbnail==null)statement.bindNull(10) else statement.bindString(10,entry.thumbnail)
+                statement.bindLong(11,addedAt.coerceAtLeast(0L))
+                try{statement.executeInsert()}catch(e:SQLiteException){throw IllegalStateException("Failed to restore remote inventory row: ${entry.path}")}
+            }
+        }
+    }}
+    fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{
+        val now=System.currentTimeMillis();val existingAddedAt=remoteInventoryAddedAtByPath(db,RemoteInventoryPolicy.canonicalAccount(account),now)
+        deleteStoredAccountSpellings(db,"remote_inventory",RemoteInventoryPolicy.canonicalAccount(account),RemoteInventoryPolicy::canonicalAccount)
+        // Same compiled INSERT OR REPLACE as saveRemoteInventory, with
+        // this path's failure semantics preserved exactly: the
+        // insertWithOnConflict -1 was ignored and the loop continued,
+        // so a SQLiteException is swallowed per row here too. The
+        // item-79 added_at stamp was captured before the delete above.
+        if(items.isNotEmpty())db.compileStatement("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned,thumb,added_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").use{statement->
+            items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach
+                val addedAt=RemoteInventoryAddedAtPolicy.stamp(existingAddedAt[entry.path],now);existingAddedAt[entry.path]=addedAt
+                statement.clearBindings()
+                statement.bindString(1,entry.account);statement.bindString(2,entry.path)
+                statement.bindString(3,entry.name);statement.bindLong(4,if(entry.isDirectory)1L else 0L)
+                statement.bindLong(5,entry.size);statement.bindString(6,entry.modified)
+                statement.bindString(7,mimeForName(entry.name));statement.bindString(8,entry.hash?:"")
+                statement.bindLong(9,System.currentTimeMillis())
+                if(entry.thumbnail==null)statement.bindNull(10) else statement.bindString(10,entry.thumbnail)
+                statement.bindLong(11,addedAt.coerceAtLeast(0L))
+                try{statement.executeInsert()}catch(e:SQLiteException){}
+            }
+        }
+    }}
     /** Commit only a fully fetched inventory. A failed or cancelled scan never touches the live index. */
     // Prompt 12 scan_stage: the commit boundary canonicalises like
     // every read does. Raw writes staged twin spellings of one path
@@ -1342,7 +1469,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 26) {
         val base=RemoteInventoryPolicy.canonicalPath(folder).ifBlank{"/"}
         val prefix=if(base=="/")"/" else "$base/"
         return canonicalRemoteEntries(account).filter{
-            it.path.startsWith(prefix)&&it.path.removePrefix(prefix).contains('/')
+            it.path.startsWith(prefix)&&remoteSubtreeIsNested(it.path,prefix)
         }
     }
     fun fingerprintCount(account:String):Int=storedFingerprints(account).size
@@ -2107,3 +2234,16 @@ internal fun inventoryFingerprintHex(item:FileItem,mime:String):String{
     }
     return String(out)
 }
+
+/**
+ * Whether [path] sits below a direct child of the folder [prefix] ends at,
+ * i.e. the part after [prefix] still contains a '/'. The previous code built
+ * that remainder with removePrefix for every canonical inventory entry under
+ * the folder (a fresh string per row on every SMART skip) only to search it;
+ * scanning from the prefix end in place answers the same question with no
+ * allocation. Paths that do not start with [prefix] keep the old removePrefix
+ * meaning (the whole path is the remainder), so the result is identical for
+ * every input, not only for entries the prefix filter can return.
+ */
+internal fun remoteSubtreeIsNested(path:String,prefix:String):Boolean=
+    if(path.startsWith(prefix))path.indexOf('/',prefix.length)>=0 else path.contains('/')

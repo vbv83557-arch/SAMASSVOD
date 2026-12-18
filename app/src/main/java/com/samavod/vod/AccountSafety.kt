@@ -13,8 +13,18 @@ object AccountSafety {
     fun isCompleted(name: String): Boolean = completedPattern.matches(name.trim())
     fun isTemporary(name: String): Boolean = temporaryPattern.matches(name.trim())
     fun isProtected(account: AccountProfile): Boolean = account.protected || isCompleted(account.name)
-    fun tierFor(name: String, fallback: String): String = when {
-        isCompleted(name) -> "FULL"
+    fun tierFor(name: String, fallback: String): String =
+        tierFor(name, fallback, isCompleted(name))
+
+    /**
+     * [tierFor] for a caller that already evaluated [isCompleted] for the
+     * same name (account listing and saving both need the completed flag
+     * for protection as well as the tier): the completed-pattern regex is
+     * not run a second time per account. [completed] must be exactly
+     * `isCompleted(name)`; the temporary check and fallback are unchanged.
+     */
+    fun tierFor(name: String, fallback: String, completed: Boolean): String = when {
+        completed -> "FULL"
         isTemporary(name) -> "TEMP"
         else -> fallback
     }
