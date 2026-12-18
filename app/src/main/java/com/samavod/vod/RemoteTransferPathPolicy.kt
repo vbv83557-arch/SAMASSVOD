@@ -28,25 +28,39 @@ internal object RemoteTransferPathPolicy {
         if (!isSafeAbsolutePath(sourcePath) || !isSafeAbsolutePath(targetPath)) {
             return if (arabic) "مسار المصدر أو الوجهة يحتوي مقطعًا غير صالح؛ اختر مجلدًا آخر." else "Source or destination path contains an invalid path segment"
         }
-        val unsafeItem = items.firstOrNull { item ->
-            !isSafeSegment(item.name) ||
+        // One pass over the items instead of three firstOrNull scans
+        // (ported from the deferred p0 patch onto the current semantics:
+        // canonical account identity, slash-collapsing normalize, and the
+        // Arabic messages). Error priority is unchanged: the first unsafe
+        // item anywhere in the list still wins over the folder/same-parent
+        // findings, because the scan returns immediately on it (exactly
+        // the item the old first scan reported) and otherwise only records
+        // the other findings as flags while continuing to look for an
+        // unsafe item; invalid-folder still beats same-parent after it.
+        val sameAccount = AccountTokenKey.normalize(sourceAccount) == AccountTokenKey.normalize(targetAccount)
+        val target = if (sameAccount) normalize(targetPath) else ""
+        var invalidFolder = false
+        var sameParent = false
+        for (item in items) {
+            if (!isSafeSegment(item.name) ||
                 !isSafeAbsolutePath(item.path) ||
                 item.path.substringAfterLast('/') != item.name
-        }
-        if (unsafeItem != null) return if (arabic) "أحد العناصر المحددة له مسار مصدر غير صالح: ${unsafeItem.path}" else "A selected item has an invalid source path: ${unsafeItem.path}"
-        if (AccountTokenKey.normalize(sourceAccount) != AccountTokenKey.normalize(targetAccount)) return null
-        val target = normalize(targetPath)
-        val invalidFolder = items.firstOrNull { item ->
-            if (!item.isDir) false else {
+            ) {
+                return if (arabic) "أحد العناصر المحددة له مسار مصدر غير صالح: ${item.path}" else "A selected item has an invalid source path: ${item.path}"
+            }
+            if (!sameAccount) continue
+            if (!invalidFolder && item.isDir) {
                 val folder = normalize(item.path)
-                target == folder || target.startsWith("$folder/")
+                if (target == folder || target.startsWith("$folder/")) invalidFolder = true
+            }
+            if (!sameParent &&
+                normalize(item.path.substringBeforeLast('/').ifBlank { "/" }) == target
+            ) {
+                sameParent = true
             }
         }
-        if (invalidFolder != null) return if (arabic) "لا يمكن نسخ مجلد أو نقله إلى داخل نفسه؛ اختر وجهة خارج هذا المجلد." else "A folder cannot be copied or moved inside itself"
-        val sameParentItem = items.firstOrNull { item ->
-            normalize(item.path.substringBeforeLast('/').ifBlank { "/" }) == target
-        }
-        return if (sameParentItem != null) { if (arabic) "المصدر والوجهة هما المجلد نفسه؛ اختر مجلدًا آخر." else "Source and destination are the same folder" } else null
+        if (invalidFolder) return if (arabic) "لا يمكن نسخ مجلد أو نقله إلى داخل نفسه؛ اختر وجهة خارج هذا المجلد." else "A folder cannot be copied or moved inside itself"
+        return if (sameParent) { if (arabic) "المصدر والوجهة هما المجلد نفسه؛ اختر مجلدًا آخر." else "Source and destination are the same folder" } else null
     }
 
     private fun isSafeSegment(value: String): Boolean =
@@ -57,8 +71,22 @@ internal object RemoteTransferPathPolicy {
         if (!path.startsWith('/') ||
             path.any { (it != '/' && RemoteRenamePolicy.isSeparator(it)) || RemoteRenamePolicy.isControlCharacter(it) }
         ) return false
-        val segments = path.split('/').drop(1)
-        return segments.all { it.isEmpty() || isSafeSegment(it) }
+        // Walk the segments in place instead of split('/').drop(1), which
+        // allocated a list for every item path. Each non-empty segment is
+        // still judged by isSafeSegment above, i.e. by the full
+        // RemoteRenamePolicy.isSafeSegment delegation -- the deferred
+        // patch's range re-implementation of the old simple segment check
+        // is deliberately not ported, as it would diverge from that
+        // delegation. Empty segments (repeated/trailing slashes) pass,
+        // exactly as with split.
+        var start = 1
+        while (true) {
+            val end = path.indexOf('/', start)
+            val segmentEnd = if (end == -1) path.length else end
+            if (segmentEnd > start && !isSafeSegment(path.substring(start, segmentEnd))) return false
+            if (end == -1) return true
+            start = end + 1
+        }
     }
 
     // Same path identity as ScanDatabase.normalizedEntryPath for the
