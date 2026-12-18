@@ -255,14 +255,18 @@ class OrganizationRuleEngineDeepTest {
             file("dotdot.mkv", "/Movies/../dotdot.mkv"),
             file("hidden.mkv", "/Movies/.hidden/hidden.mkv"),
             file("dots.mkv", "/Movies/..hidden/dots.mkv"),
-            file("padded.mkv", "/ Movies/padded.mkv")
+            file("padded.mkv", "/ Movies/padded.mkv"),
+            file("trailing.mkv", "/Movies /trailing.mkv"),
+            file("padded-name.mkv ", "/Movies/padded-name.mkv ")
         )
         // Only exact "." / ".." segments are unsafe; ".hidden" and
-        // "..hidden" are ordinary folder names. A padded folder name in
-        // the candidate still matches an extension-only rule (padding is
-        // only rejected in the rule's own paths), pinned as-is.
+        // "..hidden" are ordinary folder names. A padded segment in the
+        // candidate path (leading/trailing space in a folder or file
+        // name) is a look-alike and matches nothing, not even an
+        // extension-only rule, exactly as padding is rejected in the
+        // rule's own paths.
         assertEquals(
-            listOf("/Movies/.hidden/hidden.mkv", "/Movies/..hidden/dots.mkv", "/ Movies/padded.mkv"),
+            listOf("/Movies/.hidden/hidden.mkv", "/Movies/..hidden/dots.mkv"),
             OrganizationRuleEngine.matchingFiles(rule(extension = "mkv"), "https://a.example", items)
                 .map { it.path }
         )
