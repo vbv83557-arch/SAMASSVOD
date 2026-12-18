@@ -74,8 +74,8 @@ class ScanDbTransactionKtxSliceGuardTest {
         // value; no return inside either lambda.
         for (marker in listOf(
             "fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{\n        val db=writableDatabase\n        return db.transaction{",
-            "            restoreSnapshot(root,groups)\n        }\n    }\n    fun restoreSnapshot(",
-            "fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf(\"device\",\"accounts\",\"cloud\",\"favorites\",\"paths\",\"saved\",\"scan\")):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        fun included(group:String)=group in groups\n        return db.transaction{",
+            "            restoreSnapshot(root,groups,preservedAddedAt)\n        }\n    }\n    fun restoreSnapshot(",
+            "fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf(\"device\",\"accounts\",\"cloud\",\"favorites\",\"paths\",\"saved\",\"scan\"),preservedAddedAt:Map<String,Long> = emptyMap()):Set<Long>{\n        val db=writableDatabase\n        val insertedAccountIds=linkedSetOf<Long>()\n        fun included(group:String)=group in groups\n        return db.transaction{",
             "            insertedAccountIds\n        }\n    }"
         )) {
             assertTrue("converted nested site missing: $marker", db.contains(marker))
