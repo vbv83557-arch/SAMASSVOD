@@ -17,6 +17,9 @@ class SecureStore internal constructor(
 ) {
     constructor(context: Context) : this(context, { androidKeyStoreKey() })
 
+    /** Measurement-only legacy counters; exposed for [AccountRepository]. */
+    internal val legacyUsage: LegacyUsageCounters = LegacyUsageCounters(context)
+
     sealed interface Result {
         data object Absent : Result
         data class Value(val value: String) : Result
@@ -51,11 +54,14 @@ class SecureStore internal constructor(
         } catch (aadError: Exception) {
             try {
                 val legacyValue = decrypt(name, bytes, useAad = false)
+                legacyUsage.record(LegacyUsageCounters.NO_AAD_READ)
                 // Entries written before AAD binding are migrated in place on
                 // first successful read. Migration is best-effort: returning
                 // the verified legacy value is safer than losing a credential
                 // because the rewrite failed.
-                runCatching { put(name, legacyValue) }
+                runCatching { put(name, legacyValue) }.onFailure {
+                    legacyUsage.record(LegacyUsageCounters.NO_AAD_REWRITE_FAILED)
+                }
                 Result.Value(legacyValue)
             } catch (_: Exception) {
                 Result.Corrupt(aadError.javaClass.simpleName)
