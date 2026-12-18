@@ -99,20 +99,22 @@ class TransferHashVerificationDeepTest {
     }
 
     @Test
-    fun overlongSha512IsTruncatedTo128AndTrusted() {
-        // Pinned current behaviour, flagged in the report: the named-digest
-        // pattern caps the capture at 128 hex characters, so a 129-character
-        // sha512 value is silently truncated to its first 128 and then
-        // passes the length check, unlike every shorter algorithm above.
-        // Documented here, not fixed in this slice.
+    fun overlongSha512IsRejectedInsteadOfTruncatedAndTrusted() {
+        // A 129-character sha512 value is malformed metadata: it must be
+        // ignored whole, never truncated to its first 128 and trusted.
         assertEquals(
-            mapOf("sha512" to sha512),
+            emptyMap<String, String>(),
             TransferHashVerificationPolicy.normalizedHashMap("sha512:${sha512}9")
         )
-        assertTrue(
+        assertNull(
             TransferHashVerificationPolicy.hashesMatchWhenComparable(
                 "sha512:${sha512}9", sha512
-            )!!
+            )
+        )
+        // The exact 128-character value is still comparable and trusted.
+        assertEquals(
+            mapOf("sha512" to sha512),
+            TransferHashVerificationPolicy.normalizedHashMap("sha512:$sha512")
         )
     }
 

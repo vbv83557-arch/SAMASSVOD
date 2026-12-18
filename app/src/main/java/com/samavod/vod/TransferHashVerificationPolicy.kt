@@ -19,7 +19,10 @@ import java.util.Locale
 internal object TransferHashVerificationPolicy {
     private val hexDigest = Regex("[0-9a-fA-F]{32,128}")
     private val namedDigest = Regex(
-        "\"?([A-Za-z][A-Za-z0-9_-]*)\"?\\s*[:=]\\s*\"?(?:0x)?([0-9a-fA-F]{32,128})\"?"
+        // No upper bound on the capture: capping it at 128 silently
+        // truncated an overlong sha512 to a trusted 128; capturing the
+        // whole value lets the expected-length check below reject it.
+        "\"?([A-Za-z][A-Za-z0-9_-]*)\"?\\s*[:=]\\s*\"?(?:0x)?([0-9a-fA-F]{32,})\"?"
     )
 
     fun hashesMatchWhenComparable(sourceHash: String?, destinationHash: String?): Boolean? {
