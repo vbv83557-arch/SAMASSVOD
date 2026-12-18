@@ -24,8 +24,18 @@ class AccountRepository(
         val effectiveProtection = protected || AccountSafety.isCompleted(name)
         vault.put(AccountTokenKey.current(normalized), token)
         // The legacy key hashes the spelling it was stored under; clear both.
+        // Both removals always run (main behaviour); a failure of either is
+        // one cleanup-failure event for this save, as in the original slice.
+        var legacyCleanupFailed = false
         runCatching { vault.remove(AccountTokenKey.legacy(trimmed)) }
-        if (normalized != trimmed) runCatching { vault.remove(AccountTokenKey.legacy(normalized)) }
+            .onFailure { legacyCleanupFailed = true }
+        if (normalized != trimmed) {
+            runCatching { vault.remove(AccountTokenKey.legacy(normalized)) }
+                .onFailure { legacyCleanupFailed = true }
+        }
+        if (legacyCleanupFailed) {
+            vault.legacyUsage.record(LegacyUsageCounters.CLEANUP_FAILED)
+        }
         db.saveSource(normalized, "")
         db.setAccount(normalized, name.trim(), detectedTier, effectiveProtection)
         return db.account(normalized) ?: throw NoSuchElementException("Collection contains no element matching the predicate.")
@@ -35,7 +45,10 @@ class AccountRepository(
         val currentKey = AccountTokenKey.current(account.baseUrl)
         return when (val current = vault.getResult(currentKey)) {
             is SecureStore.Result.Value -> current.value
-            is SecureStore.Result.Corrupt -> ""
+            is SecureStore.Result.Corrupt -> {
+                vault.legacyUsage.record(LegacyUsageCounters.TOKEN_CORRUPT_CURRENT)
+                ""
+            }
             SecureStore.Result.Absent -> migrateLegacyToken(account.baseUrl, currentKey)
         }
     }
@@ -48,7 +61,9 @@ class AccountRepository(
         val removed = db.removeAccount(account.baseUrl)
         if (removed) {
             runCatching { vault.remove(AccountTokenKey.current(account.baseUrl)) }
-            runCatching { vault.remove(AccountTokenKey.legacy(account.baseUrl)) }
+            runCatching { vault.remove(AccountTokenKey.legacy(account.baseUrl)) }.onFailure {
+                vault.legacyUsage.record(LegacyUsageCounters.CLEANUP_FAILED)
+            }
         }
         return removed
     }
@@ -56,12 +71,25 @@ class AccountRepository(
     private fun migrateLegacyToken(url: String, currentKey: String): String {
         val legacyKey = AccountTokenKey.legacy(url)
         val legacy = vault.getResult(legacyKey)
-        if (legacy !is SecureStore.Result.Value) return ""
+        if (legacy !is SecureStore.Result.Value) {
+            // Absent is the normal new-account case and stays silent; a
+            // present-but-unreadable legacy entry means a locked-out user
+            // and must be counted, or a zero snapshot cannot distinguish
+            // "no legacy entries" from "corrupt legacy entries".
+            if (legacy is SecureStore.Result.Corrupt) {
+                vault.legacyUsage.record(LegacyUsageCounters.TOKEN_CORRUPT_LEGACY)
+            }
+            return ""
+        }
         return try {
             vault.put(currentKey, legacy.value)
-            runCatching { vault.remove(legacyKey) }
+            vault.legacyUsage.record(LegacyUsageCounters.TOKEN_MIGRATED)
+            runCatching { vault.remove(legacyKey) }.onFailure {
+                vault.legacyUsage.record(LegacyUsageCounters.CLEANUP_FAILED)
+            }
             legacy.value
         } catch (_: Exception) {
+            vault.legacyUsage.record(LegacyUsageCounters.TOKEN_MIGRATE_WRITE_FAILED)
             legacy.value
         }
     }
