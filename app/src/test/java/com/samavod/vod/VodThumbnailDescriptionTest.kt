@@ -77,7 +77,7 @@ class VodThumbnailDescriptionTest {
             VodThumbnailDescription.describe(remote(VodThumbnailKind.VIDEO), "  ", arabic = true)
         )
         assertEquals(
-            "لا يوجد ملصق",
+            "لا يوجد ملصق لفيلم",
             VodThumbnailDescription.describe(
                 placeholder(VodThumbnailKind.MOVIE, VodThumbnailPlaceholderReason.MISSING),
                 "",
