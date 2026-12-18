@@ -11,7 +11,7 @@ import org.junit.Test
  * spelling and the successful matrix, created/size clamp ends, id
  * and sha corners, and each destination branch (plain path, query or
  * fragment on a non-URL, and a real URL through AppLog.redact).
- * Behaviour is documented as-is, including the negative-now throw.
+ * A negative now is treated as 0, like the other canonical policies.
  */
 class BackupHistoryPolicyDeepTest {
     private fun canonical(
@@ -63,11 +63,12 @@ class BackupHistoryPolicyDeepTest {
         assertEquals(0L, canonical(created = 5L, now = 0L).created)
         assertEquals(0L, canonical(size = Long.MIN_VALUE).size)
         assertEquals(Long.MAX_VALUE, canonical(size = Long.MAX_VALUE).size)
-        // Documented as-is: a negative now makes the clamp range
-        // empty and throws, like the other canonical policies did
-        // before their fixes.
-        val thrown = runCatching { canonical(created = 5L, now = -1L) }.exceptionOrNull()
-        assertTrue(thrown is IllegalArgumentException)
+        // A negative now is treated as 0, unknown, instead of
+        // making the clamp range empty and throwing; same
+        // treatment as the other canonical policies.
+        assertEquals(0L, canonical(created = 5L, now = -1L).created)
+        assertEquals(0L, canonical(created = 5L, now = Long.MIN_VALUE).created)
+        assertEquals(0L, canonical(created = -5L, now = -1L).created)
     }
 
     @Test fun idAndShaCorners() {
