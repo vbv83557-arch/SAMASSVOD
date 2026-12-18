@@ -180,16 +180,19 @@ class VodScannerDeepTest {
     }
 
     @Test
-    fun untitledEpisodeFallsBackToMovieOrUnclassified() {
-        // With no usable title the episode is dropped from series and the
-        // file is reclassified as a plain video. Pinned.
+    fun untitledEpisodeFallsBackToUnclassifiedAndFolderBecomesTitle() {
+        // With no folder and no title in the name the episode is dropped
+        // from series and reclassified as a plain video; but any
+        // non-generic folder, even "Movies", becomes the series title.
+        // Pinned.
         val report = VodScanner.analyze(listOf(
-            item("S01E01.mkv", "/Movies/S01E01.mkv"),
-            item("S01E02.mkv", "/Loose/S01E02.mkv")
+            item("S01E01.mkv", "/S01E01.mkv"),
+            item("S01E02.mkv", "/Movies/S01E02.mkv")
         ))
-        assertTrue(report.series.isEmpty())
-        assertEquals(listOf("S01E01.mkv"), report.movies.map { it.name })
-        assertEquals(listOf("S01E02.mkv"), report.unclassifiedVideos.map { it.name })
+        assertEquals(listOf("Movies"), report.series.map { it.title })
+        assertEquals(listOf(2), report.series.single().seasons.getValue(1).map { it.episode })
+        assertTrue(report.movies.isEmpty())
+        assertEquals(listOf("S01E01.mkv"), report.unclassifiedVideos.map { it.name })
     }
 
     @Test
