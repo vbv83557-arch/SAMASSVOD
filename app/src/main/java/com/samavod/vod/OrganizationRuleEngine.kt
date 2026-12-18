@@ -283,9 +283,33 @@ object OrganizationRuleEngine {
         return root == "/" || candidate == root || candidate.startsWith("$root/")
     }
 
+    // P0-04: normalizePath/isSafeAbsolutePath run per inventory item in
+    // matchingFiles. normalizePath used to split the path into a segment
+    // list (plus a filtered copy and a join) on every call; it now scans
+    // the string in place and allocates only the normalized result, with
+    // a segment kept exactly when it is not blank, as before.
+    // isSafeAbsolutePath already scanned segments in place (merged
+    // organization-rule-prepared); the backslash check is folded into
+    // that same scan instead of a separate contains() pass.
     private fun normalizePath(path: String): String {
-        val segments = path.trim().split('/').filter { it.isNotBlank() }
-        return if (segments.isEmpty()) "/" else "/" + segments.joinToString("/")
+        val trimmed = path.trim()
+        val out = StringBuilder(trimmed.length + 1)
+        var index = 0
+        while (index < trimmed.length) {
+            var end = trimmed.indexOf('/', index)
+            if (end < 0) end = trimmed.length
+            // A segment is kept exactly when it is not blank, as before.
+            var blank = true
+            for (i in index until end) {
+                if (!trimmed[i].isWhitespace()) { blank = false; break }
+            }
+            if (!blank) {
+                out.append('/')
+                out.append(trimmed, index, end)
+            }
+            index = end + 1
+        }
+        return if (out.isEmpty()) "/" else out.toString()
     }
 
     private fun hasPaddedSegment(path: String): Boolean =
@@ -293,19 +317,19 @@ object OrganizationRuleEngine {
 
     private fun isSafeAbsolutePath(path: String): Boolean {
         if (!path.startsWith('/')) return false
-        if (path.contains('\\')) return false
-        // Same segment check as split('/').none { it == "." || it == ".." },
-        // without allocating the segment list for every candidate file.
-        var segmentStart = 0
-        while (true) {
-            val slash = path.indexOf('/', segmentStart)
-            val segmentEnd = if (slash < 0) path.length else slash
-            val segmentLength = segmentEnd - segmentStart
-            if (segmentLength == 1 && path[segmentStart] == '.') return false
-            if (segmentLength == 2 && path[segmentStart] == '.' && path[segmentStart + 1] == '.') return false
-            if (slash < 0) return true
-            segmentStart = slash + 1
+        var index = 0
+        while (index < path.length) {
+            var end = path.indexOf('/', index)
+            if (end < 0) end = path.length
+            val length = end - index
+            if (length == 1 && path[index] == '.') return false
+            if (length == 2 && path[index] == '.' && path[index + 1] == '.') return false
+            for (i in index until end) {
+                if (path[i] == '\\') return false
+            }
+            index = end + 1
         }
+        return true
     }
 
     private fun parseModifiedMillis(value: String): Long? {

@@ -20,8 +20,9 @@ class AccountRepository(
         val normalized = AccountTokenKey.normalize(trimmed)
         Connection.requireSecureUrl(normalized)
         require(name.isNotBlank()) { "Enter an account name" }
-        val detectedTier = AccountSafety.tierFor(name, tier)
-        val effectiveProtection = protected || AccountSafety.isCompleted(name)
+        val completed = AccountSafety.isCompleted(name)
+        val detectedTier = AccountSafety.tierFor(name, tier, completed)
+        val effectiveProtection = protected || completed
         vault.put(AccountTokenKey.current(normalized), token)
         // The legacy key hashes the spelling it was stored under; clear both.
         // Both removals always run (main behaviour); a failure of either is

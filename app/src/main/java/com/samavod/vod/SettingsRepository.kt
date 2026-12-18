@@ -202,8 +202,21 @@ internal class SettingsRepository(context:Context) {
         )
     }
 
-    fun themeMode():ThemeMode =
-        ThemeMode.parse(string(KEY_THEME_MODE),boolean(KEY_DARK,true))
+    // themeMode()/isDarkTheme() run on startup, configuration changes and
+    // every settings render. Read only the two theme keys instead of
+    // string()/boolean(), which each copy the whole prefs map through
+    // `all` (read() itself already takes one snapshot). Wrong-typed
+    // values keep read()'s fallbacks: a non-String mode parses as absent
+    // and a non-Boolean legacy flag defaults to dark, exactly as the
+    // `as?` checks behaved -- the same direct-read pattern cacheEnabled()
+    // and language() below already use.
+    fun themeMode():ThemeMode {
+        val stored=try { prefs.getString(KEY_THEME_MODE,null) }
+            catch (_:ClassCastException) { null }
+        val legacyDark=try { prefs.getBoolean(KEY_DARK,true) }
+            catch (_:ClassCastException) { true }
+        return ThemeMode.parse(stored,legacyDark)
+    }
 
     fun isDarkTheme(context:Context):Boolean = when(themeMode()) {
         ThemeMode.DARK -> true

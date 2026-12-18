@@ -231,26 +231,45 @@ object VodEpisodeBrowser {
      * the normalized form as if it were the real title.
      */
     fun normalize(raw: String): String {
+        // Whitespace runs are folded inline (P0-04): the previous form built
+        // the string, then ran replace(whitespaceRun, " ") over it a second
+        // time. matches() normalizes one haystack per episode row, so that
+        // second full-string pass was a per-row cost. The folded set is
+        // exactly Java's \\s class ([ \t\n\u000B\f\r]) plus the
+        // '_' / '.' / '-' separators mapped to a space; a pending space is
+        // emitted only before a real character and never at the start,
+        // which is replace(Regex("\\s+"), " ") exactly. The final trim()
+        // is kept from the previous form: it also strips edge characters
+        // Kotlin counts as whitespace but \\s does not (e.g. U+00A0,
+        // U+2003, U+2028), which the fold alone would preserve at the
+        // edges; interior such characters stay untouched, as before.
         val builder = StringBuilder(raw.length)
+        var pendingSpace = false
+        fun emit(ch: Char) {
+            if (pendingSpace && builder.isNotEmpty()) builder.append(' ')
+            pendingSpace = false
+            builder.append(ch)
+        }
         for (ch in raw.lowercase(Locale.ROOT)) {
             when {
-                ch in '٠'..'٩' -> builder.append('0' + (ch - '٠'))
-                ch in '۰'..'۹' -> builder.append('0' + (ch - '۰'))
+                ch in '٠'..'٩' -> emit('0' + (ch - '٠'))
+                ch in '۰'..'۹' -> emit('0' + (ch - '۰'))
                 ch == 'ـ' -> Unit // tatweel
                 ch in 'ً'..'ٟ' || ch == 'ٰ' -> Unit // Arabic diacritics
-                ch == 'أ' || ch == 'إ' || ch == 'آ' -> builder.append('ا')
-                ch == 'ة' -> builder.append('ه')
-                ch == 'ى' -> builder.append('ي')
-                ch == 'ؤ' -> builder.append('و')
-                ch == 'ئ' -> builder.append('ي')
-                ch == '_' || ch == '.' || ch == '-' -> builder.append(' ')
-                else -> builder.append(ch)
+                ch == 'أ' || ch == 'إ' || ch == 'آ' -> emit('ا')
+                ch == 'ة' -> emit('ه')
+                ch == 'ى' -> emit('ي')
+                ch == 'ؤ' -> emit('و')
+                ch == 'ئ' -> emit('ي')
+                ch == '_' || ch == '.' || ch == '-' ||
+                    ch == ' ' || ch == '\t' || ch == '\n' ||
+                    ch == '\u000B' || ch == '\u000C' || ch == '\r' ->
+                    pendingSpace = true
+                else -> emit(ch)
             }
         }
-        return builder.toString().replace(whitespaceRun, " ").trim()
+        return builder.toString().trim()
     }
-
-    private val whitespaceRun = Regex("\\s+")
     private val compactSeasonEpisode = Regex("""^s(\d{1,2}) ?e(\d{1,3})$""")
     private val wordSeasonEpisode = Regex(
         """^(?:season|الموسم|موسم) ?(\d{1,2}) (?:episode|ep|الحلقه|حلقه) ?(\d{1,3})$"""

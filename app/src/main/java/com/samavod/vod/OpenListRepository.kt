@@ -34,16 +34,21 @@ class OpenListRepository(private val api:OpenListApi,private val cache:CacheMana
                 ?:try{fresh(false)}catch(error:Exception){staleOrThrow(error)}
         }
         val data=root.optJSONObject("data")?:throw IllegalStateException(root.optString("message","Invalid directory response"));val array=data.optJSONArray("content")?:JSONArray()
-        val items=(0 until array.length()).mapNotNull{i->array.optJSONObject(i)?.let{f->val name=f.optString("name");FileItem(name,path.trimEnd('/')+"/"+name,f.optBoolean("is_dir"),f.optLong("size"),f.optString("modified"),f.optInt("type"),f.optJSONObject("hash_info")?.toString(),f.optString("raw_url").takeIf{it.isNotBlank()},f.optString("thumb").takeIf{it.isNotBlank()})}}.sortedWith(compareByDescending<FileItem>{it.isDirectory}.thenBy{it.name.lowercase()})
+        // The child-path prefix is built once instead of trimEnd per
+        // entry, and sorting computes each name's lowercase key once
+        // (see sortedDirectoryItems) instead of once per comparison.
+        val childPrefix=path.trimEnd('/')+"/"
+        val parsed=(0 until array.length()).mapNotNull{i->array.optJSONObject(i)?.let{f->val name=f.optString("name");FileItem(name,childPrefix+name,f.optBoolean("is_dir"),f.optLong("size"),f.optString("modified"),f.optInt("type"),f.optJSONObject("hash_info")?.toString(),f.optString("raw_url").takeIf{it.isNotBlank()},f.optString("thumb").takeIf{it.isNotBlank()})}}
+        val items=sortedDirectoryItems(parsed)
         DirectoryPage(path,items,data.optInt("total",items.size),data.optBoolean("write",false),stale)
     }
     fun accountsAndStorages():ApiResult<List<FileItem>> = result{api.listAccountsAndStorages()}
     fun details(path:String,cancellation:RequestCancellation?=null):ApiResult<FileDetails> = result{api.getFileInfo(path,cancellation)}
-    fun createFolder(path:String,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.createDirectory(path,cancellation);invalidatePath(parent(path));invalidatePath(path)}
-    fun rename(path:String,name:String,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.rename(path,name,cancellation);val parent=parent(path);invalidatePath(parent);invalidatePath(path);invalidatePath(parent.trimEnd('/')+"/"+name)}
-    fun copy(src:String,dst:String,names:List<String>,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.copy(src,dst,names,cancellation);invalidatePath(src);invalidatePath(dst);names.forEach{invalidatePath(dst.trimEnd('/')+"/"+it)}}
-    fun move(src:String,dst:String,names:List<String>,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.move(src,dst,names,cancellation);invalidatePath(src);invalidatePath(dst);names.forEach{name->invalidatePath(src.trimEnd('/')+"/"+name);invalidatePath(dst.trimEnd('/')+"/"+name)}}
-    fun delete(dir:String,names:List<String>,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.delete(dir,names,cancellation);invalidatePath(dir);names.forEach{invalidatePath(dir.trimEnd('/')+"/"+it)}}
+    fun createFolder(path:String,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.createDirectory(path,cancellation);invalidatePaths(listOf(parent(path),path))}
+    fun rename(path:String,name:String,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.rename(path,name,cancellation);val parent=parent(path);invalidatePaths(listOf(parent,path,parent.trimEnd('/')+"/"+name))}
+    fun copy(src:String,dst:String,names:List<String>,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.copy(src,dst,names,cancellation);invalidatePaths(listOf(src,dst)+names.map{dst.trimEnd('/')+"/"+it})}
+    fun move(src:String,dst:String,names:List<String>,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.move(src,dst,names,cancellation);invalidatePaths(listOf(src,dst)+names.flatMap{name->listOf(src.trimEnd('/')+"/"+name,dst.trimEnd('/')+"/"+name)})}
+    fun delete(dir:String,names:List<String>,cancellation:RequestCancellation?=null):ApiResult<Unit> = result{api.delete(dir,names,cancellation);invalidatePaths(listOf(dir)+names.map{dir.trimEnd('/')+"/"+it})}
     /**
      * A retried delete is idempotent: if OpenList reports a delete failure, refresh the parent
      * listing and accept the operation only when that exact name is already absent.
@@ -72,11 +77,47 @@ class OpenListRepository(private val api:OpenListApi,private val cache:CacheMana
         false
     }
     fun search(parent:String,query:String,page:Int=1,limit:Int=100,cancellation:RequestCancellation?=null):ApiResult<String> = result{api.search(parent,query,page,limit,cancellation=cancellation)}
-    fun invalidate(path:String){invalidatePath(path)}
-    private fun invalidatePath(path:String){val normalized=cachePath(path);cache.invalidatePrefix("$accountKey|$normalized|");if(normalized!="/")cache.invalidatePrefix("$accountKey|$normalized/")}
+    fun invalidate(path:String){invalidatePaths(listOf(path))}
+    private fun invalidatePaths(paths:List<String>){
+        cache.invalidatePrefixes(cacheInvalidationPrefixes(accountKey,paths))
+    }
     private fun parent(path:String)=path.substringBeforeLast('/').ifBlank{"/"}
     private inline fun <T> result(block:()->T):ApiResult<T> = try{ApiResult.Success(block())}catch(e:InterruptedException){ApiResult.Cancelled}catch(e:Exception){ApiResult.Failure(e.message?:"OpenList request failed",e)}
 }
+
+/**
+ * Cache-key prefixes covering [paths] for one account: each path
+ * contributes its exact listing prefix ("account|path|") and, except for
+ * the root, its descendant prefix ("account|path/") -- exactly the pair
+ * the old per-path invalidation issued, deduplicated in first-seen order
+ * so a bulk operation invalidates in one cache pass instead of two full
+ * scans per path. Paths keep the canonical identity list() caches under
+ * (RemoteInventoryPolicy.canonicalPath, blank as root) and [accountKey]
+ * is the repository's already-normalized account key, so a twin spelling
+ * of a folder invalidates the same listing it would have hit.
+ */
+internal fun cacheInvalidationPrefixes(accountKey:String,paths:List<String>):List<String>{
+    val prefixes=LinkedHashSet<String>()
+    for(path in paths){
+        val normalized=RemoteInventoryPolicy.canonicalPath(path).ifBlank{"/"}
+        prefixes.add("$accountKey|$normalized|")
+        if(normalized!="/")prefixes.add("$accountKey|$normalized/")
+    }
+    return prefixes.toList()
+}
+
+/**
+ * Directory order: folders first, then name lowercase. The key is
+ * computed once per item (decorate-sort-undecorate); the old
+ * comparator recomputed name.lowercase() in every comparison.
+ * Equal keys keep input order, exactly as the old stable sort did.
+ * The key uses the same no-locale lowercase() the comparator used,
+ * not the Locale.ROOT fold listingContainsName applies below.
+ */
+internal fun sortedDirectoryItems(items:List<FileItem>):List<FileItem> =
+    items.map{it to it.name.lowercase()}
+        .sortedWith(compareByDescending<Pair<FileItem,String>>{it.first.isDirectory}.thenBy{it.second})
+        .map{it.first}
 
 /**
  * Presence identity for delete verification (P12): the name asked for

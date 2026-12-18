@@ -257,14 +257,23 @@ object Connection {
         return minOf(expectedBytes,maxBytes,1024L*1024L).toInt().coerceAtLeast(32)
     }
 
+    /**
+     * Chunk size for a bounded read: the historical 32 KiB until the body proves
+     * large (256 KiB read), then 128 KiB like the download/upload copy paths, so
+     * a multi-megabyte listing needs a quarter of the read and deadline checks
+     * while a small response allocates exactly what it allocated before.
+     */
+    internal fun boundedReadChunkSize(totalSoFar:Long):Int=if(totalSoFar>=256L*1024L)128*1024 else 32*1024
+
     internal fun readBounded(input:java.io.InputStream,maxBytes:Long,deadlineNanos:Long,totalTimeoutMs:Long,clock:()->Long={System.nanoTime()},expectedBytes:Long=-1L):String{
-        val out=java.io.ByteArrayOutputStream(boundedReadInitialCapacity(expectedBytes,maxBytes));val buffer=ByteArray(32*1024);var total=0L
+        val out=java.io.ByteArrayOutputStream(boundedReadInitialCapacity(expectedBytes,maxBytes));var buffer=ByteArray(boundedReadChunkSize(0L));var total=0L
         while(true){
             requireBeforeDeadline(deadlineNanos,totalTimeoutMs,clock())
             val read=input.read(buffer)
             requireBeforeDeadline(deadlineNanos,totalTimeoutMs,clock())
             if(read<0)break
             total+=read;require(total<=maxBytes){"Response exceeds $maxBytes bytes"};out.write(buffer,0,read)
+            val chunkSize=boundedReadChunkSize(total);if(buffer.size<chunkSize)buffer=ByteArray(chunkSize)
         }
         return out.toString(Charsets.UTF_8.name())
     }

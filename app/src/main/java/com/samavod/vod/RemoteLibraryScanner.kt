@@ -98,12 +98,9 @@ class RemoteLibraryScanner(
         }
     }
 
-    private fun reliableModified(value:String):Boolean{
-        val text=value.trim();if(text.isBlank()||text=="0"||text=="null")return false
-        if(text.toLongOrNull()?.let{it>0}==true)return true
-        return try{Instant.parse(text);true}catch(_:Exception){try{OffsetDateTime.parse(text);true}catch(_:Exception){false}}
-    }
-    private fun reliableListing(items:List<FileItem>)=items.all{item->if(item.isDirectory)reliableModified(item.modified) else reliableModified(item.modified)||!item.hash.isNullOrBlank()}
+    // A file with a hash is reliable without parsing its modified stamp at all;
+    // both checks are pure, so testing the hash first changes nothing else.
+    private fun reliableListing(items:List<FileItem>)=items.all{item->if(item.isDirectory)reliableModifiedValue(item.modified) else !item.hash.isNullOrBlank()||reliableModifiedValue(item.modified)}
     private fun folderFingerprint(items:List<FileItem>):String=remoteFolderFingerprint(items)
 
     fun scan(root:String="/",mode:String="FULL",runId:Long,onProgress:(Int,String)->Unit):List<FileItem>{
@@ -194,6 +191,22 @@ class RemoteLibraryScanner(
         db.clearRemoteScanCheckpoint(runId)
         return found
     }
+}
+
+/**
+ * True when [value] is a trustworthy modified stamp: a positive epoch number or a
+ * parseable ISO instant/offset date-time. The common OpenList shape
+ * (yyyy-MM-ddTHH:mm:ss[.fraction](Z|±HH:mm)) is accepted via the already-merged
+ * [StrictIsoModified] fast parse instead of Instant.parse for every item of every
+ * SMART folder listing; anything it does not prove valid (null) falls through to
+ * the original parse attempts, so the result is identical for every input. This
+ * reuses the merged helper rather than duplicating its strict-shape check.
+ */
+internal fun reliableModifiedValue(value:String):Boolean{
+    val text=value.trim();if(text.isBlank()||text=="0"||text=="null")return false
+    if(text.toLongOrNull()?.let{it>0}==true)return true
+    if(StrictIsoModified.parseMillisOrNull(text)!=null)return true
+    return try{Instant.parse(text);true}catch(_:Exception){try{OffsetDateTime.parse(text);true}catch(_:Exception){false}}
 }
 
 /** Paths already indexed under [root] that a completed Path Scan no longer reports. */
