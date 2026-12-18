@@ -7,9 +7,9 @@ import org.junit.Test
 
 /**
  * Item 15 gap 44: deep edges of [CloudDuplicateCleanupPolicy] and
- * [CloudDuplicateCleanupExecutor] beyond the existing tests. Current
- * behaviour is pinned as-is; surprising behaviour is documented, not
- * fixed here.
+ * [CloudDuplicateCleanupExecutor] beyond the existing tests. The
+ * defects documented here were fixed under gap 43-44 fixes; the
+ * corrected behaviour is pinned below.
  */
 class CloudDuplicateCleanupPolicyDeepTest {
     private fun candidate(
@@ -33,7 +33,7 @@ class CloudDuplicateCleanupPolicyDeepTest {
     ) = RemoteDuplicateGroup("sig", confidence, items, folder)
 
     @Test
-    fun sameKeyCanBeDeletableAndRetainedAcrossDifferentGroups() {
+    fun retainedKeyIsNeverDeletableAcrossDifferentGroups() {
         val sharedOld = candidate("one", "/shared.mp4", "2026-01-01T00:00:00Z")
         val otherNew = candidate("two", "/other.mp4", "2026-02-01T00:00:00Z")
         val sharedNew = candidate("one", "/shared.mp4", "2026-03-01T00:00:00Z")
@@ -50,17 +50,28 @@ class CloudDuplicateCleanupPolicyDeepTest {
             ),
             requested
         )
-        // Each group protects its own survivor, so the shared key is
-        // deletable in the first group and retained in the second; the
-        // plan sets are not disjoint across groups, pinned as-is.
-        assertTrue(CloudDuplicateCleanupPolicy.key(sharedOld) in plan.deletableKeys)
+        // Each group protects its own survivor; across groups the sets
+        // are exclusive and retention wins over deletion, so the shared
+        // key (deletable in the first group, retained in the second)
+        // is retained only.
+        assertFalse(CloudDuplicateCleanupPolicy.key(sharedOld) in plan.deletableKeys)
         assertTrue(CloudDuplicateCleanupPolicy.key(sharedOld) in plan.retainedKeys)
         assertTrue(CloudDuplicateCleanupPolicy.key(thirdOld) in plan.deletableKeys)
         assertTrue(CloudDuplicateCleanupPolicy.key(otherNew) in plan.retainedKeys)
+        // Group order does not matter: retention still wins.
+        val reversed = CloudDuplicateCleanupPolicy.plan(
+            listOf(
+                group(listOf(sharedNew, thirdOld)),
+                group(listOf(sharedOld, otherNew))
+            ),
+            requested
+        )
+        assertFalse(CloudDuplicateCleanupPolicy.key(sharedOld) in reversed.deletableKeys)
+        assertTrue(CloudDuplicateCleanupPolicy.key(sharedOld) in reversed.retainedKeys)
     }
 
     @Test
-    fun folderReviewOnlyKeyCanAlsoBeDeletableFromAFileGroup() {
+    fun folderReviewOnlyKeyIsNeverDeletableFromAFileGroup() {
         val folderCopy = candidate("one", "/a", "2026-01-01T00:00:00Z", directory = true)
         val fileCopy = candidate("one", "/a", "2026-01-01T00:00:00Z")
         val survivor = candidate("two", "/b", "2026-02-01T00:00:00Z")
@@ -75,10 +86,10 @@ class CloudDuplicateCleanupPolicyDeepTest {
             ),
             requested
         )
-        // The same key is review-only as a folder and deletable as a
-        // file; the caller must not treat the sets as exclusive.
+        // The same key is review-only as a folder and would be
+        // deletable as a file; review wins over deletion.
         assertTrue(CloudDuplicateCleanupPolicy.key(folderCopy) in plan.reviewOnlyKeys)
-        assertTrue(CloudDuplicateCleanupPolicy.key(folderCopy) in plan.deletableKeys)
+        assertFalse(CloudDuplicateCleanupPolicy.key(folderCopy) in plan.deletableKeys)
         assertTrue(CloudDuplicateCleanupPolicy.key(survivor) in plan.retainedKeys)
     }
 
@@ -151,17 +162,33 @@ class CloudDuplicateCleanupPolicyDeepTest {
     }
 
     @Test
-    fun mixedEpochSecondsAndIsoTimestampsCompareAsRawMillis() {
-        // 2026-01-01 as epoch seconds; the numeric value is read as
-        // raw millis (January 1970), so this copy is auto-selected as
-        // older than a 2025 ISO copy even though it is really newer.
-        // Pinned as-is.
+    fun mixedEpochSecondsAndIsoTimestampsNormaliseToMillis() {
+        // 2026-01-01 as epoch seconds is normalised to millis before
+        // comparison, so the genuinely older 2025 ISO copy is the one
+        // auto-selected.
         val epochSeconds = candidate("one", "/a.mp4", "1767225600")
         val isoOlder = candidate("two", "/b.mp4", "2025-01-01T00:00:00Z")
         assertEquals(
-            setOf(CloudDuplicateCleanupPolicy.key(epochSeconds)),
+            setOf(CloudDuplicateCleanupPolicy.key(isoOlder)),
             CloudDuplicateCleanupPolicy.olderKeys(listOf(group(listOf(epochSeconds, isoOlder))))
         )
+        // Epoch seconds for the same instant as an ISO value ties.
+        val isoSame = candidate("five", "/e.mp4", "2026-01-01T00:00:00Z")
+        assertTrue(
+            CloudDuplicateCleanupPolicy.olderKeys(listOf(group(listOf(epochSeconds, isoSame))))
+                .isEmpty()
+        )
+        // Survivor selection uses the same normalisation: the
+        // epoch-seconds copy is the newest and is retained.
+        val plan = CloudDuplicateCleanupPolicy.plan(
+            listOf(group(listOf(epochSeconds, isoOlder))),
+            setOf(
+                CloudDuplicateCleanupPolicy.key(epochSeconds),
+                CloudDuplicateCleanupPolicy.key(isoOlder)
+            )
+        )
+        assertEquals(setOf(CloudDuplicateCleanupPolicy.key(epochSeconds)), plan.retainedKeys)
+        assertEquals(setOf(CloudDuplicateCleanupPolicy.key(isoOlder)), plan.deletableKeys)
         // Epoch millis for the same instant as an ISO value ties.
         val epochMillis = candidate("three", "/c.mp4", "1767225600000")
         val isoSame = candidate("four", "/d.mp4", "2026-01-01T00:00:00Z")
@@ -219,19 +246,20 @@ class CloudDuplicateCleanupPolicyDeepTest {
     }
 
     @Test
-    fun snapshotPlaceholderHashAcceptsAnyCurrentHash() {
+    fun snapshotPlaceholderHashAcceptsNoCurrentHash() {
         val realHash = "a".repeat(64)
-        for (placeholder in listOf<String?>(null, "", "null", "NULL", "{}", "{ }")) {
+        for (placeholder in listOf<String?>(null, "", "null", "NULL", " Null ", "{}", "{ }")) {
             val original = candidate("one", "/movie.mp4", "2026-01-01T00:00:00Z", hash = placeholder)
-            // No usable expected digest means the hash check passes for
-            // any current value, pinned as-is.
-            assertTrue(
+            // A placeholder expected digest is not identity evidence:
+            // it accepts neither a real current hash nor another
+            // placeholder.
+            assertFalse(
                 "placeholder=$placeholder",
                 CloudDuplicateCleanupPolicy.matchesSnapshot(
                     original, original.file.copy(hash = realHash)
                 )
             )
-            assertTrue(
+            assertFalse(
                 CloudDuplicateCleanupPolicy.matchesSnapshot(
                     original, original.file.copy(hash = null)
                 )
@@ -246,13 +274,13 @@ class CloudDuplicateCleanupPolicyDeepTest {
 
     @Test
     fun snapshotDirectorySizeRootAndUnknownModifiedEdges() {
-        val folder = candidate("one", "/Movies", "2026-01-01T00:00:00Z", directory = true, size = 100)
+        val folder = candidate("one", "/Movies", "2026-01-01T00:00:00Z", directory = true, size = 100, hash = "a".repeat(64))
         // Directory size is not part of the snapshot identity.
         assertTrue(
             CloudDuplicateCleanupPolicy.matchesSnapshot(folder, folder.file.copy(size = 999999))
         )
         // The root path canonicalises to "/" and matches itself.
-        val root = candidate("one", "/", "2026-01-01T00:00:00Z", directory = true)
+        val root = candidate("one", "/", "2026-01-01T00:00:00Z", directory = true, hash = "a".repeat(64))
         assertTrue(
             CloudDuplicateCleanupPolicy.matchesSnapshot(root, root.file.copy(path = "//"))
         )
@@ -262,13 +290,13 @@ class CloudDuplicateCleanupPolicyDeepTest {
         val named = candidate("one", "/a.mp4", "2026-01-01T00:00:00Z")
         assertFalse(CloudDuplicateCleanupPolicy.matchesSnapshot(named, named.file.copy(path = " ")))
         // ".." segments are preserved, never resolved to another folder.
-        val dotdot = candidate("one", "/Movies/../a.mp4", "2026-01-01T00:00:00Z")
+        val dotdot = candidate("one", "/Movies/../a.mp4", "2026-01-01T00:00:00Z", hash = "a".repeat(64))
         assertTrue(CloudDuplicateCleanupPolicy.matchesSnapshot(dotdot, dotdot.file))
         assertFalse(
             CloudDuplicateCleanupPolicy.matchesSnapshot(dotdot, dotdot.file.copy(path = "/a.mp4"))
         )
         // Identical unknown modified strings match; different ones do not.
-        val unknown = candidate("one", "/a.mp4", "not-a-date")
+        val unknown = candidate("one", "/a.mp4", "not-a-date", hash = "a".repeat(64))
         assertTrue(CloudDuplicateCleanupPolicy.matchesSnapshot(unknown, unknown.file))
         assertFalse(
             CloudDuplicateCleanupPolicy.matchesSnapshot(
@@ -313,63 +341,68 @@ class CloudDuplicateCleanupPolicyDeepTest {
     }
 
     @Test
-    fun executorErrorAndCallbackFailuresStopTheBatch() {
-        // An Error (not Exception) from attempt propagates untouched.
+    fun executorErrorAndCallbackFailuresDoNotStopTheBatch() {
+        // An Error (not Exception) from attempt is reported for that
+        // candidate only; later candidates still run.
         val attempted = mutableListOf<String>()
+        val failures = mutableListOf<String>()
         val progress = mutableListOf<Int>()
-        var error: Throwable? = null
+        CloudDuplicateCleanupExecutor.execute(
+            candidates = listOf("first", "boom", "third"),
+            attempt = { candidate ->
+                attempted += candidate
+                if (candidate == "boom") throw AssertionError("fatal")
+                null
+            },
+            onFailure = { candidate, message -> failures += "$candidate:$message" },
+            onProgress = { progress += it }
+        )
+        assertEquals(listOf("first", "boom", "third"), attempted)
+        assertEquals(listOf("boom:fatal"), failures)
+        assertEquals(listOf(1, 2, 3), progress)
+
+        // A throwing onFailure does not stop progress or later
+        // candidates.
+        val attempted2 = mutableListOf<String>()
+        val progress2 = mutableListOf<Int>()
+        CloudDuplicateCleanupExecutor.execute(
+            candidates = listOf("bad", "later"),
+            attempt = { candidate -> attempted2 += candidate; "nope" },
+            onFailure = { _, _ -> throw IllegalStateException("reporter down") },
+            onProgress = { progress2 += it }
+        )
+        assertEquals(listOf("bad", "later"), attempted2)
+        assertEquals(listOf(1, 2), progress2)
+
+        // A throwing onProgress likewise does not stop the batch.
+        val attempted3 = mutableListOf<String>()
+        CloudDuplicateCleanupExecutor.execute(
+            candidates = listOf("first", "second"),
+            attempt = { candidate -> attempted3 += candidate; null },
+            onFailure = { _, _ -> },
+            onProgress = { throw AssertionError("progress down") }
+        )
+        assertEquals(listOf("first", "second"), attempted3)
+
+        // Cancellation still stops the batch immediately.
+        val attempted4 = mutableListOf<String>()
+        var cancelled: Throwable? = null
         try {
             CloudDuplicateCleanupExecutor.execute(
-                candidates = listOf("first", "boom", "third"),
+                candidates = listOf("first", "stop", "third"),
                 attempt = { candidate ->
-                    attempted += candidate
-                    if (candidate == "boom") throw AssertionError("fatal")
+                    attempted4 += candidate
+                    if (candidate == "stop") throw InterruptedException("cancelled")
                     null
                 },
                 onFailure = { _, _ -> },
-                onProgress = { progress += it }
+                onProgress = { }
             )
-        } catch (caught: AssertionError) {
-            error = caught
+        } catch (caught: InterruptedException) {
+            cancelled = caught
         }
-        assertEquals("fatal", error?.message)
-        assertEquals(listOf("first", "boom"), attempted)
-        assertEquals(listOf(1), progress)
-
-        // A throwing onFailure stops the batch before progress for that
-        // candidate and before later candidates.
-        val attempted2 = mutableListOf<String>()
-        val progress2 = mutableListOf<Int>()
-        var failureError: Throwable? = null
-        try {
-            CloudDuplicateCleanupExecutor.execute(
-                candidates = listOf("bad", "later"),
-                attempt = { candidate -> attempted2 += candidate; "nope" },
-                onFailure = { _, _ -> throw IllegalStateException("reporter down") },
-                onProgress = { progress2 += it }
-            )
-        } catch (caught: IllegalStateException) {
-            failureError = caught
-        }
-        assertEquals("reporter down", failureError?.message)
-        assertEquals(listOf("bad"), attempted2)
-        assertTrue(progress2.isEmpty())
-
-        // A throwing onProgress also stops the batch.
-        val attempted3 = mutableListOf<String>()
-        var progressError: Throwable? = null
-        try {
-            CloudDuplicateCleanupExecutor.execute(
-                candidates = listOf("first", "second"),
-                attempt = { candidate -> attempted3 += candidate; null },
-                onFailure = { _, _ -> },
-                onProgress = { throw IllegalStateException("progress down") }
-            )
-        } catch (caught: IllegalStateException) {
-            progressError = caught
-        }
-        assertEquals("progress down", progressError?.message)
-        assertEquals(listOf("first"), attempted3)
+        assertEquals("cancelled", cancelled?.message)
+        assertEquals(listOf("first", "stop"), attempted4)
     }
 
     @Test
@@ -388,7 +421,7 @@ class CloudDuplicateCleanupPolicyDeepTest {
             onFailure = { candidate, message -> failures += "$candidate:[$message]" },
             onProgress = { progress += it }
         )
-        assertEquals(listOf("empty:[]", "messageless:[Delete failed]"), failures)
+        assertEquals(listOf("empty:[Delete failed]", "messageless:[Delete failed]"), failures)
         assertEquals(listOf(1, 2, 3), progress)
         // An empty candidate list does nothing at all.
         CloudDuplicateCleanupExecutor.execute(
