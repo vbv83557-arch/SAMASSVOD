@@ -264,8 +264,15 @@ object AppLog {
     // readable for diagnosis.
     private val walletAddresses=Regex("(?i)\\b(wallet[_-]?address|btc[_-]?address|bitcoin[_-]?address|eth[_-]?address|ethereum[_-]?address|crypto[_-]?address)(\"?\\s*[:=]\\s*)(?:\"[^\"]*\"|'[^']*'|[^\\s,;}&]+)")
     private val bareWalletAddresses=Regex("(?i)(?<![0-9a-z])(?:0x[0-9a-f]{40}(?![0-9a-f])|bc1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{11,71}(?![0-9a-z]))")
-    fun init(c:Context){db=ScanDatabase(c.applicationContext)}
-    fun info(action:String,detail:String){try{db?.operation(redact(action),redact(detail))}catch(_:Exception){}}
+    private var appContext:Context?=null
+    fun init(c:Context){appContext=c.applicationContext;db=ScanDatabase(c.applicationContext)}
+    fun info(action:String,detail:String){
+        // Item 138 consumer: diagnostic-logging off stops recording new
+        // events at the single write point, not only at backup export.
+        val ctx=appContext
+        if(ctx!=null&&!SettingsRepository(ctx).read().diagnosticLoggingEnabled)return
+        try{db?.operation(redact(action),redact(detail))}catch(_:Exception){}
+    }
     fun error(action:String,e:Throwable){info("ERROR:$action",e.message?:e.javaClass.simpleName)}
     fun redact(value:String):String{
         // Fast path (redact-fastpath, re-derived for the current main
