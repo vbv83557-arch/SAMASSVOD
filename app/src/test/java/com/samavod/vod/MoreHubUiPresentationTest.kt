@@ -110,8 +110,10 @@ class MoreHubUiPresentationTest {
     @Test
     fun blankIdsTitlesOrDescriptionsAreRejected() {
         val invalid = feature(" ")
-        val blankTitle = invalid.copy(id = "blank-title", titleEnglish = " ")
-        val blankDescription = invalid.copy(id = "blank-description", descriptionEnglish = " ")
+        val blankTitle = invalid.copy(id = "blank-title", titleEnglish = " ", titleArabic = " ")
+        val blankDescription = invalid.copy(
+            id = "blank-description", descriptionEnglish = " ", descriptionArabic = " "
+        )
         val model = MoreHubUiPresentation.present(listOf(invalid, blankTitle, blankDescription),
             MoreHubLanguage.ENGLISH)
         assertTrue(model.groups.isEmpty())

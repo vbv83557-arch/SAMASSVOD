@@ -7,18 +7,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Deep characterization of [MoreHubUiPresentation] (item 15, gap 59).
- *
- * Pins current behaviour exactly, including quirks documented for the
- * follow-up fix task rather than fixed here:
- *  - duplicate detection uses the raw id: case- or padding-different ids
- *    are distinct, and a padded id is kept untrimmed on the card;
- *  - there is no cross-language fallback: a feature whose Arabic title,
- *    description or unavailable-reason is blank disappears in Arabic
- *    even when the English text is complete (and vice versa);
- *  - the accessible description joins parts with ". " verbatim, so a
- *    title already ending in a period yields a double period and
- *    embedded newlines survive untouched.
+ * Deep characterization of [MoreHubUiPresentation] (item 15, gap 59),
+ * updated for the gap-59 fix task:
+ *  - duplicate detection trims ids and ignores case, and the card id is
+ *    the trimmed id;
+ *  - title, description and unavailable-reason fall back to the other
+ *    language when the current-language text is blank;
+ *  - the accessible description never doubles a period a part already
+ *    ends with and folds embedded line breaks to a single space.
  */
 class MoreHubUiPresentationDeepTest {
 
@@ -43,20 +39,23 @@ class MoreHubUiPresentationDeepTest {
         model.groups.flatMap { group -> group.features.map { it.id } }
 
     @Test
-    fun duplicateDetectionIsRawCaseAndPaddingSensitive() {
+    fun duplicateDetectionTrimsAndIgnoresCase() {
         val model = MoreHubUiPresentation.present(
-            listOf(feature("tool"), feature("Tool"), feature(" tool"), feature("tool ")),
+            listOf(
+                feature("tool"), feature("Tool"), feature(" tool"), feature("tool "),
+                feature("kept")
+            ),
             MoreHubLanguage.ENGLISH
         )
-        assertEquals(listOf("tool", "Tool", " tool", "tool "), ids(model))
+        assertEquals(listOf("kept"), ids(model))
     }
 
     @Test
-    fun paddedIdIsKeptUntrimmedOnTheCard() {
+    fun paddedIdIsTrimmedOnTheCardKeepingItsCase() {
         val model = MoreHubUiPresentation.present(
-            listOf(feature("  padded-id  ")), MoreHubLanguage.ENGLISH
+            listOf(feature("  Padded-Id  ")), MoreHubLanguage.ENGLISH
         )
-        assertEquals("  padded-id  ", model.groups.single().features.single().id)
+        assertEquals("Padded-Id", model.groups.single().features.single().id)
     }
 
     @Test
@@ -105,7 +104,7 @@ class MoreHubUiPresentationDeepTest {
     }
 
     @Test
-    fun unavailableReasonHasNoCrossLanguageFallback() {
+    fun unavailableReasonFallsBackAcrossLanguages() {
         val englishOnly = feature(
             "english-reason",
             availability = MoreHubAvailability.UNAVAILABLE,
@@ -118,31 +117,60 @@ class MoreHubUiPresentationDeepTest {
             reasonEnglish = "  ",
             reasonArabic = "يحتاج إعدادًا"
         )
-        assertEquals(
-            listOf("english-reason"),
-            ids(MoreHubUiPresentation.present(listOf(englishOnly, arabicOnly), MoreHubLanguage.ENGLISH))
+        val english = MoreHubUiPresentation.present(
+            listOf(englishOnly, arabicOnly), MoreHubLanguage.ENGLISH
         )
+        assertEquals(listOf("english-reason", "arabic-reason"), ids(english))
         assertEquals(
-            listOf("arabic-reason"),
-            ids(MoreHubUiPresentation.present(listOf(englishOnly, arabicOnly), MoreHubLanguage.ARABIC))
+            listOf("Needs setup", "يحتاج إعدادًا"),
+            english.groups.single().features.map { it.unavailableReason }
+        )
+        val arabic = MoreHubUiPresentation.present(
+            listOf(englishOnly, arabicOnly), MoreHubLanguage.ARABIC
+        )
+        assertEquals(listOf("english-reason", "arabic-reason"), ids(arabic))
+        assertEquals(
+            listOf("Needs setup", "يحتاج إعدادًا"),
+            arabic.groups.single().features.map { it.unavailableReason }
         )
     }
 
     @Test
-    fun blankLocalizedTitleOrDescriptionRejectsWithoutFallback() {
+    fun blankLocalizedTitleOrDescriptionFallsBackAcrossLanguages() {
         val arabicTitleBlank = feature("a", titleArabic = "   ")
         val arabicDescriptionBlank = feature("b", descriptionArabic = "")
         val englishTitleBlank = feature("c", titleEnglish = "\t\n")
         val complete = feature("d")
         val all = listOf(arabicTitleBlank, arabicDescriptionBlank, englishTitleBlank, complete)
+        val english = MoreHubUiPresentation.present(all, MoreHubLanguage.ENGLISH)
+        assertEquals(listOf("a", "b", "c", "d"), ids(english))
         assertEquals(
-            listOf("a", "b", "d"),
-            ids(MoreHubUiPresentation.present(all, MoreHubLanguage.ENGLISH))
+            "العنوان c",
+            english.groups.single().features.single { it.id == "c" }.title
+        )
+        val arabic = MoreHubUiPresentation.present(all, MoreHubLanguage.ARABIC)
+        assertEquals(listOf("a", "b", "c", "d"), ids(arabic))
+        assertEquals(
+            "Title a",
+            arabic.groups.single().features.single { it.id == "a" }.title
         )
         assertEquals(
-            listOf("c", "d"),
-            ids(MoreHubUiPresentation.present(all, MoreHubLanguage.ARABIC))
+            "Description b",
+            arabic.groups.single().features.single { it.id == "b" }.description
         )
+    }
+
+    @Test
+    fun titleOrDescriptionBlankInBothLanguagesStillRejects() {
+        val model = MoreHubUiPresentation.present(
+            listOf(
+                feature("no-title", titleEnglish = " ", titleArabic = ""),
+                feature("no-description", descriptionEnglish = "", descriptionArabic = "  "),
+                feature("kept")
+            ),
+            MoreHubLanguage.ARABIC
+        )
+        assertEquals(listOf("kept"), ids(model))
     }
 
     @Test
@@ -166,7 +194,7 @@ class MoreHubUiPresentationDeepTest {
     }
 
     @Test
-    fun contentDescriptionJoinsVerbatimWithPeriodSpace() {
+    fun contentDescriptionNeverDoublesPeriodAndFoldsLineBreaks() {
         val model = MoreHubUiPresentation.present(
             listOf(
                 feature(
@@ -180,7 +208,7 @@ class MoreHubUiPresentationDeepTest {
             MoreHubLanguage.ENGLISH
         )
         assertEquals(
-            "Ends here.. First\nSecond. Unavailable. Because.",
+            "Ends here. First Second. Unavailable. Because.",
             model.groups.single().features.single().contentDescription
         )
     }
@@ -276,8 +304,12 @@ class MoreHubUiPresentationDeepTest {
             ),
             MoreHubLanguage.ENGLISH
         )
-        assertEquals(listOf("kept"), ids(model))
-        assertEquals("Kept", model.groups.single().features.single().title)
+        // The NBSP-only English title falls back to the Arabic title; the
+        // NBSP-only reason has no Arabic fallback, so that card is dropped.
+        assertEquals(listOf("nbsp-title", "kept"), ids(model))
+        val cards = model.groups.single().features
+        assertEquals("العنوان nbsp-title", cards[0].title)
+        assertEquals("Kept", cards[1].title)
     }
 
     @Test
@@ -296,5 +328,23 @@ class MoreHubUiPresentationDeepTest {
         assertNull(cards[0].onAction)
         assertTrue(cards[1].isEnabled)
         assertTrue(cards[1].onAction === callback)
+    }
+
+    @Test
+    fun contentDescriptionFoldsCrLfRunsAndPeriodEndedDescription() {
+        val model = MoreHubUiPresentation.present(
+            listOf(
+                feature(
+                    "fold",
+                    titleEnglish = "Title",
+                    descriptionEnglish = "First line.\r\n\r\n  Second line"
+                )
+            ),
+            MoreHubLanguage.ENGLISH
+        )
+        assertEquals(
+            "Title. First line. Second line. Available",
+            model.groups.single().features.single().contentDescription
+        )
     }
 }
