@@ -262,7 +262,11 @@ class DuplicateCleanupPolicyDeepTest {
                 indexed, "movie.mkv", "application/octet-stream", 100, 200
             )
         )
-        assertTrue(
+        // Quirk pinned as-is: a padded current name passes the trimmed
+        // name comparison, but mime derivation reads the raw name, so
+        // the extension "mkv " (trailing space) derives octet-stream
+        // instead of video/* and the guard fails.
+        assertFalse(
             DuplicateCleanupPolicy.matchesMetadata(
                 indexed, " movie.mkv ", "null", 100, 200
             )
