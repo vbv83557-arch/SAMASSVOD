@@ -173,9 +173,9 @@ class CloudDuplicateCleanupPolicyDeepTest {
             CloudDuplicateCleanupPolicy.olderKeys(listOf(group(listOf(epochSeconds, isoOlder))))
         )
         // Epoch seconds for the same instant as an ISO value ties.
-        val isoSame = candidate("five", "/e.mp4", "2026-01-01T00:00:00Z")
+        val isoSameInstant = candidate("five", "/e.mp4", "2026-01-01T00:00:00Z")
         assertTrue(
-            CloudDuplicateCleanupPolicy.olderKeys(listOf(group(listOf(epochSeconds, isoSame))))
+            CloudDuplicateCleanupPolicy.olderKeys(listOf(group(listOf(epochSeconds, isoSameInstant))))
                 .isEmpty()
         )
         // Survivor selection uses the same normalisation: the
