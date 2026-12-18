@@ -9,8 +9,9 @@ import org.junit.Test
 /**
  * Item 15 gap 49: deep edges of [ManualTransferRenamePolicy] beyond the
  * happy-path accept/reject coverage in [ManualTransferRenamePolicyTest].
- * Current behaviour is pinned as-is, including the quirks documented
- * inline; nothing here fixes them.
+ * The padded-taken, unreserved-suggestion and 255-byte suggestion quirks
+ * first pinned here are fixed; the tests below pin the corrected
+ * behaviour, and the remaining quirks are documented inline as-is.
  */
 class ManualTransferRenamePolicyDeepTest {
 
@@ -53,11 +54,10 @@ class ManualTransferRenamePolicyDeepTest {
     }
 
     @Test
-    fun paddedDestinationOrAllowedNamesDoNotBlock() {
-        // Quirk: taken names are lowercased but never trimmed, unlike the
-        // preflight name identity. A destination listed padded therefore
-        // does not block the trimmed spelling, and neither does a padded
-        // allowed name.
+    fun paddedDestinationOrAllowedNamesBlock() {
+        // Taken names are trimmed before lowercasing, like the preflight
+        // name identity: a destination or allowed name listed padded
+        // blocks its trimmed spelling exactly as the unpadded one does.
         val plan = ManualTransferRenamePolicy.plan(
             listOf(
                 request("a.mkv", "movie.mkv"),
@@ -66,9 +66,15 @@ class ManualTransferRenamePolicyDeepTest {
             destinationNames = setOf(" movie.mkv "),
             allowedNames = setOf(" allowed.mkv ")
         )
-        assertEquals("movie.mkv", plan.entries[0].acceptedName)
-        assertEquals("allowed.mkv", plan.entries[1].acceptedName)
-        assertTrue(plan.allAccepted)
+        assertEquals(
+            ManualRenameRejection.NAME_ALREADY_EXISTS,
+            plan.entries[0].rejection
+        )
+        assertEquals(
+            ManualRenameRejection.NAME_ALREADY_EXISTS,
+            plan.entries[1].rejection
+        )
+        assertFalse(plan.allAccepted)
     }
 
     @Test
@@ -221,10 +227,10 @@ class ManualTransferRenamePolicyDeepTest {
     }
 
     @Test
-    fun suggestionsAreNotReservedAndMayRepeat() {
-        // Quirk: a suggestion reserves nothing. Two rejected entries for
-        // the same original suggest the identical fallback, and a later
-        // manual proposal may still claim that very name.
+    fun suggestionsAreReservedAndNeverRepeat() {
+        // A suggestion is reserved the moment it is minted: two rejected
+        // entries for the same original offer different fallbacks, and a
+        // later manual proposal cannot claim an offered name.
         val plan = ManualTransferRenamePolicy.plan(
             listOf(
                 request("a.mkv", ""),
@@ -234,9 +240,43 @@ class ManualTransferRenamePolicyDeepTest {
             destinationNames = setOf("a.mkv", "b.mkv")
         )
         assertEquals("a (1).mkv", plan.entries[0].suggestedName)
-        assertEquals("a (1).mkv", plan.entries[1].suggestedName)
-        assertEquals("a (1).mkv", plan.entries[2].acceptedName)
-        assertEquals(2, plan.rejected.size)
+        assertEquals("a (2).mkv", plan.entries[1].suggestedName)
+        assertEquals(
+            ManualRenameRejection.NAME_ALREADY_EXISTS,
+            plan.entries[2].rejection
+        )
+        assertEquals("b (1).mkv", plan.entries[2].suggestedName)
+        assertEquals(3, plan.rejected.size)
+    }
+
+    @Test
+    fun takenNameAtSegmentLimitStillSuggestsWithinLimit() {
+        // A taken original at the 255-byte limit used to spin forever:
+        // every " (n)" candidate was over the limit and unsafe. The base
+        // is now truncated so suffix + extension fit exactly, multi-byte
+        // characters are never split, and an extension that alone leaves
+        // no room yields no suggestion instead of hanging.
+        val atLimit = "a".repeat(251) + ".mkv"          // 255 bytes
+        val arabic = "م".repeat(125) + ".mkv"           // 254 bytes
+        val hugeExt = "a." + "b".repeat(253)            // 255 bytes
+        val plan = ManualTransferRenamePolicy.plan(
+            listOf(
+                request(atLimit, ""),
+                request(arabic, ""),
+                request(hugeExt, "")
+            ),
+            destinationNames = setOf(atLimit, arabic, hugeExt)
+        )
+        assertEquals("a".repeat(247) + " (1).mkv", plan.entries[0].suggestedName)
+        assertEquals(
+            255,
+            plan.entries[0].suggestedName!!.toByteArray(Charsets.UTF_8).size
+        )
+        assertEquals("م".repeat(123) + " (1).mkv", plan.entries[1].suggestedName)
+        assertTrue(
+            plan.entries[1].suggestedName!!.toByteArray(Charsets.UTF_8).size <= 255
+        )
+        assertNull(plan.entries[2].suggestedName)
     }
 
     @Test
