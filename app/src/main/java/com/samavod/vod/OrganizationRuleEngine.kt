@@ -154,7 +154,14 @@ object OrganizationRuleEngine {
     )
 
     private fun matchesPrepared(prepared: PreparedRule, item: FileItem): Boolean {
-        if (!prepared.valid || item.isDirectory || !isSafeAbsolutePath(item.path)) return false
+        // A candidate in a padded folder ("/ Movies/a.mkv") is a
+        // look-alike of "/Movies", not that folder: padding is
+        // rejected in candidate paths exactly as in the rule's own
+        // paths, so it matches nothing, not even an extension-only
+        // rule. Spaces inside a name ("/My Movies") stay valid.
+        if (!prepared.valid || item.isDirectory || !isSafeAbsolutePath(item.path) ||
+            hasPaddedSegment(item.path)
+        ) return false
         // A file already in the exact target folder must not match again
         // (copy/move onto itself); subfolders of the target still match.
         if (normalizePath(item.path.substringBeforeLast('/', "/")) == prepared.targetRoot) return false
