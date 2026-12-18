@@ -37,8 +37,12 @@ internal object DuplicateCleanupPolicy {
      * ("Video/MP4; codecs=...") or the same digest prefixed/upper-case
      * ("SHA256:<hex>") is the same document, not a changed one that
      * silently blocks a confirmed cleanup forever. Anything genuinely
-     * different -- another trimmed name, canonical mime, size, instant
-     * or digest -- still fails the guard, and a blank/"null" indexed
+     * Mime derivation also reads the trimmed name, so a padded current
+     * name (" movie.mkv ") derives the same mime as the indexed one
+     * instead of failing the guard on a "mkv " extension. Anything
+     * genuinely different -- another trimmed name, canonical mime,
+     * size, instant or digest -- still fails the guard, and a
+     * blank/"null" indexed
      * hash never matches.
      */
     fun matchesMetadata(
@@ -49,8 +53,8 @@ internal object DuplicateCleanupPolicy {
         modified: Long
     ): Boolean =
         name.trim() == item.name.trim() &&
-            LocalMediaPolicy.canonicalMime(mime, name) ==
-                LocalMediaPolicy.canonicalMime(item.mime, item.name) &&
+            LocalMediaPolicy.canonicalMime(mime, name.trim()) ==
+                LocalMediaPolicy.canonicalMime(item.mime, item.name.trim()) &&
             size == item.size &&
             modified == item.modified
 
@@ -66,7 +70,7 @@ internal object DuplicateCleanupPolicy {
      *
      * One pass per group: de-duplication by URI (first occurrence wins, as
      * distinctBy did), the selected/unselected split, and the survivor
-     * (newest modified, then largest URI) are all tracked together instead
+     * (newest modified, then largest trimmed URI key) are all tracked together instead
      * of materializing distinct/flattened/filtered copies of every group.
      * Insertion order into deletable/retained is unchanged.
      */
@@ -93,7 +97,7 @@ internal object DuplicateCleanupPolicy {
                 }
                 val current = survivor
                 if (current == null || item.modified > current.modified ||
-                    (item.modified == current.modified && item.uri > current.uri)
+                    (item.modified == current.modified && uriKey(item.uri) > uriKey(current.uri))
                 ) {
                     survivor = item
                 }
@@ -114,6 +118,16 @@ internal object DuplicateCleanupPolicy {
                 }
             }
         }
+
+        // Overlapping groups are decided one by one above, so a URI kept
+        // as one group's survivor (or unselected copy) could also be
+        // marked deletable by another group. Retained always wins --
+        // the same rule protectedUris/safeSelection apply -- so no URI
+        // is ever both retained and deletable. Removal keeps the
+        // insertion order of everything that stays deletable, and
+        // non-overlapping groups are unaffected.
+        val retainedKeys = retained.mapTo(linkedSetOf()) { uriKey(it) }
+        deletable.removeAll { uriKey(it) in retainedKeys }
 
         val stale = requestedUris.filterTo(linkedSetOf()) { uriKey(it) !in members }
         return LocalDuplicateCleanupPlan(deletable, retained, stale)
@@ -138,7 +152,7 @@ internal object DuplicateCleanupPolicy {
                 }
                 val current = survivor
                 if (current == null || item.modified > current.modified ||
-                    (item.modified == current.modified && item.uri > current.uri)
+                    (item.modified == current.modified && uriKey(item.uri) > uriKey(current.uri))
                 ) {
                     survivor = item
                 }

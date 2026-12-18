@@ -91,24 +91,24 @@ class DuplicateCleanupPolicyDeepTest {
     }
 
     @Test
-    fun paddedSurvivorSpellingLosesTieBreakToCleanSmallerKey() {
-        // Quirk pinned as-is: the tie-break compares the raw stored
-        // URI, and a leading space sorts before 'c', so the padded
-        // " content://z " loses to clean "content://a" even though
-        // its trimmed key is larger. The retained spelling is the
-        // stored one, so deletion targets stay exact.
+    fun paddedSurvivorSpellingWinsTieBreakByTrimmedKey() {
+        // The tie-break compares the trimmed URI key, so the padded
+        // " content://z " (key content://z) beats clean "content://a"
+        // instead of losing on its leading space. The retained
+        // spelling is still the stored one, so deletion targets
+        // stay exact.
         val group = listOf(
             item("z.mp4", " content://z ", 100),
             item("a.mp4", "content://a", 100)
         )
         val requested = setOf("content://z", "content://a")
         assertEquals(
-            setOf("content://a"),
+            setOf(" content://z "),
             DuplicateCleanupPolicy.protectedUris(listOf(group), requested)
         )
         val plan = DuplicateCleanupPolicy.plan(listOf(group), requested)
-        assertEquals(setOf("content://a"), plan.retainedUris)
-        assertEquals(setOf(" content://z "), plan.deletableUris)
+        assertEquals(setOf(" content://z "), plan.retainedUris)
+        assertEquals(setOf("content://a"), plan.deletableUris)
         assertEquals(emptySet<String>(), plan.staleUris)
     }
 
@@ -129,12 +129,11 @@ class DuplicateCleanupPolicyDeepTest {
     }
 
     @Test
-    fun overlappingGroupsCanRetainAndDeleteTheSameUriInPlan() {
-        // Quirk pinned as-is, documented for review: plan() decides
-        // per group with no cross-group reconciliation, so a URI that
-        // is the survivor of one group and a non-survivor of another
-        // lands in BOTH retained and deletable. Callers feeding
-        // overlapping groups must reconcile before deleting.
+    fun overlappingGroupsRetainedWinsOverDeletableInPlan() {
+        // plan() decides per group, then reconciles: a URI that is
+        // the survivor of one group and a non-survivor of another is
+        // retained only, never also deletable -- retained wins, the
+        // same rule protectedUris/safeSelection apply.
         val first = listOf(
             item("a.mp4", "content://a", 100),
             item("b.mp4", "content://b", 300)
@@ -146,10 +145,10 @@ class DuplicateCleanupPolicyDeepTest {
         val requested = setOf("content://a", "content://b", "content://c")
         val plan = DuplicateCleanupPolicy.plan(listOf(first, second), requested)
         assertEquals(setOf("content://b", "content://c"), plan.retainedUris)
-        assertEquals(setOf("content://a", "content://b"), plan.deletableUris)
+        assertEquals(setOf("content://a"), plan.deletableUris)
         assertTrue("content://b" in plan.retainedUris)
-        assertTrue("content://b" in plan.deletableUris)
-        // protectedUris/safeSelection disagree with plan() here: both
+        assertFalse("content://b" in plan.deletableUris)
+        // plan() now agrees with protectedUris/safeSelection: both
         // group survivors are protected, so only "a" is safe to delete.
         assertEquals(
             setOf("content://b", "content://c"),
@@ -159,6 +158,19 @@ class DuplicateCleanupPolicyDeepTest {
             setOf("content://a"),
             DuplicateCleanupPolicy.safeSelection(listOf(first, second), requested)
         )
+        // Reconciliation is by trimmed key, so a padded retained
+        // spelling also protects the clean deletable spelling.
+        val paddedFirst = listOf(
+            item("a.mp4", "content://a", 100),
+            item("b.mp4", " content://b ", 300)
+        )
+        val paddedPlan = DuplicateCleanupPolicy.plan(
+            listOf(paddedFirst, second), requested
+        )
+        assertEquals(
+            setOf(" content://b ", "content://c"), paddedPlan.retainedUris
+        )
+        assertEquals(setOf("content://a"), paddedPlan.deletableUris)
     }
 
     @Test
@@ -262,13 +274,19 @@ class DuplicateCleanupPolicyDeepTest {
                 indexed, "movie.mkv", "application/octet-stream", 100, 200
             )
         )
-        // Quirk pinned as-is: a padded current name passes the trimmed
-        // name comparison, but mime derivation reads the raw name, so
-        // the extension "mkv " (trailing space) derives octet-stream
-        // instead of video/* and the guard fails.
-        assertFalse(
+        // A padded current name passes the trimmed name comparison
+        // and mime derivation reads the trimmed name too, so the
+        // extension is "mkv", not "mkv ", and the guard passes.
+        assertTrue(
             DuplicateCleanupPolicy.matchesMetadata(
                 indexed, " movie.mkv ", "null", 100, 200
+            )
+        )
+        // The same holds when the indexed name is the padded one.
+        assertTrue(
+            DuplicateCleanupPolicy.matchesMetadata(
+                item(" movie.mkv ", "content://movie", 200, mime = ""),
+                "movie.mkv", "null", 100, 200
             )
         )
         // Name comparison is trimmed but case-sensitive.

@@ -98,15 +98,21 @@ internal object AutomationRuleManagement {
      * must not act, and two enabled copies would double-run the same
      * conditions, before the user reviews and enables it), with no run
      * history of its own, and id 0 so saving inserts a new row instead
-     * of overwriting the original. Conditions, target, account and
-     * priority carry over unchanged, so it lands next to the original
-     * in the visible order. The name is made unique against [rules]
+     * of overwriting the original. Conditions, target and account carry
+     * over unchanged and the priority is clamped to the canonical
+     * domain, so it lands next to the original in the visible order
+     * without carrying a raw extreme (Int.MAX_VALUE) into the new row.
+     * The name is made unique against [rules]
      * («نسخة من X», then «نسخة من X 2», …) so repeated duplicates never
-     * produce indistinguishable cards.
+     * produce indistinguishable cards. A blank (or diacritic-only)
+     * original name has nothing to copy, so the base names a generic
+     * rule instead of minting a bare «Copy of ».
      */
     fun duplicate(rules: List<AutomationRule>, ruleId: Long, arabic: Boolean): AutomationRule? {
         val original = rules.firstOrNull { it.id == ruleId } ?: return null
         val originalName = canonicalRuleName(original.name)
+            .takeIf { foldedName(it).isNotEmpty() }
+            ?: if (arabic) "قاعدة" else "rule"
         val base = if (arabic) "نسخة من $originalName" else "Copy of $originalName"
         val taken = rules.map { foldedName(it.name) }.toSet()
         var name = base
@@ -118,6 +124,7 @@ internal object AutomationRuleManagement {
             id = 0L,
             name = name,
             enabled = false,
+            priority = canonicalPriority(original.priority),
             lastRunAtMillis = null,
             lastResult = ""
         )
@@ -163,7 +170,9 @@ internal object AutomationRuleManagement {
      * («أفلام 2», «أفلام 3», skipping taken suffixes) instead of failing
      * the whole restore; ids are untouched, so item results still point
      * at their rule. [takenFolded] accumulates across the restored set.
-     * A blank name (missing, or spaces only in a hand-edited backup)
+     * A blank name (missing, spaces only in a hand-edited backup, or
+     * diacritics only, which fold to nothing and would collide with
+     * every other such name on the empty folded form)
      * used to restore as a card with no title at all -- indistinguishable
      * from any other blank card, and impossible to tell apart in results
      * -- so it now gets an identifiable fallback name in the interface
@@ -178,9 +187,9 @@ internal object AutomationRuleManagement {
         takenFolded: MutableSet<String>,
         arabic: Boolean = false
     ): String {
-        val trimmed = canonicalRuleName(name).ifEmpty {
-            if (arabic) "قاعدة مستعادة" else "Restored rule"
-        }
+        val trimmed = canonicalRuleName(name)
+            .takeIf { foldedName(it).isNotEmpty() }
+            ?: if (arabic) "قاعدة مستعادة" else "Restored rule"
         var candidate = trimmed
         var suffix = 2
         while (foldedName(candidate) in takenFolded) {
