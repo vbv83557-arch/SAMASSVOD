@@ -84,13 +84,50 @@ internal object TransferRenamePlanner {
         val ext: String
         if (dot > 0) { base = trimmed.substring(0, dot); ext = trimmed.substring(dot) }
         else { base = trimmed; ext = "" }
-        var n = 1
-        while (true) {
-            val candidate = "$base ($n)$ext"
+        // A taken name at (or near) the 255-byte segment limit must not
+        // spin forever generating over-limit candidates: the base is
+        // truncated so suffix + extension stay inside the limit, and the
+        // search itself is capped. Exhaustion throws, which callers
+        // already turn into "no suggestion" / SKIP.
+        for (n in 1..MAX_SUGGESTION_ATTEMPTS) {
+            val suffix = " ($n)"
+            val baseBudget = RemoteRenamePolicy.MAX_SEGMENT_UTF8_BYTES -
+                RemoteRenamePolicy.utf8ByteLength(suffix) -
+                RemoteRenamePolicy.utf8ByteLength(ext)
+            // The suffix only grows, so a non-positive budget never recovers.
+            require(baseBudget > 0) { "No safe suggestion fits the segment limit" }
+            val truncated = truncateToUtf8Bytes(base, baseBudget)
+            // Only a truncated base is tidied; an untruncated base keeps
+            // its exact spelling, as before.
+            val fittedBase = if (truncated.length < base.length) truncated.trimEnd() else truncated
+            require(fittedBase.isNotEmpty()) { "No safe suggestion fits the segment limit" }
+            val candidate = "$fittedBase$suffix$ext"
             if (TransferConflictPolicy.nameKey(candidate) !in takenLower && RemoteRenamePolicy.isSafeSegment(candidate)) return candidate
-            n++
         }
+        throw IllegalArgumentException("No available suggestion within $MAX_SUGGESTION_ATTEMPTS attempts")
     }
+
+    // Truncate by whole code points so a multi-byte character (or a
+    // surrogate pair) is never split at the byte budget.
+    private fun truncateToUtf8Bytes(value: String, maxBytes: Int): String {
+        if (RemoteRenamePolicy.utf8ByteLength(value) <= maxBytes) return value
+        val out = StringBuilder()
+        var bytes = 0
+        var index = 0
+        while (index < value.length) {
+            val codePoint = Character.codePointAt(value, index)
+            val charCount = Character.charCount(codePoint)
+            val piece = value.substring(index, index + charCount)
+            val pieceBytes = RemoteRenamePolicy.utf8ByteLength(piece)
+            if (bytes + pieceBytes > maxBytes) break
+            out.append(piece)
+            bytes += pieceBytes
+            index += charCount
+        }
+        return out.toString()
+    }
+
+    private const val MAX_SUGGESTION_ATTEMPTS = 10_000
 
     /** Plan unique target names for a batch, reserving each planned name. */
     fun planBatchNames(names: List<String>, destinationNames: Set<String>): List<String> {

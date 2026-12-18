@@ -45,9 +45,11 @@ internal data class ManualRenamePlan(val entries: List<ManualRenamePlanEntry>) {
  * - Keeping the original name is accepted only when that name is actually
  *   free (first duplicate); for a DESTINATION_EXISTS conflict it is rejected,
  *   never silently turned into a replace.
- * - A rejected name reserves nothing and is never "fixed" silently: the entry
- *   carries a reason plus an optional auto-rename suggestion for the dialog
- *   to offer, and the caller must not enqueue rejected entries.
+ * - A rejected name is never "fixed" silently: the entry carries a reason
+ *   plus an optional auto-rename suggestion for the dialog to offer, and
+ *   the caller must not enqueue rejected entries. The suggestion itself is
+ *   reserved as soon as it is minted, so two rejected entries never offer
+ *   the same fallback and a later manual proposal cannot claim it.
  */
 internal object ManualTransferRenamePolicy {
 
@@ -56,8 +58,11 @@ internal object ManualTransferRenamePolicy {
         destinationNames: Set<String>,
         allowedNames: Set<String> = emptySet()
     ): ManualRenamePlan {
+        // Taken identity trims before lowercasing, like the preflight name
+        // identity: a destination or allowed name listed padded blocks its
+        // trimmed spelling exactly as the unpadded one does.
         val taken = (destinationNames + allowedNames)
-            .mapTo(mutableSetOf()) { it.lowercase(Locale.ROOT) }
+            .mapTo(mutableSetOf()) { it.trim().lowercase(Locale.ROOT) }
         val acceptedLower = mutableSetOf<String>()
         val entries = requests.map { request ->
             val original = request.conflict.item.name
@@ -84,6 +89,12 @@ internal object ManualTransferRenamePolicy {
                     TransferRenamePlanner.suggestAvailableName(original, taken)
                 } catch (_: IllegalArgumentException) {
                     null
+                }
+                // Reserve the fallback immediately: the next rejected entry
+                // must offer a different name, and a later manual proposal
+                // must not claim the name this dialog is about to offer.
+                if (suggestion != null) {
+                    taken += suggestion.trim().lowercase(Locale.ROOT)
                 }
                 ManualRenamePlanEntry(
                     request.conflict,
