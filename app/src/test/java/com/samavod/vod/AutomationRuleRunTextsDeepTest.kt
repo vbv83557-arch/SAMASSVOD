@@ -1,7 +1,6 @@
 package com.samavod.vod
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class AutomationRuleRunTextsDeepTest {
@@ -23,12 +22,23 @@ class AutomationRuleRunTextsDeepTest {
         assertEquals("Queued", AutomationRuleRunTexts.resultLabel("Waiting", 3, 5, false))
     }
 
-    @Test fun resultLabelTreatsAnyUnknownStatusAsRunning() {
-        // Documented as-is: case, padding and blank all fall through to Running.
-        for (status in listOf("Running", "completed", " Completed", "", "Skipped", "Queued")) {
-            assertEquals("قيد التنفيذ: 2/5", AutomationRuleRunTexts.resultLabel(status, 2, 5, true))
-            assertEquals("Running: 2/5", AutomationRuleRunTexts.resultLabel(status, 2, 5, false))
-        }
+    @Test fun resultLabelMatchesKnownStatusesRegardlessOfCaseAndPadding() {
+        assertEquals("قيد التنفيذ: 2/5", AutomationRuleRunTexts.resultLabel("Running", 2, 5, true))
+        assertEquals("Running: 2/5", AutomationRuleRunTexts.resultLabel("RUNNING", 2, 5, false))
+        assertEquals("اكتملت: 2/5", AutomationRuleRunTexts.resultLabel("completed", 2, 5, true))
+        assertEquals("Completed: 2/5", AutomationRuleRunTexts.resultLabel(" Completed ", 2, 5, false))
+        assertEquals("فشلت", AutomationRuleRunTexts.resultLabel("FAILED", 2, 5, true))
+        assertEquals("بانتظار التنفيذ", AutomationRuleRunTexts.resultLabel("queued", 2, 5, true))
+        assertEquals("Queued", AutomationRuleRunTexts.resultLabel("Waiting", 2, 5, false))
+    }
+
+    @Test fun resultLabelShowsUnknownStatusAsRecordedNotRunning() {
+        // Truly unknown statuses pass through as recorded; blank is an
+        // explicit unknown. Neither claims to be Running.
+        assertEquals("Skipped: 2/5", AutomationRuleRunTexts.resultLabel("Skipped", 2, 5, true))
+        assertEquals("Skipped: 2/5", AutomationRuleRunTexts.resultLabel(" Skipped ", 2, 5, false))
+        assertEquals("غير معروفة: 2/5", AutomationRuleRunTexts.resultLabel("", 2, 5, true))
+        assertEquals("Unknown: 2/5", AutomationRuleRunTexts.resultLabel("   ", 2, 5, false))
     }
 
     @Test fun resultLabelShowsCountsVerbatimEvenWhenInconsistent() {
@@ -68,16 +78,17 @@ class AutomationRuleRunTextsDeepTest {
         assertEquals("فشلت", AutomationRuleRunTexts.storedResultLabel("  Failed  ", true))
     }
 
-    @Test fun storedUnknownLabelsPassThroughWithOriginalPadding() {
-        // Documented as-is: unknown text returns the untrimmed original,
-        // while known labels above are matched after trimming.
-        assertEquals("  شيء آخر  ", AutomationRuleRunTexts.storedResultLabel("  شيء آخر  ", true))
-        assertEquals("completed: 3/5", AutomationRuleRunTexts.storedResultLabel("completed: 3/5", true))
-        assertEquals("Completed:3/5", AutomationRuleRunTexts.storedResultLabel("Completed:3/5", true))
+    @Test fun storedUnknownLabelsPassThroughTrimmed() {
+        // Unknown text returns trimmed, like known labels are matched
+        // after trimming; differently-cased known forms still translate.
+        assertEquals("شيء آخر", AutomationRuleRunTexts.storedResultLabel("  شيء آخر  ", true))
+        assertEquals("اكتملت: 3/5", AutomationRuleRunTexts.storedResultLabel("completed: 3/5", true))
+        assertEquals("فشلت", AutomationRuleRunTexts.storedResultLabel("  FAILED  ", true))
+        assertEquals("Completed:3/5", AutomationRuleRunTexts.storedResultLabel("  Completed:3/5  ", true))
         assertEquals("Completed: 3 / 5", AutomationRuleRunTexts.storedResultLabel("Completed: 3 / 5", true))
         assertEquals("Queued 5 file", AutomationRuleRunTexts.storedResultLabel("Queued 5 file", true))
         assertEquals("", AutomationRuleRunTexts.storedResultLabel("", true))
-        assertEquals("   ", AutomationRuleRunTexts.storedResultLabel("   ", true))
+        assertEquals("", AutomationRuleRunTexts.storedResultLabel("   ", true))
     }
 
     @Test fun storedLabelsAreVerbatimInEnglish() {
@@ -86,16 +97,21 @@ class AutomationRuleRunTextsDeepTest {
         }
     }
 
-    @Test fun storedProgressWithHugeCountsThrowsInsteadOfPassingThrough() {
-        // Documented defect, not fixed here: counts are parsed with toInt(),
-        // so a hand-edited backup label beyond Int range crashes display,
-        // unlike the queued/preview forms which copy digits as text.
-        assertThrows(NumberFormatException::class.java) {
+    @Test fun storedProgressWithHugeCountsDisplaysSafelyAsText() {
+        // Counts beyond Int range are copied as text (leading zeros
+        // dropped), like queued/preview counts, instead of throwing.
+        assertEquals(
+            "اكتملت: 9999999999/5",
             AutomationRuleRunTexts.storedResultLabel("Completed: 9999999999/5", true)
-        }
-        assertThrows(NumberFormatException::class.java) {
+        )
+        assertEquals(
+            "قيد التنفيذ: 1/9999999999",
             AutomationRuleRunTexts.storedResultLabel("Running: 1/9999999999", true)
-        }
+        )
+        assertEquals(
+            "متوقفة مؤقتًا: 99999999999999999999/5",
+            AutomationRuleRunTexts.storedResultLabel("Paused: 99999999999999999999/0005", true)
+        )
     }
 
     @Test fun canonicalLastResultKeepsPositiveIdsInLiveSpelling() {
@@ -198,11 +214,11 @@ class AutomationRuleRunTextsDeepTest {
         assertEquals("a  b", AutomationRuleRunTexts.canonicalItemError(" a  b "))
     }
 
-    @Test fun moreLineShowsHiddenCountVerbatim() {
+    @Test fun moreLineClampsHiddenCountToAtLeastOne() {
         assertEquals("\n… و4 أخرى", AutomationRuleRunTexts.moreLine(4, true))
         assertEquals("\n… 4 more", AutomationRuleRunTexts.moreLine(4, false))
-        // No guard: zero and negative hidden counts print as given.
-        assertEquals("\n… 0 more", AutomationRuleRunTexts.moreLine(0, false))
-        assertEquals("\n… و-2 أخرى", AutomationRuleRunTexts.moreLine(-2, true))
+        // Zero/negative counts clamp to the logical minimum of 1.
+        assertEquals("\n… 1 more", AutomationRuleRunTexts.moreLine(0, false))
+        assertEquals("\n… و1 أخرى", AutomationRuleRunTexts.moreLine(-2, true))
     }
 }
