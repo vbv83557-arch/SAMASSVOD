@@ -2852,7 +2852,14 @@ class MainActivity:Activity(){
         filePrefs.addView(UiKit.row(this,UiKit.button(this,if(ar)"خيارات الفهرسة" else "Indexing options"){section=Sections.SCAN;renderSection()},UiKit.button(this,if(ar)"الفهرس دون اتصال" else "Offline index"){section=Sections.OFFLINE_INDEX;renderSection()}))
         addCard(p,filePrefs)
         val operationsPrefs=UiKit.card(this);operationsPrefs.addView(UiKit.text(this,if(ar)"التنزيلات والعمليات والسجل" else "Downloads, operations & history",16f,Ds.ink(),true))
-        operationsPrefs.addView(UiKit.text(this,if(ar)"إدارة التنزيلات والإيقاف المؤقت والاستئناف والإلغاء وإعادة المحاولة متاحة لكل عملية من مركز العمليات؛ لا يوجد حالياً إعداد تنزيل عام مستقل." else "Download pause, resume, cancel and retry are managed per task in Operations Center; this build has no separate global download preference.",12f,Ds.muted()))
+        operationsPrefs.addView(UiKit.text(this,if(ar)"إدارة التنزيلات والإيقاف المؤقت والاستئناف والإلغاء وإعادة المحاولة متاحة لكل عملية من مركز العمليات." else "Download pause, resume, cancel and retry are managed per task in Operations Center.",12f,Ds.muted()))
+        // Item 136: download-network policy key (consumer: SafDownload gate).
+        val downloadPolicy=settingsRepo.read().downloadNetworkPolicy
+        operationsPrefs.addView(UiKit.text(this,SettingsTexts.downloadNetworkTitle(ar),13f,Ds.ink(),true))
+        operationsPrefs.addView(UiKit.text(this,SettingsTexts.downloadNetworkDescription(ar),12f,Ds.muted()))
+        val downloadPolicyRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        listOf(DownloadNetworkPolicy.ANY,DownloadNetworkPolicy.UNMETERED_ONLY).forEach{value->downloadPolicyRow.addView(UiKit.button(this,SettingsTexts.downloadNetworkLabel(ar,value),downloadPolicy==value){settingsRepo.setDownloadNetworkPolicy(value);renderSection()},LinearLayout.LayoutParams(0,-2,1f)))}
+        operationsPrefs.addView(downloadPolicyRow)
         operationsPrefs.addView(UiKit.row(this,UiKit.button(this,if(ar)"مركز العمليات والتنزيلات" else "Operations & downloads"){section=Sections.OPERATIONS;renderSection()},UiKit.button(this,if(ar)"سجل العمليات" else "Operation log"){section=Sections.LOGS;renderSection()}))
         addCard(p,operationsPrefs)
         val notifications=OperationNotifications.enabled(this);addCard(p,UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,if(ar)"إشعارات العمليات" else "Operation notifications",16f,Ds.ink(),true));addView(UiKit.text(this@MainActivity,if(notifications)if(ar)"مفعلة للعمليات الجارية والمنتهية." else "Enabled for running and finished tasks." else if(ar)"اختياري؛ يطلب Android الإذن عند التفعيل." else "Optional; Android asks for permission when enabled.",13f,Ds.muted()));addView(UiKit.button(this@MainActivity,if(notifications)if(ar)"إيقاف الإشعارات" else "Disable notifications" else if(ar)"تفعيل الإشعارات" else "Enable notifications",notifications){if(notifications){settingsRepo.setOperationNotifications(false);OperationNotifications.cancelAll(this@MainActivity)}else if(OperationNotifications.permissionGranted(this@MainActivity))settingsRepo.setOperationNotifications(true)else if(android.os.Build.VERSION.SDK_INT>=33)requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),53);renderSection()})})
@@ -2891,6 +2898,17 @@ class MainActivity:Activity(){
         Thread{val indexBytes=try{db.estimatedIndexBytes()}catch(_:Exception){-1L};runOnUiThread{if(!isFinishing)indexSizeLabel.text=if(indexBytes>=0)(if(ar)"حجم بيانات الفهرس التقريبي: " else "Estimated index metadata size: ")+insights.readable(indexBytes) else if(ar)"تعذر حساب حجم الفهرس" else "Index size unavailable"}}.start()
         storagePrefs.addView(UiKit.text(this,(if(ar)"الفهرس المحلي: " else "Local index: ")+localIndexed,12f,Ds.muted()))
         storagePrefs.addView(UiKit.text(this,(if(ar)"فهارس الحسابات: " else "Account indexes: ")+cloudIndexed,12f,Ds.muted()))
+        // Item 136: cache enable + lifetime keys (consumer: CacheManager
+        // reads both settings on every read/write). Turning cache off does
+        // not clear what is already cached; the clear button stays below.
+        val cacheSettings=settingsRepo.read()
+        val cacheToggle=CheckBox(this).apply{text=SettingsTexts.cacheEnabled(ar);isChecked=cacheSettings.cacheEnabled;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setCacheEnabled(checked)}}
+        storagePrefs.addView(cacheToggle)
+        storagePrefs.addView(UiKit.text(this,SettingsTexts.cacheEnabledDescription(ar),12f,Ds.muted()))
+        storagePrefs.addView(UiKit.text(this,SettingsTexts.cacheLifetimeTitle(ar),13f,Ds.ink(),true))
+        val cacheTtlRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        SettingsTexts.cacheLifetimeOptionsMinutes.forEach{minutes->cacheTtlRow.addView(UiKit.button(this,SettingsTexts.cacheLifetimeLabel(ar,minutes),SettingsPolicy.cacheTtlMinutes(cacheSettings.cacheTtlMinutes)==minutes){settingsRepo.setCacheTtlMinutes(minutes);renderSection()},LinearLayout.LayoutParams(0,-2,1f)))}
+        storagePrefs.addView(cacheTtlRow)
         storagePrefs.addView(UiKit.text(this,(if(ar)"حجم Cache التقريبي: " else "Approx. cache size: ")+insights.readable(cache.cacheSizeBytes()),13f,Ds.teal(),true))
         storagePrefs.addView(UiKit.text(this,if(ar)"مسح Cache يزيل بيانات التخزين المؤقت فقط، ولا يحذف الملفات أو الفهارس أو الحسابات أو النسخ الاحتياطية." else "Clearing cache removes cached responses only; files, indexes, accounts and backups are kept.",12f,Ds.muted()))
         val clearCacheButton=UiKit.button(this,if(ar)"مسح ذاكرة التخزين المؤقت" else "Clear cache"){
