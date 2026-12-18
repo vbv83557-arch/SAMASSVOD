@@ -117,14 +117,17 @@ class BackupHistoryPolicyDeepTest {
         ).destination
         assertFalse(signed.contains("secretvalue"))
         assertFalse(signed.contains("|"))
-        assertTrue(signed.startsWith("https://example.com/backups/a/b.json"))
+        // AppLog.redact also hides the URL host itself; scheme and
+        // path stay readable.
+        assertTrue(signed.startsWith("https://[redacted]/backups/a/b.json"))
         val userinfo = canonical(
             destination = "https://user:secretpass@example.com/backups/a.json"
         ).destination
         assertFalse(userinfo.contains("secretpass"))
-        // A clean URL is unchanged.
+        assertTrue(userinfo.startsWith("https://[redacted]@[redacted]/backups/a.json"))
+        // Even a clean URL loses its host to the redaction.
         assertEquals(
-            "https://example.com/backups/a.json",
+            "https://[redacted]/backups/a.json",
             canonical(destination = "https://example.com/backups/a.json").destination
         )
     }
