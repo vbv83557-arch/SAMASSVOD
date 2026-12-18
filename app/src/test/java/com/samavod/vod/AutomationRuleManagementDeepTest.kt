@@ -158,16 +158,22 @@ class AutomationRuleManagementDeepTest {
             listOf(rule(1, "  Movies  ", 1)), 1, arabic = false
         )!!
         assertEquals("Copy of Movies", padded.name)
-        // A blank original name is not rejected here: the base is just
-        // the prefix, trailing space included.
+        // A blank/padded-only original name has nothing to copy, so
+        // the base names a generic rule instead of a bare "Copy of ".
         val blank = AutomationRuleManagement.duplicate(
             listOf(rule(1, "   ", 1)), 1, arabic = false
         )!!
-        assertEquals("Copy of ", blank.name)
+        assertEquals("Copy of rule", blank.name)
         val blankArabic = AutomationRuleManagement.duplicate(
             listOf(rule(1, "", 1)), 1, arabic = true
         )!!
-        assertEquals("نسخة من ", blankArabic.name)
+        assertEquals("نسخة من قاعدة", blankArabic.name)
+        // A diacritic-only name folds to nothing and takes the same
+        // generic base; uniquification still applies on top of it.
+        val diacritic = AutomationRuleManagement.duplicate(
+            listOf(rule(1, "ً", 2), rule(2, "Copy of rule", 1)), 1, arabic = false
+        )!!
+        assertEquals("Copy of rule 2", diacritic.name)
     }
 
     @Test
@@ -195,15 +201,19 @@ class AutomationRuleManagementDeepTest {
     }
 
     @Test
-    fun duplicateOfACopyAndExtremePriorityCarryOverUnclamped() {
+    fun duplicateOfACopyClampsExtremePriority() {
         val original = rule(1, "Copy of Movies", Int.MAX_VALUE)
         val copy = AutomationRuleManagement.duplicate(
             listOf(original), 1, arabic = false
         )!!
         assertEquals("Copy of Copy of Movies", copy.name)
-        // Priority is copied raw; canonicalPriority clamping happens on
-        // the label/save paths, not in duplicate().
-        assertEquals(Int.MAX_VALUE, copy.priority)
+        // The copied priority is clamped to the canonical domain, so
+        // a raw extreme never lands in the new row.
+        assertEquals(AutomationRuleManagement.MAX_PRIORITY, copy.priority)
+        val negative = AutomationRuleManagement.duplicate(
+            listOf(rule(1, "Movies", -5)), 1, arabic = false
+        )!!
+        assertEquals(0, negative.priority)
         assertFalse(copy.enabled)
     }
 
@@ -268,14 +278,25 @@ class AutomationRuleManagementDeepTest {
     }
 
     @Test
-    fun uniqueRestoredNameDiacriticOnlyNameIsNotBlankFallback() {
-        // Quirk pinned as-is: canonicalRuleName only trims, so a
-        // diacritic-only restored name is kept verbatim (no fallback),
-        // its folded form is the empty string, and a second such name
-        // then collides with that empty folded entry and suffixes.
+    fun uniqueRestoredNameDiacriticOnlyNameTakesFallback() {
+        // A diacritic-only restored name folds to nothing, so it
+        // takes the identifiable fallback like a blank name; a
+        // second such name suffixes the fallback instead of
+        // colliding on the empty folded form.
         val taken = mutableSetOf<String>()
-        assertEquals("ً", AutomationRuleManagement.uniqueRestoredName("ً", taken))
-        assertEquals("ٌ 2", AutomationRuleManagement.uniqueRestoredName("ٌ", taken))
+        assertEquals(
+            "Restored rule",
+            AutomationRuleManagement.uniqueRestoredName("ً", taken)
+        )
+        assertEquals(
+            "Restored rule 2",
+            AutomationRuleManagement.uniqueRestoredName("ٌ", taken)
+        )
+        val arabicTaken = mutableSetOf<String>()
+        assertEquals(
+            "قاعدة مستعادة",
+            AutomationRuleManagement.uniqueRestoredName("ً", arabicTaken, arabic = true)
+        )
     }
 
     @Test
