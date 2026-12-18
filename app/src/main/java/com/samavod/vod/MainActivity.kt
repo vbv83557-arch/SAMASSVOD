@@ -966,16 +966,22 @@ class MainActivity:Activity(){
         val account=accountsRepo.all().firstOrNull{it.baseUrl==activeUrl}?:return
         val folders=items.count{it.isDir};val ar=LanguageManager.rtl(this)
         val prompt=if(ar)"حذف ${items.size} عنصر؟ ${if(folders>0)"سيحذف OpenList محتوى $folders مجلدات أيضاً." else ""}" else "Delete ${items.size} item(s)? ${if(folders>0)"OpenList will remove the contents of $folders folder(s) too." else ""}"
-        AlertDialog.Builder(this).setTitle(Tr.text(this,"delete")).setMessage(prompt)
-            .setNegativeButton(Tr.text(this,"cancel"),null)
-            .setPositiveButton(Tr.text(this,"delete")){_,_->
+        // Item 138 consumer: confirm-before-delete off skips only this
+        // ordinary dialog; the completed-account safety review inside
+        // confirmAccountDestructiveAction always asks.
+        val doDelete:()->Unit={
                 confirmAccountDestructiveAction(account,if(ar)"الحذف" else "delete"){
                     val names=items.map{it.name};val repo=repository?:return@confirmAccountDestructiveAction;val inventoryAccount=activeUrl
                     val resume=org.json.JSONObject().put("kind","same_delete").put("account",inventoryAccount).put("path",remotePath).put("safeRetryAfterProgress",true).put("start",0).put("names",org.json.JSONArray(names))
                     operationQueue.enqueue("Delete",remotePath,"",names.size,retrySafeAfterProgress=true,resumePayload=resume.toString(),accountUrls=setOf(inventoryAccount)){ctx->names.forEachIndexed{index,name->ctx.checkpoint();when(val r=repo.deleteIfPresent(remotePath,name)){is ApiResult.Success->{items.getOrNull(index)?.let{if(it.isDir)db.removeRemoteInventoryTree(inventoryAccount,it.path)else db.removeRemoteInventory(inventoryAccount,it.path)};ctx.progress(index+1)};is ApiResult.Failure->throw IllegalStateException(r.message);ApiResult.Cancelled->throw InterruptedException();ApiResult.Loading->throw IllegalStateException("Delete did not finish")}}}
                     remoteSelected.clear();section=Sections.OPERATIONS;renderSection()
                 }
-            }.show()
+        }
+        if(SettingsRepository(this).read().confirmBeforeDelete){
+            AlertDialog.Builder(this).setTitle(Tr.text(this,"delete")).setMessage(prompt)
+                .setNegativeButton(Tr.text(this,"cancel"),null)
+                .setPositiveButton(Tr.text(this,"delete")){_,_->doDelete()}.show()
+        }else doDelete()
     }
     private fun transferDialog(move:Boolean){val items=remote.filter{it.path in remoteSelected};if(items.isEmpty())return;chooseTransferTarget(items,accountsRepo.all().firstOrNull{it.baseUrl==activeUrl}?:return,remotePath,move)}
     private fun saveSelectionToClipboard(cut:Boolean){val items=remote.filter{it.path in remoteSelected};if(items.isEmpty())return;fileClipboard.put(activeUrl,remotePath,items,cut);syncClipboard();Toast.makeText(this,if(LanguageManager.rtl(this))"${items.size} عناصر جاهزة للصق" else "${items.size} items ready to paste",Toast.LENGTH_LONG).show();renderSection()}
@@ -2886,6 +2892,29 @@ class MainActivity:Activity(){
         privacyPrefs.addView(UiKit.text(this,if(ar)"تُخزّن قاعدة بيانات التطبيق داخل مساحة التطبيق الخاصة. تُشفّر رموز الحسابات في Android Keystore، ولا تُعرض هنا." else "The app database stays in the app-private sandbox. Account tokens are encrypted with Android Keystore and are never shown here.",12f,Ds.muted()))
         privacyPrefs.addView(UiKit.text(this,if(ar)"السجلات تمر عبر تنقيح Authorization وToken وPassword وCookie والرموز الحساسة في عناوين الطلبات قبل حفظها." else "Logs redact Authorization, token, password, cookie and sensitive query parameters before persistence.",12f,Ds.muted()))
         privacyPrefs.addView(UiKit.text(this,if(ar)"قفل التطبيق غير مدعوم حالياً؛ لا يظهر خيار قفل غير فعّال." else "An app-lock feature is not currently supported, so no inactive lock control is shown.",12f,Ds.muted()))
+        // Item 138 keys, each after its consumer: recent history
+        // (ScanDatabase), diagnostic logs (AppLog write point), and
+        // confirm-before-delete (deleteRemoteSelected ordinary dialog).
+        val privacySettings=settingsRepo.read()
+        val recentToggle=CheckBox(this).apply{text=SettingsTexts.recentHistory(ar);isChecked=privacySettings.recentHistoryEnabled;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setRecentHistoryEnabled(checked)}}
+        privacyPrefs.addView(recentToggle)
+        privacyPrefs.addView(UiKit.text(this,SettingsTexts.recentHistoryDescription(ar),12f,Ds.muted()))
+        val diagnosticToggle=CheckBox(this).apply{text=SettingsTexts.diagnosticLogs(ar);isChecked=privacySettings.diagnosticLoggingEnabled;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setDiagnosticLoggingEnabled(checked)}}
+        privacyPrefs.addView(diagnosticToggle)
+        privacyPrefs.addView(UiKit.text(this,SettingsTexts.diagnosticLogsDescription(ar),12f,Ds.muted()))
+        val confirmDeleteToggle=CheckBox(this).apply{text=SettingsTexts.confirmBeforeDelete(ar);isChecked=privacySettings.confirmBeforeDelete;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{view,checked->
+            if(checked)settingsRepo.setConfirmBeforeDelete(true)
+            else{
+                // One explicit warning before turning confirmation off.
+                view.isChecked=true
+                val warning=themedDialog(AlertDialog.Builder(this@MainActivity).setTitle(SettingsTexts.confirmBeforeDelete(ar)).setMessage(SettingsTexts.confirmBeforeDeleteOffWarning(ar))
+                    .setNegativeButton(Tr.text(this@MainActivity,"cancel"),null)
+                    .setPositiveButton(if(ar)"إيقاف التأكيد" else "Turn off confirmation"){_,_->settingsRepo.setConfirmBeforeDelete(false);renderSection()})
+                warning.show()
+            }
+        }}
+        privacyPrefs.addView(confirmDeleteToggle)
+        privacyPrefs.addView(UiKit.text(this,SettingsTexts.confirmBeforeDeleteDescription(ar),12f,Ds.muted()))
         privacyPrefs.addView(UiKit.button(this,if(ar)"مراجعة السجلات" else "Review logs"){section=Sections.LOGS;renderSection()})
         addCard(p,privacyPrefs)
         val storagePrefs=UiKit.card(this);storagePrefs.addView(UiKit.text(this,if(ar)"التخزين وذاكرة التخزين المؤقت" else "Storage & cache",16f,Ds.ink(),true))
