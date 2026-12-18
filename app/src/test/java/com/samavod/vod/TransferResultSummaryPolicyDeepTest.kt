@@ -241,17 +241,24 @@ class TransferResultSummaryPolicyDeepTest {
         )
     }
 
-    @Test fun inconsistentHandBuiltSummaryIsRenderedLiterally() {
-        // total == 0 short-circuits even when counts claim otherwise.
+    @Test fun inconsistentHandBuiltSummaryIsRenderedHonestly() {
+        // total == 0 no longer silently ignores positive counts.
         val zeroTotal = Summary(
             total = 0, completed = 3, skipped = 0, partial = 0, failed = 0,
             cancelled = 0, notAttempted = 0, outcome = Outcome.ALL_COMPLETED,
             retryableNames = emptyList(), attentionNames = emptyList()
         )
-        assertEquals("No items to transfer", zeroTotal.message(false))
-        // A positive total with all-zero counts leaves a trailing colon.
+        assertEquals("Transfer completed: 3 completed", zeroTotal.message(false))
+        assertEquals("اكتمل النقل: اكتمل 3", zeroTotal.message(true))
+        // A genuinely empty summary still says so, in both languages.
+        val empty = zeroTotal.copy(completed = 0, outcome = Outcome.EMPTY)
+        assertEquals("No items to transfer", empty.message(false))
+        assertEquals("لا عناصر للنقل", empty.message(true))
+        // A positive total with all-zero counts gets the head alone,
+        // with no trailing colon and no categories.
         val zeroCounts = zeroTotal.copy(total = 2, completed = 0)
-        assertEquals("Transfer completed: ", zeroCounts.message(false))
+        assertEquals("Transfer completed", zeroCounts.message(false))
+        assertEquals("اكتمل النقل", zeroCounts.message(true))
         // Negative counts are treated as absent, not clamped or shown.
         val negative = zeroTotal.copy(total = 1, completed = -2, failed = 1)
         assertEquals("Transfer completed: 1 failed", negative.message(false))
