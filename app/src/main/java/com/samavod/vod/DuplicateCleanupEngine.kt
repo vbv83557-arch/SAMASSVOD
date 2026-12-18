@@ -22,28 +22,41 @@ class DuplicateCleanupEngine(
     // tracks the survivor — newest modified, URI breaking ties, exactly the
     // old comparator — and the distinct size total, instead of building the
     // distinct list, allocating a comparator and rescanning to sum.
-    private fun survivorAndDistinctSize(group: List<MediaItem>): Pair<MediaItem?, Long> {
+    private fun survivorAndDistinctSize(group: List<MediaItem>): Triple<MediaItem?, Long, Boolean> {
         val seen = HashSet<String>()
         var survivor: MediaItem? = null
         var total = 0L
+        var unknownTime = false
         for (item in group) {
             val key = DuplicateCleanupPolicy.uriKey(item.uri)
             if (key.isBlank() || !seen.add(key)) continue
-            total += item.size
+            if (item.modified <= 0L) unknownTime = true
+            // A corrupt negative size contributes nothing, never a
+            // negative reclaimable total.
+            total += item.size.coerceAtLeast(0L)
             val current = survivor
             if (current == null || item.modified > current.modified ||
                 (item.modified == current.modified && item.uri > current.uri)
             ) survivor = item
         }
-        return survivor to total
+        return Triple(survivor, total, unknownTime)
     }
 
     fun reclaimable(group: List<MediaItem>): Long {
-        val (survivor, total) = survivorAndDistinctSize(group)
-        return if (survivor == null) 0L else total - survivor.size
+        val (survivor, total, _) = survivorAndDistinctSize(group)
+        return if (survivor == null) 0L
+        else (total - survivor.size.coerceAtLeast(0L)).coerceAtLeast(0L)
     }
 
-    fun keepNewest(group: List<MediaItem>) = survivorAndDistinctSize(group).first?.uri
+    /**
+     * The survivor to keep, or null when any distinct copy has an unknown
+     * (non-positive) modification time: as in [autoSelect], an unknown
+     * time is not enough evidence to rank copies for deletion.
+     */
+    fun keepNewest(group: List<MediaItem>): String? {
+        val (survivor, _, unknownTime) = survivorAndDistinctSize(group)
+        return if (unknownTime) null else survivor?.uri
+    }
 
     internal fun previewDuplicates(uris: Set<String>): LocalDuplicateCleanupPlan =
         DuplicateCleanupPolicy.plan(groupsProvider(), uris)
@@ -182,8 +195,13 @@ class DuplicateCleanupEngine(
         val safeKeys = DuplicateCleanupPolicy.safeSelection(groupsProvider(), uris)
             .mapTo(linkedSetOf()) { DuplicateCleanupPolicy.uriKey(it) }
         var count = 0
+        // Twin spellings of one document are one copy (uriKey, first
+        // spelling wins as in distinctCopies): never attempt or count
+        // the same document twice.
+        val attemptedKeys = HashSet<String>()
         for (item in itemsProvider()) {
-            if (DuplicateCleanupPolicy.uriKey(item.uri) in safeKeys && deleteItem(item)) count++
+            val key = DuplicateCleanupPolicy.uriKey(item.uri)
+            if (key in safeKeys && attemptedKeys.add(key) && deleteItem(item)) count++
         }
         return count
     }
