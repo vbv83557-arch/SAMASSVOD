@@ -92,11 +92,10 @@ class DuplicateCanonicalHashDeepTest {
             "hash:" + hex(32, 'b'),
             DuplicateDetectionEngine.canonicalHash("hash:" + hex(32, 'b'))
         )
-        // The named algorithm is trusted as spelled: a 64-hex digest
-        // labelled md5 is not re-labelled sha256 by its length, so
-        // it does not group with the same raw digest.
-        assertEquals(
-            "md5:" + hex(64),
+        // A named algorithm is trusted only at its standard length:
+        // a 64-hex digest labelled md5 is not hash evidence under
+        // either label, so it does not group with the same raw digest.
+        assertNull(
             DuplicateDetectionEngine.canonicalHash("md5:" + hex(64))
         )
     }
@@ -155,19 +154,22 @@ class DuplicateCanonicalHashDeepTest {
     }
 
     @Test
-    fun sha512IsRawOnlyAndJsonIsFoundInsideSurroundingText() {
-        // Documented as-is: sha512 is inferred for a raw 128-hex
-        // digest, but it is not one of the named algorithms, so the
-        // prefixed and JSON sha512 spellings are not recognised and
-        // do not group with the raw spelling.
-        assertNull(
+    fun sha512SpellingsGroupWithRawAndJsonIsFoundInsideSurroundingText() {
+        // sha512 is a named algorithm: its prefixed and JSON spellings
+        // group with the raw 128-hex spelling, at that length only.
+        assertEquals(
+            "sha512:" + hex(128, 'c'),
             DuplicateDetectionEngine.canonicalHash("sha512:" + hex(128, 'c'))
         )
-        assertNull(
+        assertEquals(
+            "sha512:" + hex(128, 'c'),
             DuplicateDetectionEngine.canonicalHash(
                 "{\"algorithm\":\"sha512\",\"digest\":\"" +
                     hex(128, 'c') + "\"}"
             )
+        )
+        assertNull(
+            DuplicateDetectionEngine.canonicalHash("sha512:" + hex(64, 'c'))
         )
         // The JSON form is searched, not anchored: surrounding text
         // around the object does not stop the digest being read.
