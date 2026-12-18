@@ -8,8 +8,8 @@ import org.junit.Test
 
 /**
  * Item 15, gap 58: deep edges of [DashboardUiPresentation] beyond the
- * 15 existing tests. Current behaviour is pinned as-is, including the
- * quirks noted per test; nothing here fixes them.
+ * 15 existing tests. The quirks first pinned here were fixed in the
+ * gap 57/58 fix task; the tests below pin the corrected behaviour.
  */
 class DashboardUiPresentationDeepTest {
     private fun fixture(
@@ -108,7 +108,7 @@ class DashboardUiPresentationDeepTest {
             en.shortcuts.map { it.label }
         )
         assertEquals(
-            listOf("▤", "⌕", "⇄", "⧉", "↥", "⇄"),
+            listOf("▤", "⌕", "⇄", "⧉", "↥", "☰"),
             en.shortcuts.map { it.symbol }
         )
         val ar = present(fixture(), DashboardUiLanguage.ARABIC)
@@ -123,15 +123,15 @@ class DashboardUiPresentationDeepTest {
             ),
             ar.shortcuts.map { it.label }
         )
-        // Quirks pinned as-is: Backup routes to SCAN (same destination
-        // as Scan library), and Operations reuses Compare's symbol.
+        // Backup routes to its own destination, not SCAN, and
+        // Operations has its own symbol instead of Compare's.
         assertEquals(
-            DashboardUiDestination.SCAN,
+            DashboardUiDestination.BACKUP,
             en.shortcuts.first { it.label == "Backup" }.destination
         )
-        assertEquals(
-            en.shortcuts.first { it.label == "Compare accounts" }.symbol,
-            en.shortcuts.first { it.label == "Operations" }.symbol
+        assertFalse(
+            en.shortcuts.first { it.label == "Compare accounts" }.symbol ==
+                en.shortcuts.first { it.label == "Operations" }.symbol
         )
     }
 
@@ -145,9 +145,11 @@ class DashboardUiPresentationDeepTest {
         assertEquals("1023 B", size(1023L))
         assertEquals("1.0 KB", size(1024L))
         assertEquals("1.5 KB", size(1536L))
-        // Quirk pinned as-is: just under 1 MiB rounds to "1024.0 KB"
-        // instead of promoting to "1.0 MB".
-        assertEquals("1024.0 KB", size(1024L * 1024L - 1L))
+        // Just under 1 MiB promotes to "1.0 MB" instead of rounding
+        // to "1024.0 KB"; below the rounding threshold it stays KB.
+        assertEquals("1023.9 KB", size(1048473L))
+        assertEquals("1.0 MB", size(1048525L))
+        assertEquals("1.0 MB", size(1024L * 1024L - 1L))
         assertEquals("1.0 MB", size(1024L * 1024L))
         assertEquals("1.0 GB", size(1024L * 1024L * 1024L))
         assertEquals("1.0 TB", size(1024L * 1024L * 1024L * 1024L))
@@ -189,30 +191,31 @@ class DashboardUiPresentationDeepTest {
     }
 
     @Test
-    fun accountCountAndIdsAreNotCrossChecked() {
-        // Quirk pinned as-is: a saved count that disagrees with the
-        // id list is shown as-is beside the active account.
+    fun accountCountIsReconciledWithIds() {
+        // A saved count that disagrees with the id list is reconciled
+        // to the enumerated ids beside the active account.
         val inflated = present(
             fixture(savedAccountCount = 5, accountIds = listOf(7L))
         )
         assertEquals("Active account: Primary", inflated.accountSummary)
         assertEquals(
-            "5",
+            "1",
             metric(inflated, DashboardUiMetricId.SAVED_ACCOUNTS).value
         )
-        // Quirk pinned as-is: count 0 wins the summary even when ids
-        // and an active account exist, yet refresh still connects
-        // that active account.
+        // Count 0 beside live ids no longer claims no saved accounts
+        // while refresh connects the active one.
         val zeroWithIds = present(fixture(savedAccountCount = 0))
+        assertEquals("Active account: Primary", zeroWithIds.accountSummary)
         assertEquals(
-            "No saved accounts. Add an OpenList account to get started.",
-            zeroWithIds.accountSummary
+            "1",
+            metric(zeroWithIds, DashboardUiMetricId.SAVED_ACCOUNTS).value
         )
         assertEquals(
             DashboardUiRefreshDecision.ConnectAccount(7L),
             zeroWithIds.refreshDecision
         )
-        // Count present but no ids: no active account, no refresh target.
+        // Count present but no ids: the ids win, so no saved accounts
+        // and no refresh target.
         val countOnly = present(
             fixture(
                 savedAccountCount = 2,
@@ -221,7 +224,14 @@ class DashboardUiPresentationDeepTest {
                 activeAccountName = null
             )
         )
-        assertEquals("No active account", countOnly.accountSummary)
+        assertEquals(
+            "No saved accounts. Add an OpenList account to get started.",
+            countOnly.accountSummary
+        )
+        assertEquals(
+            "0",
+            metric(countOnly, DashboardUiMetricId.SAVED_ACCOUNTS).value
+        )
         assertEquals(
             DashboardUiRefreshDecision.NoSavedAccount,
             countOnly.refreshDecision
@@ -404,8 +414,10 @@ class DashboardUiPresentationDeepTest {
                 duplicateGroupCount = Int.MAX_VALUE
             )
         )
+        // The saved-account count reconciles to the single enumerated
+        // id; the other extreme metrics are shown verbatim.
         assertEquals(
-            "${Int.MAX_VALUE}",
+            "1",
             metric(model, DashboardUiMetricId.SAVED_ACCOUNTS).value
         )
         assertEquals(
