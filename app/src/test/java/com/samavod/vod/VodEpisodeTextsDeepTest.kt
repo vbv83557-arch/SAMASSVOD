@@ -11,9 +11,10 @@ import org.junit.Test
  * wording cases — spinner values/labels at the boundaries, Arabic
  * counted-noun forms at every band edge, inconsistent counts rendered
  * literally, and empty-state inputs that contradict each other.
- * Quirks are pinned as-is, not fixed: a real season -1 collides with
- * [VodEpisodeBrowser.UNSEASONED], and negative counts fall into the
- * 11+ Arabic form.
+ * The gap 53-54 fix is pinned here: the [VodEpisodeBrowser.UNSEASONED]
+ * sentinel never repeats in filter values, negative Arabic counts are
+ * treated as 0, and a non-positive total wins over a contradictory
+ * positive visible count.
  */
 class VodEpisodeTextsDeepTest {
     private fun row(season: Int?, episode: Int = 1) =
@@ -80,10 +81,15 @@ class VodEpisodeTextsDeepTest {
             listOf("All seasons", "No detected season"),
             VodEpisodeTexts.seasonFilterLabels(false, listOf(row(-1)))
         )
-        // With a genuinely unseasoned row too, the sentinel appears twice.
+        // With a genuinely unseasoned row too, the sentinel still
+        // appears only once: the -1 row shares the unseasoned entry.
         assertEquals(
-            listOf(null, -1, -1),
+            listOf(null, -1),
             VodEpisodeTexts.seasonFilterValues(listOf(row(-1), row(null)))
+        )
+        assertEquals(
+            listOf("All seasons", "No detected season"),
+            VodEpisodeTexts.seasonFilterLabels(false, listOf(row(-1), row(null)))
         )
         assertEquals(
             "دون موسم محدد",
@@ -122,13 +128,14 @@ class VodEpisodeTextsDeepTest {
         )
     }
 
-    @Test fun seasonHeadingNegativeEpisodeCountFallsIntoElevenPlusForm() {
+    @Test fun seasonHeadingNegativeEpisodeCountTreatedAsZeroInArabic() {
         assertEquals(
             "Season 1 • -1 episodes",
             VodEpisodeTexts.seasonHeading(false, 1, -1, emptyList())
         )
+        // Arabic form selection treats a negative count as 0.
         assertEquals(
-            "الموسم 1 • -1 حلقة",
+            "الموسم 1 • 0 حلقة",
             VodEpisodeTexts.seasonHeading(true, 1, -1, emptyList())
         )
     }
@@ -139,8 +146,9 @@ class VodEpisodeTextsDeepTest {
         assertEquals("10 مواسم • 10 حلقات • x", VodEpisodeTexts.summary(true, 10, 10, "x"))
         assertEquals("11 موسمًا • 11 حلقة • x", VodEpisodeTexts.summary(true, 11, 11, "x"))
         assertEquals("100 موسمًا • 100 حلقة • x", VodEpisodeTexts.summary(true, 100, 100, "x"))
-        // Negative counts land in the 11+ branch, not clamped to zero.
-        assertEquals("-1 موسمًا • -1 حلقة • x", VodEpisodeTexts.summary(true, -1, -1, "x"))
+        // Negative counts are treated as 0, never the 11+ form.
+        assertEquals("0 موسم • 0 حلقة • x", VodEpisodeTexts.summary(true, -1, -1, "x"))
+        assertEquals("0 موسم • 0 حلقة • x", VodEpisodeTexts.summary(true, -100, -3, "x"))
     }
 
     @Test fun summaryEnglishPluralsAndReadableSizeVerbatim() {
@@ -162,9 +170,10 @@ class VodEpisodeTextsDeepTest {
     }
 
     @Test fun emptyStateWithContradictoryCounts() {
-        // Any positive visible count wins, even with a zero/negative total.
-        assertEquals(VodEpisodeEmptyState.NONE, VodEpisodeTexts.emptyState(0, 1))
-        assertEquals(VodEpisodeEmptyState.NONE, VodEpisodeTexts.emptyState(-3, 5))
+        // A zero/negative total wins over a contradictory positive
+        // visible count; visible above a positive total is still NONE.
+        assertEquals(VodEpisodeEmptyState.NO_EPISODES, VodEpisodeTexts.emptyState(0, 1))
+        assertEquals(VodEpisodeEmptyState.NO_EPISODES, VodEpisodeTexts.emptyState(-3, 5))
         assertEquals(VodEpisodeEmptyState.NONE, VodEpisodeTexts.emptyState(2, 9))
         // A negative visible count is "nothing visible".
         assertEquals(VodEpisodeEmptyState.NO_MATCH, VodEpisodeTexts.emptyState(9, -1))
