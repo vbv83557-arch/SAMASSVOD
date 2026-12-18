@@ -6,8 +6,9 @@ import org.junit.Test
 /**
  * Item 15 gap 50: deep edges of [SavedWorkflowPolicy] beyond the
  * happy-path canonicalisation coverage in [SavedWorkflowPolicyTest].
- * Current behaviour is pinned as-is, including the quirks documented
- * inline; nothing here fixes them.
+ * The folds-to-empty and unfolded-seed quirks first pinned here are
+ * fixed; the tests below pin the corrected behaviour, and the
+ * remaining quirks are documented inline as-is.
  */
 class SavedWorkflowPolicyDeepTest {
 
@@ -235,42 +236,41 @@ class SavedWorkflowPolicyDeepTest {
     }
 
     @Test
-    fun diacriticOnlyNameFoldsToEmptyAndSuffixes() {
-        // Quirk: a diacritic-only name is not blank, so no fallback is
-        // minted; it folds to the empty identity and the next such name
-        // collides with it and takes a suffix.
+    fun diacriticOnlyNameFoldsToEmptyAndGetsFallback() {
+        // A name folding to the empty identity (diacritic- or
+        // underscore-only) is as titleless as a blank one, so it mints
+        // the fallback instead of colliding on ""; later such names
+        // suffix the fallback like later blanks do.
         val taken = mutableSetOf<String>()
         assertEquals(
-            "ً",
+            "Restored workflow",
             SavedWorkflowPolicy.uniqueRestoredName("ً", taken)
         )
         assertEquals(
-            "ٌ 2",
+            "Restored workflow 2",
             SavedWorkflowPolicy.uniqueRestoredName("ٌ", taken)
         )
-        // An underscore-only name folds to empty too and collides as well;
-        // its " 2" candidate folds to "2", already taken by the previous
-        // suffix, so it lands on " 3".
         assertEquals(
-            "_ 3",
+            "Restored workflow 3",
             SavedWorkflowPolicy.uniqueRestoredName("_", taken)
+        )
+        assertEquals(
+            "أمر جماعي مستعاد",
+            SavedWorkflowPolicy.uniqueRestoredName("_", taken, arabic = true)
         )
     }
 
     @Test
-    fun takenSetMustAlreadyHoldFoldedNames() {
-        // Quirk/contract: takenFolded is compared against folded
-        // candidates as-is. A caller that seeds it with unfolded
-        // spellings gets duplicates back instead of suffixes.
+    fun takenSetSeededUnfoldedStillBlocksDuplicates() {
+        // The seeded set is folded inside the call, so a caller that
+        // seeded unfolded spellings gets a suffix, not the duplicate.
         val taken = mutableSetOf("Movies")
         assertEquals(
-            "Movies",
+            "Movies 2",
             SavedWorkflowPolicy.uniqueRestoredName("Movies", taken)
         )
-        // The call itself records the folded form, so the next identical
-        // name does suffix.
         assertEquals(
-            "Movies 2",
+            "Movies 3",
             SavedWorkflowPolicy.uniqueRestoredName("Movies", taken)
         )
     }
