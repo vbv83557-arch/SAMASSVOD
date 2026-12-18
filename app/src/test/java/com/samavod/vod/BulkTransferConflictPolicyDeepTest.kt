@@ -10,8 +10,8 @@ import org.junit.Test
  * [BulkTransferConflictPolicy] and [BulkTransferConflictResolver] beyond
  * BulkTransferConflictPolicyTest — padded-name identity, replace ordering,
  * restored-choice spelling, empty batches, and runtime-resolver repeats.
- * Current behaviour is pinned as is; defects are documented in the report,
- * not fixed here.
+ * The defects this file originally pinned are fixed; the assertions
+ * below pin the corrected behaviour.
  */
 class BulkTransferConflictPolicyDeepTest {
 
@@ -54,32 +54,44 @@ class BulkTransferConflictPolicyDeepTest {
     }
 
     @Test
-    fun paddedDestinationNameDoesNotReserveTheTrimmedNameInRenamePlan() {
-        // Pinned as-is: plan() lowercases taken names but does not trim
-        // them, unlike TransferConflictPolicy.nameKey (trim + lowercase)
-        // and the preflight identity. A destination listed padded
-        // therefore does not reserve the trimmed name, and the conflict
-        // proceeds under its original name into that collision.
+    fun paddedDestinationNameReservesTheTrimmedNameInRenamePlan() {
+        // Fixed: plan() reserves taken names by nameKey (trim +
+        // lowercase), so a destination listed padded reserves its
+        // trimmed name and the conflict is renamed instead of
+        // proceeding under its original name into that collision.
         val plan = BulkTransferConflictPolicy.plan(
             conflicts = listOf(destination("movie.mkv")),
             destinationNames = setOf(" movie.mkv "),
             action = TransferConflictAction.RENAME
         )
-        assertEquals(BulkConflictDisposition.PROCEED_ORIGINAL, plan.entries.single().disposition)
-        assertEquals("movie.mkv", plan.entries.single().targetName)
+        assertEquals(BulkConflictDisposition.PROCEED_RENAMED, plan.entries.single().disposition)
+        assertEquals("movie (1).mkv", plan.entries.single().targetName)
 
-        // The mirror image: a padded conflict name is likewise treated
-        // as a different, free name and keeps its padding.
+        // The mirror image: a padded conflict name is the same name
+        // as its trimmed form and is renamed, padding dropped.
         val paddedConflict = BulkTransferConflictPolicy.plan(
             conflicts = listOf(destination(" movie.mkv ")),
             destinationNames = setOf("movie.mkv"),
             action = TransferConflictAction.RENAME
         )
         assertEquals(
-            BulkConflictDisposition.PROCEED_ORIGINAL,
+            BulkConflictDisposition.PROCEED_RENAMED,
             paddedConflict.entries.single().disposition
         )
-        assertEquals(" movie.mkv ", paddedConflict.entries.single().targetName)
+        assertEquals("movie (1).mkv", paddedConflict.entries.single().targetName)
+
+        // A padded allowed name reserves its trimmed name too.
+        val paddedAllowed = BulkTransferConflictPolicy.plan(
+            conflicts = listOf(duplicate("clip.mp4", "/a/clip.mp4")),
+            destinationNames = emptySet(),
+            allowedNames = setOf(" clip.mp4 "),
+            action = TransferConflictAction.RENAME
+        )
+        assertEquals(
+            BulkConflictDisposition.PROCEED_RENAMED,
+            paddedAllowed.entries.single().disposition
+        )
+        assertEquals("clip (1).mp4", paddedAllowed.entries.single().targetName)
     }
 
     @Test
@@ -123,18 +135,37 @@ class BulkTransferConflictPolicyDeepTest {
     }
 
     @Test
-    fun confirmedReplaceDoesNotVerifyTheNameExistsAtDestination() {
-        // Pinned as-is: plan() trusts the caller's conflict list; a
-        // DESTINATION_EXISTS entry whose name is absent from
-        // destinationNames still plans a replace.
+    fun confirmedReplaceVerifiesTheNameExistsAtDestination() {
+        // Fixed: a confirmed replace is accepted only when the name
+        // actually exists at the destination (by nameKey); a ghost
+        // DESTINATION_EXISTS entry degrades to SKIP.
         val plan = BulkTransferConflictPolicy.plan(
             conflicts = listOf(destination("ghost.mkv")),
             destinationNames = emptySet(),
             action = TransferConflictAction.REPLACE,
             replaceConfirmed = true
         )
-        assertEquals(BulkConflictDisposition.REPLACE_EXISTING, plan.entries.single().disposition)
-        assertEquals("ghost.mkv", plan.entries.single().targetName)
+        assertEquals(BulkConflictDisposition.SKIP, plan.entries.single().disposition)
+        assertEquals(null, plan.entries.single().targetName)
+
+        // Existence is by trimmed, case-folded name, and a ghost entry
+        // does not disturb a real replace later in the batch.
+        val mixed = BulkTransferConflictPolicy.plan(
+            conflicts = listOf(
+                destination("ghost.mkv", "/a/ghost.mkv"),
+                destination("movie.mkv", "/b/movie.mkv")
+            ),
+            destinationNames = setOf(" MOVIE.MKV "),
+            action = TransferConflictAction.REPLACE,
+            replaceConfirmed = true
+        )
+        assertEquals(
+            listOf(
+                BulkConflictDisposition.SKIP,
+                BulkConflictDisposition.REPLACE_EXISTING
+            ),
+            mixed.entries.map { it.disposition }
+        )
     }
 
     @Test
@@ -165,11 +196,11 @@ class BulkTransferConflictPolicyDeepTest {
     }
 
     @Test
-    fun runtimeResolverReplaceHasNoOncePerNameGuard() {
-        // Pinned as-is: unlike plan(), the runtime resolver does not
-        // remember replaced names, so a second same-name conflict at
-        // execution time replaces again — including, potentially, the
-        // item the first decision just transferred.
+    fun runtimeResolverReplaceHasAOncePerNameGuard() {
+        // Fixed: like plan(), the runtime resolver remembers replaced
+        // names (by nameKey), so a second same-name conflict at
+        // execution time skips instead of replacing again — including
+        // the item the first decision just transferred.
         val resolver = BulkTransferConflictResolver(
             TransferConflictAction.REPLACE, replaceConfirmed = true
         )
@@ -180,8 +211,18 @@ class BulkTransferConflictPolicyDeepTest {
             resolver.decide(item, existing)
         )
         assertEquals(
-            TransferConflictDecision(TransferConflictAction.REPLACE, confirmed = true),
+            TransferConflictDecision(TransferConflictAction.SKIP),
             resolver.decide(item, existing)
+        )
+        // Case/padding variants of the same name are the same slot.
+        assertEquals(
+            TransferConflictDecision(TransferConflictAction.SKIP),
+            resolver.decide(item, FileItem(" MOVIE.MKV ", "/dst2/movie.mkv", false, 1L, ""))
+        )
+        // A different name may still replace once.
+        assertEquals(
+            TransferConflictDecision(TransferConflictAction.REPLACE, confirmed = true),
+            resolver.decide(item, FileItem("other.mkv", "/dst/other.mkv", false, 1L, ""))
         )
     }
 

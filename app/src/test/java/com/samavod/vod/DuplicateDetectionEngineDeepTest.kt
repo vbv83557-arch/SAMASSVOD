@@ -3,7 +3,6 @@ package com.samavod.vod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 
 /**
@@ -11,8 +10,9 @@ import org.junit.Test
  * [DuplicateDetectionEngine] beyond DuplicateDetectionEngineTest — hash
  * spellings the canonicaliser does and does not recognise, copy-suffix name
  * canonicalisation, identity de-duplication, overlap between evidence
- * levels, and failure/cancellation edges. Current behaviour is pinned as
- * is; defects are documented in the report, not fixed here.
+ * levels, and failure/cancellation edges. The five defects this file
+ * originally pinned are fixed; the assertions below pin the corrected
+ * behaviour.
  */
 class DuplicateDetectionEngineDeepTest {
 
@@ -38,16 +38,31 @@ class DuplicateDetectionEngineDeepTest {
     }
 
     @Test
-    fun sha512PrefixedAndJsonSpellingsAreNotRecognisedAsHashEvidence() {
-        // Pinned as-is: the algorithm alternation is sha256|sha1|md5|hash,
-        // so a raw sha512 groups (previous test) but its prefixed/JSON
-        // spellings do not, and the pair falls back to weaker evidence.
+    fun sha512PrefixedAndJsonSpellingsAreRecognisedAsHashEvidence() {
+        // Fixed: sha512 is a named algorithm like the others, so its
+        // prefixed/JSON spellings group with the raw spelling.
         val sha512 = "b".repeat(128)
-        assertNull(DuplicateDetectionEngine.canonicalHash("sha512:$sha512"))
-        assertNull(DuplicateDetectionEngine.canonicalHash("{\"sha512\":\"$sha512\"}"))
-        assertNull(
+        val key = "sha512:$sha512"
+        assertEquals(key, DuplicateDetectionEngine.canonicalHash("sha512:$sha512"))
+        assertEquals(key, DuplicateDetectionEngine.canonicalHash("SHA512=${sha512.uppercase()}"))
+        assertEquals(key, DuplicateDetectionEngine.canonicalHash("{\"sha512\":\"$sha512\"}"))
+        assertEquals(
+            key,
             DuplicateDetectionEngine.canonicalHash(
                 "{\"algorithm\":\"sha512\",\"digest\":\"$sha512\"}"
+            )
+        )
+        assertEquals(
+            key,
+            DuplicateDetectionEngine.canonicalHash(
+                "{\"algorithm\":\"SHA512\",\"value\":\"$sha512\"}"
+            )
+        )
+        // A sha512 label on a wrong-length digest is not accepted.
+        assertNull(DuplicateDetectionEngine.canonicalHash("sha512:" + "b".repeat(64)))
+        assertNull(
+            DuplicateDetectionEngine.canonicalHash(
+                "{\"algorithm\":\"sha512\",\"digest\":\"" + "b".repeat(127) + "\"}"
             )
         )
 
@@ -56,7 +71,7 @@ class DuplicateDetectionEngineDeepTest {
             file("same.bin", "/b/same.bin", 10, sha512),
         ))
         assertEquals(1, result.groups.size)
-        assertEquals(DuplicateMatchLevel.NAME_AND_SIZE, result.groups.single().level)
+        assertEquals(DuplicateMatchLevel.HASH, result.groups.single().level)
     }
 
     @Test
@@ -84,11 +99,34 @@ class DuplicateDetectionEngineDeepTest {
     }
 
     @Test
-    fun algorithmLabelIsTrustedEvenWhenDigestLengthDisagrees() {
-        // Pinned as-is: "md5:<64 hex>" keeps the md5 label, so it does not
-        // group with the same digest spelled as sha256.
+    fun algorithmLabelIsNotTrustedWhenDigestLengthDisagrees() {
+        // Fixed: a named algorithm whose standard length disagrees with
+        // the digest is not hash evidence under either label.
         val digest = "d".repeat(64)
-        assertEquals("md5:$digest", DuplicateDetectionEngine.canonicalHash("md5:$digest"))
+        assertNull(DuplicateDetectionEngine.canonicalHash("md5:$digest"))
+        assertNull(DuplicateDetectionEngine.canonicalHash("sha1:$digest"))
+        assertNull(DuplicateDetectionEngine.canonicalHash("sha256:" + "d".repeat(32)))
+        assertNull(
+            DuplicateDetectionEngine.canonicalHash(
+                "{\"md5\":\"$digest\"}"
+            )
+        )
+        assertNull(
+            DuplicateDetectionEngine.canonicalHash(
+                "{\"algorithm\":\"sha256\",\"digest\":\"" + "d".repeat(40) + "\"}"
+            )
+        )
+        // Correct lengths keep working, and the generic "hash" label
+        // has no standard length to disagree with.
+        assertEquals(
+            "md5:" + "d".repeat(32),
+            DuplicateDetectionEngine.canonicalHash("md5:" + "d".repeat(32))
+        )
+        assertEquals(
+            "sha1:" + "d".repeat(40),
+            DuplicateDetectionEngine.canonicalHash("sha1:" + "d".repeat(40))
+        )
+        assertEquals("hash:$digest", DuplicateDetectionEngine.canonicalHash("hash:$digest"))
 
         val result = DuplicateDetectionEngine().scan(listOf(
             file("a.bin", "/a.bin", 1, "md5:$digest"),
@@ -98,15 +136,21 @@ class DuplicateDetectionEngineDeepTest {
     }
 
     @Test
-    fun duplicateHashKeyPlaceholderCheckIsCaseAndSpacingSensitive() {
-        // Pinned as-is: only the exact stored texts "null" and "{}" are
-        // rejected; case/spacing variants survive as grouping keys, so two
-        // unrelated files storing "NULL" would count as one hash group.
-        assertEquals("null", DuplicateDetectionEngine.duplicateHashKey("NULL"))
-        assertEquals("null", DuplicateDetectionEngine.duplicateHashKey(" Null "))
-        assertEquals("{ }", DuplicateDetectionEngine.duplicateHashKey("{ }"))
+    fun duplicateHashKeyPlaceholdersAreRejectedInAnyCaseOrSpacing() {
+        // Fixed: placeholders are rejected after trimming, without case
+        // sensitivity, so unrelated files storing "NULL" or "{ }" never
+        // count as one hash group.
+        assertNull(DuplicateDetectionEngine.duplicateHashKey("NULL"))
+        assertNull(DuplicateDetectionEngine.duplicateHashKey(" Null "))
+        assertNull(DuplicateDetectionEngine.duplicateHashKey("{ }"))
         assertNull(DuplicateDetectionEngine.duplicateHashKey(" null "))
         assertNull(DuplicateDetectionEngine.duplicateHashKey(" {} "))
+        assertNull(DuplicateDetectionEngine.duplicateHashKey("{  }"))
+        assertNull(DuplicateDetectionEngine.canonicalHash("NULL"))
+        assertNull(DuplicateDetectionEngine.canonicalHash("{ }"))
+        // Near-placeholders are still ordinary legacy keys.
+        assertEquals("nullx", DuplicateDetectionEngine.duplicateHashKey(" Nullx "))
+        assertEquals("{x}", DuplicateDetectionEngine.duplicateHashKey("{x}"))
     }
 
     @Test
@@ -251,10 +295,9 @@ class DuplicateDetectionEngineDeepTest {
     }
 
     @Test
-    fun throwingCancellationCheckFailsDuringReadButPropagatesDuringGrouping() {
-        // Pinned as-is: a throwing isCancelled is caught as FAILED while
-        // reading, but during grouping only DuplicateScanCancelled is
-        // caught, so the same throw escapes scan() to the caller.
+    fun throwingCancellationCheckFailsDuringReadAndDuringGrouping() {
+        // Fixed: a throwing isCancelled is caught as FAILED during
+        // grouping exactly as during reading; it never escapes scan().
         var readChecks = 0
         val duringRead = DuplicateDetectionEngine().scan(
             listOf(file("a.bin", "/a.bin", 1), file("b.bin", "/b.bin", 1)),
@@ -268,22 +311,21 @@ class DuplicateDetectionEngineDeepTest {
 
         val hash = "a".repeat(64)
         var groupChecks = 0
-        try {
-            DuplicateDetectionEngine().scan(
-                listOf(
-                    file("a.bin", "/a.bin", 1, hash),
-                    file("b.bin", "/b.bin", 1, hash),
-                ),
-                isCancelled = {
-                    // Two read checks pass; the grouping check throws.
-                    if (++groupChecks > 2) throw IllegalStateException("cancel check broke")
-                    false
-                },
-            )
-            fail("grouping cancellation throw should propagate")
-        } catch (expected: IllegalStateException) {
-            assertEquals("cancel check broke", expected.message)
-        }
+        val duringGrouping = DuplicateDetectionEngine().scan(
+            listOf(
+                file("a.bin", "/a.bin", 1, hash),
+                file("b.bin", "/b.bin", 1, hash),
+            ),
+            isCancelled = {
+                // Two read checks pass; the grouping check throws.
+                if (++groupChecks > 2) throw IllegalStateException("cancel check broke")
+                false
+            },
+        )
+        assertEquals(DuplicateScanStatus.FAILED, duringGrouping.status)
+        assertEquals(2, duringGrouping.scannedFiles)
+        assertTrue(duringGrouping.groups.isEmpty())
+        assertEquals("cancel check broke", duringGrouping.errorMessage)
     }
 
     @Test

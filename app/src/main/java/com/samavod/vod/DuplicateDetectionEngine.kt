@@ -69,6 +69,10 @@ class DuplicateDetectionEngine {
             appendGroups(files, used, groups, ::sizeKey, DuplicateMatchLevel.SIZE_ONLY, isCancelled, identity) { "size: $it bytes" }
         } catch (_: DuplicateScanCancelled) {
             return DuplicateScanResult(scanned, emptyList(), DuplicateScanStatus.CANCELLED)
+        } catch (error: Exception) {
+            // A throwing cancellation check during grouping is reported
+            // exactly as during reading, never escapes scan().
+            return DuplicateScanResult(scanned, emptyList(), DuplicateScanStatus.FAILED, error.message ?: "Could not read files")
         }
         return DuplicateScanResult(scanned, groups, DuplicateScanStatus.COMPLETED)
     }
@@ -132,25 +136,50 @@ class DuplicateDetectionEngine {
         internal fun duplicateHashKey(rawHash: String?): String? {
             canonicalHash(rawHash)?.let { return it }
             val text = rawHash?.trim().orEmpty()
-            if (text.isBlank() || text == "null" || text == "{}") return null
+            if (text.isBlank() || isPlaceholder(text)) return null
             return text.lowercase()
         }
 
+        /** Stored placeholders ("null"/"{}" in any case or spacing) are not a hash. */
+        private fun isPlaceholder(trimmed: String): Boolean =
+            trimmed.lowercase() == "null" ||
+                trimmed.filter { !it.isWhitespace() } == "{}"
+
         internal fun canonicalHash(rawHash: String?): String? {
             val text = rawHash?.trim().orEmpty()
-            if (text.isBlank() || text == "null" || text == "{}") return null
+            if (text.isBlank() || isPlaceholder(text)) return null
             val jsonAlgorithmDigest = JSON_ALGORITHM_DIGEST.find(text)
             if (jsonAlgorithmDigest != null) {
-                return "${jsonAlgorithmDigest.groupValues[1].lowercase()}:${jsonAlgorithmDigest.groupValues[2].lowercase()}"
+                return labelledDigest(jsonAlgorithmDigest.groupValues[1], jsonAlgorithmDigest.groupValues[2])
             }
             val jsonNamedDigest = JSON_NAMED_DIGEST.find(text)
             if (jsonNamedDigest != null) {
-                return "${jsonNamedDigest.groupValues[1].lowercase()}:${jsonNamedDigest.groupValues[2].lowercase()}"
+                return labelledDigest(jsonNamedDigest.groupValues[1], jsonNamedDigest.groupValues[2])
             }
             val prefixed = PREFIXED_DIGEST.find(text)
-            if (prefixed != null) return "${prefixed.groupValues[1].lowercase()}:${prefixed.groupValues[2].lowercase()}"
+            if (prefixed != null) return labelledDigest(prefixed.groupValues[1], prefixed.groupValues[2])
             val rawDigest = text.lowercase().takeIf { it.matches(RAW_DIGEST) }
             return rawDigest?.let { algorithmForDigest(it) + ":" + it }
+        }
+
+        /**
+         * A named algorithm is trusted only when the digest has that
+         * algorithm's standard length: "md5:<64 hex>" or a sha512
+         * spelling of a shorter digest is not hash evidence under
+         * either label. The generic "hash" label has no standard
+         * length and keeps its old grouping.
+         */
+        private fun labelledDigest(algorithm: String, digest: String): String? {
+            val name = algorithm.lowercase()
+            val expectedLength = when (name) {
+                "md5" -> 32
+                "sha1" -> 40
+                "sha256" -> 64
+                "sha512" -> 128
+                else -> null
+            }
+            if (expectedLength != null && digest.length != expectedLength) return null
+            return "$name:${digest.lowercase()}"
         }
 
         /** A raw digest carries no algorithm; its length is the only available evidence. */
@@ -164,7 +193,7 @@ class DuplicateDetectionEngine {
 
         // Compiled once for the whole scan.
         private const val DIGEST = "([a-fA-F0-9]{32,128})"
-        private const val ALGORITHM = "(sha256|sha1|md5|hash)"
+        private const val ALGORITHM = "(sha512|sha256|sha1|md5|hash)"
         private val JSON_ALGORITHM_DIGEST = Regex(
             "\\\"algorithm\\\"\\s*:\\s*\\\"$ALGORITHM\\\".*?\\\"(?:digest|value)\\\"\\s*:\\s*\\\"$DIGEST\\\"",
             RegexOption.IGNORE_CASE,

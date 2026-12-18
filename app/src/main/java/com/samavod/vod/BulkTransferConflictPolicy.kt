@@ -67,12 +67,18 @@ internal object BulkTransferConflictPolicy {
         action: TransferConflictAction,
         replaceConfirmed: Boolean = false
     ): BulkConflictPlan {
+        // Reservation identity is TransferConflictPolicy.nameKey
+        // (trim + lowercase): a destination listed padded still
+        // reserves its trimmed name, so a conflict cannot proceed
+        // under the original name into that collision.
+        val destinationKeys = destinationNames
+            .mapTo(mutableSetOf()) { TransferConflictPolicy.nameKey(it) }
         val taken = (destinationNames + allowedNames)
-            .mapTo(mutableSetOf()) { it.lowercase(Locale.ROOT) }
+            .mapTo(mutableSetOf()) { TransferConflictPolicy.nameKey(it) }
         val replacedNames = mutableSetOf<String>()
         val entries = conflicts.map { conflict ->
             val name = conflict.item.name
-            val lower = name.lowercase(Locale.ROOT)
+            val lower = TransferConflictPolicy.nameKey(name)
             when (action) {
                 TransferConflictAction.CANCEL ->
                     BulkConflictPlanEntry(conflict, BulkConflictDisposition.CANCEL_ALL)
@@ -84,6 +90,10 @@ internal object BulkTransferConflictPolicy {
                     !replaceConfirmed ->
                         BulkConflictPlanEntry(conflict, BulkConflictDisposition.SKIP)
                     conflict.reason == BulkTransferConflictReason.DUPLICATE_SELECTION ->
+                        BulkConflictPlanEntry(conflict, BulkConflictDisposition.SKIP)
+                    lower !in destinationKeys ->
+                        // A confirmed replace is accepted only for a name
+                        // that actually exists at the destination.
                         BulkConflictPlanEntry(conflict, BulkConflictDisposition.SKIP)
                     !replacedNames.add(lower) ->
                         BulkConflictPlanEntry(conflict, BulkConflictDisposition.SKIP)
@@ -109,7 +119,7 @@ internal object BulkTransferConflictPolicy {
                         if (planned == null) {
                             BulkConflictPlanEntry(conflict, BulkConflictDisposition.SKIP)
                         } else {
-                            taken += planned.lowercase(Locale.ROOT)
+                            taken += TransferConflictPolicy.nameKey(planned)
                             BulkConflictPlanEntry(
                                 conflict, BulkConflictDisposition.PROCEED_RENAMED, planned
                             )
@@ -157,6 +167,9 @@ internal class BulkTransferConflictResolver(
     private val taken = initiallyTaken
         .mapTo(mutableSetOf()) { it.lowercase(Locale.ROOT) }
 
+    /** Names already replaced at runtime: one replace per name, as in plan(). */
+    private val replacedNames = mutableSetOf<String>()
+
     @Synchronized
     fun decide(item: FileItem, existing: FileItem): TransferConflictDecision =
         when (action) {
@@ -167,11 +180,15 @@ internal class BulkTransferConflictResolver(
                 TransferConflictDecision(TransferConflictAction.CANCEL)
 
             TransferConflictAction.REPLACE ->
-                if (replaceConfirmed) {
-                    TransferConflictDecision(TransferConflictAction.REPLACE, confirmed = true)
-                } else {
+                if (!replaceConfirmed) {
                     // Confirmation is never inferred at runtime either.
                     TransferConflictDecision(TransferConflictAction.SKIP)
+                } else if (!replacedNames.add(TransferConflictPolicy.nameKey(existing.name))) {
+                    // Second same-name conflict: replacing again could
+                    // replace the item the first decision just transferred.
+                    TransferConflictDecision(TransferConflictAction.SKIP)
+                } else {
+                    TransferConflictDecision(TransferConflictAction.REPLACE, confirmed = true)
                 }
 
             TransferConflictAction.RENAME -> {
