@@ -194,4 +194,35 @@ class BulkTransferConflictPolicyTest {
             BulkTransferConflictResolver(TransferConflictAction.CANCEL).decide(item, existing)
         )
     }
+
+    @Test
+    fun runtimeResolverReplaceDegradesToSkipForFolderKindsEvenWhenConfirmed() {
+        val file = FileItem("movie.mkv", "/src/movie.mkv", false, 1L, "")
+        val folder = FileItem("movie.mkv", "/src/movie.mkv", true, 0L, "")
+        val existingFile = FileItem("movie.mkv", "/dst/movie.mkv", false, 1L, "")
+        val existingFolder = FileItem("movie.mkv", "/dst/movie.mkv", true, 0L, "")
+        val resolver = {
+            BulkTransferConflictResolver(
+                TransferConflictAction.REPLACE, replaceConfirmed = true
+            )
+        }
+        // Folder over file, file over folder, folder over folder: skip.
+        assertEquals(
+            TransferConflictDecision(TransferConflictAction.SKIP),
+            resolver().decide(folder, existingFile)
+        )
+        assertEquals(
+            TransferConflictDecision(TransferConflictAction.SKIP),
+            resolver().decide(file, existingFolder)
+        )
+        assertEquals(
+            TransferConflictDecision(TransferConflictAction.SKIP),
+            resolver().decide(folder, existingFolder)
+        )
+        // File over file with confirmation still replaces.
+        assertEquals(
+            TransferConflictDecision(TransferConflictAction.REPLACE, confirmed = true),
+            resolver().decide(file, existingFile)
+        )
+    }
 }

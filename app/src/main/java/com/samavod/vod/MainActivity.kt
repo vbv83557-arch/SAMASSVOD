@@ -1066,7 +1066,7 @@ class MainActivity:Activity(){
                 val missing=group.filter{it.name !in names}
                 if(missing.isNotEmpty())throw IllegalStateException("Source item is missing or no longer accessible: ${missing.first().path}")
             }
-            val existing=mutableSetOf<String>();var page=1;var total:Int;var targetWritable=false
+            val existing=mutableSetOf<String>();val existingKinds=mutableMapOf<String,Boolean>();var page=1;var total:Int;var targetWritable=false
             do{
                 cancellation.throwIfCancelled()
                 val listing=when(val result=targetRepo.list(targetPath,page,200,true,cancellation)){
@@ -1075,7 +1075,7 @@ class MainActivity:Activity(){
                     else->throw IllegalStateException("Destination listing did not finish")
                 }
                 if(page==1)targetWritable=listing.writable
-                existing+=listing.items.map{it.name.lowercase(Locale.ROOT)}
+                existing+=listing.items.map{it.name.lowercase(Locale.ROOT)};listing.items.forEach{existingKinds[it.name.lowercase(Locale.ROOT)]=it.isDirectory}
                 total=listing.total;page++
                 if(page>1000&&(page-1)*200<total)throw IllegalStateException("Destination is too large to preflight safely; narrow the destination folder.")
             }while((page-1)*200<total)
@@ -1094,30 +1094,75 @@ class MainActivity:Activity(){
             runOnUiThread{
                 if(!checking.isShowing){onCancelled?.invoke();return@runOnUiThread}
                 checking.dismiss()
-                if(allowed.isEmpty()){
-                    AlertDialog.Builder(this).setMessage(if(ar)"كل الأسماء متعارضة أو مكررة. لم يتم استبدال أي ملف.\n\n$conflictDetails" else "All selected names conflict or are duplicated. Nothing was overwritten.\n\n$conflictDetails").setPositiveButton(Tr.text(this,"done"),null).show()
-                    onCancelled?.invoke()
-                    return@runOnUiThread
+                // Item 113 wiring: one bulk conflict choice (skip by default,
+                // auto-rename, confirmed file-over-file replace, or cancel)
+                // planned by BulkTransferConflictPolicy. Same-server transfers
+                // stay declared-skip in this slice: rename/replace there are
+                // not wired yet and are never implied by the dialog.
+                val sameServer=source.baseUrl==target.baseUrl
+                val proceed:(List<Pair<RemoteEntry,String>>,TransferConflictAction,Boolean)->Unit={exec,action,confirmed->
+                    if(exec.isEmpty()){
+                        AlertDialog.Builder(this).setMessage(if(ar)"كل الأسماء متعارضة أو مكررة. لم يتم استبدال أي ملف.\n\n$conflictDetails" else "All selected names conflict or are duplicated. Nothing was overwritten.\n\n$conflictDetails").setPositiveButton(Tr.text(this,"done"),null).show()
+                        onCancelled?.invoke()
+                    }else{
+                        val itemsLabel=if(ar)"عناصر" else "items"
+                        val fromLabel=if(ar)"المصدر" else "From"
+                        val toLabel=if(ar)"الوجهة" else "To"
+                        val conflictLabel=if(ar)"تعارضات" else "Conflicts"
+                        val conflictHeader=if(ar)"تفاصيل التعارضات" else "Conflict details"
+                        val actionLabel=when(action){TransferConflictAction.RENAME->if(ar)"إعادة تسمية تلقائية للمتعارض" else "Auto-rename conflicts";TransferConflictAction.REPLACE->if(ar)"استبدال مؤكد ملف فوق ملف فقط" else "Confirmed file-over-file replace only";else->if(ar)"تخطي المتعارض" else "Skip conflicts"}
+                        val message="${exec.size} $itemsLabel • ${insights.readable(bytes)}\n$fromLabel: ${source.name} • ${source.tier}\n$sourcePath\n$toLabel: ${target.name} • ${target.tier}\n$targetPath\n$conflictLabel: ${conflicts.size} • $actionLabel"+if(conflicts.isNotEmpty())"\n\n$conflictHeader:\n$conflictDetails" else ""
+                        val confirmation=themedDialog(AlertDialog.Builder(this).setTitle(if(ar)"تأكيد النقل السحابي" else "Confirm transfer").setMessage(message)
+                            .setNegativeButton(Tr.text(this,"cancel")){_,_->onCancelled?.invoke()}
+                            .setPositiveButton(if(move)if(ar)"نقل" else "Move" else if(ar)"نسخ" else "Copy"){_,_->
+                                val startTransfer:()->Unit={
+                                    try{
+                                        val operationId=enqueueAccountTransfer(exec.map{it.first},source,sourcePath,target,targetPath,move,OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),targetRepo,clipboardPaste&&move,onItemResult = onItemResult,targetNames=exec.associate{it.first.path to it.second},conflictAction=action,replaceConfirmed=confirmed,existingNames=existing)
+                                        onAccepted?.invoke(operationId)
+                                    }catch(error:Exception){onCancelled?.invoke();showError(error)}
+                                }
+                                if(move)confirmAccountDestructiveAction(source,if(ar)"النقل" else "move",onCancelled,startTransfer)else startTransfer()
+                            })
+                        confirmation.setOnCancelListener{onCancelled?.invoke()}
+                        confirmation.show()
+                    }
                 }
-                val itemsLabel=if(ar)"عناصر" else "items"
-                val fromLabel=if(ar)"المصدر" else "From"
-                val toLabel=if(ar)"الوجهة" else "To"
-                val conflictLabel=if(ar)"تعارضات تم تخطيها" else "Conflicts skipped"
-                val conflictHeader=if(ar)"تفاصيل التعارضات" else "Conflict details"
-                val message="${allowed.size} $itemsLabel • ${insights.readable(bytes)}\n$fromLabel: ${source.name} • ${source.tier}\n$sourcePath\n$toLabel: ${target.name} • ${target.tier}\n$targetPath\n$conflictLabel: ${conflicts.size}"+if(conflicts.isNotEmpty())"\n\n$conflictHeader:\n$conflictDetails" else ""
-                val confirmation=themedDialog(AlertDialog.Builder(this).setTitle(if(ar)"تأكيد النقل السحابي" else "Confirm transfer").setMessage(message)
-                    .setNegativeButton(Tr.text(this,"cancel")){_,_->onCancelled?.invoke()}
-                    .setPositiveButton(if(move)if(ar)"نقل" else "Move" else if(ar)"نسخ" else "Copy"){_,_->
-                        val startTransfer:()->Unit={
-                            try{
-                                val operationId=enqueueAccountTransfer(allowed,source,sourcePath,target,targetPath,move,OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target))),targetRepo,clipboardPaste&&move,onItemResult = onItemResult)
-                                onAccepted?.invoke(operationId)
-                            }catch(error:Exception){onCancelled?.invoke();showError(error)}
-                        }
-                        if(move)confirmAccountDestructiveAction(source,if(ar)"النقل" else "move",onCancelled,startTransfer)else startTransfer()
-                    })
-                confirmation.setOnCancelListener{onCancelled?.invoke()}
-                confirmation.show()
+                if(conflicts.isEmpty()){
+                    proceed(allowed.map{it to it.name},TransferConflictAction.SKIP,false)
+                }else if(sameServer){
+                    val note=if(ar)"النقل داخل نفس الخادم: العناصر المتعارضة ستُتخطى في هذه الشريحة، دون إعادة تسمية أو استبدال.\n\n$conflictDetails" else "Same-server transfer: conflicting items will be skipped in this slice, with no rename or replace.\n\n$conflictDetails"
+                    val dialog=themedDialog(AlertDialog.Builder(this).setTitle(if(ar)"تعارضات الأسماء" else "Name conflicts").setMessage(note)
+                        .setNegativeButton(Tr.text(this,"cancel")){_,_->onCancelled?.invoke()}
+                        .setPositiveButton(if(ar)"متابعة مع التخطي" else "Continue skipping"){_,_->proceed(allowed.map{it to it.name},TransferConflictAction.SKIP,false)})
+                    dialog.setOnCancelListener{onCancelled?.invoke()}
+                    dialog.show()
+                }else{
+                    val options=if(ar)arrayOf("تخطي المتعارض (افتراضي)","إعادة تسمية تلقائية للمتعارض","استبدال (ملف فوق ملف فقط، بتأكيد ثانٍ)","إلغاء العملية كلها")else arrayOf("Skip conflicts (default)","Auto-rename conflicts","Replace (file over file only, second confirmation)","Cancel the whole operation")
+                    val dialog=themedDialog(AlertDialog.Builder(this).setTitle(if(ar)"تعارضات الأسماء (${conflicts.size})" else "Name conflicts (${conflicts.size})").setMessage(conflictDetails)
+                        .setItems(options){_,which->
+                            when(which){
+                                1->{val plan=BulkTransferConflictPolicy.plan(conflicts,existing,allowed.map{it.name.lowercase(Locale.ROOT)}.toSet(),TransferConflictAction.RENAME);proceed(allowed.map{it to it.name}+plan.executable.map{it.conflict.item to (it.targetName?:it.conflict.item.name)},TransferConflictAction.RENAME,false)}
+                                2->{
+                                    val eligible=conflicts.filter{it.reason==BulkTransferConflictReason.DESTINATION_EXISTS&&!it.item.isDir&&existingKinds[it.item.name.lowercase(Locale.ROOT)]!=true}
+                                    val names=eligible.joinToString("\n"){it.item.name}
+                                    val note=if(ar)"سيُستبدل ${eligible.size} ملفًا موجودًا في الوجهة:\n$names\n\nالمجلدات وأي تعارض نوعي مستثناة من الاستبدال وستُتخطى." else "${eligible.size} existing destination files will be replaced:\n$names\n\nFolders and any type conflict are excluded from replace and will be skipped."
+                                    val confirm=themedDialog(AlertDialog.Builder(this).setTitle(if(ar)"تأكيد الاستبدال" else "Confirm replace").setMessage(note)
+                                        .setNegativeButton(Tr.text(this,"cancel")){_,_->onCancelled?.invoke()}
+                                        .setPositiveButton(if(ar)"استبدال" else "Replace"){_,_->
+                                            val eligiblePaths=eligible.map{it.item.path}.toSet()
+                                            val plan=BulkTransferConflictPolicy.plan(conflicts,existing,allowed.map{it.name.lowercase(Locale.ROOT)}.toSet(),TransferConflictAction.REPLACE,replaceConfirmed=true)
+                                            proceed(allowed.map{it to it.name}+plan.executable.filter{it.conflict.item.path in eligiblePaths}.map{it.conflict.item to (it.targetName?:it.conflict.item.name)},TransferConflictAction.REPLACE,true)
+                                        })
+                                    confirm.setOnCancelListener{onCancelled?.invoke()}
+                                    confirm.show()
+                                }
+                                3->onCancelled?.invoke()
+                                else->proceed(allowed.map{it to it.name},TransferConflictAction.SKIP,false)
+                            }
+                        })
+                    dialog.setOnCancelListener{onCancelled?.invoke()}
+                    dialog.show()
+                }
             }
         }catch(error:Exception){
             runOnUiThread{
@@ -1128,9 +1173,9 @@ class MainActivity:Activity(){
         }}.start()
     }
 
-    private fun transferPayload(sourceUrl:String,targetUrl:String,move:Boolean,entries:List<CrossAccountTransfer.PathEntry>,safeRetryAfterProgress:Boolean=false,kind:String="cloud_transfer"):String {
-        val array=org.json.JSONArray();entries.forEach{entry->val item=entry.item;array.put(org.json.JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("type",item.type).put("hash",item.hash?:"").put("url",item.rawUrl?:"").put("sourceParent",entry.sourceParent).put("targetParent",entry.targetParent))}
-        return org.json.JSONObject().put("kind",kind).put("sourceUrl",sourceUrl).put("targetUrl",targetUrl).put("account",sourceUrl).put("move",move).put("safeRetryAfterProgress",safeRetryAfterProgress).put("start",0).put("items",array).toString()
+    private fun transferPayload(sourceUrl:String,targetUrl:String,move:Boolean,entries:List<CrossAccountTransfer.PathEntry>,safeRetryAfterProgress:Boolean=false,kind:String="cloud_transfer",conflictAction:TransferConflictAction=TransferConflictAction.SKIP,replaceConfirmed:Boolean=false):String {
+        val array=org.json.JSONArray();entries.forEach{entry->val item=entry.item;array.put(org.json.JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("type",item.type).put("hash",item.hash?:"").put("url",item.rawUrl?:"").put("sourceParent",entry.sourceParent).put("targetParent",entry.targetParent).put("targetName",entry.targetName))}
+        return org.json.JSONObject().put("kind",kind).put("sourceUrl",sourceUrl).put("targetUrl",targetUrl).put("account",sourceUrl).put("move",move).put("safeRetryAfterProgress",safeRetryAfterProgress).put("conflictAction",conflictAction.name).put("replaceConfirmed",replaceConfirmed).put("start",0).put("items",array).toString()
     }
     private fun restoreTransferWork(task:FileOperation):OperationWork? {
         val payload=try{org.json.JSONObject(task.resumePayload)}catch(_:Exception){return null};val kind=payload.optString("kind")
@@ -1159,12 +1204,12 @@ class MainActivity:Activity(){
     private fun restoreDownload(payload:org.json.JSONObject):OperationWork?{val account=accountsRepo.all().firstOrNull{it.baseUrl==payload.optString("account")}?:return null;val uri=try{Uri.parse(payload.getString("uri"))}catch(_:Exception){return null};if(accountsRepo.token(account).isBlank()||contentResolver.persistedUriPermissions.none{it.uri==uri&&it.isWritePermission})return null;val path=payload.optString("path");if(path.isBlank())return null;val api=OpenListApi(ConnectionConfig(account.baseUrl,accountsRepo.token(account)));return OperationWork{ctx->val cancellation=RequestCancellation();ctx.onCancel{cancellation.cancel()};ctx.checkpoint();SafDownload.downloadTo(this,uri,-1){api.download(path,it,cancellation)};ctx.progress(1)}}
     private fun restoreCloudTransfer(task:FileOperation,payload:org.json.JSONObject):OperationWork?{
         val sourceUrl=payload.optString("sourceUrl");val targetUrl=payload.optString("targetUrl");val move=payload.optBoolean("move");val array=payload.optJSONArray("items")?:return null
-        val entries=mutableListOf<CrossAccountTransfer.PathEntry>();for(i in 0 until array.length()){val item=array.optJSONObject(i)?:continue;entries+=CrossAccountTransfer.PathEntry(FileItem(item.optString("name"),item.optString("path"),item.optBoolean("directory"),item.optLong("size"),item.optString("modified"),item.optInt("type"),item.optString("hash").ifBlank{null},item.optString("url").ifBlank{null}),item.optString("sourceParent"),item.optString("targetParent"))}
+        val entries=mutableListOf<CrossAccountTransfer.PathEntry>();for(i in 0 until array.length()){val item=array.optJSONObject(i)?:continue;entries+=CrossAccountTransfer.PathEntry(FileItem(item.optString("name"),item.optString("path"),item.optBoolean("directory"),item.optLong("size"),item.optString("modified"),item.optInt("type"),item.optString("hash").ifBlank{null},item.optString("url").ifBlank{null}),item.optString("sourceParent"),item.optString("targetParent"),item.optString("targetName").ifBlank{item.optString("name")})}
         if(entries.isEmpty())return null
         val source=accountsRepo.all().firstOrNull{it.baseUrl==sourceUrl}?:return null;val target=accountsRepo.all().firstOrNull{it.baseUrl==targetUrl}?:return null
         if(accountsRepo.token(source).isBlank()||accountsRepo.token(target).isBlank())return null
         return OperationWork{ctx->val sourceApi=OpenListApi(ConnectionConfig(source.baseUrl,accountsRepo.token(source)));val targetApi=OpenListApi(ConnectionConfig(target.baseUrl,accountsRepo.token(target)));val sourceRepo=OpenListRepository(sourceApi,cache,source.baseUrl);val targetRepo=OpenListRepository(targetApi,cache,target.baseUrl)
-            if(source.baseUrl!=target.baseUrl){CrossAccountTransfer(sourceRepo,sourceApi,targetRepo,targetApi).transferPaths(entries,move,{ctx.isCancelled},{ctx.progress(it)})}else entries.forEachIndexed{index,entry->ctx.checkpoint();val result=if(move)sourceRepo.move(entry.sourceParent,entry.targetParent,listOf(entry.item.name))else sourceRepo.copy(entry.sourceParent,entry.targetParent,listOf(entry.item.name));if(result !is ApiResult.Success)throw IllegalStateException((result as? ApiResult.Failure)?.message?:"OpenList transfer failed");val detail=targetRepo.details(entry.targetParent.trimEnd('/')+"/"+entry.item.name);if(detail !is ApiResult.Success||(!entry.item.isDirectory&&detail.value.item.size!=entry.item.size))throw IllegalStateException("Transfer verification failed: ${entry.item.name}");ctx.progress(index+1)}
+            if(source.baseUrl!=target.baseUrl){val restoredConfirmed=payload.optBoolean("replaceConfirmed");val restored=BulkTransferConflictPolicy.restoredAction(payload.optString("conflictAction"),restoredConfirmed);CrossAccountTransfer(sourceRepo,sourceApi,targetRepo,targetApi).transferPaths(entries,move,{ctx.isCancelled},{ctx.progress(it)},conflictResolver=BulkTransferConflictResolver(restored,restoredConfirmed,entries.map{it.targetName.lowercase(Locale.ROOT)}.toSet()).asFunction())}else entries.forEachIndexed{index,entry->ctx.checkpoint();val result=if(move)sourceRepo.move(entry.sourceParent,entry.targetParent,listOf(entry.item.name))else sourceRepo.copy(entry.sourceParent,entry.targetParent,listOf(entry.item.name));if(result !is ApiResult.Success)throw IllegalStateException((result as? ApiResult.Failure)?.message?:"OpenList transfer failed");val detail=targetRepo.details(entry.targetParent.trimEnd('/')+"/"+entry.item.name);if(detail !is ApiResult.Success||(!entry.item.isDirectory&&detail.value.item.size!=entry.item.size))throw IllegalStateException("Transfer verification failed: ${entry.item.name}");ctx.progress(index+1)}
         }
     }
     private fun restoreSameServerTransfer(task:FileOperation,payload:org.json.JSONObject):OperationWork?{
@@ -1192,14 +1237,14 @@ class MainActivity:Activity(){
         val api=OpenListApi(ConnectionConfig(account.baseUrl,accountsRepo.token(account)));val repo=OpenListRepository(api,cache,account.baseUrl)
         return OperationWork{ctx->ctx.checkpoint();when(val r=repo.createFolder(path)){is ApiResult.Success->ctx.progress(1);is ApiResult.Failure->throw IllegalStateException(r.message);else->throw IllegalStateException("Create folder did not finish")}}
     }
-    private fun enqueueAccountTransfer(items:List<RemoteEntry>,source:AccountProfile,sourcePath:String,target:AccountProfile,targetPath:String,move:Boolean,targetApi:OpenListApi,targetRepo:OpenListRepository,clearCutClipboard:Boolean=false,onItemResult:((Long,RemoteEntry,Boolean,String?)->Unit)?=null):Long{
+    private fun enqueueAccountTransfer(items:List<RemoteEntry>,source:AccountProfile,sourcePath:String,target:AccountProfile,targetPath:String,move:Boolean,targetApi:OpenListApi,targetRepo:OpenListRepository,clearCutClipboard:Boolean=false,onItemResult:((Long,RemoteEntry,Boolean,String?)->Unit)?=null,targetNames:Map<String,String> = emptyMap(),conflictAction:TransferConflictAction=TransferConflictAction.SKIP,replaceConfirmed:Boolean=false,existingNames:Set<String> = emptySet()):Long{
         if(AccountSafety.isProtected(target)||(move&&AccountSafety.isProtected(source)))Toast.makeText(this,if(LanguageManager.rtl(this))"تنبيه: هذا الحساب محمي." else "Notice: this account is marked protected.",Toast.LENGTH_LONG).show()
         val sourceApi=OpenListApi(ConnectionConfig(source.baseUrl,accountsRepo.token(source)));val sourceRepo=OpenListRepository(sourceApi,cache,source.baseUrl)
-        val entries=items.map{item->CrossAccountTransfer.PathEntry(FileItem(item.name,item.path,item.isDir,item.size,item.modified,item.type,item.hash,item.url.ifBlank{null}),item.path.substringBeforeLast("/").ifBlank{"/"},targetPath)}
+        val entries=items.map{item->CrossAccountTransfer.PathEntry(FileItem(item.name,item.path,item.isDir,item.size,item.modified,item.type,item.hash,item.url.ifBlank{null}),item.path.substringBeforeLast("/").ifBlank{"/"},targetPath,targetNames[item.path]?:item.name)}
         val sameServer=source.baseUrl==target.baseUrl
         val operationType=if(sameServer){if(move)"Move" else "Copy"}else if(move)"Cross account move" else "Cross account copy"
-        val taskId=operationQueue.enqueue(operationType,"${source.name}:$sourcePath","${target.name}:$targetPath",items.size,retrySafeAfterProgress=true,resumePayload=if(sameServer)transferPayload(source.baseUrl,target.baseUrl,move,entries,true,kind="same_${if(move)"move" else "copy"}")else transferPayload(source.baseUrl,target.baseUrl,move,entries,source.baseUrl!=target.baseUrl),accountUrls=setOf(source.baseUrl,target.baseUrl)){ctx->
-            if(source.baseUrl==target.baseUrl){val cancellation=RequestCancellation();ctx.onCancel{cancellation.cancel()};items.forEachIndexed{index,item->try{ctx.checkpoint();val itemSourcePath=item.path.substringBeforeLast("/").ifBlank{"/"};val response=if(move)sourceRepo.move(itemSourcePath,targetPath,listOf(item.name),cancellation)else sourceRepo.copy(itemSourcePath,targetPath,listOf(item.name),cancellation);if(response !is ApiResult.Success)throw IllegalStateException((response as? ApiResult.Failure)?.message?:"OpenList transfer failed");val verified=targetRepo.details(targetPath.trimEnd('/')+"/"+item.name,cancellation);if(verified !is ApiResult.Success||(!item.isDir&&verified.value.item.size!=item.size))throw IllegalStateException("Transfer verification failed: ${item.name}");ctx.progress(index+1);onItemResult?.invoke(ctx.id,item,true,null)}catch(error:Throwable){onItemResult?.invoke(ctx.id,item,false,error.message?:error.javaClass.simpleName);items.drop(index+1).forEach{onItemResult?.invoke(ctx.id,it,false,"Not attempted: an earlier item failed or the operation was cancelled")};throw error}}}else{val sourceCancellation=RequestCancellation();val targetCancellation=RequestCancellation();ctx.onCancel{sourceCancellation.cancel();targetCancellation.cancel()};CrossAccountTransfer(sourceRepo,sourceApi,targetRepo,targetApi).transferPaths(entries,move,{ctx.isCancelled},{ctx.progress(it)},onItemResult={file,success,error->val item=items.firstOrNull{it.path==file.path};if(item!=null)onItemResult?.invoke(ctx.id,item,success,error)},sourceCancellation=sourceCancellation,targetCancellation=targetCancellation)}
+        val taskId=operationQueue.enqueue(operationType,"${source.name}:$sourcePath","${target.name}:$targetPath",items.size,retrySafeAfterProgress=true,resumePayload=if(sameServer)transferPayload(source.baseUrl,target.baseUrl,move,entries,true,kind="same_${if(move)"move" else "copy"}")else transferPayload(source.baseUrl,target.baseUrl,move,entries,source.baseUrl!=target.baseUrl,conflictAction=conflictAction,replaceConfirmed=replaceConfirmed),accountUrls=setOf(source.baseUrl,target.baseUrl)){ctx->
+            if(source.baseUrl==target.baseUrl){val cancellation=RequestCancellation();ctx.onCancel{cancellation.cancel()};items.forEachIndexed{index,item->try{ctx.checkpoint();val itemSourcePath=item.path.substringBeforeLast("/").ifBlank{"/"};val response=if(move)sourceRepo.move(itemSourcePath,targetPath,listOf(item.name),cancellation)else sourceRepo.copy(itemSourcePath,targetPath,listOf(item.name),cancellation);if(response !is ApiResult.Success)throw IllegalStateException((response as? ApiResult.Failure)?.message?:"OpenList transfer failed");val verified=targetRepo.details(targetPath.trimEnd('/')+"/"+item.name,cancellation);if(verified !is ApiResult.Success||(!item.isDir&&verified.value.item.size!=item.size))throw IllegalStateException("Transfer verification failed: ${item.name}");ctx.progress(index+1);onItemResult?.invoke(ctx.id,item,true,null)}catch(error:Throwable){onItemResult?.invoke(ctx.id,item,false,error.message?:error.javaClass.simpleName);items.drop(index+1).forEach{onItemResult?.invoke(ctx.id,it,false,"Not attempted: an earlier item failed or the operation was cancelled")};throw error}}}else{val sourceCancellation=RequestCancellation();val targetCancellation=RequestCancellation();ctx.onCancel{sourceCancellation.cancel();targetCancellation.cancel()};CrossAccountTransfer(sourceRepo,sourceApi,targetRepo,targetApi).transferPaths(entries,move,{ctx.isCancelled},{ctx.progress(it)},onItemResult={file,success,error->val item=items.firstOrNull{it.path==file.path};if(item!=null)onItemResult?.invoke(ctx.id,item,success,error)},sourceCancellation=sourceCancellation,targetCancellation=targetCancellation,conflictResolver=BulkTransferConflictResolver(conflictAction,replaceConfirmed,existingNames+items.map{it.name.lowercase(Locale.ROOT)}).asFunction())}
             if(clearCutClipboard){fileClipboard.removePaths(items.map{it.path}.toSet());runOnUiThread{syncClipboard();if(section==Sections.FILE_MANAGER)renderSection()}}
         }
         runOnUiThread{section=Sections.FILE_MANAGER;remoteSelected.clear();renderSection();showTransferProgress(taskId,if(move)"نقل الملفات" else "نسخ الملفات")}

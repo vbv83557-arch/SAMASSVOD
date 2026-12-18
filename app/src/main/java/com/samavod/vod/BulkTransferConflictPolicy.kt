@@ -180,7 +180,13 @@ internal class BulkTransferConflictResolver(
                 TransferConflictDecision(TransferConflictAction.CANCEL)
 
             TransferConflictAction.REPLACE ->
-                if (!replaceConfirmed) {
+                if (TransferConflictKindPolicy.classify(item.isDirectory, existing.isDirectory) !=
+                    TransferConflictKind.FILE_OVER_FILE
+                ) {
+                    // Item 113 kind guard: folder-involved replace degrades
+                    // to skip, never to a batch failure, even when confirmed.
+                    TransferConflictDecision(TransferConflictAction.SKIP)
+                } else if (!replaceConfirmed) {
                     // Confirmation is never inferred at runtime either.
                     TransferConflictDecision(TransferConflictAction.SKIP)
                 } else if (!replacedNames.add(TransferConflictPolicy.nameKey(existing.name))) {
