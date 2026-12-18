@@ -43,10 +43,23 @@ class RemoteReliableModifiedTest {
         assertFalse(reliableModifiedValue("2026-12-01"))
         assertFalse(reliableModifiedValue("2023-02-29T00:00:00Z"))
         assertFalse(reliableModifiedValue("2026-13-01T00:00:00Z"))
-        assertFalse(reliableModifiedValue("2026-12-01T24:00:00Z"))
-        assertFalse(reliableModifiedValue("2026-12-01T00:00:60Z"))
+        // 24:00 and a leap-second :60 are NOT here: the original
+        // Instant/OffsetDateTime fallback (SMART resolver) has always
+        // accepted both by rolling over, and this port must keep the
+        // result identical for every input; see the test below.
         assertFalse(reliableModifiedValue("2026-12-01T00:00:00+18:01"))
         assertFalse(reliableModifiedValue("2026-12-01T00:00:00+19:00"))
+    }
+
+    @Test fun smartResolverRolloversKeepTheOldSemantics() {
+        // StrictIsoModified proves neither shape (hour > 23 / second > 59
+        // return null), so both reach the original fallback parse, whose
+        // SMART resolver rolls 24:00 to the next midnight and adjusts a
+        // leap second -- exactly what main did before this port.
+        assertNull(StrictIsoModified.parseMillisOrNull("2026-12-01T24:00:00Z"))
+        assertNull(StrictIsoModified.parseMillisOrNull("2026-12-01T00:00:60Z"))
+        assertTrue(reliableModifiedValue("2026-12-01T24:00:00Z"))
+        assertTrue(reliableModifiedValue("2026-12-01T00:00:60Z"))
     }
 
     @Test fun epochSpellingsKeepTheOldSemantics() {

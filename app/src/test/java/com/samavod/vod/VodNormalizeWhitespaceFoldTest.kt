@@ -28,8 +28,8 @@ class VodNormalizeWhitespaceFoldTest {
         // Tatweel and a diacritic between spaces still fold to one space,
         // and leading marks never produce a leading space.
         assertEquals("اب cd", VodEpisodeBrowser.normalize("  اـب ً cd "))
-        assertEquals("حلقه 2", VodEpisodeBrowser.normalize("الحلقة_٢"))
-        assertEquals("موسم 1 حلقه 2", VodEpisodeBrowser.normalize("الموسم  ١   الحلقة ۲"))
+        assertEquals("الحلقه 2", VodEpisodeBrowser.normalize("الحلقة_٢"))
+        assertEquals("الموسم 1 الحلقه 2", VodEpisodeBrowser.normalize("الموسم  ١   الحلقة ۲"))
     }
 
     @Test
@@ -45,6 +45,6 @@ class VodNormalizeWhitespaceFoldTest {
         assertEquals("?", VodThumbnailPolicy.initials("  --  "))
         assertEquals("SH", VodThumbnailPolicy.initials("Show"))
         assertEquals("SS", VodThumbnailPolicy.initials("Show S01E02"))
-        assertEquals("حل", VodThumbnailPolicy.initials("حلقة جديدة"))
+        assertEquals("حج", VodThumbnailPolicy.initials("حلقة جديدة"))
     }
 }

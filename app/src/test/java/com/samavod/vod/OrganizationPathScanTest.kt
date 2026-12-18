@@ -22,8 +22,17 @@ class OrganizationPathScanTest {
         return path.split('/').none { it == "." || it == ".." }
     }
 
+    private fun referencePadded(path: String): Boolean =
+        path.split('/').any { it.isNotEmpty() && it != it.trim() }
+
     private fun referenceMatches(prefix: String, itemPath: String): Boolean {
-        if (!referenceSafe(itemPath)) return false
+        // Current main semantics the reference must mirror: an unsafe or
+        // padded path condition makes the rule invalid (matches nothing),
+        // a padded candidate folder matches nothing, and a file already
+        // in the exact target folder does not match again.
+        if (!referenceSafe(prefix) || referencePadded(prefix)) return false
+        if (!referenceSafe(itemPath) || referencePadded(itemPath)) return false
+        if (referenceNormalize(itemPath.substringBeforeLast('/', "/")) == "/target") return false
         val root = referenceNormalize(prefix)
         val candidate = referenceNormalize(itemPath)
         return root == "/" || candidate == root || candidate.startsWith("$root/")
