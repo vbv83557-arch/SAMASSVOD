@@ -47,7 +47,6 @@ internal object TransferResultSummaryPolicy {
             get() = outcome != Outcome.ALL_COMPLETED && outcome != Outcome.EMPTY
 
         fun message(rtl: Boolean): String {
-            if (total == 0) return if (rtl) "لا عناصر للنقل" else "No items to transfer"
             val parts = mutableListOf<String>()
             fun add(count: Int, ar: String, en: String) {
                 if (count > 0) parts += if (rtl) "$ar $count" else "$count $en"
@@ -66,6 +65,15 @@ internal object TransferResultSummaryPolicy {
                 Outcome.FAILED -> if (rtl) "فشل النقل" else "Transfer failed"
                 Outcome.CANCELLED -> if (rtl) "أُلغي النقل" else "Transfer cancelled"
                 Outcome.EMPTY -> if (rtl) "لا عناصر للنقل" else "No items to transfer"
+            }
+            // Inconsistent hand-built summaries stay honest: positive
+            // counts are shown even when total claims 0, and a positive
+            // total with no positive counts gets the head alone rather
+            // than a trailing colon with no categories after it.
+            if (parts.isEmpty()) {
+                return if (total == 0) {
+                    if (rtl) "لا عناصر للنقل" else "No items to transfer"
+                } else head
             }
             return head + ": " + parts.joinToString(if (rtl) "، " else ", ")
         }
