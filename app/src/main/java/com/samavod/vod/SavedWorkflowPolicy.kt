@@ -68,21 +68,28 @@ internal object SavedWorkflowPolicy {
     /**
      * Unique identifiable name for a restored workflow: the first
      * spelling is kept (trimmed), later folded collisions get
-     * « 2», « 3», ... skipping taken suffixes, and a blank name gets
-     * a fallback in the interface language instead of a titleless
-     * card. [takenFolded] accumulates across the restored set.
+     * « 2», « 3», ... skipping taken suffixes, and a blank name (or one
+     * folding to the empty identity) gets a fallback in the interface
+     * language instead of a titleless card. [takenFolded] accumulates
+     * across the restored set and is folded here, so seeding it with
+     * unfolded spellings still blocks duplicates.
      */
     fun uniqueRestoredName(
         name: String,
         takenFolded: MutableSet<String>,
         arabic: Boolean = false
     ): String {
-        val trimmed = name.trim().ifEmpty {
-            if (arabic) "أمر جماعي مستعاد" else "Restored workflow"
-        }
+        // A name that folds to the empty identity (diacritic- or
+        // underscore-only) is as titleless as a blank one, so it mints
+        // the same fallback instead of colliding on "".
+        val trimmed = name.trim().takeIf { foldedName(it).isNotEmpty() }
+            ?: if (arabic) "أمر جماعي مستعاد" else "Restored workflow"
+        // Fold the seeded set here too: a caller that seeded unfolded
+        // spellings must not get the duplicate back unsuffixed.
+        val foldedTaken = takenFolded.mapTo(mutableSetOf()) { foldedName(it) }
         var candidate = trimmed
         var suffix = 2
-        while (foldedName(candidate) in takenFolded) {
+        while (foldedName(candidate) in foldedTaken) {
             candidate = "$trimmed ${suffix++}"
         }
         takenFolded += foldedName(candidate)
