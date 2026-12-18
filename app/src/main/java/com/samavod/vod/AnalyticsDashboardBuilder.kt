@@ -80,7 +80,10 @@ object AnalyticsDashboardBuilder {
         // themselves are unchanged, so the result is identical.
         val query = filter.pathQuery.trim().lowercase()
         val account = filter.account?.takeUnless { it.isBlank() }
-        val type = filter.type?.takeUnless { it.isBlank() }
+        // Type spellings are normalised (trimmed, lowercased) before
+        // matching, so "VIDEO" and " video " match what "video"
+        // matches; a type blank after trimming stays ignored.
+        val type = filter.type?.trim()?.lowercase()?.takeUnless { it.isBlank() }
         val modifiedAfter = filter.modifiedAfterMillis
         return records.filter { record ->
             (account == null || accountKey(record.account) == accountKey(account)) &&
@@ -120,10 +123,10 @@ object AnalyticsDashboardBuilder {
             }
             files++
             val bytes = record.size.coerceAtLeast(0)
-            totalBytes += bytes
+            totalBytes = saturatingAdd(totalBytes, bytes)
             val typeIndex = typeOrder.indexOf(fileType(record.mime, record.name))
             typeCounts[typeIndex]++
-            typeBytes[typeIndex] += bytes
+            typeBytes[typeIndex] = saturatingAdd(typeBytes[typeIndex], bytes)
             val bucketIndex = when {
                 bytes < 10L * 1024 * 1024 -> 0
                 bytes < 100L * 1024 * 1024 -> 1
@@ -131,7 +134,7 @@ object AnalyticsDashboardBuilder {
                 else -> 3
             }
             bucketCounts[bucketIndex]++
-            bucketBytes[bucketIndex] += bytes
+            bucketBytes[bucketIndex] = saturatingAdd(bucketBytes[bucketIndex], bytes)
             val accountKey = accountKey(record.account)
             accountCounts[accountKey] = (accountCounts[accountKey] ?: 0) + 1
             accountNames.putIfAbsent(accountKey, record.account.trim())
@@ -168,6 +171,12 @@ object AnalyticsDashboardBuilder {
                 .sortedBy { it.first.lowercase() }
         )
     }
+
+    // Byte totals saturate at Long.MAX_VALUE instead of wrapping
+    // negative on overflow; both operands are non-negative here
+    // (sizes are floored at 0 before summing).
+    private fun saturatingAdd(total: Long, bytes: Long): Long =
+        if (total > Long.MAX_VALUE - bytes) Long.MAX_VALUE else total + bytes
 
     private fun accountKey(account: String): String = account.trim().lowercase()
 

@@ -12,16 +12,15 @@ import org.junit.Test
  * deep edges of AnalyticsDashboardBuilder. The base test covers one
  * combined filter, the folder exclusion, one summary and account
  * spelling sharing; this pins the numeric parseModified boundaries,
- * fileType mime/extension edges, filter type spellings that match
- * nothing, size-bucket boundaries with negative sizes, largest-file
- * tie-breaking and limit edges, and recentOperationActivity window
- * boundaries.
+ * fileType mime/extension edges, filter type spelling
+ * normalisation, size-bucket boundaries with negative sizes,
+ * largest-file tie-breaking and limit edges, and
+ * recentOperationActivity window boundaries.
  *
- * Documented, not fixed here: summarize() byte totals wrap on Long
- * overflow (two Long.MAX_VALUE files total -2), and a filter type
- * spelled "VIDEO" or " video " matches nothing because fileType()
- * only ever returns the lowercase canonical names. Live analytics
- * on a device stays NOT_RUN.
+ * summarize() byte totals saturate at Long.MAX_VALUE instead of
+ * wrapping on overflow, and a filter type spelled "VIDEO" or
+ * " video " matches what "video" matches. Live analytics on a
+ * device stays NOT_RUN.
  */
 class AnalyticsDashboardBuilderDeepTest {
 
@@ -93,11 +92,15 @@ class AnalyticsDashboardBuilderDeepTest {
 
         assertEquals(listOf("Season 1"), names(AnalyticsFilter(type = "folder")))
         assertEquals(listOf("movie.mp4"), names(AnalyticsFilter(type = "video")))
-        // Documented: non-canonical type spellings match nothing.
-        assertTrue(names(AnalyticsFilter(type = "VIDEO")).isEmpty())
-        assertTrue(names(AnalyticsFilter(type = " video ")).isEmpty())
-        // Blank account/type are ignored, not matched literally.
+        // Type spellings are normalised before matching: case and
+        // surrounding whitespace do not change what matches.
+        assertEquals(listOf("movie.mp4"), names(AnalyticsFilter(type = "VIDEO")))
+        assertEquals(listOf("movie.mp4"), names(AnalyticsFilter(type = " video ")))
+        assertEquals(listOf("Season 1"), names(AnalyticsFilter(type = " FOLDER ")))
+        // Blank account/type are ignored, not matched literally,
+        // including a type blank only after trimming.
         assertEquals(2, names(AnalyticsFilter(account = " ", type = "")).size)
+        assertEquals(2, names(AnalyticsFilter(type = " ")).size)
         // The modification boundary itself is included.
         assertEquals(
             listOf("movie.mp4"),
@@ -173,20 +176,24 @@ class AnalyticsDashboardBuilderDeepTest {
     }
 
     @Test
-    fun summarizeByteTotalsWrapOnOverflow() {
-        // Documented bug, pinned as-is: byte sums are plain Long
-        // additions, so two maximal files wrap the totals negative.
+    fun summarizeByteTotalsSaturateOnOverflow() {
+        // Byte sums saturate at Long.MAX_VALUE instead of wrapping
+        // negative: two maximal files do not total -2, in the grand
+        // total, the per-type bytes, or the per-bucket bytes.
         val summary = AnalyticsDashboardBuilder.summarize(
             listOf(
                 record(name = "a.mp4", size = Long.MAX_VALUE, mime = "video/mp4"),
-                record(name = "b.mp4", size = Long.MAX_VALUE, mime = "video/mp4")
+                record(name = "b.mp4", size = Long.MAX_VALUE, mime = "video/mp4"),
+                record(name = "c.mp3", size = 1L, mime = "audio/mpeg")
             )
         )
-        assertEquals(2, summary.files)
-        assertEquals(-2L, summary.totalBytes)
-        assertEquals(-2L, summary.byType.single { it.key == "video" }.bytes)
+        assertEquals(3, summary.files)
+        assertEquals(Long.MAX_VALUE, summary.totalBytes)
+        assertEquals(Long.MAX_VALUE, summary.byType.single { it.key == "video" }.bytes)
+        // A type total that does not overflow stays exact.
+        assertEquals(1L, summary.byType.single { it.key == "audio" }.bytes)
         assertEquals(2, summary.bySize.single { it.key == "1_gb_plus" }.count)
-        assertEquals(-2L, summary.bySize.single { it.key == "1_gb_plus" }.bytes)
+        assertEquals(Long.MAX_VALUE, summary.bySize.single { it.key == "1_gb_plus" }.bytes)
     }
 
     @Test
