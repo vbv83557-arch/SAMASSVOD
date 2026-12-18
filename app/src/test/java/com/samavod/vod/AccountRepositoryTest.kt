@@ -53,7 +53,7 @@ class AccountRepositoryTest {
     fun saveCanonicalisesSpellingAndRoundTripsTheStoredValue() {
         val canonical = url("repo-canonical")
         // A legacy entry under the raw spelling must not survive the save.
-        vault.put(AccountTokenKey.legacy("https://REPO-CANONICAL.example:443/"), "old-value")
+        vault.put(AccountTokenKey.legacy("https://REPO-CANONICAL.example:443"), "old-value")
 
         val saved = repository.save(
             name = "  Repo Canonical  ",
@@ -67,7 +67,7 @@ class AccountRepositoryTest {
         assertEquals("value-1", repository.token(saved))
         assertEquals(
             SecureStore.Result.Absent,
-            vault.getResult(AccountTokenKey.legacy("https://REPO-CANONICAL.example:443/"))
+            vault.getResult(AccountTokenKey.legacy("https://REPO-CANONICAL.example:443"))
         )
         assertEquals(
             SecureStore.Result.Absent,
