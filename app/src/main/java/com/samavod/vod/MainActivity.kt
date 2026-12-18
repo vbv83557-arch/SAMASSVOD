@@ -2859,7 +2859,7 @@ class MainActivity:Activity(){
         filePrefs.addView(showSize)
         val showModified=CheckBox(this).apply{text=if(ar)"إظهار تاريخ التعديل" else "Show modified date";isChecked=showFileModified;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->showFileModified=checked;settingsRepo.setShowFileModified(checked);if(section==Sections.FILE_MANAGER)renderSection()}}
         filePrefs.addView(showModified)
-        val foldersFirstToggle=CheckBox(this).apply{text=SettingsTexts.foldersFirst(ar);isChecked=SettingsRepository(this).read().foldersFirst;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setFoldersFirst(checked);sortRemote();if(section==Sections.FILE_MANAGER)renderSection()}}
+        val foldersFirstToggle=CheckBox(this).apply{text=SettingsTexts.foldersFirst(ar);isChecked=SettingsRepository(this@MainActivity).read().foldersFirst;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setFoldersFirst(checked);sortRemote();if(section==Sections.FILE_MANAGER)renderSection()}}
         filePrefs.addView(foldersFirstToggle)
         filePrefs.addView(UiKit.text(this,SettingsTexts.foldersFirstDescription(ar),12f,Ds.muted()))
         filePrefs.addView(UiKit.row(this,UiKit.button(this,if(ar)"خيارات الفهرسة" else "Indexing options"){section=Sections.SCAN;renderSection()},UiKit.button(this,if(ar)"الفهرس دون اتصال" else "Offline index"){section=Sections.OFFLINE_INDEX;renderSection()}))
