@@ -50,7 +50,7 @@ internal data class DashboardUiOperations(
 )
 
 internal enum class DashboardUiDestination {
-    SOURCES, FILE_MANAGER, ANALYTICS, DUPLICATES, OPERATIONS, SCAN, COMPARE
+    SOURCES, FILE_MANAGER, ANALYTICS, DUPLICATES, OPERATIONS, SCAN, COMPARE, BACKUP
 }
 
 internal enum class DashboardUiMetricId {
@@ -131,8 +131,18 @@ internal object DashboardUiPresentation {
         DashboardUiDataState.PartialData -> if (ar) "بعض بيانات اللوحة غير متاحة" else "Some dashboard data is unavailable"
     }
 
+    /**
+     * The enumerated account ids are ground truth for how many accounts
+     * are saved: a host count that disagrees with the id list (including
+     * zero beside live ids) is reconciled to the distinct ids, so the
+     * summary and metric never contradict the refresh target. A null or
+     * negative count stays unavailable rather than being invented.
+     */
+    private fun reconciledAccountCount(input: DashboardUiFixture): Int? =
+        input.savedAccountCount?.takeIf { it >= 0 }?.let { input.accountIds.distinct().size }
+
     private fun accountSummary(input: DashboardUiFixture, ar: Boolean): String {
-        val count = input.savedAccountCount
+        val count = reconciledAccountCount(input)
             ?: return if (ar) "الحسابات المحفوظة: غير متاحة" else "Saved accounts: Unavailable"
         val active = input.activeAccountName
         val activeAccountIsSaved = input.activeAccountId != null &&
@@ -168,7 +178,7 @@ internal object DashboardUiPresentation {
     }
 
     private fun metrics(input: DashboardUiFixture, ar: Boolean): List<DashboardUiMetric> {
-        val accountValue = input.savedAccountCount?.takeIf { it >= 0 }?.toString()
+        val accountValue = reconciledAccountCount(input)?.toString()
         val fileValue = input.indexedFileCount?.takeIf { it >= 0 }?.toString()
         val folderValue = input.indexedFolderCount?.takeIf { it >= 0 }?.toString()
         val sizeValue = input.indexedBytes?.takeIf { it >= 0L }?.let(::formatIndexedBytes)
@@ -239,11 +249,11 @@ internal object DashboardUiPresentation {
         DashboardUiShortcut(
             if (ar) "النسخ الاحتياطي" else "Backup",
             "↥",
-            DashboardUiDestination.SCAN
+            DashboardUiDestination.BACKUP
         ),
         DashboardUiShortcut(
             if (ar) "العمليات" else "Operations",
-            "⇄",
+            "☰",
             DashboardUiDestination.OPERATIONS
         )
     )
@@ -260,6 +270,12 @@ internal object DashboardUiPresentation {
             value /= 1024.0
             unit++
         } while (value >= 1024.0 && unit < indexedByteUnits.lastIndex)
+        // A value that would round to "1024.0" of its unit promotes to
+        // "1.0" of the next instead (just under 1 MiB is "1.0 MB").
+        if (value >= 1023.95 && unit < indexedByteUnits.lastIndex) {
+            value /= 1024.0
+            unit++
+        }
         return String.format(java.util.Locale.ROOT, "%.1f %s", value, indexedByteUnits[unit])
     }
 }
