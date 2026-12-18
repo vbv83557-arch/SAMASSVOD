@@ -5,18 +5,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
- * Deep characterization of [VodThumbnailDescription] (item 15, gap 60).
- *
- * Pins current behaviour exactly, including quirks documented for the
- * follow-up fix task rather than fixed here:
- *  - the Arabic blank-title "no poster" text drops the kind noun
- *    ("لا يوجد ملصق") while every other blank-title variant keeps it;
- *  - titles are only edge-trimmed: embedded quotes, newlines and bidi
- *    controls are quoted verbatim, so a title containing « or “ nests
- *    inside the description's own quotes unescaped;
- *  - the decision is trusted blindly: a Remote decision with a blank
- *    URL is still announced as an available poster, and a directory
- *    placeholder ignores its kind entirely.
+ * Deep characterization of [VodThumbnailDescription] (item 15, gap 60),
+ * updated for the gap-60 fix task:
+ *  - the Arabic blank-title "no poster" text keeps the kind noun like
+ *    every other blank-title variant;
+ *  - embedded quote marks («» and “”), bidi controls and line breaks are
+ *    stripped/folded so a title cannot break the description's quoting;
+ *  - a Remote decision whose URL is not a valid http/https URL with a
+ *    host is announced as no poster, and a directory placeholder ignores
+ *    its kind entirely.
  */
 class VodThumbnailDescriptionDeepTest {
 
@@ -59,7 +56,7 @@ class VodThumbnailDescriptionDeepTest {
     }
 
     @Test
-    fun blankTitleMatrixKeepsKindExceptArabicNoPoster() {
+    fun blankTitleMatrixKeepsKindInEveryVariant() {
         val arabicRemote = mapOf(
             VodThumbnailKind.MOVIE to "ملصق فيلم",
             VodThumbnailKind.SERIES to "ملصق مسلسل",
@@ -71,6 +68,12 @@ class VodThumbnailDescriptionDeepTest {
             VodThumbnailKind.SERIES to "Poster for this series",
             VodThumbnailKind.EPISODE to "Poster for this episode",
             VodThumbnailKind.VIDEO to "Poster for this video"
+        )
+        val arabicMissing = mapOf(
+            VodThumbnailKind.MOVIE to "لا يوجد ملصق لفيلم",
+            VodThumbnailKind.SERIES to "لا يوجد ملصق لمسلسل",
+            VodThumbnailKind.EPISODE to "لا يوجد ملصق لحلقة",
+            VodThumbnailKind.VIDEO to "لا يوجد ملصق لفيديو"
         )
         val englishMissing = mapOf(
             VodThumbnailKind.MOVIE to "No poster for this movie",
@@ -86,8 +89,7 @@ class VodThumbnailDescriptionDeepTest {
             assertEquals(englishMissing[kind],
                 VodThumbnailDescription.describe(
                     placeholder(kind, VodThumbnailPlaceholderReason.INVALID_URL), "\t", arabic = false))
-            // Quirk: Arabic blank-title no-poster drops the kind noun.
-            assertEquals("لا يوجد ملصق",
+            assertEquals(arabicMissing[kind],
                 VodThumbnailDescription.describe(
                     placeholder(kind, VodThumbnailPlaceholderReason.MISSING), "", arabic = true))
         }
@@ -126,15 +128,12 @@ class VodThumbnailDescriptionDeepTest {
 
     @Test
     fun remoteUrlAndPlaceholderInitialsNeverReachTheText() {
-        assertEquals(
-            "Poster for the movie “Al Noor”",
-            VodThumbnailDescription.describe(remote(VodThumbnailKind.MOVIE, url = ""), "Al Noor", arabic = false)
+        val text2 = VodThumbnailDescription.describe(
+            remote(VodThumbnailKind.MOVIE, url = "https://cdn.example.com/secret-poster.jpg"),
+            "Al Noor", arabic = false
         )
-        assertEquals(
-            "Poster for the movie “Al Noor”",
-            VodThumbnailDescription.describe(
-                remote(VodThumbnailKind.MOVIE, url = "javascript:alert(1)"), "Al Noor", arabic = false)
-        )
+        assertEquals("Poster for the movie “Al Noor”", text2)
+        assertFalse(text2.contains("secret"))
         val text = VodThumbnailDescription.describe(
             placeholder(VodThumbnailKind.MOVIE, VodThumbnailPlaceholderReason.MISSING, initials = "ZZ"),
             "Al Noor", arabic = false
@@ -165,22 +164,79 @@ class VodThumbnailDescriptionDeepTest {
     }
 
     @Test
-    fun titleInteriorIsQuotedVerbatimQuotesNewlinesAndControls() {
+    fun titleInteriorQuotesNewlinesAndBidiControlsAreStripped() {
         assertEquals(
-            "Poster for the movie “He said “hi”\nbye”",
+            "Poster for the movie “He said hi bye”",
             VodThumbnailDescription.describe(
                 remote(VodThumbnailKind.MOVIE), "He said “hi”\nbye", arabic = false)
         )
         assertEquals(
-            "ملصق فيلم «قال «مرحبا»»",
+            "ملصق فيلم «قال مرحبا»",
             VodThumbnailDescription.describe(
                 remote(VodThumbnailKind.MOVIE), "قال «مرحبا»", arabic = true)
         )
-        val bidi = "Al\u202ENoor"
         assertEquals(
-            "Poster for the movie “$bidi”",
-            VodThumbnailDescription.describe(remote(VodThumbnailKind.MOVIE), bidi, arabic = false)
+            "Poster for the movie “AlNoor”",
+            VodThumbnailDescription.describe(
+                remote(VodThumbnailKind.MOVIE), "Al\u202ENoor", arabic = false)
         )
+        assertEquals(
+            "Folder “Movies 2026”",
+            VodThumbnailDescription.describe(
+                placeholder(VodThumbnailKind.VIDEO, VodThumbnailPlaceholderReason.DIRECTORY),
+                "Movies\r\n2026", arabic = false)
+        )
+        // A title made only of quote marks and controls is a blank title.
+        assertEquals(
+            "Poster for this movie",
+            VodThumbnailDescription.describe(
+                remote(VodThumbnailKind.MOVIE), "«“\u2066”»", arabic = false)
+        )
+    }
+
+    @Test
+    fun remoteWithInvalidUrlIsAnnouncedAsNoPoster() {
+        val invalidUrls = listOf(
+            "", "   ", "javascript:alert(1)", "file:///poster.jpg",
+            "data:image/png;base64,AAAA", "//example.com/poster.jpg",
+            "/poster.jpg", "https:///poster.jpg", "https://:8080/poster.jpg",
+            "ftp://example.com/poster.jpg", "https://exa mple.com/poster.jpg",
+            "https://user@example.com/poster.jpg", "https://example.com:99999/poster.jpg"
+        )
+        for (url in invalidUrls) {
+            assertEquals(
+                "No poster for the movie “Al Noor”",
+                VodThumbnailDescription.describe(
+                    remote(VodThumbnailKind.MOVIE, url = url), "Al Noor", arabic = false)
+            )
+            assertEquals(
+                "لا يوجد ملصق لفيلم «النور»",
+                VodThumbnailDescription.describe(
+                    remote(VodThumbnailKind.MOVIE, url = url), "النور", arabic = true)
+            )
+        }
+        assertEquals(
+            "لا يوجد ملصق لفيلم",
+            VodThumbnailDescription.describe(
+                remote(VodThumbnailKind.MOVIE, url = ""), "", arabic = true)
+        )
+    }
+
+    @Test
+    fun remoteWithValidHttpUrlIsAnnouncedAsAvailablePoster() {
+        val validUrls = listOf(
+            "https://example.com/poster.jpg",
+            "http://cdn.example.co.uk:8080/a/b.jpg?x=1",
+            "HTTPS://EXAMPLE.COM/poster.jpg",
+            "  https://example.com/poster.jpg  "
+        )
+        for (url in validUrls) {
+            assertEquals(
+                "Poster for the movie “Al Noor”",
+                VodThumbnailDescription.describe(
+                    remote(VodThumbnailKind.MOVIE, url = url), "Al Noor", arabic = false)
+            )
+        }
     }
 
     @Test
