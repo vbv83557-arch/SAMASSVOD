@@ -108,7 +108,7 @@ object VodLibraryPresentation {
                 episodeCount++
                 val file = byPath[RemoteInventoryPolicy.canonicalPath(ref.path)] ?: return
                 episodeFiles += file
-                totalBytes += file.size.coerceAtLeast(0L)
+                totalBytes = saturatingAdd(totalBytes, file.size.coerceAtLeast(0L))
                 val modified = modifiedMillis(file.modified)
                 if (modified != null && (latestModifiedMillis == null || modified > latestModifiedMillis!!)) {
                     latestModifiedMillis = modified
@@ -168,4 +168,10 @@ object VodLibraryPresentation {
         fileName.substringAfterLast('.', "").uppercase(Locale.ROOT).ifBlank { "—" }
 
     fun modifiedMillis(raw: String?): Long? = AnalyticsDashboardBuilder.parseModified(raw)
+
+    // Byte totals saturate at Long.MAX_VALUE instead of wrapping
+    // negative on overflow, like the analytics totals; both operands
+    // are non-negative here (sizes are floored at 0 before summing).
+    private fun saturatingAdd(total: Long, bytes: Long): Long =
+        if (total > Long.MAX_VALUE - bytes) Long.MAX_VALUE else total + bytes
 }
