@@ -81,11 +81,6 @@ class CrossAccountTransfer(private val source:OpenListRepository,private val sou
         var backupOriginalName:String?=null
         if(existing!=null){
             val decision=conflictResolver?.invoke(item,existing)?:throw IllegalStateException("Destination already contains $targetName; nothing was overwritten")
-            // Item 113 kind guard at the engine boundary: a confirmed REPLACE
-            // is honoured only file-over-file, whoever supplied the decision.
-            // Folder-involved replace is rejected before anything is parked
-            // or overwritten; skip/rename/cancel pass through unchanged.
-            TransferConflictKindPolicy.guard(TransferConflictKindPolicy.classify(item.isDirectory,existing.isDirectory),decision)?.let{rejected->throw IllegalArgumentException((rejected as TransferConflictResolution.Reject).reason)}
             when(val resolution=TransferConflictPolicy.resolve(existing.name,decision,setOf(existing.name))){
                 TransferConflictResolution.Skip->return CopyResult(CopyOutcome.SKIPPED,targetParent.trimEnd('/')+"/"+targetName)
                 TransferConflictResolution.Cancel->throw InterruptedException("Transfer cancelled at destination conflict")
