@@ -6,7 +6,10 @@ import org.junit.Test
 
 /**
  * Item 15 gap 52: deep edges of [VodScanner] beyond VodScannerTest and
- * VodScannerSinglePassTest. Quirks are pinned as-is, not fixed here.
+ * VodScannerSinglePassTest. Remaining quirks are pinned as-is; the gap
+ * 51/52 fixes (token-boundary son/ep, untruncated numbers, directory rows
+ * not hiding file twins, unseasoned duplicates, case-insensitive series
+ * grouping) are pinned to the corrected behaviour.
  */
 class VodScannerDeepTest {
     private fun item(name: String, path: String, directory: Boolean = false) =
@@ -30,14 +33,24 @@ class VodScannerDeepTest {
     }
 
     @Test
-    fun directoryRowConsumesThePathIdentityOfItsFileTwin() {
-        // Identity is claimed before the directory skip, so a directory row
-        // listed first hides the same-path file row. Pinned.
-        val report = VodScanner.analyze(listOf(
+    fun directoryRowDoesNotHideItsFileTwin() {
+        // A directory row never claims the path identity, so the same-path
+        // file row counts whichever order they are listed in. True file
+        // twins at one path still deduplicate to one video.
+        val dirFirst = VodScanner.analyze(listOf(
             item("Show S01E01.mkv", "/Show/Show S01E01.mkv", directory = true),
             item("Show S01E01.mkv", "/Show/Show S01E01.mkv")
         ))
-        assertTrue(report.videos.isEmpty() && report.series.isEmpty())
+        assertEquals(1, dirFirst.videos.size)
+        assertEquals(listOf(1), dirFirst.series.single().seasons.getValue(1).map { it.episode })
+
+        val fileFirst = VodScanner.analyze(listOf(
+            item("Show S01E01.mkv", "/Show/Show S01E01.mkv"),
+            item("Show S01E01.mkv", "/Show/Show S01E01.mkv", directory = true),
+            item("Show S01E01.mkv", "/Show/Show S01E01.mkv")
+        ))
+        assertEquals(1, fileFirst.videos.size)
+        assertEquals(1, fileFirst.series.single().seasons.getValue(1).size)
     }
 
     @Test
@@ -82,18 +95,21 @@ class VodScannerDeepTest {
         val report = VodScanner.analyze(listOf(
             item("Show Season 2 Episode 3.mkv", "/Show/Show Season 2 Episode 3.mkv"),
             item("Show S1E2.mkv", "/Show/Show S1E2.mkv"),
-            // Episode numbers are capped at three digits by the pattern:
-            // E1234 parses as episode 123. Pinned.
+            // Numbers are read in full, never truncated: E1234 is episode
+            // 1234 and S123E01 is season 123 episode 1.
             item("Show S01E1234.mkv", "/Show/Show S01E1234.mkv"),
-            // A three-digit season matches nothing at all. Pinned.
-            item("Show S123E01.mkv", "/Show/Show S123E01.mkv")
+            item("Show S123E01.mkv", "/Show/Show S123E01.mkv"),
+            // A digit run longer than six is rejected outright rather
+            // than parsed truncated.
+            item("Show S01E1234567.mkv", "/Show/Show S01E1234567.mkv")
         ))
         val series = report.series.single()
         assertEquals(listOf(3), series.seasons.getValue(2).map { it.episode })
-        assertEquals(listOf(2, 123), series.seasons.getValue(1).map { it.episode })
-        assertEquals(123, series.expectedBySeason[1])
-        assertEquals(121, series.missingBySeason.getValue(1).size)
-        assertEquals(listOf("Show S123E01.mkv"), report.unclassifiedVideos.map { it.name })
+        assertEquals(listOf(2, 1234), series.seasons.getValue(1).map { it.episode })
+        assertEquals(1234, series.expectedBySeason[1])
+        assertEquals(1232, series.missingBySeason.getValue(1).size)
+        assertEquals(listOf(1), series.seasons.getValue(123).map { it.episode })
+        assertEquals(listOf("Show S01E1234567.mkv"), report.unclassifiedVideos.map { it.name })
     }
 
     @Test
@@ -109,19 +125,21 @@ class VodScannerDeepTest {
     }
 
     @Test
-    fun finalMarkerIsASubstringMatch() {
-        // "son" inside "Jackson" marks the episode final, capping the
-        // expected count at that episode. Pinned.
+    fun sonFinalMarkerNeedsATokenBoundary() {
+        // "son" inside "Jackson" is not a final marker; a standalone
+        // "son" (separate or digit-adjacent) and "finale" still are.
         val report = VodScanner.analyze(listOf(
             item("Jackson S01E05.mkv", "/Jackson/Jackson S01E05.mkv"),
-            item("Show S01E01 finale.mkv", "/Show/Show S01E01 finale.mkv")
+            item("Show S01E01 finale.mkv", "/Show/Show S01E01 finale.mkv"),
+            item("Show S01E02 son.mkv", "/Show/Show S01E02 son.mkv"),
+            item("Show S01E03 son2.mkv", "/Show/Show S01E03 son2.mkv")
         ))
         val jackson = report.series.first { it.title == "Jackson" }
-        assertEquals(true, jackson.seasons.getValue(1).single().isFinal)
+        assertEquals(false, jackson.seasons.getValue(1).single().isFinal)
         assertEquals(5, jackson.expectedBySeason[1])
         assertEquals(listOf(1, 2, 3, 4), jackson.missingBySeason[1])
         val show = report.series.first { it.title == "Show" }
-        assertEquals(true, show.seasons.getValue(1).single().isFinal)
+        assertEquals(listOf(true, true, true), show.seasons.getValue(1).map { it.isFinal })
     }
 
     @Test
@@ -129,13 +147,15 @@ class VodScannerDeepTest {
         val report = VodScanner.analyze(listOf(
             item("Bölüm 5 final.mkv", "/My Show/S2/Bölüm 5 final.mkv"),
             item("Bolum 6 son.mkv", "/My Show/S2/Bolum 6 son.mkv"),
-            item("Bölüm 7.mkv", "/My Show/S2/Bölüm 7.mkv")
+            item("Bölüm 7.mkv", "/My Show/S2/Bölüm 7.mkv"),
+            // "son" inside "Jackson" is not a Turkish final marker either.
+            item("Bolum 8 Jackson.mkv", "/My Show/S2/Bolum 8 Jackson.mkv")
         ))
         val series = report.series.single()
         assertEquals("My Show", series.title)
         val season = series.seasons.getValue(2)
-        assertEquals(listOf(5, 6, 7), season.map { it.episode })
-        assertEquals(listOf(true, true, false), season.map { it.isFinal })
+        assertEquals(listOf(5, 6, 7, 8), season.map { it.episode })
+        assertEquals(listOf(true, true, false, false), season.map { it.isFinal })
         // The highest final episode (6) caps expected below episode 7.
         assertEquals(6, series.expectedBySeason[2])
         assertEquals(listOf(1, 2, 3, 4), series.missingBySeason[2])
@@ -145,30 +165,42 @@ class VodScannerDeepTest {
     fun arabicEpisodeVariantsAndFinalWord() {
         val report = VodScanner.analyze(listOf(
             item("حلقة 3 نهائي.mkv", "/Show/موسم 1/حلقة 3 نهائي.mkv"),
-            item("الحلقه ٤.mkv", "/Show/موسم 1/الحلقه ٤.mkv")
+            item("الحلقه ٤.mkv", "/Show/موسم 1/الحلقه ٤.mkv"),
+            // Arabic episode numbers are not truncated either.
+            item("الحلقة 1234.mkv", "/Show/موسم 1/الحلقة 1234.mkv")
         ))
         val series = report.series.single()
         assertEquals("Show", series.title)
         val season = series.seasons.getValue(1)
-        assertEquals(listOf(3, 4), season.map { it.episode })
-        assertEquals(listOf(true, false), season.map { it.isFinal })
+        assertEquals(listOf(3, 4, 1234), season.map { it.episode })
+        assertEquals(listOf(true, false, false), season.map { it.isFinal })
         assertEquals(3, series.expectedBySeason[1])
         assertEquals(listOf(1, 2), series.missingBySeason[1])
     }
 
     @Test
-    fun genericEpisodeMatchesInsideWordsAndNeverMarksFinal() {
-        // "ep" inside "Deep" parses as an episode marker, and the generic
-        // branch hardcodes isFinal=false even with "final" present. Pinned.
+    fun genericEpisodeNeedsATokenBoundaryAndNeverMarksFinal() {
+        // "ep" inside "Deep"/"Step" is not an episode marker; standalone
+        // "Episode"/"Ep"/"ep8" forms still parse. The generic branch
+        // hardcodes isFinal=false even with "final" present. Pinned.
         val report = VodScanner.analyze(listOf(
             item("Deep 5.mkv", "/Show/Deep 5.mkv"),
-            item("Episode 6 final.mkv", "/Show/Episode 6 final.mkv")
+            item("Step 9.mkv", "/Show/Step 9.mkv"),
+            item("Episode 6 final.mkv", "/Show/Episode 6 final.mkv"),
+            item("Ep 7.mkv", "/Show/Ep 7.mkv"),
+            item("Show ep8.mkv", "/Show/Show ep8.mkv"),
+            // A three-digit season folder is read in full too.
+            item("Episode 9.mkv", "/Show/Season 123/Episode 9.mkv")
         ))
         val series = report.series.single()
         assertEquals("Show", series.title)
-        assertTrue(series.seasons.isEmpty())
-        assertEquals(listOf(5, 6), series.unseasoned.map { it.episode })
-        assertEquals(listOf(false, false), series.unseasoned.map { it.isFinal })
+        assertEquals(listOf(9), series.seasons.getValue(123).map { it.episode })
+        assertEquals(listOf(6, 7, 8), series.unseasoned.map { it.episode })
+        assertEquals(listOf(false, false, false), series.unseasoned.map { it.isFinal })
+        assertEquals(
+            listOf("Deep 5.mkv", "Step 9.mkv"),
+            report.unclassifiedVideos.map { it.name }
+        )
     }
 
     @Test
@@ -232,18 +264,25 @@ class VodScannerDeepTest {
     }
 
     @Test
-    fun unseasonedDuplicatesAreNotReportedAndTitleCaseSplitsSeries() {
-        // Duplicate reporting only covers seasoned groups, and series
-        // grouping is by exact title spelling. Pinned.
+    fun unseasonedDuplicatesAreReportedAndTitleCaseGroupsTogether() {
+        // Unseasoned duplicates are reported like seasoned ones, under
+        // the sentinel key -1, and "Show"/"show" are one series keeping
+        // the first spelling seen.
         val report = VodScanner.analyze(listOf(
             item("Episode 1.mkv", "/Show/Episode 1.mkv"),
             item("Episode 1 copy.mkv", "/Show/Episode 1 copy.mkv"),
             item("Show S01E01.mkv", "/show/Show S01E01.mkv")
         ))
-        assertEquals(2, report.series.size)
-        assertEquals(setOf("Show", "show"), report.series.map { it.title }.toSet())
-        val unseasoned = report.series.first { it.title == "Show" }
-        assertEquals(2, unseasoned.unseasoned.size)
-        assertTrue(unseasoned.duplicates.isEmpty())
+        val series = report.series.single()
+        assertEquals("Show", series.title)
+        assertEquals(2, series.unseasoned.size)
+        assertEquals(2, series.duplicates.getValue(-1).size)
+        assertEquals(listOf(1), series.seasons.getValue(1).map { it.episode })
+
+        val reversed = VodScanner.analyze(listOf(
+            item("Show S01E01.mkv", "/show/Show S01E01.mkv"),
+            item("Episode 1.mkv", "/Show/Episode 1.mkv")
+        ))
+        assertEquals("show", reversed.series.single().title)
     }
 }

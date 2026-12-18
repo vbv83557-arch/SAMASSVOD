@@ -7,16 +7,25 @@ data class SeriesReport(val title:String,val seasons:Map<Int,List<EpisodeRef>>,v
 data class VodLibraryReport(val videos:List<FileItem>,val movies:List<FileItem>,val unclassifiedVideos:List<FileItem>,val subtitles:List<FileItem>,val series:List<SeriesReport>)
 
 object VodScanner{
-    private val seasonEpisode=Regex("(?i)(?:S(\\d{1,2})[ ._-]*E(\\d{1,3})|season[ ._-]*(\\d{1,2})[ ._-]*(?:episode|ep|e)[ ._-]*(\\d{1,3}))")
-    private val turkish=Regex("(?i)b[öo]l[üu]m[ ._-]*(\\d{1,3})(?:.*?(final|son))?")
+    // Season/episode numbers are read in full, never truncated: up to six
+    // digits parse as written (E1234 is episode 1234, S123E01 is season 123),
+    // and a longer digit run does not match at all instead of silently
+    // dropping its tail. The six-digit cap also bounds the missing-episode
+    // range a single name can demand.
+    private val seasonEpisode=Regex("(?i)(?:S(\\d{1,6})[ ._-]*E(\\d{1,6})(?!\\d)|season[ ._-]*(\\d{1,6})(?!\\d)[ ._-]*(?:episode|ep|e)[ ._-]*(\\d{1,6})(?!\\d))")
+    // "son" only counts as a standalone token (separate or digit-adjacent),
+    // never inside a word like "Jackson".
+    private val turkish=Regex("(?i)b[öo]l[üu]m[ ._-]*(\\d{1,6})(?!\\d)(?:.*?(final|(?<![A-Za-z])son(?![A-Za-z])))?")
     // Parse the episode number independently from the final marker. An optional
     // lazy marker group can be skipped by the regex even when the marker exists.
     // Accept Western, Arabic-Indic, and Eastern Arabic-Indic digits.
-    private val arabicEpisode=Regex("(?iu)(?:الحلقة|الحلقه|حلقة|حلقه)[ ._-]*([0-9٠-٩۰-۹]{1,3})")
+    private val arabicEpisode=Regex("(?iu)(?:الحلقة|الحلقه|حلقة|حلقه)[ ._-]*([0-9٠-٩۰-۹]{1,6})(?![0-9٠-٩۰-۹])")
     private val arabicFinalMarker=Regex("(?iu)(الأخيرة|الاخيرة|نهائي|نهائية|final)")
-    private val genericEpisode=Regex("(?i)(?:episode|ep)[ ._-]*(\\d{1,3})")
-    private val seasonOnly=Regex("(?iu)(?:season|s|الموسم|موسم)[ ._-]*([0-9٠-٩۰-۹]{1,2})")
-    private val finalOrSon=Regex("(?i)final|son")
+    // "ep"/"episode" only count at a token boundary, never inside a word
+    // like "Deep" or "Step".
+    private val genericEpisode=Regex("(?i)(?<![A-Za-z])(?:episode|ep)[ ._-]*(\\d{1,6})(?!\\d)")
+    private val seasonOnly=Regex("(?iu)(?:season|s|الموسم|موسم)[ ._-]*([0-9٠-٩۰-۹]{1,6})(?![0-9٠-٩۰-۹])")
+    private val finalOrSon=Regex("(?i)final|(?<![A-Za-z])son(?![A-Za-z])")
     private val separatorPattern=Regex("[._-]+")
     private val videoExt=setOf("mp4","mkv","avi","mov","wmv","flv","webm","m4v","ts","mpg","mpeg")
     private val subtitleExt=setOf("srt","ass","ssa","vtt","sub")
@@ -33,23 +42,31 @@ object VodScanner{
         val seenPaths = HashSet<String>()
         val videos=mutableListOf<FileItem>();val subtitles=mutableListOf<FileItem>()
         for(item in items){
+            // A directory row never claims a path identity: a file row at
+            // the same path is a real file, not a spelling twin of the
+            // directory, whichever row is listed first.
+            if(item.isDirectory)continue
             val canonical=RemoteInventoryPolicy.canonicalPath(item.path)
             val identity=if(canonical.isBlank())"\u0000"+item.path+"\u0000"+item.name else canonical
             if(!seenPaths.add(identity))continue
-            if(item.isDirectory)continue
             val ext=extension(item.name)
             if(ext in videoExt)videos+=item else if(ext in subtitleExt)subtitles+=item
         }
         val parsed=mutableListOf<EpisodeRef>()
+        // Series group case-insensitively ("Show" and "show" are one
+        // series); the first spelling seen stays the displayed title.
         val byTitle=LinkedHashMap<String,MutableList<EpisodeRef>>()
+        val titleSpelling=HashMap<String,String>()
         for(file in videos){
             val ref=parse(file)?:continue
             val title=seriesTitle(ref)
             if(title=="Untitled Series")continue
             parsed+=ref
-            byTitle.getOrPut(title){mutableListOf()}+=ref
+            val key=title.lowercase(Locale.ROOT)
+            if(key !in titleSpelling)titleSpelling[key]=title
+            byTitle.getOrPut(key){mutableListOf()}+=ref
         }
-        val reports=byTitle.map{(title,eps)->seriesReport(title,eps)}
+        val reports=byTitle.map{(key,eps)->seriesReport(titleSpelling.getValue(key),eps)}
         val episodic=parsed.map{it.path}.toSet()
         val nonEpisodic=videos.filter{it.path !in episodic}
         val movies=nonEpisodic.filter{file->isMovie(file)}
@@ -91,6 +108,14 @@ object VodScanner{
             missing[season]=(1..expectedCount).filter{it !in found}
             val duplicates=byEpisode.values.filter{it.size>1}.flatten()
             if(duplicates.isNotEmpty())dup[season]=duplicates
+        }
+        // Unseasoned duplicates are reported like seasoned ones, under the
+        // sentinel key -1 (season 0 is a real season, so it cannot serve).
+        if(unseasoned.isNotEmpty()){
+            val byEpisode=LinkedHashMap<Int,MutableList<EpisodeRef>>()
+            for(ref in unseasoned)byEpisode.getOrPut(ref.episode){mutableListOf()}+=ref
+            val duplicates=byEpisode.values.filter{it.size>1}.flatten()
+            if(duplicates.isNotEmpty())dup[-1]=duplicates
         }
         return SeriesReport(title,seasons,unseasoned,expected,missing,dup)
     }
