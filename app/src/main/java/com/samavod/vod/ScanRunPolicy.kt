@@ -99,8 +99,12 @@ internal object ScanRunPolicy {
         val cleanAccount = canonicalAccount(account)
         val cleanMode = canonicalMode(mode)
         if (cleanAccount.isBlank() || cleanMode.isBlank()) return null
-        val cleanStarted = started.coerceIn(0L, now)
-        var cleanFinished = finished.coerceIn(0L, now)
+        // A negative now (a clock before the epoch) is treated as 0,
+        // unknown, instead of making the clamp range empty and
+        // throwing; same treatment as ActivityLogPolicy.canonical.
+        val cleanNow = now.coerceAtLeast(0L)
+        val cleanStarted = started.coerceIn(0L, cleanNow)
+        var cleanFinished = finished.coerceIn(0L, cleanNow)
         if (cleanFinished in 1 until cleanStarted) cleanFinished = cleanStarted
         var cleanStatus = canonicalStatus(status)
         var cleanError = canonicalError(error)

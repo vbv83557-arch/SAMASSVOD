@@ -3,7 +3,6 @@ package com.samavod.vod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -17,10 +16,10 @@ import org.junit.Test
  * Int.MIN_VALUE, a finish recorded before the start, and the raw
  * Run predicates, which only understand canonical spellings.
  *
- * Documented, not fixed here: a negative `now` makes
- * started.coerceIn(0L, now) throw IllegalArgumentException instead
- * of clamping, the same shape ActivityLogPolicy.canonical had.
- * Live restore on a device stays NOT_RUN.
+ * A negative `now` is treated as 0 (unknown) instead of making the
+ * clamp range empty and throwing, the same treatment
+ * ActivityLogPolicy.canonical has. Live restore on a device stays
+ * NOT_RUN.
  */
 class ScanRunPolicyDeepTest {
 
@@ -38,17 +37,18 @@ class ScanRunPolicyDeepTest {
     )!!
 
     @Test
-    fun negativeNowThrowsInsteadOfClamping() {
-        // Documented bug, pinned as-is: the clamp range [0, now] is
-        // empty for a negative now, so canonical() throws rather
-        // than treating the times as unknown.
-        assertThrows(IllegalArgumentException::class.java) {
-            run("Completed", now = -1L)
+    fun negativeNowClampsEveryTimeToUnknown() {
+        // A negative now is treated as 0 (unknown): every time
+        // clamps to 0 instead of the empty clamp range throwing.
+        for (negativeNow in listOf(-1L, Long.MIN_VALUE)) {
+            val clamped = run(
+                "Completed", started = 1_000L, finished = 1_500L, now = negativeNow
+            )
+            assertEquals(0L, clamped.started)
+            assertEquals(0L, clamped.finished)
+            assertEquals("Completed", clamped.status)
         }
-        assertThrows(IllegalArgumentException::class.java) {
-            run("Completed", now = Long.MIN_VALUE)
-        }
-        // now = 0 is the smallest working value: everything clamps to 0.
+        // now = 0 behaves the same: everything clamps to 0.
         val atZero = run("Completed", started = 1_000L, finished = 1_500L, now = 0L)
         assertEquals(0L, atZero.started)
         assertEquals(0L, atZero.finished)
