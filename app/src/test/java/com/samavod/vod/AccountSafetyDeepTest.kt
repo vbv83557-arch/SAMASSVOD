@@ -24,7 +24,7 @@ class AccountSafetyDeepTest {
         assertTrue(AccountSafety.isCompleted("SAMA\tSA\t09"))
         assertTrue(AccountSafety.isCompleted("SAMA\nSA 09"))
         assertTrue(AccountSafety.isCompleted("SAMA SA\n09"))
-        assertTrue(AccountSafety.isCompleted("SAMA\u000BSA\f09"))
+        assertTrue(AccountSafety.isCompleted("SAMA\u000BSA\u000C09"))
     }
 
     @Test
