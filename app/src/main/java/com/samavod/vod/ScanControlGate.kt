@@ -42,9 +42,11 @@ internal class ScanControlGate {
 
     /** True when a scanner is published, i.e. the request reached a live run. */
     fun pause(): Boolean = synchronized(lock) {
-        pendingPause = true
-        scanner?.pause(true)
-        scanner != null
+        // A request that reaches the live run is applied, not remembered:
+        // remembering it would replay it onto the next published run.
+        val live = scanner
+        if (live != null) live.pause(true) else pendingPause = true
+        live != null
     }
 
     /**
@@ -53,23 +55,35 @@ internal class ScanControlGate {
      * is published.
      */
     fun pauseStop(): Boolean = synchronized(lock) {
-        pendingPause = true
-        pendingPauseStop = true
-        scanner?.requestPauseStop()
-        scanner != null
+        val live = scanner
+        if (live != null) {
+            live.requestPauseStop()
+        } else {
+            pendingPause = true
+            pendingPauseStop = true
+        }
+        live != null
     }
 
     fun resume(): Boolean = synchronized(lock) {
-        pendingPause = false
-        scanner?.pause(false)
-        scanner != null
+        val live = scanner
+        if (live != null) {
+            // A pause-stop already applied to the live run is never withdrawn.
+            live.pause(false)
+        } else {
+            // Before publish, resume cancels the queued pause-stop exactly
+            // like the queued pause; a queued cancel is left standing.
+            pendingPause = false
+            pendingPauseStop = false
+        }
+        live != null
     }
 
     /** True when a scanner is published, i.e. the request reached a live run. */
     fun cancel(): Boolean = synchronized(lock) {
-        pendingCancel = true
-        scanner?.cancel()
-        scanner != null
+        val live = scanner
+        if (live != null) live.cancel() else pendingCancel = true
+        live != null
     }
 
     /** The run finished: forget its scanner and any request that belonged to it. */

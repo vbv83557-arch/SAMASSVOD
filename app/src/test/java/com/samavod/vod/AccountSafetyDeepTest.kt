@@ -37,16 +37,20 @@ class AccountSafetyDeepTest {
     }
 
     @Test
-    fun aLineBreakAroundTheMarkerEvadesDetection() {
-        // Pinned behaviour, flagged for review: '.' does not cross a line
-        // break and matches() must cover the whole name, so a completed
-        // marker on its own line of a multi-line name is invisible to the
-        // pattern even though the same name on one line is protected.
+    fun aLineBreakAroundTheMarkerStillDetectsIt() {
+        // A completed marker on its own line of a multi-line name counts
+        // exactly like the same name on one line, so the account is
+        // protected either way.
         assertTrue(AccountSafety.isCompleted("backup SAMA SA 09"))
-        assertFalse(AccountSafety.isCompleted("backup\nSAMA SA 09"))
-        assertFalse(AccountSafety.isCompleted("SAMA SA 09\nbackup"))
-        assertFalse(AccountSafety.isProtected(account("backup\nSAMA SA 09")))
-        assertEquals("TEMP", AccountSafety.tierFor("backup\nSAMA SA 09", "TEMP"))
+        assertTrue(AccountSafety.isCompleted("backup\nSAMA SA 09"))
+        assertTrue(AccountSafety.isCompleted("SAMA SA 09\nbackup"))
+        assertTrue(AccountSafety.isProtected(account("backup\nSAMA SA 09")))
+        assertEquals("FULL", AccountSafety.tierFor("backup\nSAMA SA 09", "TEMP"))
+        // Completed still wins over temporary across lines, and NBSP
+        // still does not complete the marker on any line.
+        assertEquals("FULL", AccountSafety.tierFor("SAMASA9\nSAMA SA 09", "TEMP"))
+        assertEquals("FULL", AccountSafety.tierFor("SAMA SA 09\nSAMASA9", "TEMP"))
+        assertFalse(AccountSafety.isCompleted("backup\nSAMA\u00A0SA 09"))
     }
 
     @Test
@@ -72,10 +76,11 @@ class AccountSafetyDeepTest {
         assertFalse(AccountSafety.isTemporary("SAMASA 9"))
         assertFalse(AccountSafety.isTemporary("SAMA SA9"))
         assertFalse(AccountSafety.isTemporary("SAMASA"))
-        // A trailing line break is trimmed away before matching, unlike
-        // the multi-line completed case above.
+        // A trailing line break is trimmed away before matching, and a
+        // temporary marker on its own line counts like the completed one.
         assertTrue(AccountSafety.isTemporary("SAMASA9\n"))
-        assertFalse(AccountSafety.isTemporary("backup\nSAMASA9"))
+        assertTrue(AccountSafety.isTemporary("backup\nSAMASA9"))
+        assertTrue(AccountSafety.isTemporary("SAMASA9\nbackup"))
     }
 
     @Test
