@@ -8,7 +8,11 @@ class DuplicateCleanupPlanSinglePassTest {
     private fun item(uri: String, modified: Long) =
         MediaItem(0, "$uri.mp4", uri, 100, "video/mp4", modified, "hash")
 
-    /** The pre-optimization multi-pass plan, kept as the semantic reference. */
+    /**
+     * The pre-optimization multi-pass plan, kept as the semantic
+     * reference, with the retained-wins reconciliation for
+     * overlapping groups and the trimmed-key survivor tie-break.
+     */
     private fun oldPlan(
         groups: List<List<MediaItem>>,
         requestedUris: Set<String>
@@ -29,12 +33,16 @@ class DuplicateCleanupPlanSinglePassTest {
                 deletable += selected.map { it.uri }
             } else {
                 val survivor = group.maxWithOrNull(
-                    compareBy<MediaItem> { it.modified }.thenBy { it.uri }
+                    compareBy<MediaItem> { it.modified }.thenBy { DuplicateCleanupPolicy.uriKey(it.uri) }
                 ) ?: return@forEach
                 retained += survivor.uri
                 selected.filterNot { it.uri == survivor.uri }.forEach { deletable += it.uri }
             }
         }
+        val retainedKeys = retained.mapTo(linkedSetOf()) {
+            DuplicateCleanupPolicy.uriKey(it)
+        }
+        deletable.removeAll { DuplicateCleanupPolicy.uriKey(it) in retainedKeys }
         return LocalDuplicateCleanupPlan(deletable, retained, stale)
     }
 
@@ -46,7 +54,7 @@ class DuplicateCleanupPlanSinglePassTest {
             val distinct = group.distinctBy { it.uri }
             if (distinct.size > 1 && distinct.all { it.uri in requestedUris }) {
                 distinct.maxWithOrNull(
-                    compareBy<MediaItem> { it.modified }.thenBy { it.uri }
+                    compareBy<MediaItem> { it.modified }.thenBy { DuplicateCleanupPolicy.uriKey(it.uri) }
                 )?.uri
             } else {
                 null
