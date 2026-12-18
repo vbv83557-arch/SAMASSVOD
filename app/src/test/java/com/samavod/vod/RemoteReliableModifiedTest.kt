@@ -43,23 +43,30 @@ class RemoteReliableModifiedTest {
         assertFalse(reliableModifiedValue("2026-12-01"))
         assertFalse(reliableModifiedValue("2023-02-29T00:00:00Z"))
         assertFalse(reliableModifiedValue("2026-13-01T00:00:00Z"))
-        // 24:00 and a leap-second :60 are NOT here: the original
-        // Instant/OffsetDateTime fallback (SMART resolver) has always
-        // accepted both by rolling over, and this port must keep the
-        // result identical for every input; see the test below.
+        // 24:00 and a leap-second 23:59:60 are NOT here: the original
+        // Instant fallback has always accepted both by rolling over /
+        // adjusting, and this port must keep the result identical for
+        // every input; see the test below. A :60 anywhere else was
+        // always rejected (see below).
         assertFalse(reliableModifiedValue("2026-12-01T00:00:00+18:01"))
         assertFalse(reliableModifiedValue("2026-12-01T00:00:00+19:00"))
     }
 
     @Test fun smartResolverRolloversKeepTheOldSemantics() {
-        // StrictIsoModified proves neither shape (hour > 23 / second > 59
-        // return null), so both reach the original fallback parse, whose
-        // SMART resolver rolls 24:00 to the next midnight and adjusts a
-        // leap second -- exactly what main did before this port.
+        // StrictIsoModified proves none of these shapes (hour > 23 /
+        // second > 59 return null), so all reach the original fallback
+        // parse, verbatim from main: Instant.parse rolls 24:00 to the
+        // next midnight and adjusts a true leap second 23:59:60 to
+        // 23:59:59, but a :60 at any other time is rejected by both
+        // Instant.parse and OffsetDateTime.parse -- exactly what main
+        // did before this port (verified against java.time directly;
+        // CI round 2 caught the earlier any-:60 assumption).
         assertNull(StrictIsoModified.parseMillisOrNull("2026-12-01T24:00:00Z"))
+        assertNull(StrictIsoModified.parseMillisOrNull("2026-12-01T23:59:60Z"))
         assertNull(StrictIsoModified.parseMillisOrNull("2026-12-01T00:00:60Z"))
         assertTrue(reliableModifiedValue("2026-12-01T24:00:00Z"))
-        assertTrue(reliableModifiedValue("2026-12-01T00:00:60Z"))
+        assertTrue(reliableModifiedValue("2026-12-01T23:59:60Z"))
+        assertFalse(reliableModifiedValue("2026-12-01T00:00:60Z"))
     }
 
     @Test fun epochSpellingsKeepTheOldSemantics() {
