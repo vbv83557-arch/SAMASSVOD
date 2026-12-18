@@ -8,8 +8,8 @@ import org.junit.Test
 
 /**
  * Item 15, gap 57: deep edges of [FileManagerUiPresentation] beyond the
- * 12 existing tests. Current behaviour is pinned as-is, including the
- * quirks noted per test; nothing here fixes them.
+ * 12 existing tests. The quirks first pinned here were fixed in the
+ * gap 57/58 fix task; the tests below pin the corrected behaviour.
  */
 class FileManagerUiPresentationDeepTest {
     private val file = RemoteEntry("movie.mp4", "/Movies/movie.mp4", false, 2048L, "2026-12-01")
@@ -100,7 +100,7 @@ class FileManagerUiPresentationDeepTest {
     }
 
     @Test
-    fun summaryLabelPluralisesByTotalAndIgnoresInconsistentTotals() {
+    fun summaryLabelPluralisesByTotalAndReconcilesInconsistentTotals() {
         assertEquals(
             "Loaded 0 of 1 item",
             present(fixture(entries = emptyList(), totalCount = 1)).summaryLabel
@@ -121,16 +121,20 @@ class FileManagerUiPresentationDeepTest {
             "العناصر المحمّلة: 1",
             present(fixture(totalCount = null), arabic = true).summaryLabel
         )
-        // Quirk pinned as-is: a total smaller than the loaded count
-        // (including a negative total) is silently dropped, so the
-        // label falls back to the unknown-total wording.
+        // A total smaller than the loaded count (including a negative
+        // total) is reconciled up to the loaded ground truth instead
+        // of being silently dropped.
         assertEquals(
-            "Loaded items: 1",
+            "Items: 1",
             present(fixture(totalCount = 0)).summaryLabel
         )
         assertEquals(
-            "Loaded items: 1",
+            "Items: 1",
             present(fixture(totalCount = -5)).summaryLabel
+        )
+        assertEquals(
+            "عدد العناصر: 1",
+            present(fixture(totalCount = 0), arabic = true).summaryLabel
         )
     }
 
@@ -179,10 +183,9 @@ class FileManagerUiPresentationDeepTest {
     }
 
     @Test
-    fun hiddenEntryStatusesStillCountSummaryAndSelection() {
-        // Quirk pinned as-is: EMPTY/ERROR hide the rows, yet the
-        // summary still counts the supplied entries and selection
-        // actions are still computed from them.
+    fun hiddenEntryStatusesDoNotCountSummaryOrSelection() {
+        // EMPTY/ERROR/UNAUTHORIZED/LOADING hide the rows and must not
+        // count the supplied entries in the summary or the selection.
         val supported = FileManagerAction.values().toSet()
         for (status in listOf(
             FileManagerUiStatus.EMPTY,
@@ -203,11 +206,13 @@ class FileManagerUiPresentationDeepTest {
             assertTrue(status.name, model.entries.isEmpty())
             assertTrue(status.name, model.entryRows.isEmpty())
             assertTrue(status.name, model.itemActions.isEmpty())
-            assertEquals(status.name, "Items: 1", model.summaryLabel)
-            assertTrue(
+            assertEquals(
                 status.name,
-                FileManagerAction.COPY in model.selectionActions
+                if (status == FileManagerUiStatus.EMPTY) "Items: 0" else "Loaded 0 of 1 item",
+                model.summaryLabel
             )
+            assertTrue(status.name, model.selectedPaths.isEmpty())
+            assertTrue(status.name, model.selectionActions.isEmpty())
             assertEquals(
                 status.name,
                 status == FileManagerUiStatus.LOADING,
@@ -395,40 +400,46 @@ class FileManagerUiPresentationDeepTest {
     }
 
     @Test
-    fun unknownSelectedPathsStillEnableSelectionActions() {
-        // Quirk pinned as-is: a selected path that is not among the
-        // entries still counts as a selection, so DETAILS/COPY/DELETE
-        // are enabled for a ghost entry.
+    fun unknownSelectedPathsEnableNoSelectionActions() {
+        // A selected path that is not among the entries selects
+        // nothing, so DETAILS/COPY/DELETE stay disabled for a ghost.
         val model = present(
             fixture(
                 selectedPaths = setOf("/ghost.mp4"),
                 supportedActions = FileManagerAction.values().toSet()
             )
         )
-        assertEquals(setOf("/ghost.mp4"), model.selectedPaths)
-        assertTrue(FileManagerAction.DETAILS in model.selectionActions)
-        assertTrue(FileManagerAction.COPY in model.selectionActions)
-        assertTrue(FileManagerAction.DELETE in model.selectionActions)
+        assertEquals(emptySet<String>(), model.selectedPaths)
+        assertFalse(FileManagerAction.DETAILS in model.selectionActions)
+        assertFalse(FileManagerAction.COPY in model.selectionActions)
+        assertFalse(FileManagerAction.DELETE in model.selectionActions)
+        assertFalse(FileManagerAction.CLEAR_SELECTION in model.selectionActions)
         assertTrue(FileManagerAction.SELECT_ALL in model.selectionActions)
     }
 
     @Test
-    fun selectedPathsCanonicaliseDotsButKeepDotDot() {
+    fun selectedPathsCanonicaliseDotsAndResolveDotDot() {
         val model = present(
             fixture(
+                entries = listOf(
+                    file,
+                    RemoteEntry("secret.mp4", "/secret.mp4", false, 1L, ""),
+                    RemoteEntry("path.mp4", "/relative/path.mp4", false, 1L, "")
+                ),
                 selectedPaths = setOf(
                     "/./Movies/./movie.mp4",
                     "/Movies/../secret.mp4",
+                    "/../secret.mp4",
                     "relative/path.mp4"
                 )
             )
         )
-        // Quirk pinned as-is: ".." segments are not resolved, and a
-        // relative path gains a leading slash.
+        // ".." segments resolve (clamped at the root), and a relative
+        // path gains a leading slash.
         assertEquals(
             setOf(
                 "/Movies/movie.mp4",
-                "/Movies/../secret.mp4",
+                "/secret.mp4",
                 "/relative/path.mp4"
             ),
             model.selectedPaths
