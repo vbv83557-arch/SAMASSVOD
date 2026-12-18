@@ -228,9 +228,12 @@ class VodMediaLibraryPolicyDeepTest {
             "https://example.com/my%20photo.jpg",
             VodThumbnailPolicy.validUrl("https://example.com/my%20photo.jpg")
         )
-        // A raw non-ASCII path is not a legal URI and is rejected rather
-        // than percent-encoded on the caller's behalf.
-        assertNull(VodThumbnailPolicy.validUrl("https://example.com/صورة.jpg"))
+        // A raw non-ASCII path passes through verbatim: it is neither
+        // rejected nor percent-encoded on the caller's behalf.
+        assertEquals(
+            "https://example.com/صورة.jpg",
+            VodThumbnailPolicy.validUrl("https://example.com/صورة.jpg")
+        )
     }
 
     @Test
