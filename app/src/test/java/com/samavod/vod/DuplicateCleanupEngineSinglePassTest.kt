@@ -33,9 +33,13 @@ class DuplicateCleanupEngineSinglePassTest {
                     random.nextLong(-1, 4), random.nextLong(0, 1_000))
             }
             val distinct = group.distinctBy { it.uri }
-            val survivor = distinct.maxWithOrNull(
+            // keepNewest refuses to rank when any distinct copy has an
+            // unknown (non-positive) time, as autoSelect does.
+            val survivor = if (distinct.any { it.modified <= 0L }) null else distinct.maxWithOrNull(
                 compareBy<MediaItem> { it.modified }.thenBy { it.uri })?.uri
-            assertEquals(distinct.filterNot { it.uri == survivor }.sumOf { it.size },
+            val reclaimSurvivor = distinct.maxWithOrNull(
+                compareBy<MediaItem> { it.modified }.thenBy { it.uri })?.uri
+            assertEquals(distinct.filterNot { it.uri == reclaimSurvivor }.sumOf { it.size },
                 engine.reclaimable(group))
             assertEquals(survivor, engine.keepNewest(group))
             val legacyAuto = if (distinct.size < 2 || distinct.any { it.modified <= 0L }) {

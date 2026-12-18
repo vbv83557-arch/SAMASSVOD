@@ -10,8 +10,7 @@ import org.junit.Test
  * keep-newest / auto-select arithmetic and the general remove() path
  * that DuplicateCleanupEngineTest does not exercise, plus
  * removeDuplicates races (vanishing candidate/survivor, single-copy
- * groups, multi-group isolation). Current behaviour is pinned as-is;
- * quirks are documented, not fixed.
+ * groups, multi-group isolation). Remaining quirks are pinned as-is.
  */
 class DuplicateCleanupEngineDeepTest {
 
@@ -66,7 +65,7 @@ class DuplicateCleanupEngineDeepTest {
     }
 
     @Test
-    fun reclaimableCountsDistinctCopiesOnceAndCanGoNegative() {
+    fun reclaimableCountsDistinctCopiesOnceAndNeverGoesNegative() {
         val engine = inertEngine()
         val group = listOf(
             item("content://a", 100, size = 100),
@@ -77,13 +76,34 @@ class DuplicateCleanupEngineDeepTest {
         )
         assertEquals(100L, engine.reclaimable(group))
 
-        // Sizes are summed raw with no floor at zero: a corrupt negative
-        // size makes the reclaimable total negative instead of clamping.
+        // A corrupt negative size contributes nothing: the reclaimable
+        // total is floored at zero instead of going negative.
         val corrupt = listOf(
             item("content://a", 100, size = -50),
             item("content://b", 200, size = 100)
         )
-        assertEquals(-50L, engine.reclaimable(corrupt))
+        assertEquals(0L, engine.reclaimable(corrupt))
+        // A negative non-survivor does not eat into a real reclaimable
+        // copy, and a negative survivor size does not inflate it.
+        assertEquals(
+            100L,
+            engine.reclaimable(
+                listOf(
+                    item("content://a", 100, size = -50),
+                    item("content://c", 150, size = 100),
+                    item("content://b", 200, size = 100)
+                )
+            )
+        )
+        assertEquals(
+            100L,
+            engine.reclaimable(
+                listOf(
+                    item("content://a", 100, size = 100),
+                    item("content://b", 200, size = -50)
+                )
+            )
+        )
     }
 
     @Test
@@ -102,12 +122,37 @@ class DuplicateCleanupEngineDeepTest {
             "content://a",
             engine.keepNewest(listOf(item("", 999), item("content://a", 100)))
         )
-        // Unlike autoSelect, keepNewest has no unknown-time guard:
-        // negative timestamps still rank, newest (least negative) wins.
+        // Like autoSelect, keepNewest refuses to rank copies when any
+        // distinct copy has an unknown (non-positive) time.
+        assertNull(
+            engine.keepNewest(
+                listOf(item("content://a", -5), item("content://b", -1))
+            )
+        )
+        assertNull(
+            engine.keepNewest(
+                listOf(item("content://a", 0), item("content://b", 200))
+            )
+        )
+        assertNull(
+            engine.keepNewest(
+                listOf(item("content://a", 100), item("content://b", -1))
+            )
+        )
+        // A blank-URI row is skipped, not treated as an unknown time,
+        // and a padded twin's unknown time is ignored with the twin.
+        assertEquals(
+            "content://a",
+            engine.keepNewest(listOf(item("", -5), item("content://a", 100)))
+        )
         assertEquals(
             "content://b",
             engine.keepNewest(
-                listOf(item("content://a", -5), item("content://b", -1))
+                listOf(
+                    item("content://a", 100),
+                    item(" content://a ", -5),
+                    item("content://b", 200)
+                )
             )
         )
         // The first twin spelling is the copy that counts; a newer
@@ -219,7 +264,7 @@ class DuplicateCleanupEngineDeepTest {
     }
 
     @Test
-    fun removeAttemptsTwinSpellingsInItemsTwice() {
+    fun removeAttemptsTwinSpellingsInItemsOnce() {
         val a = item("content://a", 100)
         val twin = item(" content://a ", 100)
         val b = item("content://b", 200)
@@ -233,12 +278,25 @@ class DuplicateCleanupEngineDeepTest {
                 true
             }
         )
-        // Quirk pinned as-is: remove() walks itemsProvider without
-        // de-duplicating twin spellings, so the same document is
-        // delete-attempted (and counted) twice. The survivor b is
-        // still protected.
-        assertEquals(2, engine.remove(setOf(a.uri, b.uri)))
-        assertEquals(listOf(a.uri, twin.uri), deleteAttempts)
+        // Twin spellings are one copy (uriKey, first spelling wins as
+        // in distinctCopies): the same document is delete-attempted
+        // and counted once. The survivor b is still protected.
+        assertEquals(1, engine.remove(setOf(a.uri, b.uri)))
+        assertEquals(listOf(a.uri), deleteAttempts)
+
+        // When the padded spelling comes first, it is the one attempt.
+        val twinFirstAttempts = mutableListOf<String>()
+        val twinFirst = DuplicateCleanupEngine(
+            groupsProvider = { listOf(listOf(a, b)) },
+            itemsProvider = { listOf(twin, a, b) },
+            existsItem = { true },
+            deleteItem = { candidate ->
+                twinFirstAttempts += candidate.uri
+                true
+            }
+        )
+        assertEquals(1, twinFirst.remove(setOf(a.uri, b.uri)))
+        assertEquals(listOf(twin.uri), twinFirstAttempts)
     }
 
     @Test
