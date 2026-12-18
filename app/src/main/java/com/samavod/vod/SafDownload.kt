@@ -29,11 +29,13 @@ object SafDownload {
         // next step instead of failing with a generic network error.
         val settings = SettingsRepository(context).read()
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
-        val metered = connectivity?.isActiveNetworkMetered ?: false
-        if (!networkAllows(settings.downloadNetworkPolicy, metered)) {
-            throw IllegalStateException(
-                SettingsTexts.downloadBlockedMetered(settings.language == "ar")
-            )
+        // Item 136 gate unification: unknown network state blocks under
+        // UNMETERED_ONLY (DownloadNetworkGatePolicy), instead of the old
+        // networkAllows treating unknown as allowed. Intentional change.
+        val metered = connectivity?.isActiveNetworkMetered
+        val decision = DownloadNetworkGatePolicy.decide(settings.downloadNetworkPolicy, metered)
+        DownloadNetworkGatePolicy.message(decision, settings.language == "ar")?.let {
+            throw IllegalStateException(it)
         }
         val staged = File.createTempFile("samavod_download_", ".part", context.cacheDir)
         try {

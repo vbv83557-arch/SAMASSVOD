@@ -402,7 +402,9 @@ class MainActivity:Activity(){
     private fun remoteIcon(item:RemoteEntry):String{if(item.isDir)return "📁";return when(item.name.substringAfterLast('.',"").lowercase()){"mkv","mp4","avi","mov","wmv","flv","webm","m4v","ts"->"🎬";"srt","ass","ssa","vtt","sub"->"CC";"mp3","aac","flac","wav","m4a"->"♫";"jpg","jpeg","png","webp","gif"->"▧";"zip","rar","7z","tar","gz"->"▤";"pdf"->"PDF";else->"📄"}}
     private fun sortRemoteDialog(){val choices=arrayOf(if(LanguageManager.rtl(this))"الاسم" else "Name",if(LanguageManager.rtl(this))"التاريخ" else "Date",if(LanguageManager.rtl(this))"الحجم" else "Size",if(LanguageManager.rtl(this))"النوع" else "Type",if(LanguageManager.rtl(this))"عكس الترتيب" else "Toggle direction");AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"ترتيب الملفات" else "Sort files").setItems(choices){_,which->if(which==4){remoteSortDescending=!remoteSortDescending;SettingsRepository(this).setSortDescending(remoteSortDescending)}else{remoteSort=arrayOf("name","date","size","type")[which];SettingsRepository(this).setSortOrder(remoteSort)};sortRemote();renderSection()}.show()}
     private fun sortRemote(){
-        remote=RemoteEntrySorter.sort(remote,remoteSort,remoteSortDescending).toMutableList()
+        // Item 135: foldersFirst setting now reaches the live sorter
+        // instead of the sorter's always-true default.
+        remote=RemoteEntrySorter.sort(remote,remoteSort,remoteSortDescending,settingsRepo.read().foldersFirst).toMutableList()
     }
     private fun showClassificationPreview(){val ar=LanguageManager.rtl(this);val videos=remote.filter{!it.isDir&&mimeFor(it.name).startsWith("video/")};val subtitles=remote.filter{!it.isDir&&it.name.substringAfterLast('.',"").lowercase() in setOf("srt","ass","ssa","vtt","sub")};val series=videos.filter{Regex("(?i)(s\\d{1,2}\\s*e\\d{1,3}|episode\\s*\\d+|bölüm\\s*\\d+)").containsMatchIn(it.name)};val movies=videos.filterNot{it in series};val report=buildString{append(if(ar)"فيديو: ${videos.size}\nمرشحات المسلسلات: ${series.size}\nمرشحات الأفلام: ${movies.size}\nالترجمات: ${subtitles.size}" else "Videos: ${videos.size}\nSeries candidates: ${series.size}\nMovie candidates: ${movies.size}\nSubtitles: ${subtitles.size}");append(if(ar)"\n\nاقتراحات فقط؛ لن يتم نقل أو حذف أي ملف." else "\n\nSuggestions only. No files will be moved or deleted.");if(series.isNotEmpty())append("\n\nSeries\n").append(series.take(12).joinToString("\n"){it.name});if(movies.isNotEmpty())append("\n\nMovies\n").append(movies.take(12).joinToString("\n"){it.name})};AlertDialog.Builder(this).setTitle(if(ar)"معاينة التصنيف" else "Classification preview").setMessage(report).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"تحديد مرشحات المسلسلات" else "Select series candidates"){_,_->remoteSelected.clear();series.forEach{remoteSelected.add(it.path)};renderSection()}.setNeutralButton(if(ar)"تحديد الفيديوهات" else "Select videos"){_,_->remoteSelected.clear();videos.forEach{remoteSelected.add(it.path)};renderSection()}.show()}
     private fun remoteSelectionBar(parent:LinearLayout){val bar=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(7),dp(5),dp(7),dp(5));background=android.graphics.drawable.GradientDrawable().apply{setColor(Ds.subtle());cornerRadius=dp(18).toFloat()}};bar.addView(UiKit.text(this,"☑ ${remoteSelected.size}",13f,Ds.teal(),true),LinearLayout.LayoutParams(0,dp(42),.85f).apply{gravity=Gravity.CENTER_VERTICAL});bar.addView(UiKit.button(this,if(LanguageManager.rtl(this))"الكل" else "All"){remote.forEach{remoteSelected.add(it.path)};renderSection()},LinearLayout.LayoutParams(0,dp(42),1f));bar.addView(UiKit.button(this,if(LanguageManager.rtl(this))"نسخ" else "Copy"){saveSelectionToClipboard(false)},LinearLayout.LayoutParams(0,dp(42),1f));bar.addView(UiKit.button(this,if(LanguageManager.rtl(this))"نقل" else "Move"){transferDialog(true)},LinearLayout.LayoutParams(0,dp(42),1f));val more=UiKit.button(this,"⋮",false){};more.minWidth=dp(38);more.setOnClickListener{val ar=LanguageManager.rtl(this);val opts=if(ar)arrayOf("قص","لصق","تحديد حسب…","إعادة تسمية","معلومات","تصدير","حذف","إلغاء التحديد")else arrayOf("Cut","Paste","Select by…","Rename","Details","Export","Delete","Clear selection");android.widget.PopupMenu(this,more).apply{opts.forEachIndexed{i,label->menu.add(0,i+1,i,label)};setOnMenuItemClickListener{item->when(item.itemId){1->saveSelectionToClipboard(true);2->pasteClipboard();3->selectRemoteByDialog();4->if(remoteSelected.size==1)renameRemoteSelected()else bulkRenameRemote();5->remote.firstOrNull{it.path in remoteSelected}?.let(::remoteDetails);6->exportSelectedRemote();7->deleteRemoteSelected();8->{remoteSelected.clear();renderSection()}};true};show()}};bar.addView(more,LinearLayout.LayoutParams(dp(42),dp(42)));parent.addView(bar,LinearLayout.LayoutParams(-1,dp(54)).apply{bottomMargin=dp(6)})}
@@ -966,16 +968,22 @@ class MainActivity:Activity(){
         val account=accountsRepo.all().firstOrNull{it.baseUrl==activeUrl}?:return
         val folders=items.count{it.isDir};val ar=LanguageManager.rtl(this)
         val prompt=if(ar)"حذف ${items.size} عنصر؟ ${if(folders>0)"سيحذف OpenList محتوى $folders مجلدات أيضاً." else ""}" else "Delete ${items.size} item(s)? ${if(folders>0)"OpenList will remove the contents of $folders folder(s) too." else ""}"
-        AlertDialog.Builder(this).setTitle(Tr.text(this,"delete")).setMessage(prompt)
-            .setNegativeButton(Tr.text(this,"cancel"),null)
-            .setPositiveButton(Tr.text(this,"delete")){_,_->
+        // Item 138 consumer: confirm-before-delete off skips only this
+        // ordinary dialog; the completed-account safety review inside
+        // confirmAccountDestructiveAction always asks.
+        val doDelete:()->Unit={
                 confirmAccountDestructiveAction(account,if(ar)"الحذف" else "delete"){
                     val names=items.map{it.name};val repo=repository?:return@confirmAccountDestructiveAction;val inventoryAccount=activeUrl
                     val resume=org.json.JSONObject().put("kind","same_delete").put("account",inventoryAccount).put("path",remotePath).put("safeRetryAfterProgress",true).put("start",0).put("names",org.json.JSONArray(names))
                     operationQueue.enqueue("Delete",remotePath,"",names.size,retrySafeAfterProgress=true,resumePayload=resume.toString(),accountUrls=setOf(inventoryAccount)){ctx->names.forEachIndexed{index,name->ctx.checkpoint();when(val r=repo.deleteIfPresent(remotePath,name)){is ApiResult.Success->{items.getOrNull(index)?.let{if(it.isDir)db.removeRemoteInventoryTree(inventoryAccount,it.path)else db.removeRemoteInventory(inventoryAccount,it.path)};ctx.progress(index+1)};is ApiResult.Failure->throw IllegalStateException(r.message);ApiResult.Cancelled->throw InterruptedException();ApiResult.Loading->throw IllegalStateException("Delete did not finish")}}}
                     remoteSelected.clear();section=Sections.OPERATIONS;renderSection()
                 }
-            }.show()
+        }
+        if(settingsRepo.read().confirmBeforeDelete){
+            AlertDialog.Builder(this).setTitle(Tr.text(this,"delete")).setMessage(prompt)
+                .setNegativeButton(Tr.text(this,"cancel"),null)
+                .setPositiveButton(Tr.text(this,"delete")){_,_->doDelete()}.show()
+        }else doDelete()
     }
     private fun transferDialog(move:Boolean){val items=remote.filter{it.path in remoteSelected};if(items.isEmpty())return;chooseTransferTarget(items,accountsRepo.all().firstOrNull{it.baseUrl==activeUrl}?:return,remotePath,move)}
     private fun saveSelectionToClipboard(cut:Boolean){val items=remote.filter{it.path in remoteSelected};if(items.isEmpty())return;fileClipboard.put(activeUrl,remotePath,items,cut);syncClipboard();Toast.makeText(this,if(LanguageManager.rtl(this))"${items.size} عناصر جاهزة للصق" else "${items.size} items ready to paste",Toast.LENGTH_LONG).show();renderSection()}
@@ -2832,6 +2840,8 @@ class MainActivity:Activity(){
         val lang=UiKit.card(this);lang.addView(UiKit.text(this,Tr.text(this,"language"),16f,Ds.ink(),true));lang.addView(UiKit.row(this,UiKit.button(this,"العربية",ar){LanguageManager.set(this,"ar");recreate()},UiKit.button(this,"English",!ar){LanguageManager.set(this,"en");recreate()}));addCard(p,lang)
         val settingsRepo=SettingsRepository(this);val selectedTheme=settingsRepo.themeMode();val theme=UiKit.card(this);theme.addView(UiKit.text(this,Tr.text(this,"theme"),16f,Ds.ink(),true));theme.addView(UiKit.row(this,UiKit.button(this,if(ar)"النظام" else "System",selectedTheme==ThemeMode.SYSTEM){settingsRepo.setThemeMode(ThemeMode.SYSTEM,SettingsPolicy.isSystemDark(resources.configuration.uiMode));Ds.dark=settingsRepo.isDarkTheme(this);refreshTheme()},UiKit.button(this,"☀  ${Tr.text(this,"light")}",selectedTheme==ThemeMode.LIGHT){settingsRepo.setThemeMode(ThemeMode.LIGHT,SettingsPolicy.isSystemDark(resources.configuration.uiMode));Ds.dark=false;refreshTheme()}));theme.addView(UiKit.button(this,"☾  ${Tr.text(this,"dark")}",selectedTheme==ThemeMode.DARK){settingsRepo.setThemeMode(ThemeMode.DARK,SettingsPolicy.isSystemDark(resources.configuration.uiMode));Ds.dark=true;refreshTheme()});theme.addView(UiKit.text(this,if(ar)"يتبع وضع الجهاز عند اختيار النظام." else "Follows your device appearance when System is selected.",12f,Ds.muted()));addCard(p,theme)
         addCard(p,UiKit.button(this,"◐  ${Tr.text(this,"contrast")}: ${if(Ds.contrast)"✓" else "○"}"){val enabled=!Ds.contrast;settingsRepo.setHighContrast(enabled);Contrast.set(this,enabled);refreshTheme()})
+        // Item 134: explain high-contrast precedence over light/dark.
+        p.addView(UiKit.text(this,if(ar)"التباين العالي يطغى على الفاتح والداكن عند تفعيله." else "High contrast takes precedence over light and dark when enabled.",12f,Ds.muted()))
         val display=UiKit.card(this);display.addView(UiKit.text(this,if(ar)"العرض والأداء" else "Display & performance",16f,Ds.ink(),true))
         display.addView(UiKit.text(this,if(ar)"حجم النص" else "Text size",13f,Ds.muted()));val textRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL};listOf(0.9f to if(ar)"صغير" else "Small",1f to if(ar)"قياسي" else "Standard",1.15f to if(ar)"كبير" else "Large").forEach{(scale,label)->textRow.addView(UiKit.button(this,label,UiKit.textScale==scale){settingsRepo.setTextScale(scale);UiKit.textScale=SettingsPolicy.textScale(scale);recreate()},LinearLayout.LayoutParams(0,-2,1f))};display.addView(textRow)
         display.addView(UiKit.text(this,if(ar)"حجم الأيقونات" else "Icon size",13f,Ds.muted()));val iconRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL};listOf(0.9f to if(ar)"صغير" else "Small",1f to if(ar)"قياسي" else "Standard",1.2f to if(ar)"كبير" else "Large").forEach{(scale,label)->iconRow.addView(UiKit.button(this,label,UiKit.iconScale==scale){settingsRepo.setIconScale(scale);UiKit.iconScale=SettingsPolicy.iconScale(scale);recreate()},LinearLayout.LayoutParams(0,-2,1f))};display.addView(iconRow)
@@ -2849,10 +2859,20 @@ class MainActivity:Activity(){
         filePrefs.addView(showSize)
         val showModified=CheckBox(this).apply{text=if(ar)"إظهار تاريخ التعديل" else "Show modified date";isChecked=showFileModified;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->showFileModified=checked;settingsRepo.setShowFileModified(checked);if(section==Sections.FILE_MANAGER)renderSection()}}
         filePrefs.addView(showModified)
+        val foldersFirstToggle=CheckBox(this).apply{text=SettingsTexts.foldersFirst(ar);isChecked=settingsRepo.read().foldersFirst;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setFoldersFirst(checked);sortRemote();if(section==Sections.FILE_MANAGER)renderSection()}}
+        filePrefs.addView(foldersFirstToggle)
+        filePrefs.addView(UiKit.text(this,SettingsTexts.foldersFirstDescription(ar),12f,Ds.muted()))
         filePrefs.addView(UiKit.row(this,UiKit.button(this,if(ar)"خيارات الفهرسة" else "Indexing options"){section=Sections.SCAN;renderSection()},UiKit.button(this,if(ar)"الفهرس دون اتصال" else "Offline index"){section=Sections.OFFLINE_INDEX;renderSection()}))
         addCard(p,filePrefs)
         val operationsPrefs=UiKit.card(this);operationsPrefs.addView(UiKit.text(this,if(ar)"التنزيلات والعمليات والسجل" else "Downloads, operations & history",16f,Ds.ink(),true))
-        operationsPrefs.addView(UiKit.text(this,if(ar)"إدارة التنزيلات والإيقاف المؤقت والاستئناف والإلغاء وإعادة المحاولة متاحة لكل عملية من مركز العمليات؛ لا يوجد حالياً إعداد تنزيل عام مستقل." else "Download pause, resume, cancel and retry are managed per task in Operations Center; this build has no separate global download preference.",12f,Ds.muted()))
+        operationsPrefs.addView(UiKit.text(this,if(ar)"إدارة التنزيلات والإيقاف المؤقت والاستئناف والإلغاء وإعادة المحاولة متاحة لكل عملية من مركز العمليات." else "Download pause, resume, cancel and retry are managed per task in Operations Center.",12f,Ds.muted()))
+        // Item 136: download-network policy key (consumer: SafDownload gate).
+        val downloadPolicy=settingsRepo.read().downloadNetworkPolicy
+        operationsPrefs.addView(UiKit.text(this,SettingsTexts.downloadNetworkTitle(ar),13f,Ds.ink(),true))
+        operationsPrefs.addView(UiKit.text(this,SettingsTexts.downloadNetworkDescription(ar),12f,Ds.muted()))
+        val downloadPolicyRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        listOf(DownloadNetworkPolicy.ANY,DownloadNetworkPolicy.UNMETERED_ONLY).forEach{value->downloadPolicyRow.addView(UiKit.button(this,SettingsTexts.downloadNetworkLabel(ar,value),downloadPolicy==value){settingsRepo.setDownloadNetworkPolicy(value);renderSection()},LinearLayout.LayoutParams(0,-2,1f)))}
+        operationsPrefs.addView(downloadPolicyRow)
         operationsPrefs.addView(UiKit.row(this,UiKit.button(this,if(ar)"مركز العمليات والتنزيلات" else "Operations & downloads"){section=Sections.OPERATIONS;renderSection()},UiKit.button(this,if(ar)"سجل العمليات" else "Operation log"){section=Sections.LOGS;renderSection()}))
         addCard(p,operationsPrefs)
         val notifications=OperationNotifications.enabled(this);addCard(p,UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,if(ar)"إشعارات العمليات" else "Operation notifications",16f,Ds.ink(),true));addView(UiKit.text(this@MainActivity,if(notifications)if(ar)"مفعلة للعمليات الجارية والمنتهية." else "Enabled for running and finished tasks." else if(ar)"اختياري؛ يطلب Android الإذن عند التفعيل." else "Optional; Android asks for permission when enabled.",13f,Ds.muted()));addView(UiKit.button(this@MainActivity,if(notifications)if(ar)"إيقاف الإشعارات" else "Disable notifications" else if(ar)"تفعيل الإشعارات" else "Enable notifications",notifications){if(notifications){settingsRepo.setOperationNotifications(false);OperationNotifications.cancelAll(this@MainActivity)}else if(OperationNotifications.permissionGranted(this@MainActivity))settingsRepo.setOperationNotifications(true)else if(android.os.Build.VERSION.SDK_INT>=33)requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),53);renderSection()})})
@@ -2879,6 +2899,29 @@ class MainActivity:Activity(){
         privacyPrefs.addView(UiKit.text(this,if(ar)"تُخزّن قاعدة بيانات التطبيق داخل مساحة التطبيق الخاصة. تُشفّر رموز الحسابات في Android Keystore، ولا تُعرض هنا." else "The app database stays in the app-private sandbox. Account tokens are encrypted with Android Keystore and are never shown here.",12f,Ds.muted()))
         privacyPrefs.addView(UiKit.text(this,if(ar)"السجلات تمر عبر تنقيح Authorization وToken وPassword وCookie والرموز الحساسة في عناوين الطلبات قبل حفظها." else "Logs redact Authorization, token, password, cookie and sensitive query parameters before persistence.",12f,Ds.muted()))
         privacyPrefs.addView(UiKit.text(this,if(ar)"قفل التطبيق غير مدعوم حالياً؛ لا يظهر خيار قفل غير فعّال." else "An app-lock feature is not currently supported, so no inactive lock control is shown.",12f,Ds.muted()))
+        // Item 138 keys, each after its consumer: recent history
+        // (ScanDatabase), diagnostic logs (AppLog write point), and
+        // confirm-before-delete (deleteRemoteSelected ordinary dialog).
+        val privacySettings=settingsRepo.read()
+        val recentToggle=CheckBox(this).apply{text=SettingsTexts.recentHistory(ar);isChecked=privacySettings.recentHistoryEnabled;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setRecentHistoryEnabled(checked)}}
+        privacyPrefs.addView(recentToggle)
+        privacyPrefs.addView(UiKit.text(this,SettingsTexts.recentHistoryDescription(ar),12f,Ds.muted()))
+        val diagnosticToggle=CheckBox(this).apply{text=SettingsTexts.diagnosticLogs(ar);isChecked=privacySettings.diagnosticLoggingEnabled;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setDiagnosticLoggingEnabled(checked)}}
+        privacyPrefs.addView(diagnosticToggle)
+        privacyPrefs.addView(UiKit.text(this,SettingsTexts.diagnosticLogsDescription(ar),12f,Ds.muted()))
+        val confirmDeleteToggle=CheckBox(this).apply{text=SettingsTexts.confirmBeforeDelete(ar);isChecked=privacySettings.confirmBeforeDelete;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{view,checked->
+            if(checked)settingsRepo.setConfirmBeforeDelete(true)
+            else{
+                // One explicit warning before turning confirmation off.
+                view.isChecked=true
+                val warning=themedDialog(AlertDialog.Builder(this@MainActivity).setTitle(SettingsTexts.confirmBeforeDelete(ar)).setMessage(SettingsTexts.confirmBeforeDeleteOffWarning(ar))
+                    .setNegativeButton(Tr.text(this@MainActivity,"cancel"),null)
+                    .setPositiveButton(if(ar)"إيقاف التأكيد" else "Turn off confirmation"){_,_->settingsRepo.setConfirmBeforeDelete(false);renderSection()})
+                warning.show()
+            }
+        }}
+        privacyPrefs.addView(confirmDeleteToggle)
+        privacyPrefs.addView(UiKit.text(this,SettingsTexts.confirmBeforeDeleteDescription(ar),12f,Ds.muted()))
         privacyPrefs.addView(UiKit.button(this,if(ar)"مراجعة السجلات" else "Review logs"){section=Sections.LOGS;renderSection()})
         addCard(p,privacyPrefs)
         val storagePrefs=UiKit.card(this);storagePrefs.addView(UiKit.text(this,if(ar)"التخزين وذاكرة التخزين المؤقت" else "Storage & cache",16f,Ds.ink(),true))
@@ -2891,6 +2934,17 @@ class MainActivity:Activity(){
         Thread{val indexBytes=try{db.estimatedIndexBytes()}catch(_:Exception){-1L};runOnUiThread{if(!isFinishing)indexSizeLabel.text=if(indexBytes>=0)(if(ar)"حجم بيانات الفهرس التقريبي: " else "Estimated index metadata size: ")+insights.readable(indexBytes) else if(ar)"تعذر حساب حجم الفهرس" else "Index size unavailable"}}.start()
         storagePrefs.addView(UiKit.text(this,(if(ar)"الفهرس المحلي: " else "Local index: ")+localIndexed,12f,Ds.muted()))
         storagePrefs.addView(UiKit.text(this,(if(ar)"فهارس الحسابات: " else "Account indexes: ")+cloudIndexed,12f,Ds.muted()))
+        // Item 136: cache enable + lifetime keys (consumer: CacheManager
+        // reads both settings on every read/write). Turning cache off does
+        // not clear what is already cached; the clear button stays below.
+        val cacheSettings=settingsRepo.read()
+        val cacheToggle=CheckBox(this).apply{text=SettingsTexts.cacheEnabled(ar);isChecked=cacheSettings.cacheEnabled;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setCacheEnabled(checked)}}
+        storagePrefs.addView(cacheToggle)
+        storagePrefs.addView(UiKit.text(this,SettingsTexts.cacheEnabledDescription(ar),12f,Ds.muted()))
+        storagePrefs.addView(UiKit.text(this,SettingsTexts.cacheLifetimeTitle(ar),13f,Ds.ink(),true))
+        val cacheTtlRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        SettingsTexts.cacheLifetimeOptionsMinutes.forEach{minutes->cacheTtlRow.addView(UiKit.button(this,SettingsTexts.cacheLifetimeLabel(ar,minutes),SettingsPolicy.cacheTtlMinutes(cacheSettings.cacheTtlMinutes)==minutes){settingsRepo.setCacheTtlMinutes(minutes);renderSection()},LinearLayout.LayoutParams(0,-2,1f)))}
+        storagePrefs.addView(cacheTtlRow)
         storagePrefs.addView(UiKit.text(this,(if(ar)"حجم Cache التقريبي: " else "Approx. cache size: ")+insights.readable(cache.cacheSizeBytes()),13f,Ds.teal(),true))
         storagePrefs.addView(UiKit.text(this,if(ar)"مسح Cache يزيل بيانات التخزين المؤقت فقط، ولا يحذف الملفات أو الفهارس أو الحسابات أو النسخ الاحتياطية." else "Clearing cache removes cached responses only; files, indexes, accounts and backups are kept.",12f,Ds.muted()))
         val clearCacheButton=UiKit.button(this,if(ar)"مسح ذاكرة التخزين المؤقت" else "Clear cache"){

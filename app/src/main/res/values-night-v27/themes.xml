@@ -1,0 +1,25 @@
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">@font/cairo</item>
+        <item name="android:colorAccent">@color/brand</item>
+        <item name="android:statusBarColor">#073B2B</item>
+        <item name="android:navigationBarColor">#073B2B</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">#073B2B</item>
+        <item name="android:colorBackground">#073B2B</item>
+        <item name="android:textColorPrimary">#F2F5F1</item>
+        <item name="android:textColorSecondary">#A7C0B5</item>
+        <item name="android:textColorHint">#A7C0B5</item>
+        <item name="android:alertDialogTheme">@style/AppDialogTheme</item>
+    </style>
+    <style name="AppDialogTheme" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/brand</item>
+        <item name="android:colorBackground">#123C30</item>
+        <item name="android:textColorPrimary">#F3F6F1</item>
+        <item name="android:textColorSecondary">#B9C9C0</item>
+        <item name="android:textColorHint">#B9C9C0</item>
+        <item name="android:fontFamily">@font/cairo</item>
+        <item name="android:windowBackground">#123C30</item>
+    </style>
+</resources>
