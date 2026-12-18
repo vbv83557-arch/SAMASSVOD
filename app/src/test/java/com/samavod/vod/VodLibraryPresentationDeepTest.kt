@@ -10,8 +10,8 @@ import org.junit.Test
  * common shapes in VodLibraryPresentationTest — the exact year and
  * quality pattern boundaries, title/format corners, movie sort
  * tie-breakers, and series aggregation over canonical-path twins,
- * missing episodes and duplicate index rows. Behaviour is documented
- * as-is, including the totalBytes overflow wrap.
+ * missing episodes and duplicate index rows. The totalBytes sum
+ * saturates at Long.MAX_VALUE instead of wrapping on overflow.
  */
 class VodLibraryPresentationDeepTest {
     private fun file(name: String, path: String, size: Long, modified: String) =
@@ -196,9 +196,9 @@ class VodLibraryPresentationDeepTest {
         )
     }
 
-    @Test fun seriesTotalBytesWrapsOnOverflow() {
-        // Documented as-is: unlike the analytics totals, the series
-        // byte sum is a plain Long addition and wraps.
+    @Test fun seriesTotalBytesSaturatesOnOverflow() {
+        // Like the analytics totals, the series byte sum saturates
+        // at Long.MAX_VALUE instead of wrapping negative.
         val videos = listOf(
             file("E1.mkv", "/Show/E1.mkv", Long.MAX_VALUE, "2026-12-01T00:00:00Z"),
             file("E2.mkv", "/Show/E2.mkv", Long.MAX_VALUE, "2026-12-01T00:00:00Z")
@@ -210,6 +210,6 @@ class VodLibraryPresentationDeepTest {
         val card = VodLibraryPresentation.series(
             listOf(show), videos, "", VodLibrarySort.NAME
         ).single()
-        assertEquals(-2L, card.totalBytes)
+        assertEquals(Long.MAX_VALUE, card.totalBytes)
     }
 }
