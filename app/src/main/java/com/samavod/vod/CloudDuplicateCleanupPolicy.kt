@@ -28,11 +28,27 @@ internal object CloudDuplicateCleanupPolicy {
      * The previous comparator re-parsed both dates on every comparison.
      * A strictly-greater scan keeps the first maximum, exactly like maxWith.
      */
+    /**
+     * Duplicate timestamps compare in one unit: a numeric epoch in
+     * seconds (the same range OrganizationRuleEngine already scales)
+     * is normalised to millis before comparison with ISO values, so a
+     * 2026 epoch-seconds copy is not read as January 1970 and picked
+     * as older than a genuinely older ISO copy. Epoch millis and ISO
+     * values keep their exact meaning.
+     */
+    private fun duplicateModifiedMillis(value: String): Long? {
+        val trimmed = value.trim()
+        trimmed.toLongOrNull()?.let {
+            return if (it in -100_000_000_000L..100_000_000_000L) it * 1000L else it
+        }
+        return RemoteEntrySorter.modifiedMillis(trimmed)
+    }
+
     private fun newest(items: List<Keyed>): Keyed? {
         var best: Keyed? = null
         var bestMillis = Long.MIN_VALUE
         for (candidate in items) {
-            val millis = RemoteEntrySorter.modifiedMillis(candidate.item.file.modified)
+            val millis = duplicateModifiedMillis(candidate.item.file.modified)
                 ?: Long.MIN_VALUE
             val current = best
             if (current == null || millis > bestMillis ||
@@ -67,7 +83,7 @@ internal object CloudDuplicateCleanupPolicy {
                 val itemKey = key(item)
                 if (!seen.add(itemKey)) continue
                 keys += itemKey
-                val millis = RemoteEntrySorter.modifiedMillis(item.file.modified)
+                val millis = duplicateModifiedMillis(item.file.modified)
                 if (millis == null) {
                     unknownTimestamp = true
                     timestamps += Long.MIN_VALUE
@@ -114,6 +130,12 @@ internal object CloudDuplicateCleanupPolicy {
                 if (candidate.key != survivor.key) deletable += candidate.key
             }
         }
+        // The plan sets are exclusive across groups: a key retained as
+        // one group's survivor, or held review-only as a folder, is
+        // never also deletable from another group. Retention/review
+        // wins over deletion.
+        deletable.removeAll(retained)
+        deletable.removeAll(reviewOnly)
         return CloudDuplicateCleanupPlan(deletable, retained, reviewOnly)
     }
 
@@ -137,13 +159,16 @@ internal object CloudDuplicateCleanupPolicy {
 
     private fun sameModified(expected: String, current: String): Boolean {
         if (expected.trim() == current.trim()) return true
-        val expectedMillis = RemoteEntrySorter.modifiedMillis(expected.trim()) ?: return false
-        val currentMillis = RemoteEntrySorter.modifiedMillis(current.trim()) ?: return false
+        val expectedMillis = duplicateModifiedMillis(expected) ?: return false
+        val currentMillis = duplicateModifiedMillis(current) ?: return false
         return expectedMillis == currentMillis
     }
 
     private fun sameHash(expected: String?, current: String?): Boolean {
-        val expectedKey = DuplicateDetectionEngine.duplicateHashKey(expected) ?: return true
+        // A placeholder expected digest (null/blank/"null"/"{}") is not
+        // evidence of identity: it must not accept any current hash,
+        // not even another placeholder, before a destructive delete.
+        val expectedKey = DuplicateDetectionEngine.duplicateHashKey(expected) ?: return false
         return DuplicateDetectionEngine.duplicateHashKey(current) == expectedKey
     }
 }
@@ -161,15 +186,39 @@ internal object CloudDuplicateCleanupExecutor {
         onProgress: (Int) -> Unit
     ) {
         candidates.forEachIndexed { index, candidate ->
-            val failure = try {
-                attempt(candidate)
+            // One candidate's failure -- Exception or Error alike --
+            // is reported for that candidate only; it never stops the
+            // rest of the batch. Cancellation stays control flow.
+            val failure: String? = try {
+                val result = attempt(candidate)
+                when {
+                    result == null -> null
+                    result.isBlank() -> "Delete failed"
+                    else -> result
+                }
             } catch (cancelled: InterruptedException) {
                 throw cancelled
-            } catch (error: Exception) {
-                error.message ?: "Delete failed"
+            } catch (error: Throwable) {
+                error.message?.takeIf { it.isNotBlank() } ?: "Delete failed"
             }
-            if (failure != null) onFailure(candidate, failure)
-            onProgress(index + 1)
+            // A throwing reporter/progress callback likewise must not
+            // stop later safe candidates from being attempted.
+            if (failure != null) {
+                try {
+                    onFailure(candidate, failure)
+                } catch (cancelled: InterruptedException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    // Reporting failed; the batch continues.
+                }
+            }
+            try {
+                onProgress(index + 1)
+            } catch (cancelled: InterruptedException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // Progress reporting failed; the batch continues.
+            }
         }
     }
 
