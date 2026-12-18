@@ -37,7 +37,7 @@ class ScanDatabaseTokenMigrationTest {
 
         val upgraded = ScanDatabase(context)
         assertEquals("", storedToken(upgraded, url))
-        assertEquals(25, upgraded.readableDatabase.version)
+        assertEquals(26, upgraded.readableDatabase.version)
         upgraded.close()
     }
 

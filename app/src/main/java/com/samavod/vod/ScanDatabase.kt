@@ -27,7 +27,7 @@ data class AccountRestoreState(
     val active:Int,
 )
 
-class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
+class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 26) {
     private val appContext: Context = c.applicationContext
 
     // Prompt 16 recent-history setting: when off, newly opened files and
@@ -44,7 +44,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         db.execSQL("CREATE TABLE recent_locations(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, UNIQUE(account_url,path))")
         db.execSQL("CREATE TABLE recent_files(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, label TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'file', UNIQUE(account_url,path))")
         db.execSQL("CREATE TABLE operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER, resume_payload TEXT NOT NULL DEFAULT '', account_scope_known INTEGER NOT NULL DEFAULT 1)");db.execSQL("CREATE TABLE operation_accounts(operation_id INTEGER NOT NULL, account_url TEXT NOT NULL, PRIMARY KEY(operation_id,account_url))");db.execSQL("CREATE INDEX idx_operation_accounts_account ON operation_accounts(account_url)")
-        db.execSQL("CREATE TABLE remote_inventory(account_url TEXT NOT NULL, path TEXT NOT NULL, name TEXT, is_dir INTEGER, size INTEGER, modified TEXT, mime TEXT, hash TEXT, scanned INTEGER, thumb TEXT, PRIMARY KEY(account_url,path))")
+        db.execSQL("CREATE TABLE remote_inventory(account_url TEXT NOT NULL, path TEXT NOT NULL, name TEXT, is_dir INTEGER, size INTEGER, modified TEXT, mime TEXT, hash TEXT, scanned INTEGER, thumb TEXT, added_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(account_url,path))")
         db.execSQL("CREATE TABLE scan_runs(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, mode TEXT NOT NULL, started INTEGER NOT NULL, finished INTEGER NOT NULL DEFAULT 0, item_count INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, error TEXT NOT NULL DEFAULT '', added_count INTEGER NOT NULL DEFAULT 0, modified_count INTEGER NOT NULL DEFAULT 0, deleted_count INTEGER NOT NULL DEFAULT 0)")
         db.execSQL("CREATE TABLE app_clipboard(item_order INTEGER PRIMARY KEY, source_account TEXT NOT NULL, source_path TEXT NOT NULL, operation TEXT NOT NULL, created INTEGER NOT NULL, name TEXT NOT NULL, path TEXT NOT NULL, is_dir INTEGER NOT NULL, size INTEGER NOT NULL, modified TEXT NOT NULL, url TEXT NOT NULL DEFAULT '', type INTEGER NOT NULL DEFAULT 0, hash TEXT)")
         db.execSQL("CREATE TABLE saved_batch_commands(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,mode INTEGER NOT NULL,first_arg TEXT NOT NULL,second_arg TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)")
@@ -256,7 +256,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         return paths.size
     }
     @Synchronized fun clearRemoteScanCheckpoint(runId:Long){val db=writableDatabase;listOf("remote_scan_pending","remote_scan_visited","remote_scan_page_items","remote_scan_items","remote_scan_fingerprints","remote_scan_checkpoint").forEach{db.delete(it,"run_id=?",arrayOf(runId.toString()))}}
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {if(oldVersion<2){db.execSQL("ALTER TABLE sources ADD COLUMN account_name TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE sources ADD COLUMN tier TEXT NOT NULL DEFAULT 'FULL'");db.execSQL("ALTER TABLE sources ADD COLUMN protected INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE sources ADD COLUMN active INTEGER NOT NULL DEFAULT 0");db.execSQL("CREATE TABLE IF NOT EXISTS favorites(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, label TEXT NOT NULL, kind TEXT NOT NULL, UNIQUE(account_url,path))");db.execSQL("CREATE TABLE IF NOT EXISTS recent_locations(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, UNIQUE(account_url,path))");db.execSQL("CREATE TABLE IF NOT EXISTS operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER)")};if(oldVersion<3)db.execSQL("CREATE TABLE IF NOT EXISTS remote_inventory(account_url TEXT NOT NULL, path TEXT NOT NULL, name TEXT, is_dir INTEGER, size INTEGER, modified TEXT, mime TEXT, hash TEXT, scanned INTEGER, PRIMARY KEY(account_url,path))");if(oldVersion<4)db.execSQL("CREATE TABLE IF NOT EXISTS scan_runs(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, mode TEXT NOT NULL, started INTEGER NOT NULL, finished INTEGER NOT NULL DEFAULT 0, item_count INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, error TEXT NOT NULL DEFAULT '')");if(oldVersion<5)db.execSQL("CREATE TABLE IF NOT EXISTS app_clipboard(item_order INTEGER PRIMARY KEY, source_account TEXT NOT NULL, source_path TEXT NOT NULL, operation TEXT NOT NULL, created INTEGER NOT NULL, name TEXT NOT NULL, path TEXT NOT NULL, is_dir INTEGER NOT NULL, size INTEGER NOT NULL, modified TEXT NOT NULL, url TEXT NOT NULL DEFAULT '', type INTEGER NOT NULL DEFAULT 0, hash TEXT)");if(oldVersion<6)db.execSQL("CREATE TABLE IF NOT EXISTS saved_batch_commands(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,mode INTEGER NOT NULL,first_arg TEXT NOT NULL,second_arg TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)");if(oldVersion<7)db.execSQL("CREATE TABLE IF NOT EXISTS automation_rules(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',target_path TEXT NOT NULL,move INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL)");if(oldVersion<8)db.execSQL("ALTER TABLE operation_queue ADD COLUMN resume_payload TEXT NOT NULL DEFAULT ''");if(oldVersion<9)db.execSQL("CREATE TABLE recent_files(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, UNIQUE(account_url,path))");if(oldVersion<10)db.execSQL("CREATE TABLE batch_workflows(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',rename_mode INTEGER NOT NULL DEFAULT -1,first_arg TEXT NOT NULL DEFAULT '',second_arg TEXT NOT NULL DEFAULT '',action TEXT NOT NULL DEFAULT 'NONE',target_path TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)");if(oldVersion<11)createScanSupport(db);if(oldVersion<12){db.execSQL("ALTER TABLE scan_runs ADD COLUMN added_count INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE scan_runs ADD COLUMN modified_count INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE scan_runs ADD COLUMN deleted_count INTEGER NOT NULL DEFAULT 0")};if(oldVersion<13)createRemoteScanCheckpointSupport(db);if(oldVersion<14)createRemoteScanPageSupport(db);if(oldVersion<15)createScanTelemetrySupport(db);if(oldVersion<16)createScanTelemetrySupport(db);if(oldVersion<17)createTemporaryScanSupport(db);if(oldVersion<18){db.execSQL("ALTER TABLE operation_queue ADD COLUMN account_scope_known INTEGER NOT NULL DEFAULT 0");db.execSQL("CREATE TABLE IF NOT EXISTS operation_accounts(operation_id INTEGER NOT NULL, account_url TEXT NOT NULL, PRIMARY KEY(operation_id,account_url))");db.execSQL("CREATE INDEX IF NOT EXISTS idx_operation_accounts_account ON operation_accounts(account_url)");backfillOperationAccounts(db)};if(oldVersion<19){db.execSQL("ALTER TABLE automation_rules ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1");db.execSQL("ALTER TABLE automation_rules ADD COLUMN priority INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE automation_rules ADD COLUMN min_size_bytes INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN max_size_bytes INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN modified_before INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN modified_after INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN path_prefix TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE automation_rules ADD COLUMN account_url TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE automation_rules ADD COLUMN last_run_at INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN last_result TEXT NOT NULL DEFAULT ''")};if(oldVersion<20){db.execSQL("CREATE TABLE IF NOT EXISTS automation_rule_item_results(id INTEGER PRIMARY KEY AUTOINCREMENT,rule_id INTEGER NOT NULL,operation_id INTEGER NOT NULL,item_path TEXT NOT NULL,status TEXT NOT NULL,error TEXT NOT NULL DEFAULT '',updated_at INTEGER NOT NULL,UNIQUE(operation_id,item_path))");db.execSQL("CREATE INDEX IF NOT EXISTS idx_rule_item_results_rule ON automation_rule_item_results(rule_id,operation_id)")};if(oldVersion<21)upgradeRecentFiles(db);if(oldVersion<22)zeroSourceTokens(db);if(oldVersion<23)addThumbnailColumns(db);if(oldVersion<24)addFavoriteAddedAtColumn(db);if(oldVersion<25)collapseFavoriteRecentTwins(db)}
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {if(oldVersion<2){db.execSQL("ALTER TABLE sources ADD COLUMN account_name TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE sources ADD COLUMN tier TEXT NOT NULL DEFAULT 'FULL'");db.execSQL("ALTER TABLE sources ADD COLUMN protected INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE sources ADD COLUMN active INTEGER NOT NULL DEFAULT 0");db.execSQL("CREATE TABLE IF NOT EXISTS favorites(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, label TEXT NOT NULL, kind TEXT NOT NULL, UNIQUE(account_url,path))");db.execSQL("CREATE TABLE IF NOT EXISTS recent_locations(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, UNIQUE(account_url,path))");db.execSQL("CREATE TABLE IF NOT EXISTS operation_queue(id INTEGER PRIMARY KEY, type TEXT, source TEXT, target TEXT, total INTEGER, completed INTEGER, status TEXT, error TEXT, created INTEGER, updated INTEGER)")};if(oldVersion<3)db.execSQL("CREATE TABLE IF NOT EXISTS remote_inventory(account_url TEXT NOT NULL, path TEXT NOT NULL, name TEXT, is_dir INTEGER, size INTEGER, modified TEXT, mime TEXT, hash TEXT, scanned INTEGER, PRIMARY KEY(account_url,path))");if(oldVersion<4)db.execSQL("CREATE TABLE IF NOT EXISTS scan_runs(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, mode TEXT NOT NULL, started INTEGER NOT NULL, finished INTEGER NOT NULL DEFAULT 0, item_count INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, error TEXT NOT NULL DEFAULT '')");if(oldVersion<5)db.execSQL("CREATE TABLE IF NOT EXISTS app_clipboard(item_order INTEGER PRIMARY KEY, source_account TEXT NOT NULL, source_path TEXT NOT NULL, operation TEXT NOT NULL, created INTEGER NOT NULL, name TEXT NOT NULL, path TEXT NOT NULL, is_dir INTEGER NOT NULL, size INTEGER NOT NULL, modified TEXT NOT NULL, url TEXT NOT NULL DEFAULT '', type INTEGER NOT NULL DEFAULT 0, hash TEXT)");if(oldVersion<6)db.execSQL("CREATE TABLE IF NOT EXISTS saved_batch_commands(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,mode INTEGER NOT NULL,first_arg TEXT NOT NULL,second_arg TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)");if(oldVersion<7)db.execSQL("CREATE TABLE IF NOT EXISTS automation_rules(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',target_path TEXT NOT NULL,move INTEGER NOT NULL DEFAULT 0,created INTEGER NOT NULL)");if(oldVersion<8)db.execSQL("ALTER TABLE operation_queue ADD COLUMN resume_payload TEXT NOT NULL DEFAULT ''");if(oldVersion<9)db.execSQL("CREATE TABLE recent_files(id INTEGER PRIMARY KEY, account_url TEXT NOT NULL, path TEXT NOT NULL, opened INTEGER NOT NULL, UNIQUE(account_url,path))");if(oldVersion<10)db.execSQL("CREATE TABLE batch_workflows(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,extension TEXT NOT NULL DEFAULT '',contains_text TEXT NOT NULL DEFAULT '',rename_mode INTEGER NOT NULL DEFAULT -1,first_arg TEXT NOT NULL DEFAULT '',second_arg TEXT NOT NULL DEFAULT '',action TEXT NOT NULL DEFAULT 'NONE',target_path TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)");if(oldVersion<11)createScanSupport(db);if(oldVersion<12){db.execSQL("ALTER TABLE scan_runs ADD COLUMN added_count INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE scan_runs ADD COLUMN modified_count INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE scan_runs ADD COLUMN deleted_count INTEGER NOT NULL DEFAULT 0")};if(oldVersion<13)createRemoteScanCheckpointSupport(db);if(oldVersion<14)createRemoteScanPageSupport(db);if(oldVersion<15)createScanTelemetrySupport(db);if(oldVersion<16)createScanTelemetrySupport(db);if(oldVersion<17)createTemporaryScanSupport(db);if(oldVersion<18){db.execSQL("ALTER TABLE operation_queue ADD COLUMN account_scope_known INTEGER NOT NULL DEFAULT 0");db.execSQL("CREATE TABLE IF NOT EXISTS operation_accounts(operation_id INTEGER NOT NULL, account_url TEXT NOT NULL, PRIMARY KEY(operation_id,account_url))");db.execSQL("CREATE INDEX IF NOT EXISTS idx_operation_accounts_account ON operation_accounts(account_url)");backfillOperationAccounts(db)};if(oldVersion<19){db.execSQL("ALTER TABLE automation_rules ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1");db.execSQL("ALTER TABLE automation_rules ADD COLUMN priority INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE automation_rules ADD COLUMN min_size_bytes INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN max_size_bytes INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN modified_before INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN modified_after INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN path_prefix TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE automation_rules ADD COLUMN account_url TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE automation_rules ADD COLUMN last_run_at INTEGER");db.execSQL("ALTER TABLE automation_rules ADD COLUMN last_result TEXT NOT NULL DEFAULT ''")};if(oldVersion<20){db.execSQL("CREATE TABLE IF NOT EXISTS automation_rule_item_results(id INTEGER PRIMARY KEY AUTOINCREMENT,rule_id INTEGER NOT NULL,operation_id INTEGER NOT NULL,item_path TEXT NOT NULL,status TEXT NOT NULL,error TEXT NOT NULL DEFAULT '',updated_at INTEGER NOT NULL,UNIQUE(operation_id,item_path))");db.execSQL("CREATE INDEX IF NOT EXISTS idx_rule_item_results_rule ON automation_rule_item_results(rule_id,operation_id)")};if(oldVersion<21)upgradeRecentFiles(db);if(oldVersion<22)zeroSourceTokens(db);if(oldVersion<23)addThumbnailColumns(db);if(oldVersion<24)addFavoriteAddedAtColumn(db);if(oldVersion<25)collapseFavoriteRecentTwins(db);if(oldVersion<26)addRemoteInventoryAddedAtColumn(db)}
     // Prompt 9: unsigned poster reference for indexed cards; signed
     // thumbnail URLs are never persisted (VodThumbnailPolicy).
     private fun addThumbnailColumns(db:SQLiteDatabase){
@@ -277,6 +277,17 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         val columns=mutableSetOf<String>()
         db.rawQuery("PRAGMA table_info(favorites)",null).use{while(it.moveToNext())columns+=it.getString(1)}
         if("added_at" !in columns)db.execSQL("ALTER TABLE favorites ADD COLUMN added_at INTEGER NOT NULL DEFAULT 0")
+    }
+    // Item 79: when a remote-inventory entry was first seen, so the
+    // inventory can offer "recently added" sorting. Existing rows
+    // keep 0 (unknown) rather than a fabricated timestamp; the first
+    // scan that sees an entry stamps it (RemoteInventoryAddedAtPolicy).
+    private fun addRemoteInventoryAddedAtColumn(db:SQLiteDatabase){
+        val exists=db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='remote_inventory'",null).use{it.moveToFirst()}
+        if(!exists)return
+        val columns=mutableSetOf<String>()
+        db.rawQuery("PRAGMA table_info(remote_inventory)",null).use{while(it.moveToNext())columns+=it.getString(1)}
+        if("added_at" !in columns)db.execSQL("ALTER TABLE remote_inventory ADD COLUMN added_at INTEGER NOT NULL DEFAULT 0")
     }
     // Prompt 14 migration: rows stored before identity normalisation
     // ("/Movies" beside "/Movies/", the same account URL in another
@@ -964,14 +975,46 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
             }
         }
     }
-    private fun remoteInventoryValues(entry:RemoteInventoryPolicy.Entry,scanned:Long,mime:String=mimeForName(entry.name)):ContentValues=ContentValues().apply{
+    private fun remoteInventoryValues(entry:RemoteInventoryPolicy.Entry,scanned:Long,mime:String=mimeForName(entry.name),addedAt:Long=0L):ContentValues=ContentValues().apply{
         put("account_url",entry.account);put("path",entry.path);put("name",entry.name)
         put("is_dir",if(entry.isDirectory)1 else 0);put("size",entry.size)
         put("modified",entry.modified);put("mime",mime)
         put("hash",entry.hash?:"");put("thumb",entry.thumbnail);put("scanned",scanned)
+        put("added_at",addedAt.coerceAtLeast(0L))
     }
-    fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach;if(db.insertWithOnConflict("remote_inventory",null,remoteInventoryValues(entry,System.currentTimeMillis()),SQLiteDatabase.CONFLICT_REPLACE)==-1L)throw IllegalStateException("Failed to restore remote inventory row: ${entry.path}")}}}
-    fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{deleteStoredAccountSpellings(db,"remote_inventory",RemoteInventoryPolicy.canonicalAccount(account),RemoteInventoryPolicy::canonicalAccount);items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach;db.insertWithOnConflict("remote_inventory",null,remoteInventoryValues(entry,System.currentTimeMillis()),SQLiteDatabase.CONFLICT_REPLACE)}}}
+    // Item 79: known added_at stamps already stored for one account,
+    // keyed by canonical path, captured before a write path deletes
+    // or REPLACE-overwrites rows so the original stamp survives.
+    // Twin spellings merge to the earliest known stamp; unknown
+    // (0/negative) rows are absent, so their next sighting stamps.
+    private fun remoteInventoryAddedAtByPath(db:SQLiteDatabase,cleanAccount:String,now:Long):MutableMap<String,Long>{
+        val out=mutableMapOf<String,Long>()
+        db.rawQuery("SELECT account_url,path,added_at FROM remote_inventory",null).use{cursor->
+            while(cursor.moveToNext()){
+                if(RemoteInventoryPolicy.canonicalAccount(cursor.getString(0).orEmpty())!=cleanAccount)continue
+                val path=RemoteInventoryPolicy.canonicalPath(cursor.getString(1).orEmpty())
+                if(path.isBlank())continue
+                val known=RemoteInventoryAddedAtPolicy.sane(cursor.getLong(2),now)
+                if(known>0L){val old=out[path];if(old==null||known<old)out[path]=known}
+            }
+        }
+        return out
+    }
+    private fun remoteInventoryAddedAtByKey(db:SQLiteDatabase,now:Long):MutableMap<String,Long>{
+        val out=mutableMapOf<String,Long>()
+        db.rawQuery("SELECT account_url,path,added_at FROM remote_inventory",null).use{cursor->
+            while(cursor.moveToNext()){
+                val account=RemoteInventoryPolicy.canonicalAccount(cursor.getString(0).orEmpty())
+                val path=RemoteInventoryPolicy.canonicalPath(cursor.getString(1).orEmpty())
+                if(account.isBlank()||path.isBlank())continue
+                val known=RemoteInventoryAddedAtPolicy.sane(cursor.getLong(2),now)
+                if(known>0L){val key=account+"\n"+path;val old=out[key];if(old==null||known<old)out[key]=known}
+            }
+        }
+        return out
+    }
+    fun saveRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{val now=System.currentTimeMillis();val existingAddedAt=remoteInventoryAddedAtByPath(db,RemoteInventoryPolicy.canonicalAccount(account),now);items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach;val addedAt=RemoteInventoryAddedAtPolicy.stamp(existingAddedAt[entry.path],now);existingAddedAt[entry.path]=addedAt;if(db.insertWithOnConflict("remote_inventory",null,remoteInventoryValues(entry,System.currentTimeMillis(),addedAt=addedAt),SQLiteDatabase.CONFLICT_REPLACE)==-1L)throw IllegalStateException("Failed to restore remote inventory row: ${entry.path}")}}}
+    fun replaceRemoteInventory(account:String,items:List<FileItem>){val db=writableDatabase;db.transaction{val now=System.currentTimeMillis();val existingAddedAt=remoteInventoryAddedAtByPath(db,RemoteInventoryPolicy.canonicalAccount(account),now);deleteStoredAccountSpellings(db,"remote_inventory",RemoteInventoryPolicy.canonicalAccount(account),RemoteInventoryPolicy::canonicalAccount);items.forEach{item->val entry=RemoteInventoryPolicy.canonical(account,item)?:return@forEach;val addedAt=RemoteInventoryAddedAtPolicy.stamp(existingAddedAt[entry.path],now);existingAddedAt[entry.path]=addedAt;db.insertWithOnConflict("remote_inventory",null,remoteInventoryValues(entry,System.currentTimeMillis(),addedAt=addedAt),SQLiteDatabase.CONFLICT_REPLACE)}}}
     /** Commit only a fully fetched inventory. A failed or cancelled scan never touches the live index. */
     // Prompt 12 scan_stage: the commit boundary canonicalises like
     // every read does. Raw writes staged twin spellings of one path
@@ -1012,6 +1055,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         val db=writableDatabase;val now=System.currentTimeMillis()
         db.transaction{
             deleteStoredAccountSpellings(db,"scan_stage",cleanAccount,RemoteInventoryPolicy::canonicalAccount)
+            val existingAddedAt=remoteInventoryAddedAtByPath(db,cleanAccount,now)
             // P0-04 compiled insert: one INSERT OR REPLACE rebound per
             // canonical entry instead of a fresh ContentValues/SQL text
             // per staged row. Bound values are exactly
@@ -1035,6 +1079,18 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
             }
             if(replace)deleteStoredAccountSpellings(db,"remote_inventory",cleanAccount,RemoteInventoryPolicy::canonicalAccount)
             db.execSQL("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned,thumb) SELECT account_url,path,name,is_dir,size,modified,mime,hash,scanned,thumb FROM scan_stage WHERE account_url=?",arrayOf(cleanAccount))
+            // Item 79: the publish above resets added_at to the column
+            // default, so restamp in the same transaction: a known
+            // original stamp is preserved, a first sighting (or a
+            // pre-column unknown row) stamps now.
+            if(entries.isNotEmpty())db.compileStatement("UPDATE remote_inventory SET added_at=? WHERE account_url=? AND path=?").use{statement->
+                entries.forEach{entry->
+                    statement.clearBindings()
+                    statement.bindLong(1,RemoteInventoryAddedAtPolicy.stamp(existingAddedAt[entry.path],now))
+                    statement.bindString(2,entry.account);statement.bindString(3,entry.path)
+                    statement.executeUpdateDelete()
+                }
+            }
             deleteStoredAccountSpellings(db,"inventory_fingerprints",cleanAccount,InventoryFingerprintPolicy::canonicalAccount)
             // P0-04 compiled insert: item and folder fingerprints share
             // one INSERT OR REPLACE, rebound per row in the original
@@ -1120,6 +1176,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
         val now=System.currentTimeMillis()
         db.transaction{
             val staleRowIds=mutableListOf<Long>()
+            val existingAddedAt=remoteInventoryAddedAtByPath(db,cleanAccount,now)
             db.rawQuery(
                 "SELECT rowid,account_url,path FROM remote_inventory",
                 null
@@ -1138,7 +1195,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
             // mime), REPLACE semantics and the failure message are
             // unchanged; executeInsert's SQLiteException maps to the
             // IllegalStateException the -1 result used to raise.
-            if(entries.isNotEmpty())db.compileStatement("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned,thumb) VALUES(?,?,?,?,?,?,?,?,?,?)").use{statement->
+            if(entries.isNotEmpty())db.compileStatement("INSERT OR REPLACE INTO remote_inventory(account_url,path,name,is_dir,size,modified,mime,hash,scanned,thumb,added_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").use{statement->
                 entries.forEachIndexed{index,entry->
                     statement.clearBindings()
                     statement.bindString(1,entry.account);statement.bindString(2,entry.path);statement.bindString(3,entry.name)
@@ -1146,6 +1203,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
                     statement.bindString(6,entry.modified);statement.bindString(7,mimes[index])
                     statement.bindString(8,entry.hash?:"");statement.bindLong(9,now)
                     if(entry.thumbnail==null)statement.bindNull(10) else statement.bindString(10,entry.thumbnail)
+                    statement.bindLong(11,RemoteInventoryAddedAtPolicy.stamp(existingAddedAt[entry.path],now))
                     try{statement.executeInsert()}catch(e:SQLiteException){
                         throw IllegalStateException("Failed to publish Path Scan inventory row: ${entry.path}")
                     }
@@ -1616,7 +1674,17 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     // Prompt 12 remote inventory: restored cloud rows write through
     // RemoteInventoryPolicy, so padded accounts and path spellings
     // collapse onto the identity remoteInventory(baseUrl) reads.
-    private fun insertRestoredRemoteInventory(db:SQLiteDatabase,root:JSONObject){
+    private fun insertRestoredRemoteInventory(db:SQLiteDatabase,root:JSONObject,preservedAddedAt:Map<String,Long> = emptyMap()){
+        val now=System.currentTimeMillis()
+        val existingAddedAt=remoteInventoryAddedAtByKey(db,now)
+        // Item 79: a replacing restore deletes remote_inventory before
+        // this insert runs, so its caller captures the stored stamps
+        // first and passes them here; the earliest known stamp wins,
+        // exactly as when the rows were still present.
+        for((key,stamp) in preservedAddedAt){
+            val known=RemoteInventoryAddedAtPolicy.sane(stamp,now)
+            if(known>0L){val old=existingAddedAt[key];if(old==null||known<old)existingAddedAt[key]=known}
+        }
         val inventories=root.optJSONArray("remoteInventories")?:JSONArray()
         for(i in 0 until inventories.length()){
             val inv=inventories.optJSONObject(i)?:continue
@@ -1630,7 +1698,10 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
                     item.optBoolean("directory"),item.optLong("size"),
                     item.optString("modified"),item.optString("hash")
                 )?:continue
-                insertRestoreRow(db,"remote_inventory",remoteInventoryValues(entry,System.currentTimeMillis()),SQLiteDatabase.CONFLICT_REPLACE)
+                val addedKey=entry.account+"\n"+entry.path
+                val addedAt=RemoteInventoryAddedAtPolicy.resolve(existingAddedAt[addedKey],item.optLong("addedAt",0L),now)
+                existingAddedAt[addedKey]=addedAt
+                insertRestoreRow(db,"remote_inventory",remoteInventoryValues(entry,System.currentTimeMillis(),addedAt=addedAt),SQLiteDatabase.CONFLICT_REPLACE)
             }
         }
     }
@@ -1735,6 +1806,27 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     fun latestBackupTime():Long{val now=System.currentTimeMillis();var latest=0L;readableDatabase.rawQuery("SELECT created,status FROM backup_history",null).use{cursor->while(cursor.moveToNext()){val entry=BackupHistoryPolicy.canonical("",cursor.getLong(0),0L,"","",cursor.getString(1).orEmpty(),now=now);if(entry.isSuccessful&&entry.created>latest)latest=entry.created}};return latest}
     fun remoteScannedIndex():Map<String,Long>{val now=System.currentTimeMillis();val out=HashMap<String,Long>();readableDatabase.rawQuery("SELECT account_url,path,COALESCE(scanned,0) FROM remote_inventory",null).use{cursor->while(cursor.moveToNext()){val account=RemoteInventoryPolicy.canonicalAccount(cursor.getString(0).orEmpty());val path=RemoteInventoryPolicy.canonicalPath(cursor.getString(1).orEmpty());if(account.isBlank()||path.isBlank())continue;val key=account+"\n"+path;val scanned=cursor.getLong(2).coerceIn(0L,now);if(scanned>(out[key]?:-1L))out[key]=scanned}};return out}
     fun localScannedIndex():Map<String,Long> =storedMedia().associate{it.uri to it.scanned}
+    // Item 79: known added_at stamps keyed "account\npath" (the
+    // remoteScannedIndex key shape), future stamps clamped to now,
+    // unknown rows absent. MainActivity wiring reads this beside
+    // remoteInventory(account) for a "recently added" sort.
+    fun remoteInventoryAddedAtIndex():Map<String,Long> =
+        remoteInventoryAddedAtByKey(readableDatabase,System.currentTimeMillis())
+    // Item 79: inventory rows in "recently added" order (newest
+    // stamp first, unknown last, name/path/account tie-break), for
+    // one account or every account when [account] is null. Twin
+    // spellings collapse exactly as remoteInventory collapses them.
+    fun remoteInventoryRecentlyAdded(account:String?=null):List<RemoteInventoryAddedAtPolicy.Row>{
+        val accounts=if(account==null)canonicalRemoteAccounts()
+            else listOf(RemoteInventoryPolicy.canonicalAccount(account)).filter{it.isNotBlank()}
+        val index=remoteInventoryAddedAtIndex()
+        val rows=accounts.flatMap{acc->
+            remoteInventoryAllSpellings(acc).map{item->
+                RemoteInventoryAddedAtPolicy.Row(acc,item.name,item.path,index[acc+"\n"+item.path]?:0L)
+            }
+        }
+        return RemoteInventoryAddedAtPolicy.sortedRecentlyAdded(rows,System.currentTimeMillis())
+    }
     private fun inventoryFingerprint(item:FileItem):String=inventoryFingerprintHex(item,mimeForName(item.name))
     // The public inventory read must agree with the counters, sizes,
     // subtree and recent-videos reads: rows stored under a twin
@@ -1867,11 +1959,16 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
     fun hasSuccessfulIndexedScan(account:String):Boolean=scanRunsFor(account).any{it.second.isSuccessfulIndexed}
     /** Returns the finished time and item count of the last successful non-temporary index scan. */
     fun lastSuccessfulIndexedScan(account:String):Pair<Long,Int>?=scanRunsFor(account).firstOrNull{it.second.isSuccessfulIndexed}?.second?.let{it.finished to it.items}
-    fun exportSnapshot():JSONObject{val root=JSONObject().put("format","samavod-library-backup").put("version",1).put("createdAt",System.currentTimeMillis());val local=JSONArray();items().forEach{local.put(JSONObject().put("name",it.name).put("uri",it.uri).put("size",it.size).put("mime",it.mime).put("modified",it.modified).put("hash",it.hash))};root.put("localFiles",local);val accountRows=JSONArray();accounts().forEach{accountRows.put(JSONObject().put("name",it.name).put("url",it.baseUrl).put("tier",it.tier).put("protected",it.protected))};root.put("accounts",accountRows);val cloud=JSONArray();val cloudByAccount=linkedMapOf<String,LinkedHashMap<String,FileItem>>();readableDatabase.rawQuery("SELECT DISTINCT account_url FROM remote_inventory",null).use{cursor->while(cursor.moveToNext()){val storedAccount=cursor.getString(0).orEmpty();val account=RemoteInventoryPolicy.canonicalAccount(storedAccount);if(account.isBlank())continue;val byPath=cloudByAccount.getOrPut(account){linkedMapOf()};remoteInventoryStored(storedAccount).forEach{item->byPath[item.path]=item}}};cloudByAccount.toSortedMap().forEach{(account,byPath)->val files=JSONArray();byPath.values.sortedBy{it.path}.forEach{item->files.put(JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("hash",item.hash?:""))};cloud.put(JSONObject().put("accountUrl",account).put("files",files))};root.put("remoteInventories",cloud);val fav=JSONArray();favoriteEntries().forEach{fav.put(JSONObject().put("account",it.account).put("path",it.path).put("label",it.label).put("kind",it.kind).put("addedAt",it.addedAt))};root.put("favorites",fav);val recentRows=JSONArray();if(BackupPrivacyExportPolicy.decide(recentHistoryEnabled(),SettingsRepository(appContext).read().diagnosticLoggingEnabled).recent)recent().forEach{(account,path,opened)->recentRows.put(JSONObject().put("account",account).put("path",path).put("opened",opened))};root.put("recent",recentRows);val recentFilesArray=JSONArray();if(BackupPrivacyExportPolicy.decide(recentHistoryEnabled(),SettingsRepository(appContext).read().diagnosticLoggingEnabled).recent)recentFileEntries().forEach{item->recentFilesArray.put(JSONObject().put("account",item.account).put("path",item.path).put("opened",item.opened).put("label",item.label).put("kind",item.kind))};root.put("recentFiles",recentFilesArray);val commands=JSONArray();batchCommands().forEach{commands.put(JSONObject().put("name",it.name).put("mode",it.mode).put("first",it.first).put("second",it.second))};root.put("savedBatchCommands",commands);val rules=JSONArray();automationRules().forEach{rules.put(JSONObject().put("id",it.id).put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("target",it.targetPath).put("move",it.move).put("enabled",it.enabled).put("priority",it.priority).put("minSizeBytes",it.minSizeBytes).put("maxSizeBytes",it.maxSizeBytes).put("modifiedBeforeMillis",it.modifiedBeforeMillis).put("modifiedAfterMillis",it.modifiedAfterMillis).put("pathPrefix",it.pathPrefix).put("accountUrl",it.accountUrl).put("lastRunAtMillis",it.lastRunAtMillis).put("lastResult",it.lastResult))};root.put("automationRules",rules);val itemResults=JSONArray();readableDatabase.rawQuery("SELECT rule_id,operation_id,item_path,status,error,updated_at FROM automation_rule_item_results ORDER BY id",null).use{while(it.moveToNext()){itemResults.put(JSONObject().put("ruleId",it.getLong(0)).put("operationId",it.getLong(1)).put("itemPath",normalizedEntryPath(it.getString(2))).put("status",AutomationRuleRunTexts.canonicalItemStatus(it.getString(3))).put("error",AutomationRuleRunTexts.canonicalItemError(it.getString(4).orEmpty())).put("updatedAt",saneItemResultUpdatedAt(it.getLong(5))))}};root.put("automationRuleItemResults",itemResults);val workflows=JSONArray();workflows().forEach{workflows.put(JSONObject().put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("renameMode",it.renameMode).put("first",it.first).put("second",it.second).put("action",it.action).put("target",it.targetPath))};root.put("batchWorkflows",workflows);root.put("activity",exportableActivitySnapshot());return root}
+    fun exportSnapshot():JSONObject{val root=JSONObject().put("format","samavod-library-backup").put("version",1).put("createdAt",System.currentTimeMillis());val local=JSONArray();items().forEach{local.put(JSONObject().put("name",it.name).put("uri",it.uri).put("size",it.size).put("mime",it.mime).put("modified",it.modified).put("hash",it.hash))};root.put("localFiles",local);val accountRows=JSONArray();accounts().forEach{accountRows.put(JSONObject().put("name",it.name).put("url",it.baseUrl).put("tier",it.tier).put("protected",it.protected))};root.put("accounts",accountRows);val cloud=JSONArray();val addedAtIndex=remoteInventoryAddedAtIndex();val cloudByAccount=linkedMapOf<String,LinkedHashMap<String,FileItem>>();readableDatabase.rawQuery("SELECT DISTINCT account_url FROM remote_inventory",null).use{cursor->while(cursor.moveToNext()){val storedAccount=cursor.getString(0).orEmpty();val account=RemoteInventoryPolicy.canonicalAccount(storedAccount);if(account.isBlank())continue;val byPath=cloudByAccount.getOrPut(account){linkedMapOf()};remoteInventoryStored(storedAccount).forEach{item->byPath[item.path]=item}}};cloudByAccount.toSortedMap().forEach{(account,byPath)->val files=JSONArray();byPath.values.sortedBy{it.path}.forEach{item->files.put(JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("hash",item.hash?:"").put("addedAt",addedAtIndex[account+"\n"+item.path]?:0L))};cloud.put(JSONObject().put("accountUrl",account).put("files",files))};root.put("remoteInventories",cloud);val fav=JSONArray();favoriteEntries().forEach{fav.put(JSONObject().put("account",it.account).put("path",it.path).put("label",it.label).put("kind",it.kind).put("addedAt",it.addedAt))};root.put("favorites",fav);val recentRows=JSONArray();if(BackupPrivacyExportPolicy.decide(recentHistoryEnabled(),SettingsRepository(appContext).read().diagnosticLoggingEnabled).recent)recent().forEach{(account,path,opened)->recentRows.put(JSONObject().put("account",account).put("path",path).put("opened",opened))};root.put("recent",recentRows);val recentFilesArray=JSONArray();if(BackupPrivacyExportPolicy.decide(recentHistoryEnabled(),SettingsRepository(appContext).read().diagnosticLoggingEnabled).recent)recentFileEntries().forEach{item->recentFilesArray.put(JSONObject().put("account",item.account).put("path",item.path).put("opened",item.opened).put("label",item.label).put("kind",item.kind))};root.put("recentFiles",recentFilesArray);val commands=JSONArray();batchCommands().forEach{commands.put(JSONObject().put("name",it.name).put("mode",it.mode).put("first",it.first).put("second",it.second))};root.put("savedBatchCommands",commands);val rules=JSONArray();automationRules().forEach{rules.put(JSONObject().put("id",it.id).put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("target",it.targetPath).put("move",it.move).put("enabled",it.enabled).put("priority",it.priority).put("minSizeBytes",it.minSizeBytes).put("maxSizeBytes",it.maxSizeBytes).put("modifiedBeforeMillis",it.modifiedBeforeMillis).put("modifiedAfterMillis",it.modifiedAfterMillis).put("pathPrefix",it.pathPrefix).put("accountUrl",it.accountUrl).put("lastRunAtMillis",it.lastRunAtMillis).put("lastResult",it.lastResult))};root.put("automationRules",rules);val itemResults=JSONArray();readableDatabase.rawQuery("SELECT rule_id,operation_id,item_path,status,error,updated_at FROM automation_rule_item_results ORDER BY id",null).use{while(it.moveToNext()){itemResults.put(JSONObject().put("ruleId",it.getLong(0)).put("operationId",it.getLong(1)).put("itemPath",normalizedEntryPath(it.getString(2))).put("status",AutomationRuleRunTexts.canonicalItemStatus(it.getString(3))).put("error",AutomationRuleRunTexts.canonicalItemError(it.getString(4).orEmpty())).put("updatedAt",saneItemResultUpdatedAt(it.getLong(5))))}};root.put("automationRuleItemResults",itemResults);val workflows=JSONArray();workflows().forEach{workflows.put(JSONObject().put("name",it.name).put("extension",it.extension).put("contains",it.containsText).put("renameMode",it.renameMode).put("first",it.first).put("second",it.second).put("action",it.action).put("target",it.targetPath))};root.put("batchWorkflows",workflows);root.put("activity",exportableActivitySnapshot());return root}
     /** Exact replacement for selected non-secret data groups, wrapped in one SQLite transaction. */
     fun restoreSnapshotReplacing(root:JSONObject,groups:Set<String>):Set<Long>{
         val db=writableDatabase
         return db.transaction{
+            // Item 79: capture stored added_at stamps before the cloud
+            // delete below empties remote_inventory, so a replacing
+            // restore from an old backup without addedAt keeps the
+            // stored stamp instead of stamping arrival time.
+            val preservedAddedAt=if("cloud" in groups)remoteInventoryAddedAtByKey(db,System.currentTimeMillis()) else emptyMap()
             if("device" in groups)db.delete("media",null,null)
             if("cloud" in groups)db.delete("remote_inventory",null,null)
             if("favorites" in groups)db.delete("favorites",null,null)
@@ -1879,10 +1976,10 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
             if("saved" in groups){db.delete("saved_batch_commands",null,null);db.delete("automation_rules",null,null);db.delete("batch_workflows",null,null);db.delete("automation_rule_item_results",null,null)}
             if("scan" in groups){db.delete("scan_runs",null,null);db.delete("inventory_fingerprints",null,null)}
             if("activity" in groups)db.delete("operations",null,null)
-            restoreSnapshot(root,groups)
+            restoreSnapshot(root,groups,preservedAddedAt)
         }
     }
-    fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf("device","accounts","cloud","favorites","paths","saved","scan")):Set<Long>{
+    fun restoreSnapshot(root:JSONObject,groups:Set<String> = setOf("device","accounts","cloud","favorites","paths","saved","scan"),preservedAddedAt:Map<String,Long> = emptyMap()):Set<Long>{
         val db=writableDatabase
         val insertedAccountIds=linkedSetOf<Long>()
         fun included(group:String)=group in groups
@@ -1924,7 +2021,7 @@ class ScanDatabase(c: Context) : SQLiteOpenHelper(c, "samavod.db", null, 25) {
                 val rows=root.optJSONArray("accounts")?:JSONArray()
                 for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;restoreAccountMetadata(db,item)?.let{insertedAccountIds.add(it)}}
             }
-            if(included("cloud"))insertRestoredRemoteInventory(db,root)
+            if(included("cloud"))insertRestoredRemoteInventory(db,root,preservedAddedAt)
             if(included("favorites")){val rows=root.optJSONArray("favorites")?:JSONArray();for(i in 0 until rows.length()){val item=rows.optJSONObject(i)?:continue;insertRestoredFavorite(db,item.optString("account"),item.optString("path"),item.optString("label"),item.optString("kind","folder"),item.optLong("addedAt",0L))}}
             if(included("paths")){
                 val recentRows=root.optJSONArray("recent")?:JSONArray();for(i in 0 until recentRows.length()){val item=recentRows.optJSONObject(i)?:continue;insertRestoredRecentLocation(db,item.optString("account"),item.optString("path"),item.optLong("opened",System.currentTimeMillis()))}
