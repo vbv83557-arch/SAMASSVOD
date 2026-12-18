@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -14,11 +13,11 @@ import org.junit.Test
  * activity-log row passes on write, read, export and both restore paths.
  * The existing tests pin redaction of a signed URL, clamping a future /
  * negative / zero time, and dropping a blank row. These tests pin the
- * remaining current behaviour exactly as it is, including one documented
- * quirk that is NOT fixed in this slice: a negative `now` makes the
- * clamp range empty and throws instead of clamping (every current
- * caller passes System.currentTimeMillis(), so this needs a clock set
- * before the epoch to reach).
+ * remaining behaviour, including the corrected negative-`now` edge: it
+ * is treated as 0 ("unknown") and clamps the time to 0 instead of
+ * making the clamp range empty and throwing (every current caller
+ * passes System.currentTimeMillis(), so this needs a clock set before
+ * the epoch to reach).
  */
 class ActivityLogPolicyDeepTest {
 
@@ -63,11 +62,29 @@ class ActivityLogPolicyDeepTest {
     }
 
     @Test
-    fun negativeNowThrowsInsteadOfClamping() {
-        // Documented quirk: coerceIn(0, negative) is an empty range.
-        assertThrows(IllegalArgumentException::class.java) {
-            ActivityLogPolicy.canonical("A", "d", 1_000L, now = -1L)
-        }
+    fun negativeNowClampsEveryTimeToUnknown() {
+        // A negative `now` is treated as 0 instead of throwing.
+        assertEquals(
+            0L,
+            ActivityLogPolicy.canonical("A", "d", 1_000L, now = -1L)!!.time
+        )
+        assertEquals(
+            0L,
+            ActivityLogPolicy.canonical("A", "d", -5L, now = -1L)!!.time
+        )
+        assertEquals(
+            0L,
+            ActivityLogPolicy.canonical("A", "d", 0L, now = -1L)!!.time
+        )
+        assertEquals(
+            0L,
+            ActivityLogPolicy.canonical("A", "d", Long.MAX_VALUE, now = Long.MIN_VALUE)!!.time
+        )
+        // The rest of canonicalisation is unchanged under a negative now.
+        assertEquals(
+            ActivityLogPolicy.Entry("SYNC", "done", 0L),
+            ActivityLogPolicy.canonical(" SYNC ", " done ", 1_000L, now = -1L)
+        )
     }
 
     @Test

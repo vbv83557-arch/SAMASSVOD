@@ -37,6 +37,8 @@ internal object ActivityLogPolicy {
         val cleanAction = AppLog.redact(action).trim()
         val cleanDetail = AppLog.redact(detail).trim()
         if (cleanAction.isBlank() && cleanDetail.isBlank()) return null
-        return Entry(cleanAction, cleanDetail, time.coerceIn(0L, now))
+        // A negative `now` (clock before the epoch) is treated as 0
+        // ("unknown") instead of making the clamp range empty and throwing.
+        return Entry(cleanAction, cleanDetail, time.coerceIn(0L, now.coerceAtLeast(0L)))
     }
 }
