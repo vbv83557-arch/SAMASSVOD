@@ -25,7 +25,8 @@ package com.samavod.vod
  * Canonical form trims every field and neutralises '|' the way
  * ScanRunPolicy does, title-cases a known status (unknown stays
  * trimmed and honest, never upgraded to a success), clamps created
- * to [0, now], floors size at 0, lower-cases a hex sha256, and
+ * to [0, now] (a negative now is treated as 0), floors size at 0,
+ * lower-cases a hex sha256, and
  * redacts the destination like AppLog. A blank id stays blank on
  * read -- identity is not invented per read; recordBackup mints one
  * UUID at write time instead. Only a known successful status counts
@@ -78,9 +79,13 @@ internal object BackupHistoryPolicy {
     ): Entry {
         val cleanId = pipeSafe(id)
         val cleanSha = pipeSafe(sha256)
+        // A negative now (a clock before the epoch) is treated as 0,
+        // unknown, instead of making the clamp range empty and
+        // throwing; same treatment as ScanRunPolicy.canonical.
+        val cleanNow = now.coerceAtLeast(0L)
         return Entry(
             id = if (cleanId.equals("null", ignoreCase = true)) "" else cleanId,
-            created = created.coerceIn(0L, now),
+            created = created.coerceIn(0L, cleanNow),
             size = size.coerceAtLeast(0L),
             sha256 = if (cleanSha.all {
                     it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F'
