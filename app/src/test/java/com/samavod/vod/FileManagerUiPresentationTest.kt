@@ -209,7 +209,11 @@ class FileManagerUiPresentationTest {
         assertFalse(model.selectionActions.contains(FileManagerAction.DELETE))
 
         val multiple = FileManagerUiPresentation.present(
-            fixture(selectedPaths = setOf(file.path, folder.path), supportedActions = supported),
+            fixture(
+                entries = listOf(file, folder),
+                selectedPaths = setOf(file.path, folder.path),
+                supportedActions = supported
+            ),
             arabic = false
         )
         assertFalse(multiple.selectionActions.contains(FileManagerAction.DETAILS))

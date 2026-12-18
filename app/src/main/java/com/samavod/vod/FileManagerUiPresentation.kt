@@ -97,17 +97,22 @@ internal object FileManagerUiPresentation {
 
     fun present(input: FileManagerUiFixture, arabic: Boolean): FileManagerUiModel {
         val entries = RemoteEntrySorter.sort(input.entries, input.sort.key, input.descending, input.foldersFirst)
-        val selectedPaths = selectedKeys(input)
-        val stateMessage = input.message?.takeIf { it.isNotBlank() }
-            ?: if (input.status == FileManagerUiStatus.CONTENT && entries.isEmpty()) {
-                if (arabic) "لم يتم تحميل عناصر." else "No entries loaded."
-            } else defaultStateMessage(input.status, arabic)
-        val showEntries = input.status in setOf(
+        // Hidden-entry statuses (EMPTY/ERROR/UNAUTHORIZED/LOADING) must not
+        // count the supplied entries anywhere: not in the summary, not as
+        // a selection, and not through selection actions.
+        val entriesVisible = input.status in setOf(
             FileManagerUiStatus.CONTENT,
             FileManagerUiStatus.OFFLINE_CACHED,
             FileManagerUiStatus.REFRESHING,
             FileManagerUiStatus.PARTIAL
-        ) && entries.isNotEmpty()
+        )
+        val visibleEntries = if (entriesVisible) entries else emptyList()
+        val selectedPaths = selectedKeys(input, visibleEntries)
+        val stateMessage = input.message?.takeIf { it.isNotBlank() }
+            ?: if (input.status == FileManagerUiStatus.CONTENT && entries.isEmpty()) {
+                if (arabic) "لم يتم تحميل عناصر." else "No entries loaded."
+            } else defaultStateMessage(input.status, arabic)
+        val showEntries = entriesVisible && entries.isNotEmpty()
 
         return FileManagerUiModel(
             title = if (arabic) "مدير الملفات" else "File manager",
@@ -122,7 +127,13 @@ internal object FileManagerUiPresentation {
             } else {
                 if (arabic) "تصاعدي" else "Ascending"
             },
-            summaryLabel = summaryLabel(entries.size, input.totalCount, arabic),
+            summaryLabel = summaryLabel(
+                visibleEntries.size,
+                // An EMPTY folder has a known zero total whatever stale
+                // total the host passed beside it.
+                if (input.status == FileManagerUiStatus.EMPTY) 0 else input.totalCount,
+                arabic
+            ),
             stateMessage = stateMessage,
             showProgress = input.status == FileManagerUiStatus.LOADING ||
                 input.status == FileManagerUiStatus.REFRESHING,
@@ -133,7 +144,7 @@ internal object FileManagerUiPresentation {
             entryRows = if (showEntries) FileManagerLayoutPolicy.rows(entries, input.gridView) else emptyList(),
             layoutToggleLabel = FileManagerLayoutPolicy.toggleLabel(input.gridView),
             selectedPaths = selectedPaths,
-            selectionActions = availableSelectionActions(input),
+            selectionActions = if (entriesVisible) availableSelectionActions(input, visibleEntries, selectedPaths) else emptyList(),
             refreshEnabled = FileManagerAction.REFRESH in input.supportedActions,
             itemActions = if (showEntries) itemActions(entries, input) else emptyMap(),
             hasMore = input.hasMore && FileManagerAction.LOAD_MORE in input.supportedActions
@@ -192,18 +203,47 @@ internal object FileManagerUiPresentation {
      * everything was already selected. Blank and root paths select nothing
      * actionable, so they never enable copy/cut/delete on their own.
      */
-    private fun selectedKeys(input: FileManagerUiFixture): Set<String> =
-        input.selectedPaths
-            .map { RemoteInventoryPolicy.canonicalPath(it) }
-            .filterTo(linkedSetOf()) { it.isNotBlank() && it != "/" }
+    private fun selectedKeys(
+        input: FileManagerUiFixture,
+        entries: List<RemoteEntry>
+    ): Set<String> {
+        // A selected path that is not among the visible entries selects
+        // nothing: DETAILS/COPY/DELETE must not light up for a ghost.
+        val entryKeys = entries.mapTo(linkedSetOf()) { resolveDotDot(it.path) }
+        return input.selectedPaths
+            .map { resolveDotDot(it) }
+            .filterTo(linkedSetOf()) { it.isNotBlank() && it != "/" && it in entryKeys }
+    }
 
-    private fun availableSelectionActions(input: FileManagerUiFixture): List<FileManagerAction> {
-        val selected = selectedKeys(input)
+    /**
+     * Selection identity resolves ".." segments (clamped at the root) on
+     * top of the canonical path, so "/Movies/../secret.mp4" selects the
+     * same entry as "/secret.mp4" instead of a phantom twin. This is
+     * presentation-local: RemoteInventoryPolicy.canonicalPath keeps ".."
+     * as written for stored inventory rows.
+     */
+    private fun resolveDotDot(path: String): String {
+        val segments = mutableListOf<String>()
+        for (segment in RemoteInventoryPolicy.canonicalPath(path).split('/')) {
+            when {
+                segment.isEmpty() || segment == "." -> Unit
+                segment == ".." -> if (segments.isNotEmpty()) segments.removeAt(segments.lastIndex)
+                else -> segments += segment
+            }
+        }
+        return if (segments.isEmpty()) "/" else "/" + segments.joinToString("/")
+    }
+
+    private fun availableSelectionActions(
+        input: FileManagerUiFixture,
+        entries: List<RemoteEntry>,
+        selected: Set<String>
+    ): List<FileManagerAction> {
         val count = selected.size
         return selectionActionOrder.filter { action ->
             action in input.supportedActions && when (action) {
-                FileManagerAction.SELECT_ALL -> input.entries.isNotEmpty() &&
-                    !input.entries.all { RemoteInventoryPolicy.canonicalPath(it.path) in selected }
+                FileManagerAction.SELECT_ALL -> entries.isNotEmpty() &&
+                    !entries.all { resolveDotDot(it.path) in selected }
                 FileManagerAction.CLEAR_SELECTION -> count > 0
                 FileManagerAction.COPY,
                 FileManagerAction.EXPORT -> count > 0
@@ -219,7 +259,10 @@ internal object FileManagerUiPresentation {
     }
 
     private fun summaryLabel(loaded: Int, total: Int?, arabic: Boolean): String {
-        val safeTotal = total?.takeIf { it >= loaded }
+        // The loaded entries are ground truth: a total smaller than the
+        // loaded count (or negative) is reconciled up to it instead of
+        // being silently dropped for the unknown-total wording.
+        val safeTotal = total?.let { maxOf(it, loaded) }
         return when {
             safeTotal == null -> if (arabic) "العناصر المحمّلة: $loaded" else "Loaded items: $loaded"
             safeTotal == loaded -> if (arabic) "عدد العناصر: $loaded" else "Items: $loaded"

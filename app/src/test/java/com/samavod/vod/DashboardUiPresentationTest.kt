@@ -232,7 +232,7 @@ class DashboardUiPresentationTest {
                 DashboardUiDestination.SCAN,
                 DashboardUiDestination.COMPARE,
                 DashboardUiDestination.DUPLICATES,
-                DashboardUiDestination.SCAN,
+                DashboardUiDestination.BACKUP,
                 DashboardUiDestination.OPERATIONS
             ),
             model.shortcuts.map { it.destination }
