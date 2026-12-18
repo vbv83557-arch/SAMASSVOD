@@ -42,16 +42,21 @@ class VodScannerDeepTest {
 
     @Test
     fun blankAndRootPathsKeepLiteralIdentity() {
-        // Blank paths merge only on identical name; "/" canonicalizes to
-        // one identity regardless of name. Pinned.
+        // Blank-path identity is the literal path plus name, so a padded
+        // blank path is a distinct row; "/" canonicalizes to one identity
+        // regardless of name. Pinned.
         val report = VodScanner.analyze(listOf(
+            item("A 2024.mkv", ""),
             item("A 2024.mkv", ""),
             item("A 2024.mkv", "  "),
             item("B 2024.mkv", ""),
             item("C 2024.mkv", "/"),
             item("D 2024.mkv", "//")
         ))
-        assertEquals(listOf("A 2024.mkv", "B 2024.mkv", "C 2024.mkv"), report.videos.map { it.name })
+        assertEquals(
+            listOf("A 2024.mkv", "A 2024.mkv", "B 2024.mkv", "C 2024.mkv"),
+            report.videos.map { it.name }
+        )
     }
 
     @Test
