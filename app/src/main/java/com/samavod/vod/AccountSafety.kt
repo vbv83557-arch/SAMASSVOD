@@ -2,8 +2,13 @@ package com.samavod.vod
 
 /** Central account naming rules used by every destructive workflow. */
 object AccountSafety {
-    private val completedPattern = Regex(".*SAMA\\s+SA\\s+\\d+.*", RegexOption.IGNORE_CASE)
-    private val temporaryPattern = Regex(".*SAMASA\\d+.*", RegexOption.IGNORE_CASE)
+    // DOT_MATCHES_ALL: a marker on its own line of a multi-line name must
+    // still count; without it "." stops at the line break and the marker
+    // evades detection. The markers themselves are unchanged.
+    private val completedPattern =
+        Regex(".*SAMA\\s+SA\\s+\\d+.*", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+    private val temporaryPattern =
+        Regex(".*SAMASA\\d+.*", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 
     fun isCompleted(name: String): Boolean = completedPattern.matches(name.trim())
     fun isTemporary(name: String): Boolean = temporaryPattern.matches(name.trim())

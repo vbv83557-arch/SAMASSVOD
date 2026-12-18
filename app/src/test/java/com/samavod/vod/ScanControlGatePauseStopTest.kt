@@ -70,11 +70,10 @@ class ScanControlGatePauseStopTest {
     }
 
     @Test
-    fun resumeBeforePublishDoesNotCancelAQueuedPauseStop() {
-        // Pinned behaviour, flagged for review: resume() rewrites the queued
-        // pause decision to false but leaves the queued pause-stop standing,
-        // and attach() applies pause(false) before requestPauseStop(), so
-        // the run still starts pause-stopped despite the later resume.
+    fun resumeBeforePublishCancelsAQueuedPauseStop() {
+        // resume() before publish cancels the queued pause-stop exactly
+        // like the queued pause, so the run does not start pause-stopped
+        // after a later resume.
         val (gate, db) = gate()
         val scanner = scanner(db)
 
@@ -84,8 +83,8 @@ class ScanControlGatePauseStopTest {
 
         gate.attach(scanner)
 
-        assertTrue("the queued pause-stop survives the resume", scanner.isPauseStopRequested)
-        assertTrue("and re-parks the run paused", scanner.isPaused)
+        assertFalse("the queued pause-stop is cancelled by the resume", scanner.isPauseStopRequested)
+        assertFalse("and the run is not parked paused", scanner.isPaused)
     }
 
     @Test
@@ -110,8 +109,8 @@ class ScanControlGatePauseStopTest {
         gate.resume()
 
         assertTrue("attach still reports the waiting cancel", gate.attach(scanner))
-        assertTrue(scanner.isCancelled)
-        assertTrue("resume cleared neither queued request", scanner.isPauseStopRequested)
+        assertTrue("resume never cancels a queued cancel", scanner.isCancelled)
+        assertFalse("but it does cancel the queued pause-stop", scanner.isPauseStopRequested)
     }
 
     @Test
@@ -147,11 +146,10 @@ class ScanControlGatePauseStopTest {
     }
 
     @Test
-    fun attachingASecondRunWithoutDetachReplaysTheLastLiveRequests() {
-        // Pinned behaviour, flagged for review: live requests are also
-        // remembered as pending, so publishing a second scanner without
-        // detach() in between replays the previous run's pause-stop (and
-        // cancel) onto it. detach() is the only thing that prevents this.
+    fun attachingASecondRunWithoutDetachDoesNotReplayLiveRequests() {
+        // Requests applied to the live run are not remembered, so
+        // publishing a second scanner without detach() in between does
+        // not replay the previous run's pause-stop or cancel onto it.
         val (gate, db) = gate()
         val first = scanner(db)
         gate.attach(first)
@@ -159,9 +157,10 @@ class ScanControlGatePauseStopTest {
         gate.cancel()
 
         val second = scanner(db)
-        assertTrue("the replayed cancel is reported again", gate.attach(second))
-        assertTrue(second.isCancelled)
-        assertTrue(second.isPauseStopRequested)
+        assertFalse("no cancel is waiting for the second run", gate.attach(second))
+        assertFalse(second.isCancelled)
+        assertFalse(second.isPauseStopRequested)
+        assertFalse(second.isPaused)
         assertSame(second, gate.current())
     }
 
