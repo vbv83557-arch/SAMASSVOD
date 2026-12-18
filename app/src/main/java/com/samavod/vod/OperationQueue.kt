@@ -89,6 +89,9 @@ class OperationQueue(private val db:ScanDatabase,private val onUpdate:(Long)->Un
     fun retry(id:Long):Long?{
         val task=db.taskById(id)?:return null
         if(task.status!="Failed"&&task.status!="Cancelled")return null
+        // Same safety gate as canRetry: a direct caller must not re-run an
+        // operation never declared safe after progress.
+        if(id !in safeRetryAfterProgress&&!persistedRetryIsSafe(task))return null
         if(!retryInFlight.add(id))return null
         return try{
             val work=workFor(task) ?: run { retryInFlight.remove(id); return null }
