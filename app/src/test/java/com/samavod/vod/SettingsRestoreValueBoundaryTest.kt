@@ -99,18 +99,23 @@ class SettingsRestoreValueBoundaryTest {
     }
 
     @Test
-    fun longFromOutOfRangeDoubleSaturatesInsteadOfRejecting() {
-        // Pinned current behaviour, flagged in the report: unlike intValue,
-        // longValue has no range check on the Double path, so a restored
-        // value at or beyond 2^63 saturates to Long.MAX_VALUE (and below
-        // -2^63 to Long.MIN_VALUE) instead of returning null for the
-        // caller's default. Documented here, not fixed in this slice.
+    fun longFromOutOfRangeDoubleIsRejectedInsteadOfSaturating() {
+        // A restored value at or beyond 2^63 (or below -2^63) is out of
+        // Long range: null lets the caller use its default, where
+        // toLong() alone would saturate to Long.MAX_VALUE/MIN_VALUE.
+        assertNull(SettingsRestoreValuePolicy.longValue(9.223372036854776E18))
+        assertNull(SettingsRestoreValuePolicy.longValue(1.0E19))
+        assertNull(SettingsRestoreValuePolicy.longValue(-1.0E19))
+        // The exact in-range edges still pass: -2^63 is Long.MIN_VALUE,
+        // and the largest Double below 2^63 converts without saturation.
         assertEquals(
-            Long.MAX_VALUE,
-            SettingsRestoreValuePolicy.longValue(9.223372036854776E18)
+            Long.MIN_VALUE,
+            SettingsRestoreValuePolicy.longValue(-9223372036854775808.0)
         )
-        assertEquals(Long.MAX_VALUE, SettingsRestoreValuePolicy.longValue(1.0E19))
-        assertEquals(Long.MIN_VALUE, SettingsRestoreValuePolicy.longValue(-1.0E19))
+        assertEquals(
+            9223372036854774784L,
+            SettingsRestoreValuePolicy.longValue(9223372036854774784.0)
+        )
     }
 
     @Test

@@ -25,7 +25,12 @@ internal object SettingsRestoreValuePolicy {
         val number = value as? Number ?: return null
         return when (number) {
             is Byte, is Short, is Int, is Long -> number.toLong()
-            else -> doubleValue(number)?.takeIf { it % 1.0 == 0.0 }?.toLong()
+            // 2^63 is the first Double past Long.MAX_VALUE (which itself
+            // has no exact Double form); without this bound toLong()
+            // saturates instead of letting the caller use its default.
+            else -> doubleValue(number)
+                ?.takeIf { it % 1.0 == 0.0 && it >= -9223372036854775808.0 && it < 9223372036854775808.0 }
+                ?.toLong()
         }
     }
 }
