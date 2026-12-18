@@ -83,9 +83,9 @@ class AnalyticsSnapshotBuilderDeepTest {
     }
 
     @Test
-    fun totalBytesWrapsOnOverflowAsIs() {
-        // Documented as-is: the running Long sum wraps instead of
-        // saturating, so a corrupt near-max size can flip the total.
+    fun totalBytesSaturatesOnOverflow() {
+        // The running Long sum saturates instead of wrapping, so a
+        // corrupt near-max size cannot flip the total negative.
         val result = AnalyticsSnapshotBuilder.build(
             localItems = listOf(
                 local("huge.bin", "application/octet-stream", Long.MAX_VALUE),
@@ -94,8 +94,19 @@ class AnalyticsSnapshotBuilderDeepTest {
             cloudItems = emptyList(),
             mimeForName = { "*/*" }
         )
-        assertEquals(Long.MIN_VALUE, result.totalBytes)
+        assertEquals(Long.MAX_VALUE, result.totalBytes)
         assertEquals(2, result.otherCount)
+        // The low end saturates too: negative sizes subtract as-is,
+        // but the sum never wraps back to a positive total.
+        val underflow = AnalyticsSnapshotBuilder.build(
+            localItems = listOf(
+                local("huge-neg.bin", "application/octet-stream", Long.MIN_VALUE),
+                local("minus-one.bin", "application/octet-stream", -1)
+            ),
+            cloudItems = emptyList(),
+            mimeForName = { "*/*" }
+        )
+        assertEquals(Long.MIN_VALUE, underflow.totalBytes)
     }
 
     @Test

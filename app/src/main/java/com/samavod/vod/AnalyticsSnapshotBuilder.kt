@@ -128,7 +128,7 @@ object AnalyticsSnapshotBuilder {
 
         for (item in localItems) {
             classify(item.mime)
-            totalBytes += item.size
+            totalBytes = saturatingAdd(totalBytes, item.size)
         }
         var cloudFiles = 0
         var folders = 0
@@ -138,7 +138,7 @@ object AnalyticsSnapshotBuilder {
             } else {
                 cloudFiles++
                 classify(mimeForName(item.name))
-                totalBytes += item.size
+                totalBytes = saturatingAdd(totalBytes, item.size)
             }
         }
         val files = localItems.size + cloudFiles
@@ -156,5 +156,14 @@ object AnalyticsSnapshotBuilder {
             otherCount = (files - videoCount - audioCount - imageCount - documentCount)
                 .coerceAtLeast(0)
         )
+    }
+
+    // Sizes are summed as-is (negatives subtract), so saturate at both
+    // ends instead of wrapping: a corrupt near-max size must not flip
+    // the total to a negative value, nor a near-min one to positive.
+    private fun saturatingAdd(total: Long, bytes: Long): Long = when {
+        bytes > 0L && total > Long.MAX_VALUE - bytes -> Long.MAX_VALUE
+        bytes < 0L && total < Long.MIN_VALUE - bytes -> Long.MIN_VALUE
+        else -> total + bytes
     }
 }

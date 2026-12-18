@@ -70,9 +70,9 @@ class AutomationRuleSummaryDeepTest {
         assertEquals("Size up to 0 B", upTo(0L))
         assertEquals("Size up to 1023 B", upTo(1023L))
         assertEquals("Size up to 1.0 KB", upTo(1024L))
-        // Documented as-is: 1023.999... KB rounds up in the format
-        // instead of promoting to 1.0 MB.
-        assertEquals("Size up to 1024.0 KB", upTo(1024L * 1024 - 1))
+        // 1023.999... KB rounds to 1024.0 in the format, so it
+        // promotes to the next unit instead of printing 1024.0 KB.
+        assertEquals("Size up to 1.0 MB", upTo(1024L * 1024 - 1))
         assertEquals("Size up to 1.0 MB", upTo(1024L * 1024))
         assertEquals("Size up to 1.0 PB", upTo(1125899906842624L))
         // PB is the last unit: larger values keep growing in PB.

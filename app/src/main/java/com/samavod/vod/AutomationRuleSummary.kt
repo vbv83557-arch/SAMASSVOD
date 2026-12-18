@@ -104,6 +104,15 @@ internal object AutomationRuleSummary {
             value /= 1024.0
             unit++
         } while (value >= 1024.0 && unit < units.lastIndex)
-        return String.format(Locale.ROOT, "%.1f %s", value, units[unit])
+        var formatted = String.format(Locale.ROOT, "%.1f", value)
+        // 1023.999... KB would print as "1024.0 KB"; promote to the
+        // next unit ("1.0 MB") when one is available. PB is the last
+        // unit, so values there keep growing in PB as before.
+        if (formatted == "1024.0" && unit < units.lastIndex) {
+            value /= 1024.0
+            unit++
+            formatted = String.format(Locale.ROOT, "%.1f", value)
+        }
+        return "$formatted ${units[unit]}"
     }
 }
