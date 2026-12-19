@@ -328,6 +328,6 @@ internal fun MainActivity.dp(value:Int)=(value*resources.displayMetrics.density)
 
 internal fun MainActivity.playItem(item:MediaItem){try{startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(item.uri),item.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(e:Exception){Toast.makeText(this,if(LanguageManager.rtl(this))"لا يوجد مشغل مناسب لهذا الملف" else "No compatible player found",Toast.LENGTH_LONG).show()}}
 
-internal fun MainActivity.copyText(text:String){(getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(ClipData.newPlainText("Samavod",text))}
+internal fun MainActivity.copyText(text:String){(getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(ClipData.newPlainText("Samavod",text))}
 
 internal fun MainActivity.refreshTheme(){applySystemBars();root.setBackgroundColor(Ds.bg());footer.setBackgroundColor(Ds.card());renderSection()}
