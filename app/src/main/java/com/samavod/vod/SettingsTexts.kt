@@ -100,6 +100,11 @@ internal object SettingsTexts {
     fun cacheCleared(arabic: Boolean) =
         if (arabic) "تم مسح ذاكرة التخزين المؤقت فقط." else "Cache cleared only."
 
+    /** CacheManager.clear() commit() failed: cleared in memory only. */
+    fun cacheClearFailed(arabic: Boolean) =
+        if (arabic) "تعذّر تأكيد مسح ذاكرة التخزين المؤقت؛ قد تعود البيانات بعد إعادة تشغيل التطبيق. أعد المحاولة."
+        else "Cache clear could not be confirmed; cached data may reappear after restarting the app. Try again."
+
     // Downloads card. The engine enforces the policy in SafDownload, so this
     // replaces the current "no global download preference" sentence.
     fun downloadNetworkTitle(arabic: Boolean) =
@@ -112,8 +117,8 @@ internal object SettingsTexts {
     }
 
     fun downloadNetworkDescription(arabic: Boolean) =
-        if (arabic) "عند اختيار الشبكات غير المحدودة لا يبدأ تنزيل جديد على اتصال محدود، ويُعاد تشغيله عند اتصال غير محدود."
-        else "With unmetered only, a new download does not start on a metered connection; retry it on an unmetered one."
+        if (arabic) "عند اختيار الشبكات غير المحدودة لا يبدأ تنزيل أو معاينة ملف أو نقل بين الحسابات على اتصال محدود؛ أعد المحاولة عند اتصال غير محدود."
+        else "With unmetered only, a download, file preview or cross-account transfer does not start on a metered connection; retry it on an unmetered one."
 
     /** Operation error shown when the download-network gate blocks a start. */
     fun downloadBlockedMetered(arabic: Boolean) =

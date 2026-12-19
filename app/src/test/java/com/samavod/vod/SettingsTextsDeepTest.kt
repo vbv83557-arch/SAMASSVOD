@@ -61,6 +61,14 @@ class SettingsTextsDeepTest {
         assertEquals("تم مسح ذاكرة التخزين المؤقت فقط.", SettingsTexts.cacheCleared(true))
         assertEquals("Cache cleared only.", SettingsTexts.cacheCleared(false))
         assertEquals(
+            "تعذّر تأكيد مسح ذاكرة التخزين المؤقت؛ قد تعود البيانات بعد إعادة تشغيل التطبيق. أعد المحاولة.",
+            SettingsTexts.cacheClearFailed(true)
+        )
+        assertEquals(
+            "Cache clear could not be confirmed; cached data may reappear after restarting the app. Try again.",
+            SettingsTexts.cacheClearFailed(false)
+        )
+        assertEquals(
             "مسح ذاكرة التخزين المؤقت يزيل الردود المحفوظة مؤقتًا فقط، ولا يحذف الملفات أو الفهارس أو الحسابات أو النسخ الاحتياطية.",
             SettingsTexts.clearCacheDescription(true)
         )
@@ -133,11 +141,11 @@ class SettingsTextsDeepTest {
             SettingsTexts.downloadNetworkLabel(false, DownloadNetworkPolicy.UNMETERED_ONLY)
         )
         assertEquals(
-            "عند اختيار الشبكات غير المحدودة لا يبدأ تنزيل جديد على اتصال محدود، ويُعاد تشغيله عند اتصال غير محدود.",
+            "عند اختيار الشبكات غير المحدودة لا يبدأ تنزيل أو معاينة ملف أو نقل بين الحسابات على اتصال محدود؛ أعد المحاولة عند اتصال غير محدود.",
             SettingsTexts.downloadNetworkDescription(true)
         )
         assertEquals(
-            "With unmetered only, a new download does not start on a metered connection; retry it on an unmetered one.",
+            "With unmetered only, a download, file preview or cross-account transfer does not start on a metered connection; retry it on an unmetered one.",
             SettingsTexts.downloadNetworkDescription(false)
         )
     }
