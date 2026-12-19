@@ -135,6 +135,19 @@ class DashboardMoreUiTest {
                 type = type.superclass
             }
         }
+        // Item 13: extracted MainActivity sections live as extension functions
+        // in MainActivity<Section>.kt files; resolve them reflectively too.
+        for (sectionFile in listOf("MainActivityShellHomeKt")) {
+            try {
+                val method = Class.forName("com.samavod.vod.$sectionFile")
+                    .getDeclaredMethod(name, MainActivity::class.java)
+                method.isAccessible = true
+                method.invoke(null, target)
+                shadowOf(Looper.getMainLooper()).idle()
+                return
+            } catch (_: NoSuchMethodException) {
+            }
+        }
         throw AssertionError("Missing method: $name")
     }
 
