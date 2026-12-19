@@ -21,4 +21,26 @@
         <item name="android:fontFamily">@font/cairo</item>
         <item name="android:windowBackground">#FFFFFF</item>
     </style>
+    <!-- Item 134: explicit dialog themes selected by the in-app theme
+         choice (DialogThemes), independent of the device night mode
+         that decides values-night. Light mirrors AppDialogTheme above;
+         dark mirrors values-night. -->
+    <style name="AppDialogThemeLight" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/brand</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:textColorPrimary">#18362D</item>
+        <item name="android:textColorSecondary">#4A6358</item>
+        <item name="android:textColorHint">#4A6358</item>
+        <item name="android:fontFamily">@font/cairo</item>
+        <item name="android:windowBackground">#FFFFFF</item>
+    </style>
+    <style name="AppDialogThemeDark" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/brand</item>
+        <item name="android:colorBackground">#123C30</item>
+        <item name="android:textColorPrimary">#F3F6F1</item>
+        <item name="android:textColorSecondary">#B9C9C0</item>
+        <item name="android:textColorHint">#B9C9C0</item>
+        <item name="android:fontFamily">@font/cairo</item>
+        <item name="android:windowBackground">#123C30</item>
+    </style>
 </resources>

@@ -105,7 +105,7 @@ class OperationsCenter(
     // operation is persisted as safe to retry, so an accidental tap could
     // lose the remaining work with no way back. Confirm first and say so.
     private fun confirmCancel(page:LinearLayout,taskId:Long,rtl:Boolean){
-        AlertDialog.Builder(context)
+        DialogThemes.builder(context)
             .setTitle(if(rtl)"إلغاء العملية؟" else "Cancel this operation?")
             .setMessage(if(rtl)"لن تكتمل العناصر المتبقية، وقد لا تكون إعادة المحاولة متاحة بعد الإلغاء." else "Remaining items will not finish, and retry may not be available after cancelling.")
             .setPositiveButton(if(rtl)"إلغاء العملية" else "Cancel operation"){_,_->queue.cancel(taskId);render(page)}
