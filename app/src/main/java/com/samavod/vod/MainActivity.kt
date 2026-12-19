@@ -2892,7 +2892,24 @@ class MainActivity:Activity(){
         operationsPrefs.addView(downloadPolicyRow)
         operationsPrefs.addView(UiKit.row(this,UiKit.button(this,if(ar)"مركز العمليات والتنزيلات" else "Operations & downloads"){section=Sections.OPERATIONS;renderSection()},UiKit.button(this,if(ar)"سجل العمليات" else "Operation log"){section=Sections.LOGS;renderSection()}))
         addCard(p,operationsPrefs)
-        val notifications=OperationNotifications.enabled(this);addCard(p,UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,if(ar)"إشعارات العمليات" else "Operation notifications",16f,Ds.ink(),true));addView(UiKit.text(this@MainActivity,if(notifications)if(ar)"مفعلة للعمليات الجارية والمنتهية." else "Enabled for running and finished tasks." else if(ar)"اختياري؛ يطلب Android الإذن عند التفعيل." else "Optional; Android asks for permission when enabled.",13f,Ds.muted()));addView(UiKit.button(this@MainActivity,if(notifications)if(ar)"إيقاف الإشعارات" else "Disable notifications" else if(ar)"تفعيل الإشعارات" else "Enable notifications",notifications){if(notifications){settingsRepo.setOperationNotifications(false);OperationNotifications.cancelAll(this@MainActivity)}else if(OperationNotifications.permissionGranted(this@MainActivity))settingsRepo.setOperationNotifications(true)else if(android.os.Build.VERSION.SDK_INT>=33)requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),53);renderSection()})})
+        val notifications=OperationNotifications.enabled(this)
+        val notificationCard=UiKit.card(this)
+        notificationCard.addView(UiKit.text(this,if(ar)"إشعارات العمليات" else "Operation notifications",16f,Ds.ink(),true))
+        notificationCard.addView(UiKit.text(this,if(notifications)if(ar)"مفعلة للعمليات الجارية والمنتهية." else "Enabled for running and finished tasks." else if(ar)"اختياري؛ يطلب Android الإذن عند التفعيل." else "Optional; Android asks for permission when enabled.",13f,Ds.muted()))
+        notificationCard.addView(UiKit.button(this,if(notifications)if(ar)"إيقاف الإشعارات" else "Disable notifications" else if(ar)"تفعيل الإشعارات" else "Enable notifications",notifications){if(notifications){settingsRepo.setOperationNotifications(false);OperationNotifications.cancelAll(this@MainActivity)}else if(OperationNotifications.permissionGranted(this@MainActivity))settingsRepo.setOperationNotifications(true)else if(android.os.Build.VERSION.SDK_INT>=33)requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),53);renderSection()})
+        // Item 137: progress/completion/failure sub-toggles. The
+        // consumer is OperationNotifications via shouldNotifyOperation;
+        // turning one off also sweeps already-posted cards of that kind
+        // on the next update, and master-off cancels all immediately.
+        val notificationSettings=settingsRepo.read()
+        val progressToggle=CheckBox(this).apply{text=SettingsTexts.notificationProgress(ar);isChecked=notificationSettings.operationNotificationProgress;isEnabled=notifications;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setOperationNotificationProgress(checked)}}
+        notificationCard.addView(progressToggle)
+        val completionToggle=CheckBox(this).apply{text=SettingsTexts.notificationCompletion(ar);isChecked=notificationSettings.operationNotificationCompletion;isEnabled=notifications;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setOperationNotificationCompletion(checked)}}
+        notificationCard.addView(completionToggle)
+        val failureToggle=CheckBox(this).apply{text=SettingsTexts.notificationFailure(ar);isChecked=notificationSettings.operationNotificationFailure;isEnabled=notifications;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setOperationNotificationFailure(checked)}}
+        notificationCard.addView(failureToggle)
+        if(!notifications)notificationCard.addView(UiKit.text(this,SettingsTexts.notificationsMasterOffHint(ar),12f,Ds.muted()))
+        addCard(p,notificationCard)
         val backgroundPrefs=UiKit.card(this);backgroundPrefs.addView(UiKit.text(this,if(ar)"العمليات والخلفية" else "Operations & background",16f,Ds.ink(),true))
         // Automatic post-scan backup remains available in the existing Backup & restore screen.
         val interval=prefs.getLong(BackupScheduler.PREF_INTERVAL,0L)
