@@ -290,12 +290,16 @@ class FavoritesRecentUiTest {
     }
 
     private fun showUnavailableDialog(account: String, path: String) {
-        val method = requireNotNull(activity).javaClass.getDeclaredMethod(
-            "showRecentFileUnavailableDialog",
-            String::class.java,
-            String::class.java
-        ).apply { isAccessible = true }
-        method.invoke(activity, account, path)
+        // Item 13 section 11: the dialog moved to AnalyticsFavoritesRecentOffline.kt
+        // as a MainActivity extension, so reflect on the file facade class.
+        val method = Class.forName("com.samavod.vod.AnalyticsFavoritesRecentOfflineKt")
+            .getDeclaredMethod(
+                "showRecentFileUnavailableDialog",
+                MainActivity::class.java,
+                String::class.java,
+                String::class.java
+            ).apply { isAccessible = true }
+        method.invoke(null, activity, account, path)
     }
 
     private fun favoriteRows(): List<TextView> =
