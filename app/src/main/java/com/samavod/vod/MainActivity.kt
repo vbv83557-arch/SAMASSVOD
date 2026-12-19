@@ -1885,6 +1885,9 @@ class MainActivity:Activity(){
             }
         }catch(error:Exception){runOnUiThread{if(checking.isShowing)checking.dismiss();showError(error)}}}.start()
     }
+    // Item 79: first-seen stamps from the saved remote inventory,
+    // keyed by canonical path for VodLibraryPresentation sorting.
+    private fun vodAddedAtByPath():Map<String,Long>=if(activeUrl.isBlank())emptyMap() else db.remoteInventoryRecentlyAdded(activeUrl).associate{RemoteInventoryPolicy.canonicalPath(it.path) to it.addedAt}
     private fun localVod():VodLibraryReport{val items=db.items().map{FileItem(it.name,it.uri,false,it.size,it.modified.toString(),hash=it.hash)};val cloud=if(activeUrl.isNotBlank())db.remoteInventory(activeUrl)else emptyList();return VodScanner.analyze((items+cloud+transientScanItems).distinctBy{it.path})}
     private fun beginRemoteVodScan(mode:String="FULL"){
         if(remoteScanActive){RemoteScanService.control(this,RemoteScanService.ACTION_CANCEL);return}
@@ -1903,7 +1906,7 @@ class MainActivity:Activity(){
     private fun seriesScreen(){
         val report=localVod()
         val ar=LanguageManager.rtl(this)
-        val cards=VodLibraryPresentation.series(report.series,report.videos,seriesSearchQuery,seriesSort)
+        val cards=VodLibraryPresentation.series(report.series,report.videos,seriesSearchQuery,seriesSort,vodAddedAtByPath())
         val p=page(Tr.text(this,"series"),"${cards.size} ${if(ar)"مسلسل" else "series"} • ${report.videos.size} ${if(ar)"ملف فيديو مفهرس" else "indexed videos"}")
         p.addView(UiKit.button(this,if(remoteScanActive)"■  ${if(ar)"إلغاء الفحص" else "Cancel scan"} • $remoteScanCount" else if(ar)"فحص مكتبة OpenList" else "Scan OpenList library",true){showRemoteScanModes()})
         p.addView(UiKit.text(this,if(ar)"تعرض هذه الصفحة المسلسلات المكتشفة من أنماط أسماء الحلقات داخل ملفات OpenList المفهرسة." else "Shows series detected from episode filename patterns in the indexed OpenList files.",13f,Ds.muted()))
@@ -1919,7 +1922,7 @@ class MainActivity:Activity(){
         }
         p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(8)})
         val sort=Spinner(this).apply{
-            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,if(ar)listOf("الاسم","آخر تعديل","الحجم")else listOf("Name","Last modified","Size"))
+            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,if(ar)listOf("الاسم","آخر تعديل","الحجم","الأحدث إضافة")else listOf("Name","Last modified","Size","Recently added"))
             setSelection(seriesSort.ordinal)
             onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
                 override fun onNothingSelected(parent:AdapterView<*>?){}
@@ -1927,7 +1930,7 @@ class MainActivity:Activity(){
             }
         }
         p.addView(sort,LinearLayout.LayoutParams(-1,dp(48)))
-        p.addView(UiKit.text(this,if(ar)"تاريخ الإضافة غير متاح من بيانات OpenList الحالية؛ الفرز الزمني يستخدم تاريخ آخر تعديل." else "OpenList does not expose an added date here; time sorting uses the server's last-modified value.",11f,Ds.muted()))
+        p.addView(UiKit.text(this,if(ar)"الأحدث إضافة يستخدم تاريخ أول ظهور في الفهرس المحفوظ؛ العناصر بلا تاريخ معروف تظهر أخيرًا." else "Recently added uses the first-seen date in the saved index; items with no known date appear last.",11f,Ds.muted()))
         val grid=GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
         p.addView(grid,LinearLayout.LayoutParams(-1,-2))
         p.addView(UiKit.text(this,if(ar)"فيديوهات غير مصنفة" else "Unclassified video files",16f,Ds.ink(),true).apply{setPadding(0,dp(14),0,dp(6))})
@@ -1935,7 +1938,7 @@ class MainActivity:Activity(){
         p.addView(unclassifiedResults)
         renderCards = {
             grid.removeAllViews()
-            val visible=VodLibraryPresentation.series(report.series,report.videos,seriesSearchQuery,seriesSort)
+            val visible=VodLibraryPresentation.series(report.series,report.videos,seriesSearchQuery,seriesSort,vodAddedAtByPath())
             if(visible.isEmpty()){
                 val empty=UiKit.text(this,if(ar)"لا توجد مسلسلات مطابقة. افحص المكتبة أو غيّر البحث." else "No matching series. Scan the library or change your search.",14f,Ds.muted())
                 grid.addView(empty,GridLayout.LayoutParams().apply{width=-1;height=-2;columnSpec=GridLayout.spec(0,2)})
@@ -1954,7 +1957,7 @@ class MainActivity:Activity(){
                 }
             }
             unclassifiedResults.removeAllViews()
-            val unclassified = VodLibraryPresentation.movies(report.unclassifiedVideos, seriesSearchQuery, seriesSort)
+            val unclassified = VodLibraryPresentation.movies(report.unclassifiedVideos, seriesSearchQuery, seriesSort, vodAddedAtByPath())
             if (unclassified.isEmpty()) {
                 unclassifiedResults.addView(
                     UiKit.text(
@@ -2041,7 +2044,7 @@ class MainActivity:Activity(){
         }
         p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(8)})
         val sort=Spinner(this).apply{
-            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,if(ar)listOf("الاسم","آخر تعديل","الحجم")else listOf("Name","Last modified","Size"))
+            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,if(ar)listOf("الاسم","آخر تعديل","الحجم","الأحدث إضافة")else listOf("Name","Last modified","Size","Recently added"))
             setSelection(movieSort.ordinal)
             onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
                 override fun onNothingSelected(parent:AdapterView<*>?){}
@@ -2049,7 +2052,7 @@ class MainActivity:Activity(){
             }
         }
         p.addView(sort,LinearLayout.LayoutParams(-1,dp(48)))
-        p.addView(UiKit.text(this,if(ar)"تاريخ الإضافة غير متاح من بيانات OpenList الحالية؛ الفرز الزمني يستخدم تاريخ آخر تعديل." else "OpenList does not expose an added date here; time sorting uses the server's last-modified value.",11f,Ds.muted()))
+        p.addView(UiKit.text(this,if(ar)"الأحدث إضافة يستخدم تاريخ أول ظهور في الفهرس المحفوظ؛ العناصر بلا تاريخ معروف تظهر أخيرًا." else "Recently added uses the first-seen date in the saved index; items with no known date appear last.",11f,Ds.muted()))
         val grid=GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
         p.addView(grid,LinearLayout.LayoutParams(-1,-2))
         p.addView(UiKit.text(this,if(ar)"فيديوهات غير مصنفة" else "Unclassified video files",16f,Ds.ink(),true).apply{setPadding(0,dp(14),0,dp(6))})
@@ -2058,7 +2061,7 @@ class MainActivity:Activity(){
         renderCards = {
             grid.removeAllViews()
             unclassifiedResults.removeAllViews()
-            val visible=VodLibraryPresentation.movies(report.movies,movieSearchQuery,movieSort)
+            val visible=VodLibraryPresentation.movies(report.movies,movieSearchQuery,movieSort,vodAddedAtByPath())
             if(visible.isEmpty()){
                 val empty=UiKit.text(this,if(ar)"لا توجد أفلام مطابقة. افحص المكتبة أو غيّر البحث." else "No matching movies. Scan the library or change your search.",14f,Ds.muted())
                 grid.addView(empty,GridLayout.LayoutParams().apply{width=-1;height=-2;columnSpec=GridLayout.spec(0,2)})
@@ -2079,7 +2082,7 @@ class MainActivity:Activity(){
                 grid.addView(card,params)
                 }
             }
-            val unclassified=VodLibraryPresentation.movies(report.unclassifiedVideos,movieSearchQuery,movieSort)
+            val unclassified=VodLibraryPresentation.movies(report.unclassifiedVideos,movieSearchQuery,movieSort,vodAddedAtByPath())
             if(unclassified.isEmpty()){
                 unclassifiedResults.addView(UiKit.text(this,if(ar)"لا توجد ملفات فيديو غير مصنفة مطابقة." else "No matching unclassified video files.",12f,Ds.muted()))
             }else unclassified.forEach{item->
