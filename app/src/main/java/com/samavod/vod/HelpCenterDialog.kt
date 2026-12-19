@@ -149,7 +149,7 @@ internal class HelpCenterDialog(
         // Resolve the dialog theme from the localized base context. Passing the Activity's
         // already-instantiated Theme here can retain its pre-switch Resources configuration
         // and make the Window decor resolve to LTR even though the dialog content is Arabic.
-        dialog = Dialog(viewContext, R.style.AppDialogTheme).apply {
+        dialog = Dialog(viewContext, DialogThemes.themeResId()).apply {
             setContentView(root)
         }
         dialog.setCanceledOnTouchOutside(true)
