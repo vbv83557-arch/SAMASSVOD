@@ -75,6 +75,25 @@ class MainActivity:Activity(){
     private fun applySystemBars(){WindowCompat.setDecorFitsSystemWindows(window,false);window.statusBarColor=android.graphics.Color.TRANSPARENT;window.navigationBarColor=android.graphics.Color.TRANSPARENT;WindowInsetsControllerCompat(window,window.decorView).isAppearanceLightStatusBars=!Ds.dark;WindowInsetsControllerCompat(window,window.decorView).isAppearanceLightNavigationBars=!Ds.dark}
     private fun androidxIdAlertTitle()=resources.getIdentifier("alertTitle","id","android")
     private fun themedDialog(builder:AlertDialog.Builder):AlertDialog{val dialog=builder.create();dialog.setOnShowListener{dialog.window?.apply{setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Ds.card()));setLayout(minOf(resources.displayMetrics.widthPixels-dp(32),dp(560)),android.view.WindowManager.LayoutParams.WRAP_CONTENT)};val title=dialog.findViewById<TextView>(androidxIdAlertTitle());title?.apply{setTextColor(Ds.ink());typeface=UiKit.font(this@MainActivity)};val message=dialog.findViewById<TextView>(android.R.id.message);message?.apply{setTextColor(Ds.ink());typeface=UiKit.font(this@MainActivity)};listOf(AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL).forEach{which->dialog.getButton(which)?.apply{setTextColor(Ds.teal());typeface=UiKit.font(this@MainActivity)}}};return dialog}
+    // Item 138: the one production consumer of DeleteConfirmationPolicy.
+    // Ordinary deletions (remote/local files, saved rules/workflows/
+    // commands) follow the confirm-before-delete setting; safety
+    // reviews (duplicates, completed accounts, local index) keep their
+    // own always-ask dialogs and never pass through here.
+    private fun deleteWithConfirmation(kind:DeleteKind,message:String,doDelete:()->Unit){
+        if(DeleteConfirmationPolicy.requiresConfirmation(SettingsRepository(this).confirmBeforeDelete(),kind)){
+            themedDialog(AlertDialog.Builder(this).setMessage(message).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"delete")){_,_->doDelete()}).show()
+        }else doDelete()
+    }
+    // Item 138: clear-recent-history confirmation, shared by the Recent
+    // screen and the privacy card. Bulk clearing always asks, whatever
+    // the confirm-before-delete setting says.
+    private fun confirmClearRecentHistory(ar:Boolean){
+        themedDialog(AlertDialog.Builder(this).setTitle(if(ar)"مسح السجل؟" else "Clear history?")
+            .setMessage(if(ar)"سيتم مسح السجل فقط؛ لن تُحذف الملفات أو المفضلة." else "Only history will be cleared; files and favorites will remain.")
+            .setNegativeButton(Tr.text(this,"cancel"),null)
+            .setPositiveButton(if(ar)"مسح" else "Clear"){_,_->db.clearRecentHistory();Toast.makeText(this,if(ar)"تم مسح سجل آخر الملفات والمجلدات." else "Recent history cleared.",Toast.LENGTH_SHORT).show();renderSection()}).show()
+    }
     private fun renderFooter(){
         footer.removeAllViews()
         val ar=LanguageManager.rtl(this)
@@ -807,7 +826,7 @@ class MainActivity:Activity(){
     }
     private fun bulkRenameRemote(){val ar=LanguageManager.rtl(this);val modes=arrayOf(if(ar)"بادئة" else "Prefix",if(ar)"لاحقة" else "Suffix",if(ar)"استبدال نص" else "Find and replace",if(ar)"ترقيم" else "Numbering",if(ar)"الأوامر المحفوظة" else "Saved commands");AlertDialog.Builder(this).setTitle(if(ar)"إعادة تسمية جماعية" else "Bulk rename").setItems(modes){_,which->if(which==4)chooseSavedBatchCommand()else bulkRenameForm(which)}.show()}
     private fun bulkRenameForm(mode:Int,defaults:SavedBatchCommand?=null){val fields=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(8),dp(20),dp(8))};val commandName=EditText(this).apply{setSingleLine();UiKit.styleInput(this);hint=if(LanguageManager.rtl(this@MainActivity))"اسم الأمر (اختياري للحفظ)" else "Command name (optional)";setText(defaults?.name.orEmpty())};val first=EditText(this).apply{setSingleLine();UiKit.styleInput(this);hint=when(mode){0->"Prefix";1->"Suffix";2->"Find";else->"Prefix e.g. S01E"};setText(defaults?.first.orEmpty())};val second=if(mode==2||mode==3)EditText(this).apply{setSingleLine();UiKit.styleInput(this);hint=if(mode==2)"Replace with" else "Starting number (1)";setText(defaults?.second.orEmpty())}else null;fields.addView(commandName);fields.addView(first);second?.let(fields::addView);val dialog=AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"إعدادات الأسماء" else "Rename pattern").setView(fields).setNegativeButton(Tr.text(this,"cancel"),null).setNeutralButton(if(LanguageManager.rtl(this))"حفظ الأمر" else "Save command"){_,_->val name=commandName.text.toString().trim();val value=first.text.toString();if(name.isBlank()||value.isBlank()){Toast.makeText(this,if(LanguageManager.rtl(this))"أدخل اسم الأمر والنمط أولاً." else "Enter a command name and pattern first.",Toast.LENGTH_LONG).show()}else{db.saveBatchCommand(name,mode,value,second?.text.toString().orEmpty());Toast.makeText(this,if(LanguageManager.rtl(this))"تم حفظ الأمر" else "Command saved",Toast.LENGTH_SHORT).show()}}.setPositiveButton(if(LanguageManager.rtl(this))"معاينة" else "Preview"){_,_->val changes=buildBulkRenameChanges(mode,first.text.toString(),second?.text.toString().orEmpty());showBulkRenamePreview(changes)}.create();dialog.show()}
-    private fun chooseSavedBatchCommand(){val commands=db.batchCommands();if(commands.isEmpty()){Toast.makeText(this,if(LanguageManager.rtl(this))"لا توجد أوامر محفوظة." else "No saved commands.",Toast.LENGTH_SHORT).show();return};AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"اختر أمرًا" else "Choose a command").setItems(commands.map{it.name}.toTypedArray()){_,index->val command=commands[index];bulkRenameForm(command.mode,command)}.setNeutralButton(if(LanguageManager.rtl(this))"إدارة" else "Manage"){_,_->AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"حذف أمر محفوظ" else "Remove saved command").setItems(commands.map{it.name}.toTypedArray()){_,i->db.removeBatchCommand(commands[i].id);Toast.makeText(this,if(LanguageManager.rtl(this))"تم الحذف" else "Removed",Toast.LENGTH_SHORT).show()}.show()}.show()}
+    private fun chooseSavedBatchCommand(){val commands=db.batchCommands();if(commands.isEmpty()){Toast.makeText(this,if(LanguageManager.rtl(this))"لا توجد أوامر محفوظة." else "No saved commands.",Toast.LENGTH_SHORT).show();return};AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"اختر أمرًا" else "Choose a command").setItems(commands.map{it.name}.toTypedArray()){_,index->val command=commands[index];bulkRenameForm(command.mode,command)}.setNeutralButton(if(LanguageManager.rtl(this))"إدارة" else "Manage"){_,_->AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"حذف أمر محفوظ" else "Remove saved command").setItems(commands.map{it.name}.toTypedArray()){_,i->val command=commands[i];val ar=LanguageManager.rtl(this);deleteWithConfirmation(DeleteKind.SAVED_ITEM,if(ar)"حذف الأمر المحفوظ «${command.name}»؟" else "Delete saved command \"${command.name}\"?"){db.removeBatchCommand(command.id);Toast.makeText(this,if(ar)"تم الحذف" else "Removed",Toast.LENGTH_SHORT).show()}}.show()}.show()}
     private fun buildBulkRenameChanges(mode:Int,first:String,second:String):List<Pair<String,String>>{
         val chosen=remote.filter{it.path in remoteSelected}
         return chosen.mapIndexedNotNull{index,item->
@@ -979,7 +998,7 @@ class MainActivity:Activity(){
                     remoteSelected.clear();section=Sections.OPERATIONS;renderSection()
                 }
         }
-        if(SettingsRepository(this).read().confirmBeforeDelete){
+        if(DeleteConfirmationPolicy.requiresConfirmation(SettingsRepository(this).confirmBeforeDelete(),DeleteKind.REMOTE_FILES)){
             AlertDialog.Builder(this).setTitle(Tr.text(this,"delete")).setMessage(prompt)
                 .setNegativeButton(Tr.text(this,"cancel"),null)
                 .setPositiveButton(Tr.text(this,"delete")){_,_->doDelete()}.show()
@@ -1517,13 +1536,10 @@ class MainActivity:Activity(){
                     renderSection()
                 },
                 UiKit.button(this, if (ar) "حذف" else "Delete") {
-                    AlertDialog.Builder(this)
-                        .setMessage(if (ar) "حذف القاعدة المحفوظة؟" else "Delete this saved rule?")
-                        .setNegativeButton(Tr.text(this, "cancel"), null)
-                        .setPositiveButton(Tr.text(this, "delete")) { _, _ ->
-                            db.removeAutomationRule(rule.id)
-                            renderSection()
-                        }.show()
+                    deleteWithConfirmation(DeleteKind.SAVED_ITEM, if (ar) "حذف القاعدة المحفوظة؟" else "Delete this saved rule?") {
+                        db.removeAutomationRule(rule.id)
+                        renderSection()
+                    }
                 }
             ))
             addCard(page, card)
@@ -1756,7 +1772,7 @@ class MainActivity:Activity(){
             val renameLabel=when(workflow.renameMode){0->"prefix ${workflow.first}";1->"suffix ${workflow.first}";2->"replace ${workflow.first} → ${workflow.second}";else->"keep names"}
             card.addView(UiKit.text(this,"${workflow.extension.ifBlank{"*"}} • ${workflow.containsText.ifBlank{"any name"}} • $renameLabel • ${workflow.action}${if(workflow.action!="NONE")" → ${workflow.targetPath}" else ""}",12f,Ds.muted()))
             card.addView(UiKit.row(this,UiKit.button(this,if(ar)"معاينة وتشغيل" else "Preview & run",true){previewWorkflow(workflow)},UiKit.button(this,if(ar)"تعديل" else "Edit"){editWorkflow(workflow)}))
-            card.addView(UiKit.button(this,if(ar)"حذف" else "Delete"){AlertDialog.Builder(this).setMessage(if(ar)"حذف الأمر المحفوظ؟" else "Delete this saved workflow?").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"delete")){_,_->db.removeWorkflow(workflow.id);renderSection()}.show()})
+            card.addView(UiKit.button(this,if(ar)"حذف" else "Delete"){deleteWithConfirmation(DeleteKind.SAVED_ITEM,if(ar)"حذف الأمر المحفوظ؟" else "Delete this saved workflow?"){db.removeWorkflow(workflow.id);renderSection()}})
             addCard(page,card)
         }
     }
@@ -2386,12 +2402,7 @@ class MainActivity:Activity(){
     private fun recentScreen(){
         val ar=LanguageManager.rtl(this)
         val p=page(Tr.text(this,"recent"))
-        p.addView(UiKit.button(this,if(ar)"مسح سجل آخر الملفات والمجلدات" else "Clear recent history"){
-            AlertDialog.Builder(this).setTitle(if(ar)"مسح السجل؟" else "Clear history?")
-                .setMessage(if(ar)"سيتم مسح السجل فقط؛ لن تُحذف الملفات أو المفضلة." else "Only history will be cleared; files and favorites will remain.")
-                .setNegativeButton(Tr.text(this,"cancel"),null)
-                .setPositiveButton(if(ar)"مسح" else "Clear"){_,_->db.clearRecentHistory();renderSection()}.show()
-        })
+        p.addView(UiKit.button(this,if(ar)"مسح سجل آخر الملفات والمجلدات" else "Clear recent history"){confirmClearRecentHistory(ar)})
         val search=EditText(this).apply{hint=if(ar)"ابحث في السجل" else "Search history";setSingleLine();UiKit.styleInput(this)}
         p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{topMargin=dp(8);bottomMargin=dp(10)})
         val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};p.addView(results)
@@ -2611,7 +2622,7 @@ class MainActivity:Activity(){
     private fun organizeSelected(){AlertDialog.Builder(this).setTitle(if(LanguageManager.rtl(this))"تنظيم الملفات" else "Organize files").setItems(arrayOf(if(LanguageManager.rtl(this))"نسخ إلى مجلد" else "Copy to folder",if(LanguageManager.rtl(this))"نقل إلى مجلد" else "Move to folder")){_,which->organizingMove=which==1;val i=Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,42)}.setNegativeButton(Tr.text(this,"cancel"),null).show()}
     private fun organize(target:Uri){val items=db.items().filter{it.uri in selected};Thread{val done=items.count{files.copy(it,target,organizingMove)};runOnUiThread{selected.clear();Toast.makeText(this,"$done ${Tr.text(this,"done")}",Toast.LENGTH_SHORT).show();renderSection()}}.start()}
     private fun startScan(uri:Uri){scanning=true;scanPaused=false;scanCount=0;scanLastUiUpdate=0L;section=Sections.SCAN;renderSection();engine.scan(uri,{n,name->scanCount=n;val now=android.os.SystemClock.elapsedRealtime();if(now-scanLastUiUpdate>=300L||n==1){scanLastUiUpdate=now;runOnUiThread{body.findViewWithTag<TextView>("scan_progress")?.text="$n • $name"}}},{result->runOnUiThread{scanning=false;scanPaused=false;val ar=LanguageManager.rtl(this);val message=LocalScanResultPresenter.present(result,ar).message;Toast.makeText(this,message,Toast.LENGTH_LONG).show();renderSection()}})}
-    private fun confirmDelete(uris:Set<String>){AlertDialog.Builder(this).setMessage(Tr.text(this,"confirmDelete")).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"delete")){_,_->val safe=DuplicateCleanupPolicy.safeSelection(cleanup.groups(),uris);val protectedCount=uris.size-safe.size;val n=cleanup.remove(uris);selected.clear();val detail=if(protectedCount>0)" • $protectedCount kept" else "";Toast.makeText(this,"$n ${Tr.text(this,"done")}$detail",Toast.LENGTH_SHORT).show();renderSection()}.show()}
+    private fun confirmDelete(uris:Set<String>){deleteWithConfirmation(DeleteKind.LOCAL_FILES,Tr.text(this,"confirmDelete")){val safe=DuplicateCleanupPolicy.safeSelection(cleanup.groups(),uris);val protectedCount=uris.size-safe.size;val n=cleanup.remove(uris);selected.clear();val detail=if(protectedCount>0)" • $protectedCount kept" else "";Toast.makeText(this,"$n ${Tr.text(this,"done")}$detail",Toast.LENGTH_SHORT).show();renderSection()}}
     private fun confirmDuplicateDelete(uris:Set<String>){
         if(uris.isEmpty())return
         val ar=LanguageManager.rtl(this)
@@ -2935,12 +2946,14 @@ class MainActivity:Activity(){
         privacyPrefs.addView(UiKit.text(this,if(ar)"السجلات تمر عبر تنقيح Authorization وToken وPassword وCookie والرموز الحساسة في عناوين الطلبات قبل حفظها." else "Logs redact Authorization, token, password, cookie and sensitive query parameters before persistence.",12f,Ds.muted()))
         privacyPrefs.addView(UiKit.text(this,if(ar)"قفل التطبيق غير مدعوم حالياً؛ لا يظهر خيار قفل غير فعّال." else "An app-lock feature is not currently supported, so no inactive lock control is shown.",12f,Ds.muted()))
         // Item 138 keys, each after its consumer: recent history
-        // (ScanDatabase), diagnostic logs (AppLog write point), and
-        // confirm-before-delete (deleteRemoteSelected ordinary dialog).
+        // (ScanDatabase + clear button below), diagnostic logs (AppLog
+        // write point), and confirm-before-delete
+        // (DeleteConfirmationPolicy via deleteWithConfirmation).
         val privacySettings=settingsRepo.read()
         val recentToggle=CheckBox(this).apply{text=SettingsTexts.recentHistory(ar);isChecked=privacySettings.recentHistoryEnabled;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setRecentHistoryEnabled(checked)}}
         privacyPrefs.addView(recentToggle)
         privacyPrefs.addView(UiKit.text(this,SettingsTexts.recentHistoryDescription(ar),12f,Ds.muted()))
+        privacyPrefs.addView(UiKit.button(this,if(ar)"مسح سجل آخر الملفات والمجلدات" else "Clear recent history"){confirmClearRecentHistory(ar)})
         val diagnosticToggle=CheckBox(this).apply{text=SettingsTexts.diagnosticLogs(ar);isChecked=privacySettings.diagnosticLoggingEnabled;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setDiagnosticLoggingEnabled(checked)}}
         privacyPrefs.addView(diagnosticToggle)
         privacyPrefs.addView(UiKit.text(this,SettingsTexts.diagnosticLogsDescription(ar),12f,Ds.muted()))
