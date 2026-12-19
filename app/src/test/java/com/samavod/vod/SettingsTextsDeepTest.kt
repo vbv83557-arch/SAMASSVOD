@@ -205,11 +205,11 @@ class SettingsTextsDeepTest {
         assertEquals("تأكيد قبل الحذف", SettingsTexts.confirmBeforeDelete(true))
         assertEquals("Confirm before deleting", SettingsTexts.confirmBeforeDelete(false))
         assertEquals(
-            "عند الإيقاف يُحذف المحدد فورًا دون سؤال، وتبقى مراجعات السلامة (المكررات والحسابات المكتملة والفهرس المحلي) تطلب التأكيد دائمًا.",
+            "عند الإيقاف يُحذف المحدد والقواعد والأوامر المحفوظة فورًا دون سؤال، وتبقى مراجعات السلامة (المكررات والحسابات المكتملة والفهرس المحلي) وحذف الحسابات والمفضلة والمسح الجماعي تطلب التأكيد دائمًا.",
             SettingsTexts.confirmBeforeDeleteDescription(true)
         )
         assertEquals(
-            "When off, selected items delete immediately without asking; safety reviews (duplicates, completed accounts, local index) always ask.",
+            "When off, selected items and saved rules/commands delete immediately without asking; safety reviews (duplicates, completed accounts, local index), account/favorite removal and bulk clearing always ask.",
             SettingsTexts.confirmBeforeDeleteDescription(false)
         )
         assertEquals(

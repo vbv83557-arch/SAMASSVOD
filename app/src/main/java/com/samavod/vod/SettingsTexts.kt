@@ -158,8 +158,8 @@ internal object SettingsTexts {
         if (arabic) "تأكيد قبل الحذف" else "Confirm before deleting"
 
     fun confirmBeforeDeleteDescription(arabic: Boolean) =
-        if (arabic) "عند الإيقاف يُحذف المحدد فورًا دون سؤال، وتبقى مراجعات السلامة (المكررات والحسابات المكتملة والفهرس المحلي) تطلب التأكيد دائمًا."
-        else "When off, selected items delete immediately without asking; safety reviews (duplicates, completed accounts, local index) always ask."
+        if (arabic) "عند الإيقاف يُحذف المحدد والقواعد والأوامر المحفوظة فورًا دون سؤال، وتبقى مراجعات السلامة (المكررات والحسابات المكتملة والفهرس المحلي) وحذف الحسابات والمفضلة والمسح الجماعي تطلب التأكيد دائمًا."
+        else "When off, selected items and saved rules/commands delete immediately without asking; safety reviews (duplicates, completed accounts, local index), account/favorite removal and bulk clearing always ask."
 
     /** Shown once, in a confirmation dialog, before turning the setting off. */
     fun confirmBeforeDeleteOffWarning(arabic: Boolean) =
