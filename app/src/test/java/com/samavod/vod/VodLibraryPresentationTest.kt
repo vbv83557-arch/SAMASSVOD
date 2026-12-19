@@ -33,6 +33,12 @@ class VodLibraryPresentationTest {
         assertEquals(listOf("Alpha.mp4", "Beta.mkv", "Zulu.mkv"), VodLibraryPresentation.movies(movies, "", VodLibrarySort.NAME).map { it.name })
         assertEquals(listOf("Beta.mkv", "Zulu.mkv", "Alpha.mp4"), VodLibraryPresentation.movies(movies, "", VodLibrarySort.LAST_MODIFIED).map { it.name })
         assertEquals(listOf("Zulu.mkv", "Beta.mkv", "Alpha.mp4"), VodLibraryPresentation.movies(movies, "", VodLibrarySort.SIZE).map { it.name })
+        // Item 79: recently-added uses first-seen stamps; unknown last.
+        val addedAt = mapOf("/Movies/Alpha.mp4" to 300L, "/Movies/Zulu.mkv" to 100L)
+        assertEquals(
+            listOf("Alpha.mp4", "Zulu.mkv", "Beta.mkv"),
+            VodLibraryPresentation.movies(movies, "", VodLibrarySort.RECENTLY_ADDED, addedAt).map { it.name }
+        )
     }
 
     @Test
