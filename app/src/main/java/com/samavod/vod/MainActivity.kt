@@ -38,16 +38,16 @@ class MainActivity:Activity(){
     )
     private var logQuery="";private var logFilter="all"
     private var offlineIndexQuery="";private var helpQuery=""
-    private var movieSearchQuery="";private var seriesSearchQuery=""
-    private var movieSort=VodLibrarySort.NAME;private var seriesSort=VodLibrarySort.NAME
+    internal var movieSearchQuery="";internal var seriesSearchQuery=""
+    internal var movieSort=VodLibrarySort.NAME;internal var seriesSort=VodLibrarySort.NAME
     private var transferDialog:AlertDialog?=null
     private val cloudIndexedSizes=java.util.concurrent.ConcurrentHashMap<String,Long>()
     private val cloudDuplicateSelected=linkedSetOf<String>()
     private val rulePreviewExecutionGate=RulePreviewExecutionGate()
     private var remoteSearchActive=false;private var remoteSearchText="";private var remoteSearchPage=1;private var localSearchResults:List<RemoteEntry>?=null;private var localSearchOffset=0;private var searchGeneration=0;private val remoteRequestEpoch=RemoteRequestEpoch();private var remoteListingCancellation:RequestCancellation?=null;private var remoteListingPage=1;private val remotePageLoadGate=RemotePageLoadGate()
-    private lateinit var db:ScanDatabase;private lateinit var engine:ScanEngine;private lateinit var files:FileOps;private lateinit var cleanup:DuplicateCleanupEngine;private lateinit var insights:Insights;private lateinit var secure:SecureStore;private lateinit var accountsRepo:AccountRepository;private lateinit var cache:CacheManager;private lateinit var operationQueue:OperationQueue;private lateinit var fileClipboard:FileClipboard
+    internal lateinit var db:ScanDatabase;private lateinit var engine:ScanEngine;private lateinit var files:FileOps;private lateinit var cleanup:DuplicateCleanupEngine;internal lateinit var insights:Insights;private lateinit var secure:SecureStore;private lateinit var accountsRepo:AccountRepository;private lateinit var cache:CacheManager;private lateinit var operationQueue:OperationQueue;private lateinit var fileClipboard:FileClipboard
     private var showFileSize=true;private var showFileModified=true
-    private lateinit var root:LinearLayout;private lateinit var body:LinearLayout;private lateinit var footer:LinearLayout;private var api:OpenListApi?=null;private var repository:OpenListRepository?=null;private var connectionState=ConnectionState.OFFLINE;private var remoteListingAvailable=false;private var remoteStale=false;private var remoteTotal=0;private var directoryWritable=false;private var gridView=false;private var globalSearch=false;private var remoteQuery="";private var remoteSort="name";private var remoteSortDescending=false;private var remoteScanner:RemoteLibraryScanner?=null;private var remoteScanActive=false;@Volatile private var remoteScanCount=0;@Volatile private var remoteScanPath="/";private var remoteScanLastUiUpdate=0L;private var remoteScanOperationId=0L;private var remoteScanMode="FULL";private var remoteScanMonitor:Runnable?=null;private var transientScanItems:List<FileItem> = emptyList();private var remoteClipboard:List<RemoteEntry> = emptyList();private var clipboardAccount="";private var clipboardPath="/";private var clipboardMove=false;private var networkCallback:android.net.ConnectivityManager.NetworkCallback?=null;private val analyticsRequestGate=AnalyticsRequestGate();private var analyticsFilter=AnalyticsFilter();private var analyticsPeriodDays=0;private var searchHandler=android.os.Handler(android.os.Looper.getMainLooper());private var searchJob:Runnable?=null;private var section=Sections.HOME;private var query="";private var filter="all";private var scanUri:Uri?=null;private var scanning=false;private var scanPaused=false;private var scanCount=0;private var scanLastUiUpdate=0L;private var organizingMove=false;private var pendingRemote:RemoteEntry?=null;private var pendingBackup:ByteArray?=null;private var pendingBackupBaseline:String?=null;private var pendingExport:ByteArray?=null;private val selected=linkedSetOf<String>();private val remoteSelected=linkedSetOf<String>();private val dupeSelected=linkedSetOf<String>();private var remote= mutableListOf<RemoteEntry>();private var remoteError:String?=null;private var remotePath="/";private var activeUrl="";private var activeToken="";private var popup:PopupWindow?=null
+    private lateinit var root:LinearLayout;private lateinit var body:LinearLayout;private lateinit var footer:LinearLayout;private var api:OpenListApi?=null;private var repository:OpenListRepository?=null;internal var connectionState=ConnectionState.OFFLINE;private var remoteListingAvailable=false;private var remoteStale=false;private var remoteTotal=0;private var directoryWritable=false;private var gridView=false;private var globalSearch=false;private var remoteQuery="";private var remoteSort="name";private var remoteSortDescending=false;private var remoteScanner:RemoteLibraryScanner?=null;internal var remoteScanActive=false;@Volatile internal var remoteScanCount=0;@Volatile private var remoteScanPath="/";private var remoteScanLastUiUpdate=0L;private var remoteScanOperationId=0L;private var remoteScanMode="FULL";private var remoteScanMonitor:Runnable?=null;private var transientScanItems:List<FileItem> = emptyList();private var remoteClipboard:List<RemoteEntry> = emptyList();private var clipboardAccount="";private var clipboardPath="/";private var clipboardMove=false;private var networkCallback:android.net.ConnectivityManager.NetworkCallback?=null;private val analyticsRequestGate=AnalyticsRequestGate();private var analyticsFilter=AnalyticsFilter();private var analyticsPeriodDays=0;private var searchHandler=android.os.Handler(android.os.Looper.getMainLooper());private var searchJob:Runnable?=null;internal var section=Sections.HOME;private var query="";private var filter="all";private var scanUri:Uri?=null;private var scanning=false;private var scanPaused=false;private var scanCount=0;private var scanLastUiUpdate=0L;private var organizingMove=false;private var pendingRemote:RemoteEntry?=null;private var pendingBackup:ByteArray?=null;private var pendingBackupBaseline:String?=null;private var pendingExport:ByteArray?=null;private val selected=linkedSetOf<String>();private val remoteSelected=linkedSetOf<String>();private val dupeSelected=linkedSetOf<String>();private var remote= mutableListOf<RemoteEntry>();private var remoteError:String?=null;private var remotePath="/";internal var activeUrl="";private var activeToken="";private var popup:PopupWindow?=null
     override fun attachBaseContext(newBase:Context){super.attachBaseContext(LanguageManager.localized(newBase))}
     // targetSdk 36: onBackPressed() is no longer called, so back must be handled through OnBackInvokedCallback (API 33+).
     private fun registerBackHandler(){if(android.os.Build.VERSION.SDK_INT>=33){val callback=android.window.OnBackInvokedCallback{handleBack()};onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback)}}
@@ -127,9 +127,9 @@ class MainActivity:Activity(){
         content.addView(hub)
     }
     private fun openDrawer(){val panel=SideDrawer(this,section,{target->when(target){Sections.HOME->0;Sections.FILE_MANAGER->if(activeUrl.isBlank())0 else db.remoteCount(activeUrl);Sections.OPERATIONS->db.tasks().count{it.status in setOf("Waiting","Running","Paused")};Sections.FAVORITES->db.favorites().size;Sections.RECENT->db.recentFiles().size;else->0}},{popup?.dismiss()}){s->popup?.dismiss();section=s;renderSection()}.view();addMoreHubProductionSection(panel);val animateDrawer=UiKit.shouldAnimate();panel.alpha=if(animateDrawer)0f else 1f;popup=PopupWindow(panel,(resources.displayMetrics.widthPixels*0.84f).toInt(),-1,true).apply{elevation=22f;setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Ds.card()));showAtLocation(root,if(LanguageManager.rtl(this@MainActivity))Gravity.RIGHT or Gravity.TOP else Gravity.LEFT or Gravity.TOP,0,0);if(animateDrawer)panel.animate().alpha(1f).setDuration(170).start()}}
-    private fun renderSection(){body.removeAllViews();renderFooter();when(SectionScreens.screenOf(section)){Screens.HOME->home();Screens.FILE_MANAGER->fileManager();Screens.SEARCH->searchScreen();Screens.OPERATIONS->operations();Screens.DUPLICATES->duplicates();Screens.COMPARE->compareAccounts();Screens.AUTOMATION->automationRules();Screens.SERIES->seriesScreen();Screens.MOVIES->moviesScreen();Screens.ANALYTICS->analyticsScreen();Screens.FAVORITES->favoritesScreen();Screens.RECENT->recentScreen();Screens.LIBRARY->library();Screens.SCAN->scanCenter();Screens.OFFLINE_INDEX->offlineIndex();Screens.SOURCES->sources();Screens.LOGS->logs();Screens.SETTINGS->settings();Screens.HELP->helpCenter()}}
-    private fun scroll(content:View){val direction=if(LanguageManager.rtl(this))View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR;val s=ScrollView(this).apply{isFillViewport=true;layoutDirection=direction};s.addView(content);content.layoutDirection=direction;s.layoutDirection=direction;body.addView(s,LinearLayout.LayoutParams(-1,0,1f))}
-    private fun page(title:String,subtitle:String?=null):LinearLayout=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(18),dp(20),dp(28));addView(UiKit.text(this@MainActivity,title,26f,Ds.ink(),true));if(subtitle!=null){addView(UiKit.text(this@MainActivity,subtitle,14f,Ds.muted()));addView(View(this@MainActivity),LinearLayout.LayoutParams(1,dp(8)))};addView(View(this@MainActivity).apply{setBackgroundColor(Ds.BRAND)},LinearLayout.LayoutParams(dp(38),dp(3)).apply{bottomMargin=dp(18)})}
+    internal fun renderSection(){body.removeAllViews();renderFooter();when(SectionScreens.screenOf(section)){Screens.HOME->home();Screens.FILE_MANAGER->fileManager();Screens.SEARCH->searchScreen();Screens.OPERATIONS->operations();Screens.DUPLICATES->duplicates();Screens.COMPARE->compareAccounts();Screens.AUTOMATION->automationRules();Screens.SERIES->seriesScreen();Screens.MOVIES->moviesScreen();Screens.ANALYTICS->analyticsScreen();Screens.FAVORITES->favoritesScreen();Screens.RECENT->recentScreen();Screens.LIBRARY->library();Screens.SCAN->scanCenter();Screens.OFFLINE_INDEX->offlineIndex();Screens.SOURCES->sources();Screens.LOGS->logs();Screens.SETTINGS->settings();Screens.HELP->helpCenter()}}
+    internal fun scroll(content:View){val direction=if(LanguageManager.rtl(this))View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR;val s=ScrollView(this).apply{isFillViewport=true;layoutDirection=direction};s.addView(content);content.layoutDirection=direction;s.layoutDirection=direction;body.addView(s,LinearLayout.LayoutParams(-1,0,1f))}
+    internal fun page(title:String,subtitle:String?=null):LinearLayout=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(18),dp(20),dp(28));addView(UiKit.text(this@MainActivity,title,26f,Ds.ink(),true));if(subtitle!=null){addView(UiKit.text(this@MainActivity,subtitle,14f,Ds.muted()));addView(View(this@MainActivity),LinearLayout.LayoutParams(1,dp(8)))};addView(View(this@MainActivity).apply{setBackgroundColor(Ds.BRAND)},LinearLayout.LayoutParams(dp(38),dp(3)).apply{bottomMargin=dp(18)})}
     private fun space(parent:LinearLayout,h:Int=12){parent.addView(View(this),LinearLayout.LayoutParams(dp(1),dp(h)))}
     private fun addCard(parent:LinearLayout,card:View){parent.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(14)})}
     private fun home(){
@@ -353,8 +353,8 @@ class MainActivity:Activity(){
         p.addView(UiKit.button(this,"▣   ${if(LanguageManager.rtl(this))"كل الفيديوهات والملفات" else "All videos and files"}"){section=Sections.LIBRARY;renderSection()})
         scroll(p)
     }
-    private fun dp(value:Int)=(value*resources.displayMetrics.density).toInt()
-    private fun playItem(item:MediaItem){try{startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(item.uri),item.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(e:Exception){Toast.makeText(this,if(LanguageManager.rtl(this))"لا يوجد مشغل مناسب لهذا الملف" else "No compatible player found",Toast.LENGTH_LONG).show()}}
+    internal fun dp(value:Int)=(value*resources.displayMetrics.density).toInt()
+    internal fun playItem(item:MediaItem){try{startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(item.uri),item.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(e:Exception){Toast.makeText(this,if(LanguageManager.rtl(this))"لا يوجد مشغل مناسب لهذا الملف" else "No compatible player found",Toast.LENGTH_LONG).show()}}
     private fun fileManager(){
         val p=page(if(LanguageManager.rtl(this))"مدير الملفات" else "File manager",if(connectionState==ConnectionState.CONNECTED)connectionLabel() else connectionLabel())
         if(connectionState!=ConnectionState.CONNECTED&&!remoteListingAvailable){addCard(p,UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,remoteError?:if(LanguageManager.rtl(this@MainActivity))"اتصل بحساب OpenList لعرض التخزين السحابي." else "Connect an OpenList account to browse cloud storage.",14f,Ds.muted()));addView(UiKit.button(this@MainActivity,if(LanguageManager.rtl(this@MainActivity))"إدارة الحسابات / اتصال" else "Accounts / Connect",true){section=Sections.SOURCES;renderSection()})});scroll(p);return};if(remoteStale)addCard(p,UiKit.card(this).apply{addView(UiKit.text(this@MainActivity,if(LanguageManager.rtl(this@MainActivity))"غير متصل • تعرض نسخة محفوظة. اضغط تحديث للمحاولة مجددًا." else "Offline • showing a saved listing. Refresh to try again.",13f,Ds.BRAND,true));addView(UiKit.button(this@MainActivity,if(LanguageManager.rtl(this@MainActivity))"تحديث الآن" else "Refresh now"){loadRemote(activeUrl,activeToken,true)})})
@@ -430,7 +430,7 @@ class MainActivity:Activity(){
             if(which==4)remote.forEach{if(!remoteSelected.add(it.path))remoteSelected.remove(it.path)}else matching.forEach{remoteSelected.add(it.path)};renderSection()
         }.show()
     }
-    private fun playRemote(item:RemoteEntry){val account=activeUrl;val extension=item.name.substringAfterLast('.',"").lowercase();val localPreview=(extension in setOf("jpg","jpeg","png","webp","gif")&&item.size in 1..(20L*1024*1024))||(extension in setOf("txt","json")&&item.size in 0..(1024L*1024));if(localPreview){SafDownload.downloadBlockMessage(this)?.let{Toast.makeText(this,it,Toast.LENGTH_LONG).show();return}};if(extension in setOf("jpg","jpeg","png","webp","gif")&&item.size in 1..(20L*1024*1024)){Thread{var temp:java.io.File?=null;try{temp=java.io.File.createTempFile("samavod_preview_",".$extension",cacheDir);java.io.FileOutputStream(temp).use{api?.download(item.path,it)?:throw IllegalStateException("Not connected")};val bounds=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true};android.graphics.BitmapFactory.decodeFile(temp.absolutePath,bounds);var sample=1;while(bounds.outWidth/sample>2048||bounds.outHeight/sample>2048)sample*=2;val bitmap=android.graphics.BitmapFactory.decodeFile(temp.absolutePath,android.graphics.BitmapFactory.Options().apply{inSampleSize=sample})?:throw IllegalStateException("Image preview is unavailable");db.addRecentFile(account,item.path,item.name,mimeFor(item.name));runOnUiThread{val view=ImageView(this).apply{setImageBitmap(bitmap);adjustViewBounds=true;scaleType=ImageView.ScaleType.FIT_CENTER;setPadding(dp(8),dp(8),dp(8),dp(8))};val dialog=DialogThemes.builder(this).setTitle(item.name).setView(view).setPositiveButton(Tr.text(this,"done"),null).create();dialog.setOnDismissListener{bitmap.recycle();temp?.delete()};dialog.show()}}catch(e:Exception){temp?.delete();showError(e)}}.start();return};if(extension in setOf("txt","json")&&item.size in 0..(1024L*1024)){Thread{try{val output=java.io.ByteArrayOutputStream();val bounded=object:java.io.OutputStream(){var count=0;override fun write(value:Int){if(count>=1024*1024)throw IllegalStateException("Preview exceeds 1 MB");output.write(value);count++};override fun write(bytes:ByteArray,offset:Int,length:Int){if(count+length>1024*1024)throw IllegalStateException("Preview exceeds 1 MB");output.write(bytes,offset,length);count+=length}};api?.download(item.path,bounded)?:throw IllegalStateException("Not connected");var text=output.toString(Charsets.UTF_8.name());if(extension=="json")text=try{org.json.JSONObject(text).toString(2)}catch(_:Exception){try{org.json.JSONArray(text).toString(2)}catch(_:Exception){text}};val contents=text;db.addRecentFile(account,item.path,item.name,mimeFor(item.name));runOnUiThread{val body=TextView(this).apply{text=contents;setTextIsSelectable(true);textSize=13f;setTextColor(Ds.ink());setPadding(dp(18),dp(12),dp(18),dp(12));typeface=if(extension=="json")android.graphics.Typeface.MONOSPACE else UiKit.font(this@MainActivity)};DialogThemes.builder(this).setTitle(item.name).setView(ScrollView(this).apply{addView(body)}).setPositiveButton(if(LanguageManager.rtl(this))"نسخ النص" else "Copy text"){_,_->copyText(contents)}.setNegativeButton(Tr.text(this,"done"),null).show()}}catch(e:Exception){showError(e)}}.start();return};Thread{try{val link=item.url.ifBlank{api?.resolveDownload(item.path)?:throw IllegalStateException("Not connected")};db.addRecentFile(account,item.path,item.name,mimeFor(item.name));runOnUiThread{try{startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(link),mimeFor(item.name)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(e:Exception){copyText(link);Toast.makeText(this,if(LanguageManager.rtl(this))"نسخنا الرابط؛ لا يوجد مشغل متاح." else "Link copied; no player is available.",Toast.LENGTH_LONG).show()}}}catch(e:Exception){showError(e)}}.start()}
+    internal fun playRemote(item:RemoteEntry){val account=activeUrl;val extension=item.name.substringAfterLast('.',"").lowercase();val localPreview=(extension in setOf("jpg","jpeg","png","webp","gif")&&item.size in 1..(20L*1024*1024))||(extension in setOf("txt","json")&&item.size in 0..(1024L*1024));if(localPreview){SafDownload.downloadBlockMessage(this)?.let{Toast.makeText(this,it,Toast.LENGTH_LONG).show();return}};if(extension in setOf("jpg","jpeg","png","webp","gif")&&item.size in 1..(20L*1024*1024)){Thread{var temp:java.io.File?=null;try{temp=java.io.File.createTempFile("samavod_preview_",".$extension",cacheDir);java.io.FileOutputStream(temp).use{api?.download(item.path,it)?:throw IllegalStateException("Not connected")};val bounds=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true};android.graphics.BitmapFactory.decodeFile(temp.absolutePath,bounds);var sample=1;while(bounds.outWidth/sample>2048||bounds.outHeight/sample>2048)sample*=2;val bitmap=android.graphics.BitmapFactory.decodeFile(temp.absolutePath,android.graphics.BitmapFactory.Options().apply{inSampleSize=sample})?:throw IllegalStateException("Image preview is unavailable");db.addRecentFile(account,item.path,item.name,mimeFor(item.name));runOnUiThread{val view=ImageView(this).apply{setImageBitmap(bitmap);adjustViewBounds=true;scaleType=ImageView.ScaleType.FIT_CENTER;setPadding(dp(8),dp(8),dp(8),dp(8))};val dialog=DialogThemes.builder(this).setTitle(item.name).setView(view).setPositiveButton(Tr.text(this,"done"),null).create();dialog.setOnDismissListener{bitmap.recycle();temp?.delete()};dialog.show()}}catch(e:Exception){temp?.delete();showError(e)}}.start();return};if(extension in setOf("txt","json")&&item.size in 0..(1024L*1024)){Thread{try{val output=java.io.ByteArrayOutputStream();val bounded=object:java.io.OutputStream(){var count=0;override fun write(value:Int){if(count>=1024*1024)throw IllegalStateException("Preview exceeds 1 MB");output.write(value);count++};override fun write(bytes:ByteArray,offset:Int,length:Int){if(count+length>1024*1024)throw IllegalStateException("Preview exceeds 1 MB");output.write(bytes,offset,length);count+=length}};api?.download(item.path,bounded)?:throw IllegalStateException("Not connected");var text=output.toString(Charsets.UTF_8.name());if(extension=="json")text=try{org.json.JSONObject(text).toString(2)}catch(_:Exception){try{org.json.JSONArray(text).toString(2)}catch(_:Exception){text}};val contents=text;db.addRecentFile(account,item.path,item.name,mimeFor(item.name));runOnUiThread{val body=TextView(this).apply{text=contents;setTextIsSelectable(true);textSize=13f;setTextColor(Ds.ink());setPadding(dp(18),dp(12),dp(18),dp(12));typeface=if(extension=="json")android.graphics.Typeface.MONOSPACE else UiKit.font(this@MainActivity)};DialogThemes.builder(this).setTitle(item.name).setView(ScrollView(this).apply{addView(body)}).setPositiveButton(if(LanguageManager.rtl(this))"نسخ النص" else "Copy text"){_,_->copyText(contents)}.setNegativeButton(Tr.text(this,"done"),null).show()}}catch(e:Exception){showError(e)}}.start();return};Thread{try{val link=item.url.ifBlank{api?.resolveDownload(item.path)?:throw IllegalStateException("Not connected")};db.addRecentFile(account,item.path,item.name,mimeFor(item.name));runOnUiThread{try{startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(link),mimeFor(item.name)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(e:Exception){copyText(link);Toast.makeText(this,if(LanguageManager.rtl(this))"نسخنا الرابط؛ لا يوجد مشغل متاح." else "Link copied; no player is available.",Toast.LENGTH_LONG).show()}}}catch(e:Exception){showError(e)}}.start()}
     private fun debounceSearch(){
         searchJob?.let{searchHandler.removeCallbacks(it)}
         val value=remoteQuery.trim()
@@ -1292,7 +1292,7 @@ class MainActivity:Activity(){
         }}
         handler.post(poll)
     }
-    private fun showRemoteScanModes(){if(remoteScanActive){RemoteScanService.control(this,RemoteScanService.ACTION_CANCEL);return};val options=if(LanguageManager.rtl(this))arrayOf("فحص كامل • اعتماد الفهرس بعد اكتمال كل الصفحات","فحص تحديثي • يعيد قراءة المكتبة كاملة؛ API OpenList الحالي لا يوفر التغييرات فقط","فحص ذكي • يتجاوز المجلدات الثابتة ببصمات البيانات الوصفية","فحص مؤقت • المجلد الحالي دون تعديل الفهرس")else arrayOf("Full scan • commit only after all pages succeed","Update comparison • rereads the library; current OpenList API has no change-only endpoint","Smart scan • skip unchanged subfolders using metadata fingerprints","Temporary scan • current folder, no index changes");themedDialog(DialogThemes.builder(this).setTitle(if(LanguageManager.rtl(this))"نوع الفحص" else "Scan type").setItems(options){_,which->beginRemoteVodScan(arrayOf("FULL","UPDATE","SMART","TEMP")[which])}).show()}
+    internal fun showRemoteScanModes(){if(remoteScanActive){RemoteScanService.control(this,RemoteScanService.ACTION_CANCEL);return};val options=if(LanguageManager.rtl(this))arrayOf("فحص كامل • اعتماد الفهرس بعد اكتمال كل الصفحات","فحص تحديثي • يعيد قراءة المكتبة كاملة؛ API OpenList الحالي لا يوفر التغييرات فقط","فحص ذكي • يتجاوز المجلدات الثابتة ببصمات البيانات الوصفية","فحص مؤقت • المجلد الحالي دون تعديل الفهرس")else arrayOf("Full scan • commit only after all pages succeed","Update comparison • rereads the library; current OpenList API has no change-only endpoint","Smart scan • skip unchanged subfolders using metadata fingerprints","Temporary scan • current folder, no index changes");themedDialog(DialogThemes.builder(this).setTitle(if(LanguageManager.rtl(this))"نوع الفحص" else "Scan type").setItems(options){_,which->beginRemoteVodScan(arrayOf("FULL","UPDATE","SMART","TEMP")[which])}).show()}
     private fun createRemoteFolder(){val input=EditText(this).apply{hint=if(LanguageManager.rtl(this@MainActivity))"اسم المجلد" else "Folder name";setSingleLine();UiKit.styleInput(this)};DialogThemes.builder(this).setTitle(if(LanguageManager.rtl(this))"مجلد جديد" else "New folder").setView(input).setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(Tr.text(this,"done")){_,_->val name=input.text.toString().trim();if(name.isBlank()||name.contains('/')){input.error="Invalid folder name";return@setPositiveButton};val path=remotePath.trimEnd('/')+"/"+name;val repo=repository?:return@setPositiveButton;operationQueue.enqueue("Create folder",remotePath,path,1,accountUrls=setOf(activeUrl)){ctx->ctx.checkpoint();when(val result=repo.createFolder(path)){is ApiResult.Success->{AppLog.info("mkdir",path);ctx.progress(1);runOnUiThread{if(section!=Sections.OPERATIONS)loadRemote(activeUrl,activeToken,true)}};is ApiResult.Failure->throw IllegalStateException(result.message);else->throw IllegalStateException("Create folder did not finish")}};section=Sections.OPERATIONS;renderSection()}.show()}
     private fun searchScreen(){globalSearch=true;fileManager()}
     private fun operations(){body.addView(OperationsCenter(this,db,operationQueue){source->val account=accountsRepo.all().firstOrNull{source==it.baseUrl||source.startsWith(it.name+":")};account?.name?:source}.view(),LinearLayout.LayoutParams(-1,-1))}
@@ -1896,7 +1896,7 @@ class MainActivity:Activity(){
     }
     // Item 79: first-seen stamps from the saved remote inventory,
     // keyed by canonical path for VodLibraryPresentation sorting.
-    private fun vodAddedAtByPath():Map<String,Long>{
+    internal fun vodAddedAtByPath():Map<String,Long>{
         if(activeUrl.isBlank())return emptyMap()
         val result=HashMap<String,Long>()
         for(row in db.remoteInventoryRecentlyAdded(activeUrl)){
@@ -1904,7 +1904,7 @@ class MainActivity:Activity(){
         }
         return result
     }
-    private fun localVod():VodLibraryReport{val items=db.items().map{FileItem(it.name,it.uri,false,it.size,it.modified.toString(),hash=it.hash)};val cloud=if(activeUrl.isNotBlank())db.remoteInventory(activeUrl)else emptyList();return VodScanner.analyze((items+cloud+transientScanItems).distinctBy{it.path})}
+    internal fun localVod():VodLibraryReport{val items=db.items().map{FileItem(it.name,it.uri,false,it.size,it.modified.toString(),hash=it.hash)};val cloud=if(activeUrl.isNotBlank())db.remoteInventory(activeUrl)else emptyList();return VodScanner.analyze((items+cloud+transientScanItems).distinctBy{it.path})}
     private fun beginRemoteVodScan(mode:String="FULL"){
         if(remoteScanActive){RemoteScanService.control(this,RemoteScanService.ACTION_CANCEL);return}
         if(connectionState!=ConnectionState.CONNECTED||activeUrl.isBlank()){Toast.makeText(this,if(LanguageManager.rtl(this))"اتصل بحساب OpenList أولاً." else "Connect to OpenList first.",Toast.LENGTH_SHORT).show();return}
@@ -1919,218 +1919,6 @@ class MainActivity:Activity(){
     }
     private fun writeInternalBackup(kind:String){val bytes=BackupManager(db,this).export().toByteArray(Charsets.UTF_8);val json=org.json.JSONObject(String(bytes,Charsets.UTF_8));val file=java.io.File(noBackupFilesDir,"samavod-$kind-${System.currentTimeMillis()}.json");java.io.FileOutputStream(file).use{it.write(bytes);it.fd.sync()};if(kind!="PreRestore")BackupManager(db,this).rememberFullBaseline(String(bytes,Charsets.UTF_8));db.recordBackup(json.optString("backupId",java.util.UUID.randomUUID().toString()),json.optLong("createdAt",System.currentTimeMillis()),bytes.size.toLong(),json.optString("sha256"),file.absolutePath,kind)}
     private fun offerTemporaryReport(path:String){val ar=LanguageManager.rtl(this);DialogThemes.builder(this).setTitle(if(ar)"اكتمل الفحص المؤقت" else "Temporary scan complete").setMessage("${transientScanItems.count{!it.isDirectory}} ${if(ar)"ملف" else "files"} • ${transientScanItems.count{it.isDirectory}} ${if(ar)"مجلد" else "folders"}\n$path\n\n${if(ar)"لم يتغير الفهرس الرئيسي. هل تريد حفظ تقرير JSON؟" else "The main index was not changed. Save a JSON report?"}").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"حفظ التقرير" else "Save report"){_,_->pendingExport=org.json.JSONObject().put("format","samavod-temporary-scan-report").put("account",activeUrl).put("path",path).put("createdAt",System.currentTimeMillis()).put("files",org.json.JSONArray().apply{transientScanItems.forEach{item->put(org.json.JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("type",item.type))}}).toString(2).toByteArray(Charsets.UTF_8);startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"samavod-temporary-scan.json"),48)}.show()}
-    private fun seriesScreen(){
-        val report=localVod()
-        val ar=LanguageManager.rtl(this)
-        val addedAtByPath=vodAddedAtByPath()
-        val cards=VodLibraryPresentation.series(report.series,report.videos,seriesSearchQuery,seriesSort,addedAtByPath)
-        val p=page(Tr.text(this,"series"),"${cards.size} ${if(ar)"مسلسل" else "series"} • ${report.videos.size} ${if(ar)"ملف فيديو مفهرس" else "indexed videos"}")
-        p.addView(UiKit.button(this,if(remoteScanActive)"■  ${if(ar)"إلغاء الفحص" else "Cancel scan"} • $remoteScanCount" else if(ar)"فحص مكتبة OpenList" else "Scan OpenList library",true){showRemoteScanModes()})
-        p.addView(UiKit.text(this,if(ar)"تعرض هذه الصفحة المسلسلات المكتشفة من أنماط أسماء الحلقات داخل ملفات OpenList المفهرسة." else "Shows series detected from episode filename patterns in the indexed OpenList files.",13f,Ds.muted()))
-        var renderCards: (() -> Unit)? = null
-        val search=EditText(this).apply{
-            hint=if(ar)"ابحث باسم المسلسل أو الحلقة أو المسار" else "Search series, episodes or paths"
-            setSingleLine();setText(seriesSearchQuery);UiKit.styleInput(this)
-            addTextChangedListener(object:TextWatcher{
-                override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
-                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){seriesSearchQuery=s?.toString().orEmpty();renderCards?.invoke()}
-                override fun afterTextChanged(s:Editable?){}
-            })
-        }
-        p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(8)})
-        val sort=Spinner(this).apply{
-            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,if(ar)listOf("الاسم","آخر تعديل","الحجم","الأحدث إضافة")else listOf("Name","Last modified","Size","Recently added"))
-            setSelection(seriesSort.ordinal)
-            onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
-                override fun onNothingSelected(parent:AdapterView<*>?){}
-                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){seriesSort=VodLibrarySort.values()[position];renderCards?.invoke()}
-            }
-        }
-        p.addView(sort,LinearLayout.LayoutParams(-1,dp(48)))
-        p.addView(UiKit.text(this,if(ar)"الأحدث إضافة يستخدم تاريخ أول ظهور في الفهرس المحفوظ؛ العناصر بلا تاريخ معروف تظهر أخيرًا." else "Recently added uses the first-seen date in the saved index; items with no known date appear last.",11f,Ds.muted()))
-        val grid=GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
-        p.addView(grid,LinearLayout.LayoutParams(-1,-2))
-        p.addView(UiKit.text(this,if(ar)"فيديوهات غير مصنفة" else "Unclassified video files",16f,Ds.ink(),true).apply{setPadding(0,dp(14),0,dp(6))})
-        val unclassifiedResults=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        p.addView(unclassifiedResults)
-        renderCards = {
-            grid.removeAllViews()
-            val visible=VodLibraryPresentation.series(report.series,report.videos,seriesSearchQuery,seriesSort,addedAtByPath)
-            if(visible.isEmpty()){
-                val empty=UiKit.text(this,if(ar)"لا توجد مسلسلات مطابقة. افحص المكتبة أو غيّر البحث." else "No matching series. Scan the library or change your search.",14f,Ds.muted())
-                grid.addView(empty,GridLayout.LayoutParams().apply{width=-1;height=-2;columnSpec=GridLayout.spec(0,2)})
-            } else {
-                visible.forEachIndexed{index,item->
-                val card=UiKit.card(this).apply{setPadding(dp(12),dp(12),dp(12),dp(12))}
-                card.addView(UiKit.text(this@MainActivity,"📺",30f,Ds.teal(),true).apply{gravity=Gravity.CENTER})
-                card.addView(UiKit.text(this@MainActivity,item.report.title,15f,Ds.ink(),true).apply{maxLines=2})
-                card.addView(UiKit.text(this@MainActivity,"${item.seasonCount} ${if(ar)"مواسم" else "seasons"} • ${item.episodeCount} ${if(ar)"حلقة" else "episodes"}",12f,Ds.muted()))
-                card.addView(UiKit.text(this@MainActivity,insights.readable(item.totalBytes),12f,Ds.teal(),true))
-                card.addView(UiKit.text(this@MainActivity,if(item.latestModifiedMillis!=null)java.text.DateFormat.getDateTimeInstance().format(java.util.Date(item.latestModifiedMillis)) else if(ar)"تاريخ التعديل غير متاح" else "Modified date unavailable",10f,Ds.muted()))
-                card.addView(UiKit.text(this@MainActivity,if(connectionState==ConnectionState.CONNECTED)if(ar)"سجل مفهرس • لم يتم التحقق المباشر من كل ملف" else "Indexed records • files not individually live-checked" else if(ar)"غير متصل • الفهرس المحفوظ فقط" else "Offline • saved index only",10f,Ds.muted()))
-                card.addView(UiKit.button(this@MainActivity,if(ar)"التفاصيل والحلقات" else "Details & episodes"){showSeriesDetails(item)})
-                val params=GridLayout.LayoutParams().apply{width=0;height=-2;columnSpec=GridLayout.spec(index%2,1f);rowSpec=GridLayout.spec(index/2);setMargins(dp(4),dp(4),dp(4),dp(4))}
-                grid.addView(card,params)
-                }
-            }
-            unclassifiedResults.removeAllViews()
-            val unclassified = VodLibraryPresentation.movies(report.unclassifiedVideos, seriesSearchQuery, seriesSort, addedAtByPath)
-            if (unclassified.isEmpty()) {
-                unclassifiedResults.addView(
-                    UiKit.text(
-                        this,
-                        if (ar) "لا توجد ملفات فيديو غير مصنفة مطابقة." else "No matching unclassified video files.",
-                        12f,
-                        Ds.muted()
-                    )
-                )
-            } else {
-                unclassified.forEach { item ->
-                    unclassifiedResults.addView(
-                        UiKit.button(this, "⚠  ${item.name} • ${insights.readable(item.size)}\n${item.path}") {
-                            openVodFile(item)
-                        }
-                    )
-                }
-            }
-        }
-        search.setTag("vod_series_search")
-        renderCards?.invoke()
-        scroll(p)
-    }
-
-    private fun showSeriesDetails(series:VodSeriesCard){
-        val ar=LanguageManager.rtl(this)
-        val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(8),dp(16),dp(8))}
-        content.addView(UiKit.text(this,if(ar)"${series.seasonCount} مواسم • ${series.episodeCount} حلقة • ${insights.readable(series.totalBytes)}" else "${series.seasonCount} seasons • ${series.episodeCount} episodes • ${insights.readable(series.totalBytes)}",13f,Ds.teal(),true))
-        content.addView(UiKit.text(this,if(connectionState==ConnectionState.CONNECTED)if(ar)"بيانات الفهرس محفوظة؛ لم يتم فحص وجود كل حلقة مباشرة." else "Saved index records; individual episode existence has not been live-checked." else if(ar)"غير متصل؛ يعرض التطبيق آخر فهرس محفوظ." else "Offline; showing the last saved index.",11f,Ds.muted()))
-        series.report.seasons.toSortedMap().forEach{(season,refs)->
-            val missing=series.report.missingBySeason[season].orEmpty()
-            content.addView(UiKit.text(this,if(ar)"الموسم $season • ${refs.size} حلقة${if(missing.isNotEmpty())" • ناقص: ${missing.joinToString()}" else ""}" else "Season $season • ${refs.size} episodes${if(missing.isNotEmpty())" • Missing: ${missing.joinToString()}" else ""}",14f,if(missing.isEmpty())Ds.teal() else Ds.RED,true))
-            refs.sortedBy{it.episode}.forEach{ref->
-                val file=series.episodes.firstOrNull{it.path==ref.path}
-                if(file!=null){
-                    content.addView(UiKit.text(this,"${file.path} • ${VodLibraryPresentation.format(file.name)} • ${insights.readable(file.size)}",10f,Ds.muted()))
-                    VodLibraryPresentation.quality(file.name)?.let{content.addView(UiKit.text(this,it,10f,Ds.teal()))}
-                    content.addView(UiKit.button(this,ref.name){openVodFile(file)})
-                }else content.addView(UiKit.text(this,ref.name,12f,Ds.muted()))
-            }
-        }
-        if(series.report.unseasoned.isNotEmpty()){
-            content.addView(UiKit.text(this,if(ar)"حلقات دون موسم محدد" else "Episodes without a detected season",14f,Ds.muted(),true))
-            series.report.unseasoned.forEach{ref->
-                val file=series.episodes.firstOrNull{it.path==ref.path}
-                if(file!=null){
-                    content.addView(UiKit.text(this,"${file.path} • ${VodLibraryPresentation.format(file.name)} • ${insights.readable(file.size)}",10f,Ds.muted()))
-                    content.addView(UiKit.button(this,ref.name){openVodFile(file)})
-                }
-            }
-        }
-        val scroll=ScrollView(this).apply{addView(content)}
-        DialogThemes.builder(this).setTitle(series.report.title).setView(scroll).setPositiveButton(Tr.text(this,"done"),null).show()
-    }
-
-    private fun openVodFile(item:FileItem){
-        when(val target=VodPlaybackTargetResolver.resolve(item,db.items(),activeUrl,connectionState==ConnectionState.CONNECTED)){
-            is VodPlaybackTarget.Local->playItem(target.item)
-            is VodPlaybackTarget.Remote->playRemote(target.entry)
-            is VodPlaybackTarget.RequiresConnection->{
-                val ar=LanguageManager.rtl(this)
-                DialogThemes.builder(this).setTitle(if(ar)"الاتصال مطلوب" else "Connection required")
-                    .setMessage(if(ar)"هذا الملف من فهرس OpenList المحفوظ. اتصل بالحساب المرتبط لفتح المسار الحقيقي." else "This file is from the saved OpenList index. Connect to the associated account to open its live path.")
-                    .setNegativeButton(Tr.text(this,"cancel"),null)
-                    .setPositiveButton(if(ar)"الحسابات" else "Accounts"){_,_->section=Sections.SOURCES;renderSection()}.show()
-            }
-        }
-    }
-    private fun moviesScreen(){
-        val report=localVod()
-        val ar=LanguageManager.rtl(this)
-        val addedAtByPath=vodAddedAtByPath()
-        val p=page(Tr.text(this,"movies"),"${report.movies.size} ${if(ar)"أفلام مصنفة" else "classified movies"} • ${report.unclassifiedVideos.size} ${if(ar)"فيديو غير مصنف" else "unclassified videos"}")
-        p.addView(UiKit.button(this,if(remoteScanActive)"■  $remoteScanCount" else if(ar)"فحص مكتبة OpenList" else "Scan OpenList library",true){showRemoteScanModes()})
-        p.addView(UiKit.text(this,if(ar)"يُصنف الفيلم عند وجود مجلد أفلام واضح أو سنة في الاسم. الملفات التي لا تكفي بياناتها للتصنيف تظهر منفصلة أدناه." else "Movies require a clear Movies/Films folder or a year in the filename. Files without enough evidence are shown separately below.",13f,Ds.muted()))
-        var renderCards: (() -> Unit)? = null
-        val search=EditText(this).apply{
-            hint=if(ar)"ابحث باسم الفيلم أو المسار" else "Search movie name or path"
-            setSingleLine();setText(movieSearchQuery);UiKit.styleInput(this)
-            addTextChangedListener(object:TextWatcher{
-                override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
-                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){movieSearchQuery=s?.toString().orEmpty();renderCards?.invoke()}
-                override fun afterTextChanged(s:Editable?){}
-            })
-        }
-        p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(8)})
-        val sort=Spinner(this).apply{
-            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,if(ar)listOf("الاسم","آخر تعديل","الحجم","الأحدث إضافة")else listOf("Name","Last modified","Size","Recently added"))
-            setSelection(movieSort.ordinal)
-            onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
-                override fun onNothingSelected(parent:AdapterView<*>?){}
-                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){movieSort=VodLibrarySort.values()[position];renderCards?.invoke()}
-            }
-        }
-        p.addView(sort,LinearLayout.LayoutParams(-1,dp(48)))
-        p.addView(UiKit.text(this,if(ar)"الأحدث إضافة يستخدم تاريخ أول ظهور في الفهرس المحفوظ؛ العناصر بلا تاريخ معروف تظهر أخيرًا." else "Recently added uses the first-seen date in the saved index; items with no known date appear last.",11f,Ds.muted()))
-        val grid=GridLayout(this).apply{columnCount=2;useDefaultMargins=true}
-        p.addView(grid,LinearLayout.LayoutParams(-1,-2))
-        p.addView(UiKit.text(this,if(ar)"فيديوهات غير مصنفة" else "Unclassified video files",16f,Ds.ink(),true).apply{setPadding(0,dp(14),0,dp(6))})
-        val unclassifiedResults=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        p.addView(unclassifiedResults)
-        renderCards = {
-            grid.removeAllViews()
-            unclassifiedResults.removeAllViews()
-            val visible=VodLibraryPresentation.movies(report.movies,movieSearchQuery,movieSort,addedAtByPath)
-            if(visible.isEmpty()){
-                val empty=UiKit.text(this,if(ar)"لا توجد أفلام مطابقة. افحص المكتبة أو غيّر البحث." else "No matching movies. Scan the library or change your search.",14f,Ds.muted())
-                grid.addView(empty,GridLayout.LayoutParams().apply{width=-1;height=-2;columnSpec=GridLayout.spec(0,2)})
-            } else {
-                visible.forEachIndexed{index,item->
-                val card=UiKit.card(this).apply{setPadding(dp(12),dp(12),dp(12),dp(12))}
-                card.addView(UiKit.text(this@MainActivity,"🎬",30f,Ds.teal(),true).apply{gravity=Gravity.CENTER})
-                card.addView(UiKit.text(this@MainActivity,VodLibraryPresentation.title(item.name).ifBlank{item.name},15f,Ds.ink(),true).apply{maxLines=2})
-                val year=VodLibraryPresentation.year(item.name)
-                if(year!=null)card.addView(UiKit.text(this@MainActivity,year.toString(),12f,Ds.muted()))
-                val quality=VodLibraryPresentation.quality(item.name)
-                if(quality!=null)card.addView(UiKit.text(this@MainActivity,quality,11f,Ds.teal()))
-                card.addView(UiKit.text(this@MainActivity,"${insights.readable(item.size)} • ${VodLibraryPresentation.format(item.name)}",12f,Ds.muted()))
-                card.addView(UiKit.text(this@MainActivity,item.modified.ifBlank{if(ar)"تاريخ التعديل غير متاح" else "Modified date unavailable"},10f,Ds.muted()))
-                card.addView(UiKit.text(this@MainActivity,if(ar)"مسجل في الفهرس" else "Indexed record",10f,Ds.muted()))
-                card.setOnClickListener{showMovieDetails(item)}
-                val params=GridLayout.LayoutParams().apply{width=0;height=-2;columnSpec=GridLayout.spec(index%2,1f);rowSpec=GridLayout.spec(index/2);setMargins(dp(4),dp(4),dp(4),dp(4))}
-                grid.addView(card,params)
-                }
-            }
-            val unclassified=VodLibraryPresentation.movies(report.unclassifiedVideos,movieSearchQuery,movieSort,addedAtByPath)
-            if(unclassified.isEmpty()){
-                unclassifiedResults.addView(UiKit.text(this,if(ar)"لا توجد ملفات فيديو غير مصنفة مطابقة." else "No matching unclassified video files.",12f,Ds.muted()))
-            }else unclassified.forEach{item->
-                unclassifiedResults.addView(UiKit.button(this,"⚠  ${item.name} • ${insights.readable(item.size)}\n${item.path}"){openVodFile(item)})
-            }
-        }
-        renderCards?.invoke()
-        scroll(p)
-    }
-
-    private fun showMovieDetails(item:FileItem){
-        val ar=LanguageManager.rtl(this)
-        val year=VodLibraryPresentation.year(item.name)?.toString()?:if(ar)"غير متاح" else "Not available"
-        val quality=VodLibraryPresentation.quality(item.name)?:if(ar)"غير متاحة" else "Not available"
-        val local=db.items().any{it.uri==item.path}
-        val availability=if(local)if(ar)"ملف محلي مفهرس" else "Indexed local file" else if(connectionState==ConnectionState.CONNECTED)if(ar)"سجل OpenList مفهرس؛ لم يتم فحص وجود الملف مباشرة" else "OpenList index record; file existence not live-checked" else if(ar)"سجل محفوظ فقط؛ يلزم الاتصال للتحقق من وجود الملف" else "Saved index only; connect to verify live availability"
-        val message=buildString{
-            append("${if(ar)"العنوان" else "Title"}: ${VodLibraryPresentation.title(item.name)}")
-            append("\n${if(ar)"السنة" else "Year"}: $year")
-            append("\n${if(ar)"المسار" else "Path"}: ${item.path}")
-            append("\n${if(ar)"الحجم" else "Size"}: ${insights.readable(item.size)}")
-            append("\n${if(ar)"الصيغة" else "Format"}: ${VodLibraryPresentation.format(item.name)}")
-            append("\n${if(ar)"الجودة المستخرجة من الاسم" else "Quality parsed from filename"}: $quality")
-            append("\n${if(ar)"آخر تعديل" else "Last modified"}: ${item.modified.ifBlank{if(ar)"غير متاح" else "Unavailable"}}")
-            append("\n${if(ar)"التوفر" else "Availability"}: $availability")
-        }
-        DialogThemes.builder(this).setTitle(VodLibraryPresentation.title(item.name)).setMessage(message)
-            .setNegativeButton(Tr.text(this,"cancel"),null)
-            .setPositiveButton(if(ar)"فتح / تشغيل" else "Open / Play"){_,_->openVodFile(item)}.show()
-    }
     private fun analyticsScreen(){
         val ar=LanguageManager.rtl(this)
         val generation=analyticsRequestGate.begin()
