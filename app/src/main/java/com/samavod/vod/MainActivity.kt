@@ -1158,7 +1158,7 @@ class MainActivity:Activity(){
                                         .setNegativeButton(Tr.text(this,"cancel")){_,_->onCancelled?.invoke()}
                                         .setPositiveButton(if(ar)"استبدال" else "Replace"){_,_->
                                             val eligiblePaths=eligible.map{it.item.path}.toSet()
-                                            val plan=BulkTransferConflictPolicy.plan(conflicts,existing,allowed.map{it.name.lowercase(Locale.ROOT)}.toSet(),TransferConflictAction.REPLACE,replaceConfirmed=true)
+                                            val plan=BulkTransferConflictPolicy.plan(conflicts,existing,allowed.map{it.name.lowercase(Locale.ROOT)}.toSet(),TransferConflictAction.REPLACE,replaceConfirmed=true,destinationIsDirectory=existingKinds)
                                             proceed(allowed.map{it to it.name}+plan.executable.filter{it.conflict.item.path in eligiblePaths}.map{it.conflict.item to (it.targetName?:it.conflict.item.name)},TransferConflictAction.REPLACE,true)
                                         })
                                     confirm.setOnCancelListener{onCancelled?.invoke()}
