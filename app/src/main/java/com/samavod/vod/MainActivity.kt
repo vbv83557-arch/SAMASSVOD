@@ -2324,17 +2324,17 @@ class MainActivity:Activity(){
         val p=page(Tr.text(this,"favorites"))
         val search=EditText(this).apply{hint=if(ar)"ابحث في المفضلة" else "Search favorites";setSingleLine();UiKit.styleInput(this)}
         p.addView(search,LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(8)})
-        var sortMode=0
+        var sortMode=FavoriteSort.Mode.NAME_ASC
         var refreshRows:(()->Unit)?=null
         val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        val sort=UiKit.button(this,""){sortMode=(sortMode+1)%3;refreshRows?.invoke()}
+        val sort=UiKit.button(this,""){sortMode=FavoriteSort.next(sortMode);refreshRows?.invoke()}
         p.addView(sort);p.addView(results)
         fun renderRows(){
-            sort.text=when(sortMode){0->if(ar)"الترتيب: الاسم أ-ي" else "Sort: name A-Z";1->if(ar)"الترتيب: الاسم ي-أ" else "Sort: name Z-A";else->if(ar)"الترتيب: النوع" else "Sort: type"}
+            sort.text=FavoriteSort.label(sortMode,ar)
             results.removeAllViews()
             val query=search.text.toString().trim()
             val rows=db.favoriteEntries().filter{it.label.contains(query,true)||it.path.contains(query,true)||it.account.contains(query,true)}
-            val sorted=when(sortMode){0->rows.sortedBy{it.label.lowercase(Locale.ROOT)};1->rows.sortedByDescending{it.label.lowercase(Locale.ROOT)};else->rows.sortedWith(compareBy<FavoriteEntry>{it.kind}.thenBy{it.label.lowercase(Locale.ROOT)})}
+            val sorted=FavoriteSort.sorted(rows,sortMode,System.currentTimeMillis())
             sorted.forEach{favorite->
                 val profile=accountsRepo.all().firstOrNull{it.baseUrl==favorite.account}
                 val entry=UiKit.button(this,"★  ${favorite.label}\n${profile?.name?:favorite.account}  •  ${favorite.path}"){
@@ -2862,6 +2862,11 @@ class MainActivity:Activity(){
         val foldersFirstToggle=CheckBox(this).apply{text=SettingsTexts.foldersFirst(ar);isChecked=SettingsRepository(this@MainActivity).read().foldersFirst;setTextColor(Ds.ink());buttonTintList=android.content.res.ColorStateList.valueOf(Ds.BRAND);setOnCheckedChangeListener{_,checked->settingsRepo.setFoldersFirst(checked);sortRemote();if(section==Sections.FILE_MANAGER)renderSection()}}
         filePrefs.addView(foldersFirstToggle)
         filePrefs.addView(UiKit.text(this,SettingsTexts.foldersFirstDescription(ar),12f,Ds.muted()))
+        filePrefs.addView(UiKit.text(this,if(ar)"صيغة التاريخ" else "Date format",13f,Ds.muted()))
+        val dateFormatRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        val selectedDateFormat=settingsRepo.read().dateFormat
+        DateFormatPreference.values().forEach{value->dateFormatRow.addView(UiKit.button(this,SettingsTexts.dateFormatLabel(ar,value),selectedDateFormat==value){settingsRepo.setDateFormat(value);renderSection()},LinearLayout.LayoutParams(0,-2,1f))}
+        filePrefs.addView(dateFormatRow)
         filePrefs.addView(UiKit.row(this,UiKit.button(this,if(ar)"خيارات الفهرسة" else "Indexing options"){section=Sections.SCAN;renderSection()},UiKit.button(this,if(ar)"الفهرس دون اتصال" else "Offline index"){section=Sections.OFFLINE_INDEX;renderSection()}))
         addCard(p,filePrefs)
         val operationsPrefs=UiKit.card(this);operationsPrefs.addView(UiKit.text(this,if(ar)"التنزيلات والعمليات والسجل" else "Downloads, operations & history",16f,Ds.ink(),true))
