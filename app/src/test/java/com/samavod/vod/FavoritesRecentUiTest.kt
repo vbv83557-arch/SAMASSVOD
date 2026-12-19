@@ -299,7 +299,7 @@ class FavoritesRecentUiTest {
                 String::class.java,
                 String::class.java
             ).apply { isAccessible = true }
-        method.invoke(activity, account, path)
+        method.invoke(null, activity, account, path)
     }
 
     private fun favoriteRows(): List<TextView> =
