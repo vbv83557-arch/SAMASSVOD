@@ -5,7 +5,8 @@ import java.util.Locale
 enum class VodLibrarySort {
     NAME,
     LAST_MODIFIED,
-    SIZE
+    SIZE,
+    RECENTLY_ADDED
 }
 
 data class VodSeriesCard(
@@ -14,7 +15,8 @@ data class VodSeriesCard(
     val seasonCount: Int,
     val episodeCount: Int,
     val totalBytes: Long,
-    val latestModifiedMillis: Long?
+    val latestModifiedMillis: Long?,
+    val latestAddedAtMillis: Long? = null
 )
 
 /**
@@ -32,7 +34,8 @@ object VodLibraryPresentation {
         val item: FileItem,
         val titleLower: String,
         val modifiedMillis: Long,
-        val size: Long
+        val size: Long,
+        val addedAtMillis: Long
     )
 
     private class SeriesRow(
@@ -40,7 +43,12 @@ object VodLibraryPresentation {
         val titleLower: String
     )
 
-    fun movies(items: List<FileItem>, query: String, sort: VodLibrarySort): List<FileItem> {
+    fun movies(
+        items: List<FileItem>,
+        query: String,
+        sort: VodLibrarySort,
+        addedAtByPath: Map<String, Long> = emptyMap()
+    ): List<FileItem> {
         val normalized = query.trim().lowercase(Locale.ROOT)
         // The previous comparator recomputed title(name) — four regex replacements —
         // and its lowercase form for every comparison, so sorting a large library
@@ -59,7 +67,9 @@ object VodLibraryPresentation {
                 modifiedMillis = if (sort == VodLibrarySort.LAST_MODIFIED) {
                     modifiedMillis(item.modified) ?: Long.MIN_VALUE
                 } else Long.MIN_VALUE,
-                size = item.size.coerceAtLeast(0L)
+                size = item.size.coerceAtLeast(0L),
+                addedAtMillis = addedAtByPath[RemoteInventoryPolicy.canonicalPath(item.path)]
+                    ?.takeIf { it > 0L } ?: Long.MIN_VALUE
             )
         }
         val sorted = when (sort) {
@@ -72,6 +82,11 @@ object VodLibraryPresentation {
             VodLibrarySort.SIZE -> rows.sortedWith(
                 compareByDescending<MovieRow> { it.size }.thenBy { it.titleLower }
             )
+            // Item 79: first-seen stamp from the saved remote inventory;
+            // unknown (0/absent) sorts after every stamped movie.
+            VodLibrarySort.RECENTLY_ADDED -> rows.sortedWith(
+                compareByDescending<MovieRow> { it.addedAtMillis }.thenBy { it.titleLower }
+            )
         }
         return sorted.map { it.item }
     }
@@ -80,7 +95,8 @@ object VodLibraryPresentation {
         reports: List<SeriesReport>,
         videos: List<FileItem>,
         query: String,
-        sort: VodLibrarySort
+        sort: VodLibrarySort,
+        addedAtByPath: Map<String, Long> = emptyMap()
     ): List<VodSeriesCard> {
         // Episode identity is the canonical path: a reference recorded as
         // "//Show//Season 1//x.mkv" still matches the indexed file spelled
@@ -103,6 +119,7 @@ object VodLibraryPresentation {
             var episodeCount = 0
             var totalBytes = 0L
             var latestModifiedMillis: Long? = null
+            var latestAddedAtMillis: Long? = null
             fun visit(ref: EpisodeRef) {
                 if (!seenPaths.add(RemoteInventoryPolicy.canonicalPath(ref.path))) return
                 episodeCount++
@@ -112,6 +129,11 @@ object VodLibraryPresentation {
                 val modified = modifiedMillis(file.modified)
                 if (modified != null && (latestModifiedMillis == null || modified > latestModifiedMillis!!)) {
                     latestModifiedMillis = modified
+                }
+                val addedAt = addedAtByPath[RemoteInventoryPolicy.canonicalPath(file.path)]
+                    ?.takeIf { it > 0L }
+                if (addedAt != null && (latestAddedAtMillis == null || addedAt > latestAddedAtMillis!!)) {
+                    latestAddedAtMillis = addedAt
                 }
             }
             for (seasonRefs in report.seasons.values) {
@@ -133,7 +155,8 @@ object VodLibraryPresentation {
                     seasonCount = report.seasons.size,
                     episodeCount = episodeCount,
                     totalBytes = totalBytes,
-                    latestModifiedMillis = latestModifiedMillis
+                    latestModifiedMillis = latestModifiedMillis,
+                    latestAddedAtMillis = latestAddedAtMillis
                 ),
                 titleLower = titleLower
             )
@@ -146,6 +169,11 @@ object VodLibraryPresentation {
             )
             VodLibrarySort.SIZE -> rows.sortedWith(
                 compareByDescending<SeriesRow> { it.card.totalBytes }.thenBy { it.titleLower }
+            )
+            VodLibrarySort.RECENTLY_ADDED -> rows.sortedWith(
+                compareByDescending<SeriesRow> {
+                    it.card.latestAddedAtMillis ?: Long.MIN_VALUE
+                }.thenBy { it.titleLower }
             )
         }
         return sorted.map { it.card }
