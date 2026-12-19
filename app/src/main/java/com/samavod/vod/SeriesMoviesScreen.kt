@@ -1,5 +1,8 @@
 package com.samavod.vod
 
+import android.content.Intent
+import android.widget.TextView
+import android.widget.Toast
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
@@ -12,9 +15,36 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 
-// Item 13 section 10: series, movies and their details, extracted verbatim
+// Item 13 section 10: series, movies, their details and the VOD scan/backup
+// helpers (vodAddedAtByPath, localVod, beginRemoteVodScan,
+// startRemoteScanMonitor, writeInternalBackup, offerTemporaryReport),
+// extracted verbatim
 // from MainActivity as extension functions (no behavior, text or ordering
 // change). Members they use were widened private -> internal.
+
+internal fun MainActivity.vodAddedAtByPath():Map<String,Long>{
+    if(activeUrl.isBlank())return emptyMap()
+    val result=HashMap<String,Long>()
+    for(row in db.remoteInventoryRecentlyAdded(activeUrl)){
+        result[RemoteInventoryPolicy.canonicalPath(row.path)]=row.addedAt
+    }
+    return result
+}
+internal fun MainActivity.localVod():VodLibraryReport{val items=db.items().map{FileItem(it.name,it.uri,false,it.size,it.modified.toString(),hash=it.hash)};val cloud=if(activeUrl.isNotBlank())db.remoteInventory(activeUrl)else emptyList();return VodScanner.analyze((items+cloud+transientScanItems).distinctBy{it.path})}
+internal fun MainActivity.beginRemoteVodScan(mode:String="FULL"){
+    if(remoteScanActive){RemoteScanService.control(this,RemoteScanService.ACTION_CANCEL);return}
+    if(connectionState!=ConnectionState.CONNECTED||activeUrl.isBlank()){Toast.makeText(this,if(LanguageManager.rtl(this))"اتصل بحساب OpenList أولاً." else "Connect to OpenList first.",Toast.LENGTH_SHORT).show();return}
+    remoteScanActive=true;remoteScanMode=mode;remoteScanCount=0;remoteScanLastUiUpdate=0L;transientScanItems=emptyList();val rootPath=if(mode=="TEMP")remotePath else "/";val runId=db.beginScan(activeUrl,mode);remoteScanPath=rootPath
+    try{RemoteScanService.start(this,runId,activeUrl,mode,rootPath);startRemoteScanMonitor(runId,mode,rootPath)}catch(error:Exception){remoteScanActive=false;db.finishScan(runId,0,"Failed",error.message?:"Could not start background scan");showError(error)}
+    renderSection()
+}
+internal fun MainActivity.startRemoteScanMonitor(runId:Long,mode:String,rootPath:String){
+    remoteScanMonitor?.let{searchHandler.removeCallbacks(it)}
+    val tick=object:Runnable{override fun run(){if(isFinishing)return;val resumable=db.resumableScan();if(resumable?.id==runId){remoteScanCount=resumable.count;remoteScanPath=resumable.activePath.ifBlank{rootPath};remoteScanActive=resumable.status in setOf("Running","Paused");body.findViewWithTag<TextView>("dashboard_live_monitor")?.text="${resumable.mode} • ${resumable.status} • ${resumable.count} items • ${resumable.activePath}";body.findViewWithTag<TextView>("remote_scan_progress")?.text="${if(LanguageManager.rtl(this@startRemoteScanMonitor))"تم فحص" else "Scanned"} $remoteScanCount • $remoteScanPath";if(remoteScanActive)searchHandler.postDelayed(this,900)}else{remoteScanActive=false;searchHandler.removeCallbacks(this);remoteScanMonitor=null;val last=db.lastScan(activeUrl)?.split('|');val success=last?.getOrNull(3)=="Completed";if(success&&mode=="FULL"&&getSharedPreferences("samavod_settings",0).getBoolean("auto_backup_after_full",false))Thread{try{writeInternalBackup("Automatic")}catch(error:Exception){AppLog.error("automatic backup",error)}}.start();if(mode=="TEMP"&&success){val items=activeUrl.let{db.remoteInventory(it)};transientScanItems=items;runOnUiThread{if(section==Sections.SCAN)offerTemporaryReport(rootPath)}};if(section in setOf(Sections.SERIES,Sections.MOVIES,Sections.FILE_MANAGER,Sections.SCAN))renderSection()}}}
+    remoteScanMonitor=tick;searchHandler.post(tick)
+}
+internal fun MainActivity.writeInternalBackup(kind:String){val bytes=BackupManager(db,this).export().toByteArray(Charsets.UTF_8);val json=org.json.JSONObject(String(bytes,Charsets.UTF_8));val file=java.io.File(noBackupFilesDir,"samavod-$kind-${System.currentTimeMillis()}.json");java.io.FileOutputStream(file).use{it.write(bytes);it.fd.sync()};if(kind!="PreRestore")BackupManager(db,this).rememberFullBaseline(String(bytes,Charsets.UTF_8));db.recordBackup(json.optString("backupId",java.util.UUID.randomUUID().toString()),json.optLong("createdAt",System.currentTimeMillis()),bytes.size.toLong(),json.optString("sha256"),file.absolutePath,kind)}
+internal fun MainActivity.offerTemporaryReport(path:String){val ar=LanguageManager.rtl(this);DialogThemes.builder(this).setTitle(if(ar)"اكتمل الفحص المؤقت" else "Temporary scan complete").setMessage("${transientScanItems.count{!it.isDirectory}} ${if(ar)"ملف" else "files"} • ${transientScanItems.count{it.isDirectory}} ${if(ar)"مجلد" else "folders"}\n$path\n\n${if(ar)"لم يتغير الفهرس الرئيسي. هل تريد حفظ تقرير JSON؟" else "The main index was not changed. Save a JSON report?"}").setNegativeButton(Tr.text(this,"cancel"),null).setPositiveButton(if(ar)"حفظ التقرير" else "Save report"){_,_->pendingExport=org.json.JSONObject().put("format","samavod-temporary-scan-report").put("account",activeUrl).put("path",path).put("createdAt",System.currentTimeMillis()).put("files",org.json.JSONArray().apply{transientScanItems.forEach{item->put(org.json.JSONObject().put("name",item.name).put("path",item.path).put("directory",item.isDirectory).put("size",item.size).put("modified",item.modified).put("type",item.type))}}).toString(2).toByteArray(Charsets.UTF_8);startActivityForResultInternal(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"samavod-temporary-scan.json"),48)}.show()}
 
 internal fun MainActivity.seriesScreen(){
     val report=localVod()
