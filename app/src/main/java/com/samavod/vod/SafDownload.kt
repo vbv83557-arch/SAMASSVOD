@@ -32,26 +32,36 @@ object SafDownload {
     internal fun networkAllows(policy: DownloadNetworkPolicy, metered: Boolean): Boolean =
         policy == DownloadNetworkPolicy.ANY || !metered
 
+    /**
+     * Item 136: the one download-network gate every byte-fetching entry
+     * point consults before starting — SAF downloads below, in-app file
+     * previews, and cross-account transfers (whose bytes stream through
+     * this device: CrossAccountTransfer downloads from the source and
+     * uploads to the target). Returns the localized block message, or
+     * null when the download may start. Unknown network state blocks
+     * under UNMETERED_ONLY (DownloadNetworkGatePolicy), instead of the
+     * old networkAllows treating unknown as allowed. Same-server
+     * copy/move, uploads and external-player streaming fetch no bytes
+     * through the app and stay outside this gate, matching the setting
+     * text. A transfer/download already running is not cut off mid-file.
+     */
+    internal fun downloadBlockMessage(context: Context): String? {
+        val settings = SettingsRepository(context).read()
+        val metered = context.getSystemService(ConnectivityManager::class.java)
+            ?.isActiveNetworkMetered
+        val decision = DownloadNetworkGatePolicy.decide(settings.downloadNetworkPolicy, metered)
+        return DownloadNetworkGatePolicy.message(decision, settings.language == "ar")
+    }
+
     fun downloadTo(
         context: Context,
         target: Uri,
         expectedSize: Long,
         download: (java.io.OutputStream) -> Unit
     ) {
-        // Enforce the setting at the single download-engine entry point, so
-        // both the immediate and the restored-operation paths obey it. The
-        // failure message follows the in-app language and tells the user the
-        // next step instead of failing with a generic network error.
-        val settings = SettingsRepository(context).read()
-        val connectivity = context.getSystemService(ConnectivityManager::class.java)
-        // Item 136 gate unification: unknown network state blocks under
-        // UNMETERED_ONLY (DownloadNetworkGatePolicy), instead of the old
-        // networkAllows treating unknown as allowed. Intentional change.
-        val metered = connectivity?.isActiveNetworkMetered
-        val decision = DownloadNetworkGatePolicy.decide(settings.downloadNetworkPolicy, metered)
-        DownloadNetworkGatePolicy.message(decision, settings.language == "ar")?.let {
-            throw IllegalStateException(it)
-        }
+        // Enforce the setting at the download-engine entry point, so both
+        // the immediate and the restored-operation paths obey it.
+        downloadBlockMessage(context)?.let { throw IllegalStateException(it) }
         val staged = File.createTempFile("samavod_download_", ".part", context.cacheDir)
         try {
             FileOutputStream(staged).use(download)
