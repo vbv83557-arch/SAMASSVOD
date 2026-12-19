@@ -333,6 +333,23 @@ class FavoritesRecentUiTest {
     }
 
     private fun Any.privateMethod(name: String) {
-        javaClass.getDeclaredMethod(name).apply { isAccessible = true }.invoke(this)
+        try {
+            javaClass.getDeclaredMethod(name).apply { isAccessible = true }.invoke(this)
+        } catch (_: NoSuchMethodException) {
+            // Item 13: extracted MainActivity sections live as extension
+            // functions in MainActivity<Section>.kt files.
+            var invoked = false
+            for (sectionFile in listOf("MainActivityShellHomeKt")) {
+                try {
+                    Class.forName("com.samavod.vod.$sectionFile")
+                        .getDeclaredMethod(name, MainActivity::class.java)
+                        .apply { isAccessible = true }.invoke(null, this)
+                    invoked = true
+                    break
+                } catch (_: NoSuchMethodException) {
+                }
+            }
+            if (!invoked) throw NoSuchMethodException(name)
+        }
     }
 }
